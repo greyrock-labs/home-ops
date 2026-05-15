@@ -15,4 +15,6 @@ spec:
         repository: ghcr.io/dragonflydb/operator
     grafanaDashboard:
       enabled: true
-      folder: database
+      grafanaOperator:
+        enabled: true
+      folder: Dragonfly

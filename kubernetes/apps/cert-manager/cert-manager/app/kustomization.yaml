@@ -8,3 +8,5 @@ resources:
   - ./prometheusRule.yaml
   - ./externalsecret.yaml
   - ./clusterissuer.yaml
+  - ./grafanafolder.yaml
+  - ./grafanadashboard.yaml
