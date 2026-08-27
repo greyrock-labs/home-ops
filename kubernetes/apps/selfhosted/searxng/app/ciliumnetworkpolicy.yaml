@@ -9,6 +9,14 @@ spec:
     matchLabels:
       app.kubernetes.io/name: searxng
       app.kubernetes.io/instance: searxng
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:app: searxng-dragonfly
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
   ingress:
     - fromEndpoints:
         - matchLabels:
