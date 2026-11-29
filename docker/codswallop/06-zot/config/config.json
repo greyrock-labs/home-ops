@@ -51,6 +51,9 @@
           ]
         },
         "todd/**": {
+          "anonymousPolicy": [
+            "read"
+          ],
           "policies": [
             {
               "users": [
