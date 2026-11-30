@@ -83,7 +83,7 @@ Every printed line starts with a UTC timestamp. Lines about a PR also carry `own
    <!-- renovate-steward sha=<head sha evaluated> tier=<n> pushed=<sha or -> -->
    ```
    - If the PR's head is the evaluated `sha`, or the `pushed` commit (the steward's own tier-2 commit), the PR isn't touched, and the run logs: `not touched: evaluated as tier 2 at a1b2c3d on 2026-11-25 (comment #4512); no new commits since`.
-   - A new head commit, from Renovate or from Todd, starts a new evaluation, which may add a new comment. Earlier comments are left as they are.
+   - A new head commit, from Renovate or from Todd, starts a new evaluation. If its tier is the same as the latest evaluation's, the steward edits that comment in place (noting which commit it replaces) and doesn't request a review again. A different tier gets a new comment. A new commit never lowers the tier (step 8).
 5. **Wait for checks.** If any commit status or check is still pending, the PR isn't touched this run. The run logs which check is pending. Nothing is posted.
 6. **Renovate automerge.** If Renovate will merge the PR itself, the PR isn't touched, and the run logs that reason. *(How automerge is detected is the builder's call, for example from the PR body or the repo's Renovate config.)*
 7. **Gather evidence** (all of it in code):
@@ -94,7 +94,8 @@ Every printed line starts with a UTC timestamp. Lines about a PR also carry `own
    - Kritika and Konflate review comments, if any.
 8. **Hard rules (code).** These are applied before the model is asked, and its answer can only raise the tier floor they set:
    - **Floor 3:** core components. The list is in code: Talos, talosctl, Kubernetes, Flux, Cilium, CloudNativePG/Postgres images, doco-cd (applied via Ansible, always needs human action), and the `renovate-config` repo.
-   - **Floor 2:** major updates, updates Renovate marks breaking (`!` in the title, e.g. 0.x minor bumps), and failed CI.
+   - **Floor 2:** major updates, updates Renovate marks breaking (`!` in the title, e.g. 0.x minor bumps), release notes with a breaking-change marker for any version in the update's range (`BREAKING` or `**breaking**`; plain prose is left to the model), and failed CI.
+   - **No downgrade:** a re-evaluation can't go below the tier of the latest evaluation of an older commit when that tier was 2 or 3. A PR held once is never auto-merged later (kritika #1066 and mise #1072 were, after a Renovate rebase).
    - **Comment-only:** repos where `agent-smith` lacks write access. No merge and no push happen there, so a tier 1 or tier 2 there is logged and commented as `would merge` or `would migrate, no write access`.
 9. **Classify (model).** One OpenAI-compatible call to Agent Gateway, `mistral/small-4`, with JSON output:
    ```
@@ -107,7 +108,8 @@ Every printed line starts with a UTC timestamp. Lines about a PR also carry `own
    - An answer that doesn't parse or fails the schema is retried once. If it fails again, the PR becomes tier 3 with the reason `classifier failed`.
    - If the model cannot be reached on either attempt (HTTP 503, timeout), nothing is posted: `not touched: model unavailable …; retry next run`. A migration task that failed on a provider error is discarded and retried the same way.
    - A `low` confidence answer becomes tier 3.
-   - The final tier is the higher of the model's tier and the hard-rule floor. When the floor overrides the model, the log says so.
+   - The final tier is the higher of the model's tier and the hard-rule floor. When the floor overrides the model, the log says so, and the comment puts the hard rule first and labels the model's summary "Model's assessment", so a mild summary doesn't contradict the tier.
+   - The prompt tells the model that notes for every intermediate version apply, and that users having to sign in again isn't by itself a reason to go above tier 1.
 10. **Act** (only in `live` mode; `dry-run` logs the same lines prefixed `would`):
     - **Processing indicator:** when the steward starts evaluating a PR (after the not-touched checks), it adds a 👀 (`eyes`) reaction as `agent-smith`, and removes it once the PR's comment is posted. A PR with a pending migration keeps 👀 until its result is posted. Reaction failures are logged and never stop the run.
     - **Tier 1:**
@@ -138,7 +140,7 @@ Every printed line starts with a UTC timestamp. Lines about a PR also carry `own
       - **Blocked, failed or timed out:** the PR becomes tier 3, labelled and commented, with the failure taken from the task as the reason.
       - In every case, the log prints the task id and the path of its worker log (`/opt/data/kanban/logs/<task>.log`). The worker's full session is in the profile's `state.db`.
     - **Tier 3:** apply the `tier-3` label, and post a comment headed "needs human intervention" with the reasons and the marker.
-    - **Review requests:** PRs that need Todd get a review request for `todd` from `agent-smith`: tier 3, failed migrations, tier-2 PRs once the migration result is posted, and tier-1 PRs that could not be merged. Merged PRs and pending migrations never request one, so Forgejo email can be limited to review requests. Failures are logged and never stop the run.
+    - **Review requests:** PRs that need Todd get a review request for `todd` from `agent-smith`: tier 3, failed migrations, tier-2 PRs once the migration result is posted, and tier-1 PRs that could not be merged. A comment edited in place (same tier, new commit) doesn't request again. Merged PRs and pending migrations never request one, so Forgejo email can be limited to review requests. Failures are logged and never stop the run.
     - **Labels:** if a `tier-N` label is missing in a repo, it is created. When a new evaluation gives a different tier, the old tier label is removed.
 11. **Limits.** One tier-2 migration at a time, across all repos, so two migrations never overlap. Further tier-2 PRs wait, and the log says `deferred: migration already in progress (task t_xxx for <repo>#<pr>)`. Waiting PRs are queued oldest first.
 12. **Summary.** One line per PR (`merged`, `tier 2 queued`, `tier 2 staged`, `tier 3`, `not touched: <why>` or `error: <what>`), then the totals. A run with no PRs prints `No Renovate PRs open in N repos`.
