@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: recyclarr
 spec:
+  components:
+    - ../../../../components/kopiur/backup
   interval: 1h
   path: "./kubernetes/apps/downloads/recyclarr/app"
   postBuild:
