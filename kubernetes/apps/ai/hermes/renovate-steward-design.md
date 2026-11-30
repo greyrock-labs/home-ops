@@ -112,11 +112,13 @@ Every printed line starts with a UTC timestamp. Lines about a PR also carry `own
    - The prompt tells the model that notes for every intermediate version apply, and that users having to sign in again isn't by itself a reason to go above tier 1.
 10. **Act** (only in `live` mode; `dry-run` logs the same lines prefixed `would`):
     - **Processing indicator:** when the steward starts evaluating a PR (after the not-touched checks), it adds a 👀 (`eyes`) reaction as `agent-smith`, and removes it once the PR's comment is posted. A PR with a pending migration keeps 👀 until its result is posted. Reaction failures are logged and never stop the run.
+    - **Labels:** a failed `tier-N` label write is logged and never stops the comment, the merge or the run; the comment is the record.
     - **Tier 1:**
       1. Re-read the PR. The head must be unchanged and CI green.
-      2. Merge it, using the repo's default merge style.
-      3. Apply the `tier-1` label, and post a short comment with the reasons and the marker.
-      4. Log the merge commit.
+      2. Apply the `tier-1` label before merging, so the tier is on the PR whatever the merge does.
+      3. Merge it, using the repo's default merge style, and log the merge.
+      4. Post a short comment with the reasons and the marker.
+      5. If Forgejo refuses the merge, the comment says the merge failed, with Forgejo's error, and Todd is asked to review every time, even when the comment is edited in place. The marker records the commit, so the same head isn't retried every run (uvm #23: an already-applied lock file PR failed its squash merge with HTTP 500 hourly, unlabelled, for 13 hours).
     - **Tier 2, queuing it (this run):**
       1. Clone the PR branch into `work/<repo>-<pr>-<sha>/`.
       2. Create a kanban task:
@@ -140,12 +142,14 @@ Every printed line starts with a UTC timestamp. Lines about a PR also carry `own
       - **Blocked, failed or timed out:** the PR becomes tier 3, labelled and commented, with the failure taken from the task as the reason.
       - In every case, the log prints the task id and the path of its worker log (`/opt/data/kanban/logs/<task>.log`). The worker's full session is in the profile's `state.db`.
     - **Tier 3:** apply the `tier-3` label, and post a comment headed "needs human intervention" with the reasons and the marker.
-    - **Review requests:** PRs that need Todd get a review request for `todd` from `agent-smith`: tier 3, failed migrations, tier-2 PRs once the migration result is posted, and tier-1 PRs that could not be merged. A comment edited in place (same tier, new commit) doesn't request again. Merged PRs and pending migrations never request one, so Forgejo email can be limited to review requests. Failures are logged and never stop the run.
+    - **Review requests:** PRs that need Todd get a review request for `todd` from `agent-smith`: tier 3, failed migrations, tier-2 PRs once the migration result is posted, tier-1 PRs that could not be merged, and PRs the steward hit an error on. A comment edited in place (same tier, new commit) doesn't request again, except after a failed tier-1 merge. Merged PRs and pending migrations never request one, so Forgejo email can be limited to review requests. Failures are logged and never stop the run.
     - **Labels:** if a `tier-N` label is missing in a repo, it is created. When a new evaluation gives a different tier, the old tier label is removed.
 11. **Limits.** One tier-2 migration at a time, across all repos, so two migrations never overlap. Further tier-2 PRs wait, and the log says `deferred: migration already in progress (task t_xxx for <repo>#<pr>)`. Waiting PRs are queued oldest first.
-12. **Summary.** One line per PR (`merged`, `tier 2 queued`, `tier 2 staged`, `tier 3`, `not touched: <why>` or `error: <what>`), then the totals. A run with no PRs prints `No Renovate PRs open in N repos`.
+12. **Summary.** One line per PR (`merged`, `tier 1, merge failed: <error>`, `tier 2 queued`, `tier 2 staged`, `tier 3`, `not touched: <why>` or `error: <what>`), then the totals. A run with no PRs prints `No Renovate PRs open in N repos`.
 
 Any exception while handling one PR is logged with its traceback and recorded as `error` in the summary, and the run moves on to the next PR. The run itself never ends silently.
+
+The PR also gets an error notice: a comment with the error and a hidden `<!-- renovate-steward-error sha=<head> -->` marker, plus a review request for `todd`. The notice isn't an evaluation, so the next run retries the PR and the tier floor ignores it. While the same head keeps failing, the notice is edited in place with the latest error and no new review is requested; a new commit that fails again gets a new notice and a new request. If the notice can't be posted, the review is still requested. Dry runs only log `would post an error notice and request review`.
 
 ## Testing and rollout
 
