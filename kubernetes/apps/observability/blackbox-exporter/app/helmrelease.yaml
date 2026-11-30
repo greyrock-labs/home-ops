@@ -15,6 +15,15 @@ spec:
       registry: quay.io
     config:
       modules:
+        # CenterClick NTP servers report SD-card health only in /json, not
+        # /metrics. The probe fails when disk.integrity is anything but good.
+        centerclick_flash:
+          prober: http
+          timeout: 5s
+          http:
+            fail_if_body_not_matches_regexp:
+              - '"integrity":"good"'
+            preferred_ip_protocol: ip4
         http_2xx:
           prober: http
           timeout: 5s
@@ -67,8 +76,18 @@ spec:
           annotations:
             summary: |-
               The TLS certificate for {{ $labels.instance }} expires in less than 7 days
+        # The firmware reports check-pending for up to about an hour after a
+        # boot, so only a lasting non-good state alerts.
+        - alert: CenterClickFlashUnhealthy
+          expr: probe_success{job="centerclick_flash"} == 0
+          for: 2h
+          labels:
+            severity: warning
+          annotations:
+            summary: |-
+              The SD card in {{ $labels.instance }} is not reporting good integrity, or its status page is unreachable
         - alert: BlackboxProbeFailed
-          expr: probe_success == 0
+          expr: probe_success{job!="centerclick_flash"} == 0
           for: 15m
           labels:
             severity: critical
