@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: centerclick-ntp-rules
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: centerclick-ntp.rules
+      rules:
+        - alert: CenterClickNtpNotStratum1
+          annotations:
+            summary: NTP server {{$labels.instance}} is at stratum {{$value}} instead of 1 (GPS lost or ntpd not locked)
+          expr: |
+            ntp_stratum{job="centerclick-ntp"} > 1
+          for: 30m
+          labels:
+            severity: warning
