@@ -26,6 +26,7 @@ services:
       - --entrypoints.websecure.http.tls=true
       - --entrypoints.websecure.http.tls.certResolver=cf
       - --entrypoints.websecure.http.tls.domains[0].main=*.greyrock.io
+      - --entrypoints.websecure.transport.respondingTimeouts.readTimeout=30m
       - --providers.docker=true
       - --providers.docker.exposedByDefault=false
       - --providers.file.directory=/etc/traefik/dynamic
