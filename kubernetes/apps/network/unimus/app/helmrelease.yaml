@@ -37,7 +37,7 @@ spec:
           db-config:
             image: &image
               repository: docker.io/croc/unimus
-              tag: 2.9.1@sha256:e049c2b0df9e2e08d0e8efccbf1cf54647c7903d0505529d2424d1a48efd403d
+              tag: 2.10.0@sha256:ec81fe32d8297c01d02851a43973afb21a2d0ccb456e9f678b5311e086d36407
             command:
               - /bin/sh
               - -c
