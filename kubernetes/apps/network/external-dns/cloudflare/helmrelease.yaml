@@ -14,6 +14,7 @@ spec:
     logLevel: info
     enableGatewayListenerSets: true
     domainFilters:
+      - bonksquad.com
       - cadshosting.com
       - greyrock.io
     env:
