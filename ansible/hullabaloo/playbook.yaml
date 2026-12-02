@@ -331,6 +331,88 @@
           ansible.builtin.command: systemctl is-active crowdsec-firewall-bouncer
           changed_when: false
 
+    # Fluxer's own backups are unencrypted and stay on the box, so they are off.
+    # This streams fluxerd backup through age to R2 instead. The box only holds
+    # the age public key; the private key is in 1Password.
+    - name: backup
+      tags:
+        - backup
+      vars:
+        fluxer_backup_bucket: bonk-squad-fluxer
+        fluxer_backup_age_recipient: age14nzfz6wnmk58et9e5zspdp87x2uzw24s7nr3248s982as6jt83aqlcx05f
+      block:
+        - name: backup | Install age and rclone
+          ansible.builtin.apt:
+            name:
+              - age
+              - rclone
+            state: present
+            update_cache: false
+
+        - name: backup | Read R2 credentials from 1Password
+          ansible.builtin.shell: "op read 'op://{{ item }}' < /dev/null"
+          delegate_to: localhost
+          become: false
+          loop:
+            - Docker/Cloudflare - R2 - Fluxer Backups/endpoint
+            - Docker/Cloudflare - R2 - Fluxer Backups/access_key_id
+            - Docker/Cloudflare - R2 - Fluxer Backups/secret_access_key
+          check_mode: false
+          changed_when: false
+          no_log: true
+          register: r2_raw
+
+        - name: backup | Set R2 credential facts
+          ansible.builtin.set_fact:
+            r2_endpoint: "{{ r2_raw.results[0].stdout }}"
+            r2_access_key_id: "{{ r2_raw.results[1].stdout }}"
+            r2_secret_access_key: "{{ r2_raw.results[2].stdout }}"
+          no_log: true
+
+        - name: backup | Create config directory
+          ansible.builtin.file:
+            path: /etc/fluxer-backup
+            state: directory
+            owner: root
+            group: root
+            mode: "0700"
+
+        - name: backup | Render rclone config
+          ansible.builtin.template:
+            src: fluxer-backup-rclone.conf.j2
+            dest: /etc/fluxer-backup/rclone.conf
+            owner: root
+            group: root
+            mode: "0600"
+          no_log: true
+
+        - name: backup | Install backup script
+          ansible.builtin.template:
+            src: fluxer-backup.sh.j2
+            dest: /usr/local/bin/fluxer-backup
+            owner: root
+            group: root
+            mode: "0755"
+
+        - name: backup | Install systemd units
+          ansible.builtin.template:
+            src: "{{ item }}"
+            dest: "/etc/systemd/system/{{ item }}"
+            owner: root
+            group: root
+            mode: "0644"
+          loop:
+            - fluxer-backup.service
+            - fluxer-backup.timer
+
+        - name: backup | Enable and start timer
+          ansible.builtin.systemd:
+            name: fluxer-backup.timer
+            daemon_reload: true
+            enabled: true
+            state: started
+          when: not ansible_check_mode
+
     - name: geo-block
       tags:
         - geo-block

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Streams a Fluxer backup through age straight to R2. The archive is encrypted
+# before it leaves the pipe, so no unencrypted copy is written here.
+set -euo pipefail
+
+object="fluxer-$(date -u +%Y-%m-%dT%H%M%SZ).tar.zst.age"
+
+docker exec fluxer fluxerd backup --out - \
+  | age --encrypt --recipient '{{ fluxer_backup_age_recipient }}' \
+  | rclone --config /etc/fluxer-backup/rclone.conf rcat "r2:{{ fluxer_backup_bucket }}/${object}"
+
+echo "uploaded ${object}"

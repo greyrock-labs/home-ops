@@ -15,8 +15,7 @@ Networks, created by Ansible:
 - `fluxer` (`192.168.250.0/29`): Caddy and Fluxer only. `FLUXER_EDGE_TRUSTED_PROXIES` is this
   subnet, so nothing else can spoof a visitor address.
 
-Fluxer keeps its database, uploads, keys and its own daily backups in the `fluxer-data` volume.
-Those backups stay on the box. Email goes through Cloudflare Email Sending as
+Fluxer keeps its database, uploads and keys in the `fluxer-data` volume. Email goes through Cloudflare Email Sending as
 `noreply@bonksquad.com`, with its own token (`Docker/Cloudflare - Email - Fluxer`).
 
 ## Bootstrap
@@ -41,6 +40,36 @@ ansible-playbook -i hullabaloo.greyrock.io, ansible/hullabaloo/playbook.yaml
 The playbook disables root and password logins. CrowdSec registration (bouncer key and machine)
 is described in `docs/network/public-edge.md`. Uptime is checked by the cluster Gatus
 (`chat.bonksquad.com`, group `external`), which alerts through `GatusEndpointDown`.
+
+## Backups
+
+Fluxer's own backups are unencrypted and land in its volume, so both are off
+(`FLUXER_BACKUP_SCHEDULE=off`, `FLUXER_BACKUP_ON_UPGRADE=false`). Instead the
+`fluxer-backup` systemd timer (Ansible tag `backup`) runs at 09:00 UTC and streams
+`fluxerd backup --out -` through `age` to the R2 bucket `bonk-squad-fluxer`, so no
+unencrypted copy is written on the box. Each object is a full backup (database, uploads,
+search index, keys). R2 deletes objects after 30 days.
+
+| 1Password (`Docker` vault)         | Holds                                                                             |
+| ---------------------------------- | --------------------------------------------------------------------------------- |
+| `Cloudflare - R2 - Fluxer Backups` | R2 endpoint and token (Object Read & Write on the bucket, limited to 192.3.55.67) |
+| `Fluxer Backups - age`             | age private key (`password`) and `public_key`; only the public key is on the box  |
+
+Run a backup by hand, for example before merging a Fluxer upgrade:
+
+```sh
+sudo systemctl start fluxer-backup.service
+journalctl -u fluxer-backup.service -n 5
+```
+
+Restore (not yet tested; the backup must come from the same Fluxer release or an earlier
+one). Decrypt it, then stream it into the stopped container's volume:
+
+```sh
+sudo docker stop fluxer
+age -d -i <private key file> fluxer-<timestamp>.tar.zst.age | sudo docker run --rm -i -v fluxer-data:/var/lib/fluxer "$(sudo docker inspect -f '{{.Config.Image}}' fluxer)" restore -
+sudo docker start fluxer
+```
 
 ## First Fluxer setup
 
