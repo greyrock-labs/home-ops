@@ -62,7 +62,7 @@ spec:
           ENABLED: true
           FROM: no-reply@greyrock.io
           PROTOCOL: smtps
-          SMTP_ADDR: smtp.fastmail.com
+          SMTP_ADDR: smtp.mx.cloudflare.net
           SMTP_PORT: 465
         openid:
           ENABLE_OPENID_SIGNIN: false
