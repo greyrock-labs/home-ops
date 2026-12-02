@@ -14,7 +14,7 @@ spec:
       recordType: A
       targets:
         - *hullabaloo_ip
-    - dnsName: chat.bonksquad.com
+    - dnsName: fluxer.cadshosting.com
       recordType: A
       targets:
         - *hullabaloo_ip

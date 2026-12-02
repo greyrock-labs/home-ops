@@ -1,12 +1,12 @@
 # hullabaloo
 
-RackNerd VPS (Dallas, Ubuntu 24.04, 192.3.55.67) that runs Fluxer for `chat.bonksquad.com`.
+RackNerd VPS (Dallas, Ubuntu 24.04, 192.3.55.67) that runs Fluxer for `fluxer.cadshosting.com`.
 It is independent of home: nothing here goes through the public-edge tunnel.
 
 | Stack         | Purpose                                                                                       |
 | ------------- | --------------------------------------------------------------------------------------------- |
 | `01-crowdsec` | Agent only; sshd (journald) and Caddy access logs to the cluster LAPI as machine `hullabaloo` |
-| `02-caddy`    | TLS for `chat.bonksquad.com` → `fluxer:8080` and `hullabaloo-doco-cd.greyrock.io` → `doco-cd` |
+| `02-caddy`    | TLS for `fluxer.cadshosting.com` → `fluxer:8080` and `hullabaloo-doco-cd.greyrock.io` → `doco-cd` |
 | `03-fluxer`   | Fluxer in proxy mode; voice on 7881/tcp and 7882/udp straight to the host                     |
 
 Networks, created by Ansible:
@@ -16,7 +16,7 @@ Networks, created by Ansible:
   subnet, so nothing else can spoof a visitor address.
 
 Fluxer keeps its database, uploads and keys in the `fluxer-data` volume. Email goes through Cloudflare Email Sending as
-`noreply@bonksquad.com`, with its own token (`Docker/Cloudflare - Email - Fluxer`).
+`noreply@cadshosting.com`, with its own token (`Docker/Cloudflare - Email - Fluxer`).
 
 ## Bootstrap
 
@@ -39,7 +39,7 @@ ansible-playbook -i hullabaloo.greyrock.io, ansible/hullabaloo/playbook.yaml
 
 The playbook disables root and password logins. CrowdSec registration (bouncer key and machine)
 is described in `docs/network/public-edge.md`. Uptime is checked by the cluster Gatus
-(`chat.bonksquad.com`, group `external`), which alerts through `GatusEndpointDown`.
+(`fluxer.cadshosting.com`, group `external`), which alerts through `GatusEndpointDown`.
 
 ## Backups
 
@@ -84,7 +84,7 @@ Restore it. This replaces everything in `fluxer-data`, so stop Fluxer first
 (`sudo docker stop fluxer`), then:
 
 ```fish
-ssh todd@hullabaloo.greyrock.io 'sudo rclone --config /etc/fluxer-backup/rclone.conf cat r2:bonk-squad-fluxer/<object>' | mise exec age@1.1.1 -- age -d -i (op read "op://Docker/Fluxer Backups - age/password" | psub) | ssh todd@hullabaloo.greyrock.io 'sudo docker run --rm -i -v fluxer-data:/var/lib/fluxer -e FLUXER_DOMAIN=chat.bonksquad.com -e FLUXER_INSTALL_METHOD=compose $(sudo docker inspect -f "{{.Config.Image}}" fluxer) restore -'
+ssh todd@hullabaloo.greyrock.io 'sudo rclone --config /etc/fluxer-backup/rclone.conf cat r2:bonk-squad-fluxer/<object>' | mise exec age@1.1.1 -- age -d -i (op read "op://Docker/Fluxer Backups - age/password" | psub) | ssh todd@hullabaloo.greyrock.io 'sudo docker run --rm -i -v fluxer-data:/var/lib/fluxer -e FLUXER_DOMAIN=fluxer.cadshosting.com -e FLUXER_INSTALL_METHOD=compose $(sudo docker inspect -f "{{.Config.Image}}" fluxer) restore -'
 ```
 
 Then `sudo docker start fluxer`. The restore stages the decrypted archive in the volume's
@@ -100,5 +100,5 @@ sudo find /var/lib/docker/volumes/fluxer-data/_data/backups -type f -delete
 sudo docker exec fluxer fluxerd setup-token
 ```
 
-Then open `https://chat.bonksquad.com`. The sign-in choice (username or email) made there can't
+Then open `https://fluxer.cadshosting.com`. The sign-in choice (username or email) made there can't
 be changed later.

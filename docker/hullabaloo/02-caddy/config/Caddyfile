@@ -20,7 +20,7 @@
 # Fluxer runs in proxy mode on the fluxer network. Caddy replaces any
 # client-sent X-Forwarded-For, passes WebSockets through and sets no body
 # limit, which covers Fluxer's reverse-proxy requirements.
-chat.bonksquad.com {
+fluxer.cadshosting.com {
 	import access_log
 	reverse_proxy fluxer:8080
 }

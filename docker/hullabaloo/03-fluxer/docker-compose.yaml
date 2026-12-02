@@ -10,7 +10,7 @@ services:
     stop_grace_period: 130s
     environment:
       FLUXER_INSTALL_METHOD: compose
-      FLUXER_DOMAIN: chat.bonksquad.com
+      FLUXER_DOMAIN: fluxer.cadshosting.com
       # Caddy terminates TLS and proxies to plain HTTP on 8080. Only Caddy
       # shares the fluxer network, so its subnet is the only trusted proxy.
       FLUXER_EDGE_MODE: proxy
@@ -18,7 +18,7 @@ services:
       # Voice and video bypass Caddy and connect straight to the host.
       FLUXER_LIVEKIT_NODE_IP: 192.3.55.67
       FLUXER_EMAIL_DELIVERY: smtp
-      FLUXER_EMAIL_FROM_EMAIL: noreply@bonksquad.com
+      FLUXER_EMAIL_FROM_EMAIL: noreply@cadshosting.com
       FLUXER_EMAIL_SMTP_HOST: smtp.mx.cloudflare.net
       FLUXER_EMAIL_SMTP_PASSWORD: ${FLUXER_EMAIL_SMTP_PASSWORD}
       FLUXER_EMAIL_SMTP_PORT: 465
