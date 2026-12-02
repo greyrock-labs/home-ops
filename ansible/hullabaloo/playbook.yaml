@@ -349,7 +349,7 @@
             state: present
             update_cache: false
 
-        - name: backup | Read R2 credentials from 1Password
+        - name: backup | Read R2 credentials and heartbeat token from 1Password
           ansible.builtin.shell: "op read 'op://{{ item }}' < /dev/null"
           delegate_to: localhost
           become: false
@@ -357,6 +357,7 @@
             - Docker/Cloudflare - R2 - Fluxer Backups/endpoint
             - Docker/Cloudflare - R2 - Fluxer Backups/access_key_id
             - Docker/Cloudflare - R2 - Fluxer Backups/secret_access_key
+            - Kubernetes/Gatus - Fluxer Backup Heartbeat/token
           check_mode: false
           changed_when: false
           no_log: true
@@ -367,6 +368,7 @@
             r2_endpoint: "{{ r2_raw.results[0].stdout }}"
             r2_access_key_id: "{{ r2_raw.results[1].stdout }}"
             r2_secret_access_key: "{{ r2_raw.results[2].stdout }}"
+            fluxer_backup_heartbeat_token: "{{ r2_raw.results[3].stdout }}"
           no_log: true
 
         - name: backup | Create config directory
@@ -381,6 +383,15 @@
           ansible.builtin.template:
             src: fluxer-backup-rclone.conf.j2
             dest: /etc/fluxer-backup/rclone.conf
+            owner: root
+            group: root
+            mode: "0600"
+          no_log: true
+
+        - name: backup | Write Gatus heartbeat token
+          ansible.builtin.copy:
+            dest: /etc/fluxer-backup/heartbeat-token
+            content: "{{ fluxer_backup_heartbeat_token }}"
             owner: root
             group: root
             mode: "0600"

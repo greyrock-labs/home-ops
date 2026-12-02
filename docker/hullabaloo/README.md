@@ -50,6 +50,11 @@ Fluxer's own backups are unencrypted and land in its volume, so both are off
 unencrypted copy is written on the box. Each object is a full backup (database, uploads,
 search index, keys). R2 deletes objects after 30 days.
 
+After each upload the job pushes `success=true` to the cluster Gatus external endpoint
+`fluxer backup` (group `external`), and `success=false` if any step fails. A failure, or no
+push for 25 hours, fires `GatusEndpointDown`. The token is `Kubernetes/Gatus - Fluxer Backup
+Heartbeat` (`token`), read by Gatus through `gatus-secret` and by Ansible for the box.
+
 | 1Password (`Docker` vault)         | Holds                                                                             |
 | ---------------------------------- | --------------------------------------------------------------------------------- |
 | `Cloudflare - R2 - Fluxer Backups` | R2 endpoint and token (Object Read & Write on the bucket, limited to 192.3.55.67) |
