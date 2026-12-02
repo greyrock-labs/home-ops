@@ -163,15 +163,17 @@ certificate.
 ## CrowdSec
 
 CrowdSec bans and filters at the point where TLS ends and the real client address is known:
-`envoy-external`. One LAPI in the cluster holds every decision, and both Envoy and
-skedaddle's firewall enforce them.
+`envoy-external`. One LAPI in the cluster holds every decision, and Envoy and the
+skedaddle and hullabaloo firewalls enforce them.
 
 ```
-envoy-external access log ─► agent (DaemonSet) ─┐
-skedaddle sshd (journald) ─► skedaddle agent ───┼─► LAPI (crowdsec/crowdsec) ◄── CAPI + Console blocklists
-AppSec (WAF) alerts ────────────────────────────┘        │
-                                                         ├─► envoy bouncer ─► ext_authz on envoy-external
-                                                         └─► skedaddle firewall bouncer ─► iptables/ipset
+envoy-external access log ─────► agent (DaemonSet) ──┐
+skedaddle sshd (journald) ─────► skedaddle agent ────┤
+hullabaloo sshd + Caddy logs ──► hullabaloo agent ───┼─► LAPI (crowdsec/crowdsec) ◄── CAPI + Console blocklists
+AppSec (WAF) alerts ─────────────────────────────────┘        │
+                                                              ├─► envoy bouncer ─► ext_authz on envoy-external
+                                                              ├─► skedaddle firewall bouncer ─► iptables/ipset
+                                                              └─► hullabaloo firewall bouncer ─► iptables/ipset
 ```
 
 ### Cluster (`kubernetes/apps/crowdsec/crowdsec/`)
@@ -207,25 +209,42 @@ subscribed in the Console.
   `retry_initial_connect` keeps it retrying, with its rules in place, if LAPI is unreachable
   when it starts. While running, it keeps its current rules through LAPI outages.
 - Both reach LAPI at `crowdsec-lapi.greyrock.io`, an HTTPRoute on `envoy-external`. Its own
-  SecurityPolicy, `crowdsec-lapi`, allows only `104.168.59.58` and `172.18.0.1` and replaces
-  the Gateway's ext_authz for that route, so a ban on skedaddle cannot cut it off from LAPI.
+  SecurityPolicy, `crowdsec-lapi`, allows only `104.168.59.58`, `172.18.0.1` and
+  hullabaloo's `192.3.55.67`, and replaces the Gateway's ext_authz for that route, so a ban
+  on skedaddle or hullabaloo cannot cut either off from LAPI.
+
+### hullabaloo
+
+- The Fluxer VPS (`docker/hullabaloo/`, `ansible/hullabaloo/`). Its agent-only CrowdSec
+  container (`01-crowdsec`) parses host sshd from journald and Caddy's access logs from
+  `/var/log/caddy`, applies the `greyrock/home-wan` whitelist, and sends alerts to the
+  cluster LAPI as machine `hullabaloo`.
+- Its host firewall bouncer works like skedaddle's (Ansible tag `crowdsec`), including the
+  `DOCKER-USER` chain that covers Caddy's and Fluxer's published ports.
+- It reaches `crowdsec-lapi.greyrock.io` through skedaddle like any other client, and arrives
+  as `192.3.55.67` for both the agent and the bouncer. If skedaddle or home is down, the
+  bouncer keeps its current rules but gets no new decisions.
 
 ### Credentials
 
 All in the 1Password item `Infrastructure - Automation/CrowdSec`:
 
-| Field                        | Used by                                                           |
-| ---------------------------- | ----------------------------------------------------------------- |
-| `password`                   | Console enrollment key (`ENROLL_KEY` on LAPI)                     |
-| `bouncer_key_envoy`          | envoy bouncer; registered on LAPI by `BOUNCER_KEY_envoy`          |
-| `bouncer_key_skedaddle`      | skedaddle firewall bouncer; registered by `BOUNCER_KEY_skedaddle` |
-| `skedaddle_machine_password` | skedaddle agent (`AGENT_PASSWORD` via doco-cd)                    |
+| Field                         | Used by                                                             |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `password`                    | Console enrollment key (`ENROLL_KEY` on LAPI)                       |
+| `bouncer_key_envoy`           | envoy bouncer; registered on LAPI by `BOUNCER_KEY_envoy`            |
+| `bouncer_key_skedaddle`       | skedaddle firewall bouncer; registered by `BOUNCER_KEY_skedaddle`   |
+| `skedaddle_machine_password`  | skedaddle agent (`AGENT_PASSWORD` via doco-cd)                      |
+| `bouncer_key_hullabaloo`      | hullabaloo firewall bouncer; registered by `BOUNCER_KEY_hullabaloo` |
+| `hullabaloo_machine_password` | hullabaloo agent (`AGENT_PASSWORD` via doco-cd)                     |
 
-Bouncer keys are re-registered from the env vars on every LAPI start. The `skedaddle` machine
-is not: it lives in the LAPI database. If that PVC is lost, add it again:
+Bouncer keys are re-registered from the env vars on every LAPI start. The `skedaddle` and
+`hullabaloo` machines are not: they live in the LAPI database. To add one for the first time,
+or again if that PVC is lost:
 
 ```
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add skedaddle --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.SKEDADDLE_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
+kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add hullabaloo --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.HULLABALOO_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 ```
 
 ### Checking CrowdSec
@@ -234,7 +253,7 @@ kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli bouncers list; kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines list; kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli alerts list
 ```
 
-Both bouncers and both machines should show a recent pull or heartbeat. Parsing:
+Every bouncer and machine should show a recent pull or heartbeat. Parsing:
 
 ```
 kubectl -n crowdsec exec ds/crowdsec-agent -c crowdsec-agent -- cscli metrics show acquisition parsers whitelists

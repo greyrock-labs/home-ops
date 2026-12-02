@@ -82,6 +82,11 @@ spec:
             secretKeyRef:
               name: crowdsec-secret
               key: BOUNCER_KEY_envoy
+        - name: BOUNCER_KEY_hullabaloo
+          valueFrom:
+            secretKeyRef:
+              name: crowdsec-secret
+              key: BOUNCER_KEY_hullabaloo
         - name: BOUNCER_KEY_skedaddle
           valueFrom:
             secretKeyRef:

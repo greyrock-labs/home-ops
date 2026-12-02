@@ -27,7 +27,7 @@ spec:
               protocol: TCP
             - port: "8080"
               protocol: TCP
-    # skedaddle's agent and firewall bouncer reach LAPI through envoy-external.
+    # skedaddle's and hullabaloo's agents and firewall bouncers reach LAPI through envoy-external.
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
