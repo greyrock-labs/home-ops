@@ -1,0 +1,6 @@
+---
+# Caddy writes its access logs to /var/log/caddy on the host (02-caddy).
+filenames:
+  - /var/log/caddy/*.log
+labels:
+  type: caddy

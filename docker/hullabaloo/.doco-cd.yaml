@@ -1,0 +1,14 @@
+---
+working_dir: ./docker/hullabaloo
+auto_discovery:
+  enabled: true
+  depth: 1
+  delete: true
+external_secrets:
+  CADDY_ACME_EMAIL: op://Docker/Skedaddle - ACME/username
+  CROWDSEC_AGENT_PASSWORD: op://Infrastructure - Automation/CrowdSec/hullabaloo_machine_password
+  FLUXER_EMAIL_SMTP_PASSWORD: op://Docker/Cloudflare - Email - Fluxer/credential
+force_recreate: false
+reconciliation:
+  enabled: true
+  interval: 3600

@@ -1,0 +1,41 @@
+---
+name: caddy
+
+services:
+  caddy:
+    image: docker.io/library/caddy:2.11.9
+    container_name: caddy
+    restart: unless-stopped
+    environment:
+      CADDY_ACME_EMAIL: ${CADDY_ACME_EMAIL}
+    ports:
+      - 80:80
+      - 443:443
+      - 443:443/udp
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+      # Access logs for the CrowdSec agent (01-crowdsec reads /var/log).
+      - /var/log/caddy:/var/log/caddy
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    networks:
+      - edge
+      - fluxer
+
+volumes:
+  caddy-data:
+  caddy-config:
+
+configs:
+  caddyfile:
+    file: ./config/Caddyfile
+
+networks:
+  edge:
+    name: edge
+    external: true
+  fluxer:
+    name: fluxer
+    external: true

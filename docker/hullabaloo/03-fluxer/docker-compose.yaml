@@ -1,0 +1,41 @@
+---
+name: fluxer
+
+services:
+  fluxer:
+    image: ghcr.io/fluxerapp/fluxer:2026.1202.31817
+    container_name: fluxer
+    restart: unless-stopped
+    # PostgreSQL inside the container needs up to 130s to stop cleanly.
+    stop_grace_period: 130s
+    environment:
+      FLUXER_INSTALL_METHOD: compose
+      FLUXER_DOMAIN: chat.bonksquad.com
+      # Caddy terminates TLS and proxies to plain HTTP on 8080. Only Caddy
+      # shares the fluxer network, so its subnet is the only trusted proxy.
+      FLUXER_EDGE_MODE: proxy
+      FLUXER_EDGE_TRUSTED_PROXIES: 192.168.250.0/29
+      # Voice and video bypass Caddy and connect straight to the host.
+      FLUXER_LIVEKIT_NODE_IP: 192.3.55.67
+      FLUXER_EMAIL_DELIVERY: smtp
+      FLUXER_EMAIL_FROM_EMAIL: noreply@bonksquad.com
+      FLUXER_EMAIL_SMTP_HOST: smtp.mx.cloudflare.net
+      FLUXER_EMAIL_SMTP_PASSWORD: ${FLUXER_EMAIL_SMTP_PASSWORD}
+      FLUXER_EMAIL_SMTP_PORT: 465
+      FLUXER_EMAIL_SMTP_TLS_MODE: implicit
+      FLUXER_EMAIL_SMTP_USERNAME: api_token
+      FLUXER_BACKUP_SCHEDULE: daily
+    ports:
+      - 7881:7881
+      - 7882:7882/udp
+    volumes:
+      - fluxer-data:/var/lib/fluxer
+
+volumes:
+  fluxer-data:
+    name: fluxer-data
+
+networks:
+  default:
+    name: fluxer
+    external: true

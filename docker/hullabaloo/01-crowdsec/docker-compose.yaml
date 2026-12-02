@@ -1,0 +1,50 @@
+---
+name: crowdsec
+
+services:
+  crowdsec:
+    # renovate: datasource=docker depName=crowdsecurity/crowdsec
+    image: docker.io/crowdsecurity/crowdsec:v1.8.2
+    container_name: crowdsec
+    restart: unless-stopped
+    environment:
+      # Agent only: alerts go to the cluster LAPI, which holds every decision.
+      AGENT_PASSWORD: ${CROWDSEC_AGENT_PASSWORD}
+      AGENT_USERNAME: hullabaloo
+      COLLECTIONS: "crowdsecurity/linux crowdsecurity/sshd crowdsecurity/iptables crowdsecurity/caddy"
+      DISABLE_LOCAL_API: "true"
+      LOCAL_API_URL: https://crowdsec-lapi.greyrock.io
+      PARSERS: "crowdsecurity/geoip-enrich"
+      GID: "1000"
+    volumes:
+      - /var/log:/var/log:ro
+      - /run/systemd/journal:/run/systemd/journal:ro
+      - crowdsec-db:/var/lib/crowdsec/data
+      - crowdsec-config:/etc/crowdsec
+      - ./postoverflows:/etc/crowdsec/postoverflows/s01-whitelist/custom:ro
+      - ./acquis.d:/etc/crowdsec/acquis.d/custom:ro
+      - ./config/config.yaml.local:/etc/crowdsec/config.yaml.local:ro
+    healthcheck:
+      test:
+        - "CMD"
+        - "cscli"
+        - "lapi"
+        - "status"
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "1.0"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  crowdsec-db:
+  crowdsec-config:

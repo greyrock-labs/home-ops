@@ -1,0 +1,400 @@
+---
+- name: Bootstrap hullabaloo
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    ansible_user: "{{ bootstrap_user | default('todd') }}"
+    ansible_python_interpreter: auto_silent
+
+  # A freshly built box is usually still running unattended-upgrades, which
+  # holds the dpkg lock well past the 60s default.
+  module_defaults:
+    ansible.builtin.apt:
+      lock_timeout: 300
+
+  tasks:
+    - name: Check host connectivity
+      ansible.builtin.ping:
+
+    - name: "update hostnames"
+      tags:
+        - bootstrap
+      ansible.builtin.hostname:
+        name: hullabaloo
+
+    # Without this every sudo pays a failed lookup and warns about being
+    # unable to resolve the host.
+    - name: "resolve own hostname"
+      tags:
+        - bootstrap
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '^127\.0\.1\.1\s'
+        line: "127.0.1.1 hullabaloo"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Read secrets from 1Password
+      tags:
+        - always
+      ansible.builtin.shell: "op read 'op://{{ item.key }}' < /dev/null"
+      delegate_to: localhost
+      become: false
+      loop:
+        - key: Infrastructure/1Password - Doco-CD/password
+          var: doco_1pw_sa_token
+        - key: Infrastructure/Doco-CD/api_secret
+          var: doco_api_key
+        - key: Infrastructure/Doco-CD/webhook_secret
+          var: doco_webhook_secret
+        - key: Infrastructure - Automation/CrowdSec/bouncer_key_hullabaloo
+          var: crowdsec_api_key
+        - key: Developer/Personal SSH Key/public key
+          var: todd_ssh_public_key
+      check_mode: false
+      changed_when: false
+      no_log: true
+      register: secrets_raw
+
+    - name: Set secret facts
+      tags:
+        - always
+      ansible.builtin.set_fact:
+        doco_1pw_sa_token: "{{ secrets_raw.results[0].stdout }}"
+        doco_api_key: "{{ secrets_raw.results[1].stdout }}"
+        doco_webhook_secret: "{{ secrets_raw.results[2].stdout }}"
+        crowdsec_api_key: "{{ secrets_raw.results[3].stdout }}"
+        todd_ssh_public_key: "{{ secrets_raw.results[4].stdout }}"
+      no_log: true
+
+    - name: packages
+      tags:
+        - packages
+      block:
+        - name: packages | Install Docker
+          ansible.builtin.shell: curl -fsSL https://get.docker.com | sh
+          args:
+            executable: /bin/bash
+            creates: /usr/bin/docker
+
+        - name: packages | Install ufw
+          ansible.builtin.apt:
+            name: ufw
+            state: present
+            update_cache: false
+
+        - name: packages | Install ipset
+          ansible.builtin.apt:
+            name: ipset
+            state: present
+            update_cache: false
+
+    # RackNerd images ship root-only with password auth enabled, so the
+    # unprivileged user has to exist before sshd is hardened below.
+    - name: users
+      tags:
+        - bootstrap
+        - users
+      block:
+        - name: users | Create todd user
+          ansible.builtin.user:
+            name: todd
+            groups: sudo
+            append: true
+            shell: /bin/bash
+            state: present
+
+        - name: users | Grant passwordless sudo
+          ansible.builtin.copy:
+            dest: /etc/sudoers.d/todd
+            content: "todd ALL=(ALL) NOPASSWD:ALL\n"
+            owner: root
+            group: root
+            mode: "0440"
+            validate: visudo -cf %s
+
+    - name: ssh | Authorize SSH key for todd user
+      tags:
+        - ssh
+        - users
+      ansible.posix.authorized_key:
+        user: todd
+        state: present
+        key: "{{ todd_ssh_public_key }}"
+
+    - name: ssh
+      tags:
+        - ssh
+      block:
+        - name: ssh | Harden sshd_config
+          ansible.builtin.copy:
+            dest: /etc/ssh/sshd_config.d/01-hardening.conf
+            content: |
+              PermitRootLogin no
+              PasswordAuthentication no
+              MaxAuthTries 3
+              LoginGraceTime 20
+            owner: root
+            group: root
+            mode: "0644"
+          notify: Restart ssh.socket
+
+    # Docker publishes its ports around ufw; these rules document what the
+    # host is meant to expose and cover anything run outside Docker.
+    - name: firewall
+      tags:
+        - firewall
+      block:
+        - name: firewall | Allow ports
+          community.general.ufw:
+            rule: allow
+            port: "{{ item.port }}"
+            proto: "{{ item.protocol | default('tcp') }}"
+          loop:
+            - name: SSH
+              port: 22
+            - name: HTTP
+              port: 80
+            - name: HTTPS
+              port: 443
+            - name: HTTP/3
+              port: 443
+              protocol: udp
+            - name: Fluxer voice TCP
+              port: 7881
+            - name: Fluxer voice UDP
+              port: 7882
+              protocol: udp
+
+        - name: firewall | Enable UFW
+          community.general.ufw:
+            state: enabled
+            policy: deny
+          notify: Restart Docker
+
+    - name: docker
+      tags:
+        - docker
+      block:
+        - name: docker | Create edge docker network
+          community.docker.docker_network:
+            name: edge
+            driver: bridge
+            state: present
+
+        - name: docker | Create Caddy access log directory
+          ansible.builtin.file:
+            path: /var/log/caddy
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+
+        # Fluxer trusts X-Forwarded-For from FLUXER_EDGE_TRUSTED_PROXIES, so it
+        # sits on its own network shared only with Caddy, and that network's
+        # subnet is the trusted range.
+        - name: docker | Create fluxer docker network
+          community.docker.docker_network:
+            name: fluxer
+            driver: bridge
+            ipam_config:
+              - subnet: 192.168.250.0/29
+            state: present
+
+    - name: doco-cd
+      tags:
+        - doco-cd
+      vars:
+        dococd_config_dir: /opt/doco-cd
+      block:
+        - name: doco-cd | Create directory
+          ansible.builtin.file:
+            path: "{{ dococd_config_dir }}"
+            state: directory
+            owner: todd
+            group: todd
+            mode: "0755"
+
+        - name: doco-cd | Copy docker-compose app file
+          ansible.builtin.copy:
+            src: ../../docker/hullabaloo/.doco-cd/docker-compose.app.yaml
+            dest: "{{ dococd_config_dir }}/docker-compose.yaml"
+            owner: todd
+            group: todd
+            mode: "0644"
+          register: compose_file
+
+        - name: doco-cd | Create secrets
+          ansible.builtin.copy:
+            dest: "{{ dococd_config_dir }}/{{ item.name }}"
+            content: |
+              {{ item.content }}
+            owner: todd
+            group: todd
+            mode: "0600"
+          no_log: true
+          loop:
+            - name: 1pw_token
+              content: "{{ doco_1pw_sa_token }}"
+            - name: api_keys
+              content: |
+                - key: {{ doco_api_key }}
+                  role: full
+            - name: webhook_secret
+              content: "{{ doco_webhook_secret }}"
+
+        - name: doco-cd | Run docker-compose
+          community.docker.docker_compose_v2:
+            project_src: "{{ dococd_config_dir }}"
+            files:
+              - docker-compose.yaml
+            pull: always
+            state: present
+          when: not ansible_check_mode
+
+        - name: doco-cd | Wait for healthy
+          community.docker.docker_container_info:
+            name: doco-cd
+          register: dococd_info
+          until: dococd_info.container.State.Health.Status == "healthy"
+          retries: 30
+          delay: 10
+          when: not ansible_check_mode
+
+    # LiveKit asks for a larger UDP receive buffer and logs a warning without it.
+    - name: sysctl | Raise UDP receive buffer for voice
+      tags:
+        - sysctl
+      ansible.posix.sysctl:
+        name: net.core.rmem_max
+        value: "5000000"
+        sysctl_file: /etc/sysctl.d/90-fluxer.conf
+        state: present
+
+    - name: crowdsec
+      tags:
+        - crowdsec
+      block:
+        # The bouncer key is registered on the cluster LAPI through its
+        # BOUNCER_KEY_hullabaloo env var, not here.
+        - name: crowdsec | Ensure /etc/apt/keyrings exists
+          ansible.builtin.file:
+            path: /etc/apt/keyrings
+            state: directory
+            mode: "0755"
+
+        - name: crowdsec | Download apt signing key
+          ansible.builtin.get_url:
+            url: https://packagecloud.io/crowdsec/crowdsec/gpgkey
+            dest: /etc/apt/keyrings/crowdsec.asc
+            mode: "0644"
+
+        - name: crowdsec | Add apt repository
+          ansible.builtin.deb822_repository:
+            name: crowdsec
+            types: deb
+            uris: https://packagecloud.io/crowdsec/crowdsec/any
+            suites: any
+            components: main
+            signed_by: /etc/apt/keyrings/crowdsec.asc
+            state: present
+          register: crowdsec_repo
+
+        - name: crowdsec | Update apt cache
+          ansible.builtin.apt:
+            update_cache: true
+          when: crowdsec_repo is changed
+
+        - name: crowdsec | Install host firewall bouncer
+          ansible.builtin.apt:
+            name: crowdsec-firewall-bouncer-iptables
+            state: present
+
+        - name: crowdsec | Render bouncer config
+          ansible.builtin.template:
+            src: crowdsec-firewall-bouncer.yaml.j2
+            dest: /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml
+            owner: root
+            group: root
+            mode: "0600"
+          notify: Restart crowdsec-firewall-bouncer
+
+        - name: crowdsec | Enable + start bouncer
+          ansible.builtin.systemd:
+            name: crowdsec-firewall-bouncer
+            enabled: true
+            state: started
+
+        - name: crowdsec | Verify bouncer is active
+          ansible.builtin.command: systemctl is-active crowdsec-firewall-bouncer
+          changed_when: false
+
+    - name: geo-block
+      tags:
+        - geo-block
+      vars:
+        blocked_countries:
+          - RU
+          - IL
+          - IR
+          - CN
+          - KP
+          - BY
+          - CU
+      block:
+        - name: geo-block | Create directory
+          ansible.builtin.file:
+            path: /opt/geo-block
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+
+        - name: geo-block | Render update script
+          ansible.builtin.template:
+            src: update-country-blocks.sh.j2
+            dest: /opt/geo-block/update-country-blocks.sh
+            owner: root
+            group: root
+            mode: "0755"
+
+        - name: geo-block | Run initial block update
+          ansible.builtin.shell:
+            cmd: /opt/geo-block/update-country-blocks.sh "{{ blocked_countries | join(' ') }}"
+            creates: /opt/geo-block/zones
+
+        - name: geo-block | Create weekly cron job
+          ansible.builtin.cron:
+            name: "GeoIP country block weekly refresh"
+            minute: "0"
+            hour: "3"
+            day: "*"
+            month: "*"
+            weekday: "0"
+            job: "/opt/geo-block/update-country-blocks.sh {{ blocked_countries | join(' ') }} >> /var/log/geo-block.log 2>&1"
+            state: present
+
+        - name: geo-block | Create reboot cron job
+          ansible.builtin.cron:
+            name: "GeoIP country block restore on reboot"
+            special_time: reboot
+            job: "/opt/geo-block/update-country-blocks.sh {{ blocked_countries | join(' ') }} >> /var/log/geo-block.log 2>&1"
+            state: present
+
+  handlers:
+    - name: Restart ssh.socket
+      ansible.builtin.service:
+        name: ssh.socket
+        state: restarted
+
+    - name: Restart Docker
+      ansible.builtin.service:
+        name: docker
+        state: restarted
+
+    - name: Restart crowdsec-firewall-bouncer
+      ansible.builtin.service:
+        name: crowdsec-firewall-bouncer
+        state: restarted

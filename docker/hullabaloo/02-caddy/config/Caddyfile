@@ -1,0 +1,31 @@
+{
+	email {$CADDY_ACME_EMAIL}
+
+	log default {
+		output stdout
+		format json
+	}
+}
+
+(access_log) {
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+		format json
+	}
+}
+
+# Fluxer runs in proxy mode on the fluxer network. Caddy replaces any
+# client-sent X-Forwarded-For, passes WebSockets through and sets no body
+# limit, which covers Fluxer's reverse-proxy requirements.
+chat.bonksquad.com {
+	import access_log
+	reverse_proxy fluxer:8080
+}
+
+hullabaloo-doco-cd.greyrock.io {
+	import access_log
+	reverse_proxy doco-cd:8880
+}
