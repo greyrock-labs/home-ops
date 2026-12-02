@@ -21,21 +21,31 @@ Those backups stay on the box. Email goes through Cloudflare Email Sending as
 
 ## Bootstrap
 
-The image ships root only. The first run creates `todd`, then disables root and password
-logins:
+The image ships root only. Before the first run, log in as root with the password and create
+`todd` with passwordless sudo:
 
 ```sh
-cd ansible/hullabaloo
-OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES mise exec -- ansible-playbook -i hullabaloo.greyrock.io, playbook.yaml -e bootstrap_user=root
+adduser --gecos "" todd
+usermod -aG sudo todd
+echo 'todd ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/todd
+chmod 440 /etc/sudoers.d/todd
 ```
 
-Later runs connect as `todd`. CrowdSec registration (bouncer key and machine) is described in
-`docs/network/public-edge.md`.
+Then, from the Mac and the repo root:
+
+```sh
+ssh-copy-id todd@hullabaloo.greyrock.io
+ansible-playbook -i hullabaloo.greyrock.io, ansible/hullabaloo/playbook.yaml
+```
+
+The playbook disables root and password logins. CrowdSec registration (bouncer key and machine)
+is described in `docs/network/public-edge.md`. Uptime is checked by the cluster Gatus
+(`chat.bonksquad.com`, group `external`), which alerts through `GatusEndpointDown`.
 
 ## First Fluxer setup
 
 ```sh
-docker exec fluxer fluxerd setup-token
+sudo docker exec fluxer fluxerd setup-token
 ```
 
 Then open `https://chat.bonksquad.com`. The sign-in choice (username or email) made there can't

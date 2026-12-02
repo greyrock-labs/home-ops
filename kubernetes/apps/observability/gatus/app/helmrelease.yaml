@@ -84,6 +84,8 @@ spec:
             subPath: config.yaml
           - path: /config/config-skedaddle.yaml
             subPath: skedaddle.yaml
+          - path: /config/config-hullabaloo.yaml
+            subPath: hullabaloo.yaml
     rbac:
       roles:
         gatus:
