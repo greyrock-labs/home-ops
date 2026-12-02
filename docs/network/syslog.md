@@ -15,7 +15,7 @@ loopback `10.255.255.10`, `gameroom-crs309` `10.1.99.20` and `garage-crs309` `10
 
 ```
 /system logging action add name=victorialogs target=remote remote=10.1.25.44 remote-port=514 src-address=<own source IP> remote-log-format=syslog syslog-facility=local0
-/system logging add topics=dhcp action=victorialogs
+/system logging add topics=dhcp,!debug action=victorialogs
 /system logging add topics=error action=victorialogs
 /system logging add topics=warning action=victorialogs
 /system logging add topics=critical action=victorialogs
@@ -38,6 +38,10 @@ Gotchas:
 
 Unlike the Ruckus gear, these parse fully: `hostname` is the device identity, `facility`
 is 16 (local0), and severity comes from the topic.
+
+`!debug` on the dhcp rule drops the per-field packet dumps (every DHCPv4 request/ack and
+the 2.5-minute office PD renew), about 40k records a day. Lease `assigned`/`deassigned` and
+the WAN client's `got`/`lost IP address` lines are info and still arrive.
 
 ### Firewall logging
 
