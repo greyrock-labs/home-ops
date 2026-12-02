@@ -67,13 +67,31 @@ sudo systemctl start fluxer-backup.service
 journalctl -u fluxer-backup.service -n 5
 ```
 
-Restore (not yet tested; the backup must come from the same Fluxer release or an earlier
-one). Decrypt it, then stream it into the stopped container's volume:
+### Restore
+
+Tested on 2026-12-02 (check, then a full restore into a throwaway volume that started
+healthy). A backup must come from the same Fluxer release or an earlier one. The private key
+stays on the Mac: the archive is pulled through the box, decrypted locally, and streamed back.
+Pick the object from `sudo rclone --config /etc/fluxer-backup/rclone.conf lsl r2:bonk-squad-fluxer/`.
+
+Check a backup without changing anything:
+
+```fish
+ssh todd@hullabaloo.greyrock.io 'sudo rclone --config /etc/fluxer-backup/rclone.conf cat r2:bonk-squad-fluxer/<object>' | mise exec age@1.1.1 -- age -d -i (op read "op://Docker/Fluxer Backups - age/password" | psub) | ssh todd@hullabaloo.greyrock.io 'sudo docker exec -i fluxer fluxerd restore --check -'
+```
+
+Restore it. This replaces everything in `fluxer-data`, so stop Fluxer first
+(`sudo docker stop fluxer`), then:
+
+```fish
+ssh todd@hullabaloo.greyrock.io 'sudo rclone --config /etc/fluxer-backup/rclone.conf cat r2:bonk-squad-fluxer/<object>' | mise exec age@1.1.1 -- age -d -i (op read "op://Docker/Fluxer Backups - age/password" | psub) | ssh todd@hullabaloo.greyrock.io 'sudo docker run --rm -i -v fluxer-data:/var/lib/fluxer -e FLUXER_DOMAIN=chat.bonksquad.com -e FLUXER_INSTALL_METHOD=compose $(sudo docker inspect -f "{{.Config.Image}}" fluxer) restore -'
+```
+
+Then `sudo docker start fluxer`. The restore stages the decrypted archive in the volume's
+`backups` folder; delete it afterwards so no unencrypted copy stays on the box:
 
 ```sh
-sudo docker stop fluxer
-age -d -i <private key file> fluxer-<timestamp>.tar.zst.age | sudo docker run --rm -i -v fluxer-data:/var/lib/fluxer "$(sudo docker inspect -f '{{.Config.Image}}' fluxer)" restore -
-sudo docker start fluxer
+sudo find /var/lib/docker/volumes/fluxer-data/_data/backups -type f -delete
 ```
 
 ## First Fluxer setup
