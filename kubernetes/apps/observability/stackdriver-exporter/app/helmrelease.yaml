@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: quay.io/prometheuscommunity/stackdriver-exporter
-              tag: v0.19.0@sha256:c0a0cbf76570bb7b50455a44d32f3fc9e9012812e5510ec85f7c65170420a737
+              tag: v0.20.0@sha256:0a7f2b1754e734c8073bdac42a60cb47b3193d06965c22b5bb948130fa555ec4
             # Gemini API usage for the scrypted project (Scrypted's LLM plugin).
             # Each Prometheus scrape makes Cloud Monitoring API calls, so the
             # ServiceMonitor scrapes every 5m. DELTA metrics are aggregated
