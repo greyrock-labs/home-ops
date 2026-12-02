@@ -33,7 +33,7 @@ spec:
           app:
             image:
               repository: docker.io/library/python
-              tag: 3.15.2-trixie@sha256:b856c51ddffa0dfb3a25c7351abd0218857495922cf37352959b17ee03c0c938
+              tag: 3.15.2-trixie@sha256:3d1658e01618252971a86afa386e04d9ec4128d65815a685f51d8b885c8e59f7
             command:
               - python3
               - /script/push-certs.py
