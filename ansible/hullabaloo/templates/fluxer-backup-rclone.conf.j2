@@ -7,3 +7,6 @@ endpoint = {{ r2_endpoint }}
 acl = private
 # The token is limited to one bucket and can't list or create buckets.
 no_check_bucket = true
+# rclone 1.60 checks each upload with HEAD ?versionId=, which R2 answers with
+# 501 Not Implemented. The PUT itself already succeeded.
+no_head = true
