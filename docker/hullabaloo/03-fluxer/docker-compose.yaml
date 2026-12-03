@@ -24,10 +24,12 @@ services:
       FLUXER_EMAIL_SMTP_PORT: 465
       FLUXER_EMAIL_SMTP_TLS_MODE: implicit
       FLUXER_EMAIL_SMTP_USERNAME: api_token
-      # Fluxer's own backups are unencrypted and stay in fluxer-data. Backups
-      # are encrypted and sent to R2 by the fluxer-backup timer (Ansible).
-      FLUXER_BACKUP_ON_UPGRADE: "false"
-      FLUXER_BACKUP_SCHEDULE: "off"
+      # Backups land unencrypted in fluxer-data/backups. The
+      # fluxer-backup-sweep path unit (Ansible) encrypts each one, uploads it
+      # to R2 and deletes it. The hour is UTC.
+      FLUXER_BACKUP_HOUR: "9"
+      FLUXER_BACKUP_ON_UPGRADE: "true"
+      FLUXER_BACKUP_SCHEDULE: daily
     ports:
       - 7881:7881
       - 7882:7882/udp

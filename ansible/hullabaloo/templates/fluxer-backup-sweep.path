@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch Fluxer's backups folder
+
+[Path]
+# Fires when an archive is renamed into place (or anything else changes).
+PathChanged=/var/lib/docker/volumes/fluxer-data/_data/backups
+Unit=fluxer-backup-sweep.service
+
+[Install]
+WantedBy=multi-user.target

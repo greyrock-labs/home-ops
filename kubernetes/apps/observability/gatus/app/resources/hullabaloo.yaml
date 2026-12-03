@@ -14,8 +14,8 @@ endpoints:
       - "[STATUS] == 200"
       - "[BODY] == OK"
 
-# hullabaloo's fluxer-backup job pushes here after each upload to R2, and
-# reports success=false if the job fails. No push for 25h fails the endpoint.
+# hullabaloo's fluxer-backup-sweep pushes here after each upload to R2, and
+# reports success=false if a step fails. No push for 25h fails the endpoint.
 external-endpoints:
   - name: fluxer backup
     group: external

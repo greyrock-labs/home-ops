@@ -1,0 +1,8 @@
+[Unit]
+Description=Encrypt Fluxer backups and move them to R2
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/fluxer-backup-sweep

@@ -331,9 +331,10 @@
           ansible.builtin.command: systemctl is-active crowdsec-firewall-bouncer
           changed_when: false
 
-    # Fluxer's own backups are unencrypted and stay on the box, so they are off.
-    # This streams fluxerd backup through age to R2 instead. The box only holds
-    # the age public key; the private key is in 1Password.
+    # Fluxer writes its backups (daily, pre-upgrade, manual) unencrypted into
+    # its backups folder. A path unit encrypts each finished archive with age,
+    # uploads it to R2 and deletes it. The box only holds the age public key;
+    # the private key is in 1Password.
     - name: backup
       tags:
         - backup
@@ -397,10 +398,27 @@
             mode: "0600"
           no_log: true
 
-        - name: backup | Install backup script
+        - name: backup | Stop the old streaming backup timer
+          ansible.builtin.systemd:
+            name: fluxer-backup.timer
+            enabled: false
+            state: stopped
+          failed_when: false
+          when: not ansible_check_mode
+
+        - name: backup | Remove the old streaming backup
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: absent
+          loop:
+            - /etc/systemd/system/fluxer-backup.service
+            - /etc/systemd/system/fluxer-backup.timer
+            - /usr/local/bin/fluxer-backup
+
+        - name: backup | Install sweep script
           ansible.builtin.template:
-            src: fluxer-backup.sh.j2
-            dest: /usr/local/bin/fluxer-backup
+            src: fluxer-backup-sweep.sh.j2
+            dest: /usr/local/bin/fluxer-backup-sweep
             owner: root
             group: root
             mode: "0755"
@@ -413,15 +431,19 @@
             group: root
             mode: "0644"
           loop:
-            - fluxer-backup.service
-            - fluxer-backup.timer
+            - fluxer-backup-sweep.service
+            - fluxer-backup-sweep.path
+            - fluxer-backup-sweep.timer
 
-        - name: backup | Enable and start timer
+        - name: backup | Enable and start the watcher and retry timer
           ansible.builtin.systemd:
-            name: fluxer-backup.timer
+            name: "{{ item }}"
             daemon_reload: true
             enabled: true
             state: started
+          loop:
+            - fluxer-backup-sweep.path
+            - fluxer-backup-sweep.timer
           when: not ansible_check_mode
 
     - name: geo-block

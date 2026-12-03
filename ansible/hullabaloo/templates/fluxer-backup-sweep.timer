@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly retry for Fluxer backups the watcher missed
+
+[Timer]
+OnBootSec=5min
+OnCalendar=hourly
+Unit=fluxer-backup-sweep.service
+
+[Install]
+WantedBy=timers.target

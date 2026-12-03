@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Encrypts each finished archive Fluxer writes into its backups folder
+# (scheduled, pre-upgrade or manual), uploads it to R2 and deletes it.
+# Fluxer writes <name>.tar.zst.partial and renames it when complete; restore
+# stages its archive under a dot name. The glob skips both.
+set -euo pipefail
+shopt -s nullglob
+
+dir=/var/lib/docker/volumes/fluxer-data/_data/backups
+
+heartbeat() {
+  curl -fsS -m 20 -X POST \
+    -H "Authorization: Bearer $(cat /etc/fluxer-backup/heartbeat-token)" \
+    "https://status.greyrock.io/api/v1/endpoints/external_fluxer-backup/external?success=$1" >/dev/null
+}
+trap 'heartbeat false || true' ERR
+
+# Loop until empty: an archive finished while this runs gets no new trigger.
+while files=("${dir}"/[!.]*.tar.zst) && [[ -n "${files[0]:-}" ]]; do
+  for f in "${files[@]}"; do
+    object="$(basename "${f}").age"
+    age --encrypt --recipient '{{ fluxer_backup_age_recipient }}' "${f}" \
+      | rclone --config /etc/fluxer-backup/rclone.conf rcat "r2:{{ fluxer_backup_bucket }}/${object}"
+    rm -f -- "${f}"
+    echo "uploaded ${object}"
+    heartbeat true
+  done
+done

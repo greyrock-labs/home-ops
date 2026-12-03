@@ -44,14 +44,19 @@ is described in `docs/network/public-edge.md`. Uptime is checked by the cluster 
 
 ## Backups
 
-Fluxer's own backups are unencrypted and land in its volume, so both are off
-(`FLUXER_BACKUP_SCHEDULE=off`, `FLUXER_BACKUP_ON_UPGRADE=false`). Instead the
-`fluxer-backup` systemd timer (Ansible tag `backup`) runs at 09:00 UTC and streams
-`fluxerd backup --out -` through `age` to the R2 bucket `bonk-squad-fluxer`, so no
-unencrypted copy is written on the box. Each object is a full backup (database, uploads,
-search index, keys). R2 deletes objects after 30 days.
+Fluxer makes its own backups into the `backups` folder of `fluxer-data`: daily at 09:00 UTC
+(`FLUXER_BACKUP_SCHEDULE=daily`, `FLUXER_BACKUP_HOUR=9`), before each upgrade
+(`FLUXER_BACKUP_ON_UPGRADE=true`; database, passwords and keys only) and on demand. Fluxer
+stops for a few seconds while it copies volumes, so `/_health` can blip during a backup.
 
-After each upload the job pushes `success=true` to the cluster Gatus external endpoint
+Those archives are unencrypted, so the `fluxer-backup-sweep` path unit (Ansible tag `backup`)
+watches the folder. Fluxer writes `<name>.tar.zst.partial` and renames it when it is
+complete; the sweep then encrypts it with `age`, uploads it to the R2 bucket
+`bonk-squad-fluxer` as `<name>.tar.zst.age`, and deletes the local file. It ignores
+`.partial` files and dot files (restore staging). An hourly timer retries anything the
+watcher missed. R2 deletes objects after 30 days.
+
+After each upload the sweep pushes `success=true` to the cluster Gatus external endpoint
 `fluxer backup` (group `external`), and `success=false` if any step fails. A failure, or no
 push for 25 hours, fires `GatusEndpointDown`. The token is `Kubernetes/Gatus - Fluxer Backup
 Heartbeat` (`token`), read by Gatus through `gatus-secret` and by Ansible for the box.
@@ -64,8 +69,8 @@ Heartbeat` (`token`), read by Gatus through `gatus-secret` and by Ansible for th
 Run a backup by hand, for example before merging a Fluxer upgrade:
 
 ```sh
-sudo systemctl start fluxer-backup.service
-journalctl -u fluxer-backup.service -n 5
+sudo docker exec fluxer fluxerd backup
+journalctl -u fluxer-backup-sweep.service -n 5
 ```
 
 ### Restore
@@ -89,7 +94,8 @@ ssh todd@hullabaloo.greyrock.io 'sudo rclone --config /etc/fluxer-backup/rclone.
 ```
 
 Then `sudo docker start fluxer`. The restore stages the decrypted archive in the volume's
-`backups` folder; delete it afterwards so no unencrypted copy stays on the box:
+`backups` folder under a dot name, which the sweep skips; delete it afterwards so no
+unencrypted copy stays on the box:
 
 ```sh
 sudo find /var/lib/docker/volumes/fluxer-data/_data/backups -type f -delete
