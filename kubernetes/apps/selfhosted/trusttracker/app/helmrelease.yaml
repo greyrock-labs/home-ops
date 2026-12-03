@@ -54,6 +54,12 @@ spec:
             readOnly: true
     route:
       app:
+        # The cadshosting ListenerSet carries no Gatus group, unlike envoy-external.
+        annotations:
+          gatus.home-operations.com/endpoint: |-
+            client:
+              dns-resolver: tcp://1.1.1.1:53
+            group: external
         hostnames:
           - trusttracker.cadshosting.com
         parentRefs:
