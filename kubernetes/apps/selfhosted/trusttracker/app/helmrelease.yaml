@@ -54,12 +54,9 @@ spec:
             readOnly: true
     route:
       app:
-        # The cadshosting ListenerSet carries no Gatus group, unlike envoy-external.
+        # Checked by gatus-cadshosting (status.cadshosting.com), not the greyrock.io Gatus.
         annotations:
-          gatus.home-operations.com/endpoint: |-
-            client:
-              dns-resolver: tcp://1.1.1.1:53
-            group: external
+          gatus.home-operations.com/enabled: "false"
         hostnames:
           - trusttracker.cadshosting.com
         parentRefs:

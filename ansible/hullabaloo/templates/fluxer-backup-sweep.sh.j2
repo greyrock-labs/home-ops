@@ -11,7 +11,7 @@ dir=/var/lib/docker/volumes/fluxer-data/_data/backups
 heartbeat() {
   curl -fsS -m 20 -X POST \
     -H "Authorization: Bearer $(cat /etc/fluxer-backup/heartbeat-token)" \
-    "https://status.greyrock.io/api/v1/endpoints/external_fluxer-backup/external?success=$1" >/dev/null
+    "https://status.cadshosting.com/api/v1/endpoints/external_fluxer-backup/external?success=$1" >/dev/null
 }
 trap 'heartbeat false || true' ERR
 

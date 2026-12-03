@@ -1,0 +1,48 @@
+---
+# Public status page for cadshosting.com. Kept apart from the greyrock.io
+# Gatus so nothing here links to greyrock.io.
+endpoints:
+  - name: fluxer.cadshosting.com
+    group: external
+    url: https://fluxer.cadshosting.com/_health
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+  - name: fluxer.cadshosting.com api
+    group: external
+    url: https://fluxer.cadshosting.com/api/v1/_health
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY] == OK"
+  - name: trusttracker.cadshosting.com
+    group: external
+    url: https://trusttracker.cadshosting.com
+    interval: 1m
+    client:
+      dns-resolver: tcp://1.1.1.1:53
+    conditions:
+      - "[STATUS] == 200"
+
+# hullabaloo's fluxer-backup-sweep pushes here after each upload to R2, and
+# reports success=false if a step fails. No push for 25h fails the endpoint.
+external-endpoints:
+  - name: fluxer backup
+    group: external
+    token: ${FLUXER_BACKUP_HEARTBEAT_TOKEN}
+    heartbeat:
+      interval: 25h
+
+metrics: true
+
+storage:
+  type: sqlite
+  caching: true
+  path: ${GATUS_CONFIG_PATH}/gatus.db
+
+ui:
+  title: Status | cadshosting.com
+  header: cadshosting.com Status
+
+web:
+  port: ${GATUS_WEB_PORT}

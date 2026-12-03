@@ -1,0 +1,88 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: gatus-cadshosting
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: gatus-cadshosting
+  interval: 30m
+  values:
+    controllers:
+      gatus-cadshosting:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          securityContext:
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+        containers:
+          gatus:
+            image:
+              repository: ghcr.io/twin/gatus
+              tag: v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
+            env:
+              GATUS_DELAY_START_SECONDS: 5
+              GATUS_CONFIG_PATH: /config
+              GATUS_WEB_PORT: &httpPort 8080
+            envFrom:
+              - secretRef:
+                  name: gatus-cadshosting-secret
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *httpPort
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 3
+              readiness: *probes
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - "ALL"
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+    persistence:
+      config:
+        accessMode: ReadWriteOnce
+        size: 1Gi
+        storageClass: miroir-local
+      config-file:
+        type: configMap
+        name: gatus-cadshosting-configmap
+        globalMounts:
+          - path: /config/config.yaml
+            subPath: config.yaml
+    route:
+      app:
+        # Keep this route off the greyrock.io Gatus.
+        annotations:
+          gatus.home-operations.com/enabled: "false"
+        hostnames:
+          - status.cadshosting.com
+        parentRefs:
+          - group: gateway.networking.k8s.io
+            kind: ListenerSet
+            name: envoy-external-cadshosting
+            namespace: network
+    service:
+      app:
+        ports:
+          http:
+            port: *httpPort
