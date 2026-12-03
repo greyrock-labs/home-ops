@@ -1,5 +1,14 @@
 ---
 endpoints:
+  - name: hullabaloo | ping
+    group: vps
+    url: icmp://192.3.55.67
+    interval: 1m
+    ui:
+      hide-url: true
+      hide-hostname: true
+    conditions:
+      - "[CONNECTED] == true"
   - name: fluxer.cadshosting.com
     group: external
     url: https://fluxer.cadshosting.com/_health
