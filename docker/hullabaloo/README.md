@@ -66,7 +66,7 @@ Heartbeat` (`token`), read by Gatus through `gatus-secret` and by Ansible for th
 | `Cloudflare - R2 - Fluxer Backups` | R2 endpoint and token (Object Read & Write on the bucket, limited to 192.3.55.67) |
 | `Fluxer Backups - age`             | age private key (`password`) and `public_key`; only the public key is on the box  |
 
-Run a backup by hand, for example before merging a Fluxer upgrade:
+Run a backup by hand:
 
 ```sh
 sudo docker exec fluxer fluxerd backup
