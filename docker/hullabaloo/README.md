@@ -39,7 +39,8 @@ ansible-playbook -i hullabaloo.greyrock.io, ansible/hullabaloo/playbook.yaml
 
 The playbook disables root and password logins. CrowdSec registration (bouncer key and machine)
 is described in `docs/network/public-edge.md`. Uptime is checked by the cluster Gatus
-(`fluxer.cadshosting.com`, group `external`), which alerts through `GatusEndpointDown`.
+(`fluxer.cadshosting.com` for `/_health` and `fluxer.cadshosting.com api` for
+`/api/v1/_health`, group `external`), which alerts through `GatusEndpointDown`.
 
 ## Backups
 
