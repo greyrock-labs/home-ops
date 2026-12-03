@@ -17,6 +17,8 @@ services:
       - caddy-config:/config
       # Access logs for the CrowdSec agent (01-crowdsec reads /var/log).
       - /var/log/caddy:/var/log/caddy
+      # Static legal pages for fluxer.cadshosting.com.
+      - ./site:/srv/legal:ro
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile

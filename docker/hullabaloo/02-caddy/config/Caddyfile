@@ -22,7 +22,22 @@
 # limit, which covers Fluxer's reverse-proxy requirements.
 fluxer.cadshosting.com {
 	import access_log
-	reverse_proxy fluxer:8080
+
+	# Static legal pages linked from Fluxer's instance settings (site/).
+	@legal path /terms /privacy /guidelines
+	handle @legal {
+		root * /srv/legal
+		rewrite * {path}.html
+		file_server
+	}
+	handle_path /legal/* {
+		root * /srv/legal
+		file_server
+	}
+
+	handle {
+		reverse_proxy fluxer:8080
+	}
 }
 
 hullabaloo-doco-cd.greyrock.io {

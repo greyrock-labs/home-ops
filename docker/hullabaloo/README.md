@@ -6,7 +6,7 @@ It is independent of home: nothing here goes through the public-edge tunnel.
 | Stack         | Purpose                                                                                       |
 | ------------- | --------------------------------------------------------------------------------------------- |
 | `01-crowdsec` | Agent only; sshd (journald) and Caddy access logs to the cluster LAPI as machine `hullabaloo` |
-| `02-caddy`    | TLS for `fluxer.cadshosting.com` → `fluxer:8080` and `hullabaloo-doco-cd.greyrock.io` → `doco-cd` |
+| `02-caddy`    | TLS for `fluxer.cadshosting.com` → `fluxer:8080` (plus static `/terms`, `/privacy`, `/guidelines` from `site/`) and `hullabaloo-doco-cd.greyrock.io` → `doco-cd` |
 | `03-fluxer`   | Fluxer in proxy mode; voice on 7881/tcp and 7882/udp straight to the host                     |
 
 Networks, created by Ansible:
