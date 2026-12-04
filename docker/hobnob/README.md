@@ -35,11 +35,11 @@ the third.
 
 ## Kea DHCP
 
-Kea takes over DHCP from the router one VLAN at a time. The router's and office-crs309's
-DHCP relays point a VLAN at both Kea addresses, and the router's DHCP server for it is
-then disabled. VLAN 20 is different: Kea is on it and hears its broadcasts directly, so it
-is left out of the config (`"serve": False` in `gen_kea.py`) until its cutover, and the
-office-crs309 `relay-vlan20` is disabled rather than repointed.
+Kea serves DHCP for every VLAN; the router's DHCP servers are disabled. The router's and
+office-crs309's DHCP relays send each VLAN to both Kea addresses, except VLAN 20: Kea is on
+it and hears its broadcasts directly, so office-crs309's `relay-vlan20` is disabled. Kea is
+authoritative, so a client asking to keep a lease Kea does not know gets an answer at once
+instead of silence.
 
 The subnets copy the router's DHCP settings (pools, lease times, DNS, NTP, domain, netboot).
 Reservations are the NetBox IP addresses tagged `dhcp-reservation`; each comment holds

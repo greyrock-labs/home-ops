@@ -22,14 +22,14 @@ DOMAIN = "internal.greyrock.io"
 HOSTS = {"hobnob": "10.1.20.29", "gabble": "10.1.20.30"}
 HA_PORT = 8005
 
-# One entry per router DHCP server. "serve": False keeps a subnet out until its
-# cutover: Kea hears VLAN 20 broadcasts directly, so serving it early would
-# compete with the router. Relayed subnets only match their relay's giaddr.
+# One entry per router DHCP server. "serve": False keeps a subnet out of the
+# config. Relayed subnets match their relay's giaddr; VLAN 20 is the NUCs' own
+# network, so Kea hears its broadcasts directly.
 SUBNETS = [
     {"id": 10, "server": "dhcp-vlan10", "subnet": "10.1.10.0/24", "pool": "10.1.10.6 - 10.1.10.254",
      "router": "10.1.10.1", "dns": DNS, "ntp": NTP, "domain": DOMAIN, "netboot": True, "lease": 28800, "serve": True},
     {"id": 20, "server": "dhcp-vlan20", "subnet": "10.1.20.0/24", "pool": "10.1.20.6 - 10.1.20.254",
-     "router": "10.1.20.1", "dns": DNS, "ntp": NTP, "domain": None, "netboot": True, "lease": 28800, "serve": False},
+     "router": "10.1.20.1", "dns": DNS, "ntp": NTP, "domain": None, "netboot": True, "lease": 28800, "serve": True},
     {"id": 50, "server": "dhcp-vlan50", "subnet": "10.1.50.0/24", "pool": "10.1.50.6 - 10.1.50.254",
      "router": "10.1.50.1", "dns": DNS, "ntp": NTP, "domain": DOMAIN, "netboot": False, "lease": 28800, "serve": True},
     {"id": 60, "server": "dhcp-vlan60", "subnet": "10.1.60.0/24", "pool": "10.1.60.6 - 10.1.60.254",
@@ -91,7 +91,10 @@ def config(host, res):
         {"name": "hobnob", "url": f"http://{HOSTS['hobnob']}:{HA_PORT}/", "role": "primary", "auto-failover": True},
         {"name": "gabble", "url": f"http://{HOSTS['gabble']}:{HA_PORT}/", "role": "standby", "auto-failover": True},
     ]
+    # Kea is the only DHCP server on every subnet, so it answers a request for a
+    # lease it does not know (another server's) instead of staying silent.
     return {"Dhcp4": {
+        "authoritative": True,
         "interfaces-config": {"interfaces": [f"enp0s25/{HOSTS[host]}"]},
         "lease-database": {"type": "memfile", "persist": True, "lfc-interval": 3600},
         "hooks-libraries": [
