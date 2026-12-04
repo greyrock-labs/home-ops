@@ -1,0 +1,8 @@
+[Unit]
+Description=Weekly reboot into a staged rpm-ostree deployment
+
+[Timer]
+OnCalendar={{ dns_reboot_calendar }}
+
+[Install]
+WantedBy=timers.target

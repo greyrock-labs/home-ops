@@ -1,0 +1,13 @@
+---
+# The two DNS hosts reboot into staged updates on different days so one is
+# always answering.
+all:
+  hosts:
+    hobnob:
+      ansible_host: hobnob.internal.greyrock.io
+      dns_address: 10.1.20.23/24
+      dns_reboot_calendar: Tue *-*-* 04:00:00
+    gabble:
+      ansible_host: gabble.internal.greyrock.io
+      dns_address: 10.1.20.25/24
+      dns_reboot_calendar: Thu *-*-* 04:00:00

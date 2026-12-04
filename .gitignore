@@ -8,3 +8,4 @@ Thumbs.db
 kubeconfig
 talosconfig
 .claude/settings.local.json
+.cloudflare/
