@@ -30,6 +30,10 @@ services:
       - 1pw_token
       - api_keys
       - webhook_secret
+    # Fedora runs SELinux enforcing; without this the container cannot
+    # connect to the Docker socket.
+    security_opt:
+      - label:disable
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - data:/data
