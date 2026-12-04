@@ -6,8 +6,8 @@ auto_discovery:
   delete: true
 external_secrets:
   CF_DNS_API_TOKEN: op://Docker/Cloudflare - Traefik/password
-  DEXD_MIKROTIK_PASSWORD: op://Docker/MikroTik - dexd/password
-  DEXD_MIKROTIK_USERNAME: op://Docker/MikroTik - dexd/username
+  DEXD_TECHNITIUM_PASSWORD: op://Docker/Technitium - dexd/password
+  DEXD_TECHNITIUM_USERNAME: op://Docker/Technitium - dexd/username
   ZOT_HTPASSWD: op://Docker/Zot/htpasswd
   ZOT_OIDC_CLIENT_ID: op://Infrastructure - Automation/Kanidm - Zot/client_id
   ZOT_OIDC_CLIENT_SECRET: op://Infrastructure - Automation/Kanidm - Zot/client_secret
