@@ -15,11 +15,11 @@ services:
       - technitium
     environment:
       LISTEN: 10.1.20.27:8091
-      NETBOX_TOKEN: ${KEA_SYNC_NETBOX_TOKEN}
+      NETBOX_TOKEN: ${DNS_SYNC_NETBOX_TOKEN}
       PYTHONDONTWRITEBYTECODE: "1"
       TECHNITIUM_PASSWORD: ${DNS_SYNC_TECHNITIUM_PASSWORD}
       TZ: America/New_York
-      WEBHOOK_SECRET: ${KEA_SYNC_WEBHOOK_SECRET}
+      WEBHOOK_SECRET: ${DNS_SYNC_WEBHOOK_SECRET}
     healthcheck:
       test:
         - CMD

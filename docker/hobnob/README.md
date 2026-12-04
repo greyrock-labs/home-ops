@@ -82,11 +82,11 @@ than 20 records skips the deletes and logs why.
 
 It logs in as the Technitium user `dns-sync` (`op://Docker/Technitium - dns-sync`), which can
 modify only `internal.greyrock.io` and the reverse zones (a new reverse zone needs the same
-grant; zones it cannot see are left out); the NetBox token and webhook secret are kea-sync's
-(`op://Docker/Kea Sync`). Its log: `docker logs dns-sync`. A dry run by hand:
+grant; zones it cannot see are left out). Its own read-only NetBox token and webhook secret are
+`op://Docker/NetBox - dns-sync` (`netbox token`, `password`). Its log: `docker logs dns-sync`. A dry run by hand:
 
 ```sh
-DRY_RUN=1 NETBOX_TOKEN="$(op-sa read 'op://Docker/Kea Sync/netbox token')" \
+DRY_RUN=1 NETBOX_TOKEN="$(op-sa read 'op://Docker/NetBox - dns-sync/netbox token')" \
   TECHNITIUM_PASSWORD="$(op-sa read 'op://Docker/Technitium - dns-sync/password')" \
   TECHNITIUM_URL=https://technitium-hobnob.internal.greyrock.io \
   python3 docker/hobnob/02-technitium/dns-sync.py

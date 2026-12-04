@@ -192,26 +192,30 @@ def sync(reason):
                             want[(rzone, "PTR")][rev] = name
                         else:
                             conflicts.append(f"no reverse zone for {addr} ({name}); no PTR")
+                # Forward zones first: deleting an A record also deletes the PTR
+                # pointing at it, so the reverse zones are read after that.
                 field = {"A": "ipAddress", "AAAA": "ipAddress", "PTR": "ptrName"}
-                plans = {}
-                for (zone, rtype), recs in want.items():
-                    steps, conf = plan(recs, t.records(zone, rtype, field[rtype]))
-                    plans[(zone, rtype)] = steps
-                    conflicts += conf
+                changes = {}
+                for phase in (("A", "AAAA"), ("PTR",)):
+                    plans = {}
+                    for (zone, rtype), recs in want.items():
+                        if rtype in phase:
+                            steps, conf = plan(recs, t.records(zone, rtype, field[rtype]))
+                            plans[(zone, rtype)] = steps
+                            conflicts += conf
+                    deletes = sum(1 for steps in plans.values() for s in steps if s[0] == "delete")
+                    if deletes > MAX_DELETES:
+                        log(f"sync ({reason}): {deletes} {'/'.join(phase)} deletes exceed MAX_DELETES={MAX_DELETES}; skipping deletes")
+                        plans = {k: [s for s in v if s[0] != "delete"] for k, v in plans.items()}
+                    for (zone, rtype), steps in plans.items():
+                        for action, name, old, new, _ in steps:
+                            log(f"sync ({reason}): {'would ' if DRY_RUN else ''}{action} {rtype} {name} {old or ''} -> {new or ''}")
+                        if steps:
+                            changes[rtype] = changes.get(rtype, 0) + len(steps)
+                        if not DRY_RUN:
+                            apply(t, zone, rtype, field[rtype], steps)
                 for c in conflicts:
                     log(f"sync ({reason}): conflict: {c}")
-                deletes = sum(1 for steps in plans.values() for s in steps if s[0] == "delete")
-                if deletes > MAX_DELETES:
-                    log(f"sync ({reason}): {deletes} deletes exceed MAX_DELETES={MAX_DELETES}; skipping deletes")
-                    plans = {k: [s for s in v if s[0] != "delete"] for k, v in plans.items()}
-                changes = {}
-                for (zone, rtype), steps in plans.items():
-                    for action, name, old, new, _ in steps:
-                        log(f"sync ({reason}): {'would ' if DRY_RUN else ''}{action} {rtype} {name} {old or ''} -> {new or ''}")
-                    if steps:
-                        changes[rtype] = changes.get(rtype, 0) + len(steps)
-                    if not DRY_RUN:
-                        apply(t, zone, rtype, field[rtype], steps)
                 if changes:
                     log(f"sync ({reason}): {len(names)} names; changes {changes}{' (dry run)' if DRY_RUN else ''}")
         except Exception as e:
