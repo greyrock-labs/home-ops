@@ -27,6 +27,7 @@ resources:
   - ./jetkvm-cert-updater/ks.yaml
   - ./multus/ks.yaml
   - ./netbox/ks.yaml
+  - ./netbox-inbound/ks.yaml
   - ./printer-cert-updater-brother/ks.yaml
   - ./unleashed-voucher-manager/ks.yaml
   - ./unimus/ks.yaml

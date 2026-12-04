@@ -1,0 +1,142 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: netbox-inbound
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: netbox-inbound
+  interval: 30m
+  values:
+    controllers:
+      netbox-inbound:
+        type: cronjob
+        cronjob:
+          backoffLimit: 0
+          concurrencyPolicy: Forbid
+          failedJobsHistory: 1
+          schedule: "17 * * * *"
+          successfulJobsHistory: 1
+          ttlSecondsAfterFinished: 86400
+        pod:
+          labels:
+            egress.policy.home.arpa/block-all: "true"
+          securityContext:
+            # nobody: the ssh client refuses a UID with no passwd entry.
+            runAsGroup: 65534
+            runAsNonRoot: true
+            runAsUser: 65534
+        containers:
+          app:
+            image:
+              repository: docker.io/library/python
+              tag: 3.15.2-trixie@sha256:3d1658e01618252971a86afa386e04d9ec4128d65815a685f51d8b885c8e59f7
+            command:
+              - python3
+              - /script/netbox-inbound.py
+            env:
+              FASTIRON_USERNAME: netbox-inbound
+              KNOWN_HOSTS: /script/known_hosts
+              NETBOX_URL: http://netbox.network.svc.cluster.local
+              PYTHONDONTWRITEBYTECODE: "1"
+              PYTHONUNBUFFERED: "1"
+              ROUTEROS_USERNAME: netbox-inbound
+              WORK_DIR: /tmp
+            envFrom:
+              - externalSecretRef:
+                  identifier: netbox-inbound
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+              startup:
+                enabled: false
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+    externalSecrets:
+      netbox-inbound:
+        data:
+          - secretKey: FASTIRON_PASSWORD
+            remoteRef:
+              key: ICX - netbox-inbound
+              property: password
+          - secretKey: NETBOX_TOKEN
+            remoteRef:
+              key: NetBox - netbox-inbound
+              property: netbox token
+          - secretKey: ROUTEROS_PASSWORD
+            remoteRef:
+              key: MikroTik - netbox-inbound
+              property: password
+          - secretKey: UNLEASHED_PASSWORD
+            remoteRef:
+              key: Unleashed - netbox-inbound
+              property: password
+          - secretKey: UNLEASHED_USERNAME
+            remoteRef:
+              key: Unleashed - netbox-inbound
+              property: username
+        refreshInterval: 12h
+        secretStoreRef:
+          kind: ClusterSecretStore
+          name: onepassword-connect
+    networkpolicies:
+      netbox-inbound:
+        type: cilium
+        egress:
+          # NetBox in this namespace. DNS comes from allow-dns-egress.
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: network
+                  app.kubernetes.io/component: netbox
+                  app.kubernetes.io/name: netbox
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
+          # SSH to the routers and switches. office-crs309 answers on its loopback.
+          - toCIDR:
+              - 10.1.99.1/32
+              - 10.1.99.11/32
+              - 10.1.99.12/32
+              - 10.1.99.20/32
+              - 10.1.99.21/32
+              - 10.1.99.22/32
+              - 10.1.99.30/32
+              - 10.1.99.31/32
+              - 10.1.99.32/32
+              - 10.255.255.10/32
+            toPorts:
+              - ports:
+                  - port: "22"
+                    protocol: TCP
+          # The Unleashed controller's web API, for the APs.
+          - toCIDR:
+              - 10.1.99.2/32
+            toPorts:
+              - ports:
+                  - port: "443"
+                    protocol: TCP
+    persistence:
+      script:
+        type: configMap
+        name: netbox-inbound
+        globalMounts:
+          - path: /script
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
