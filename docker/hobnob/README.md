@@ -35,6 +35,23 @@ In **Settings > General > DNS Server Local End Points**, replace the defaults wi
 Technitium address only (`10.1.20.27:53` on hobnob, `10.1.20.28:53` on gabble) and save.
 This must be done before AdGuard Home is deployed on the host.
 
+In the same page, set **DNS Server IPv4 Source Addresses** to the Technitium address too.
+Otherwise zone transfers and notifies leave from the host's first address, the primary
+refuses them, and the secondary shows the primary as Unreachable.
+
+## Technitium cluster
+
+hobnob is the primary and gabble the secondary, with cluster domain
+`dns.internal.greyrock.io`. Initialise it on hobnob with primary address `10.1.20.27`, then
+join gabble with secondary address `10.1.20.28` and primary URL
+`https://hobnob.dns.internal.greyrock.io:53443/`, ignoring the self-signed certificate. After
+that, settings and zones are made on hobnob only. A zone reaches gabble only if it is a member
+of the catalog `cluster-catalog.dns.internal.greyrock.io`.
+
+`internal.greyrock.io` and its reverse zones (`1.10.in-addr.arpa`,
+`255.255.10.in-addr.arpa`) were seeded from the router's hand-made entries with
+`docs/network/tools/router_dns_to_technitium.py`.
+
 ## After AdGuard Home first starts
 
 The setup wizard is served through Traefik at `https://adguard-<host>.internal.greyrock.io`.
