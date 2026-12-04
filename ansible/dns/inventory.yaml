@@ -1,13 +1,22 @@
 ---
 # The two DNS hosts reboot into staged updates on different days so one is
-# always answering.
+# always answering. Technitium listens on each host's second address; the
+# cluster peers reach each other's API on 53443.
 all:
   hosts:
     hobnob:
       ansible_host: hobnob.internal.greyrock.io
       dns_address: 10.1.20.23/24
+      dns_cluster_peers:
+        - 10.1.20.25
+        - 10.1.20.28
       dns_reboot_calendar: Tue *-*-* 04:00:00
+      dns_technitium_address: 10.1.20.27/24
     gabble:
       ansible_host: gabble.internal.greyrock.io
       dns_address: 10.1.20.25/24
+      dns_cluster_peers:
+        - 10.1.20.23
+        - 10.1.20.27
       dns_reboot_calendar: Thu *-*-* 04:00:00
+      dns_technitium_address: 10.1.20.28/24

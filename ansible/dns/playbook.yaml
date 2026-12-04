@@ -152,6 +152,8 @@
 
     # hobnob becomes the DHCP server for VLAN 20, so neither host depends on
     # DHCP for its own address. The addresses match the router reservations.
+    # The second address is Technitium's, so AdGuard Home can have port 53 on
+    # the first.
     - name: network
       tags:
         - network
@@ -169,7 +171,9 @@
             type: ethernet
             autoconnect: true
             method4: manual
-            ip4: "{{ dns_address }}"
+            ip4:
+              - "{{ dns_address }}"
+              - "{{ dns_technitium_address }}"
             gw4: 10.1.20.1
             dns4:
               - 10.1.30.2
@@ -224,7 +228,20 @@
             state: enabled
           loop:
             - dhcpv6-client
+            - dns
             - ssh
+
+        # Technitium runs on the host network. Its console (5380) stays closed
+        # and is reached through Traefik; only the other cluster node may use
+        # its HTTPS API.
+        - name: firewall | Allow the Technitium cluster API from the peer node
+          ansible.posix.firewalld:
+            zone: public
+            rich_rule: rule family="ipv4" source address="{{ item }}" port port="53443" protocol="tcp" accept
+            permanent: true
+            immediate: true
+            state: enabled
+          loop: "{{ dns_cluster_peers }}"
 
     - name: docker
       tags:
