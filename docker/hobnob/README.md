@@ -21,6 +21,12 @@ on the first, Technitium on the second.
   console listens on the Technitium address only, and the firewall keeps 5380 closed, so it
   is only reachable through Traefik. The admin password is `op://Docker/Technitium`. The
   environment settings apply only on the first start.
+- `03-adguard-home`: DNS published on the host's first address; the admin UI is only on the
+  `apps` network, reached through Traefik at `adguard-<host>.internal.greyrock.io`. Clients'
+  real addresses reach it, because Docker does not rewrite the source of published ports.
+- `04-adguard-home-sync` (hobnob only): copies hobnob's AdGuard Home settings to gabble every
+  10 minutes, except DHCP and TLS. Make every AdGuard Home change on hobnob; changes made on
+  gabble are overwritten. Credentials are `op://Docker/AdGuard Home`.
 
 ## After Technitium first starts
 
@@ -28,6 +34,21 @@ Its DNS service listens on every address by default and cannot be set from the e
 In **Settings > General > DNS Server Local End Points**, replace the defaults with the
 Technitium address only (`10.1.20.27:53` on hobnob, `10.1.20.28:53` on gabble) and save.
 This must be done before AdGuard Home is deployed on the host.
+
+## After AdGuard Home first starts
+
+The setup wizard is served through Traefik at `https://adguard-<host>.internal.greyrock.io`.
+On both hosts:
+
+1. Leave the admin web interface on **All interfaces, port 3000**; Traefik routes there.
+   Leave DNS on all interfaces, port 53 (inside the container).
+2. Create the user from `op://Docker/AdGuard Home`, the same on both hosts.
+
+Then on hobnob only (the sync copies it to gabble), under **Settings > DNS settings**:
+
+- Upstream DNS servers: `10.1.20.27` and `10.1.20.28`, in parallel mode.
+- Private reverse DNS servers: the same two, with private reverse DNS enabled, so client names
+  show in the query log.
 
 ## Firewall
 
