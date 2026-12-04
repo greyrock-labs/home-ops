@@ -95,8 +95,8 @@ if room == "office":
     a("add advertise-dns=no interface=vlan10-internal ra-interval=30s-1m")
     a("add advertise-dns=no interface=vlan20-servers ra-interval=30s-1m")
     a("/ip dhcp-relay")
-    a("add dhcp-server=10.255.0.1 interface=vlan10-internal local-address=10.1.10.1 name=relay-vlan10")
-    a("add dhcp-server=10.255.0.1 interface=vlan20-servers local-address=10.1.20.1 name=relay-vlan20")
+    # DHCP is Kea on hobnob/gabble; VLAN 20 needs no relay (Kea is on it).
+    a("add dhcp-server=10.1.20.29,10.1.20.30 disabled=no interface=vlan10-internal local-address=10.1.10.1 name=relay-vlan10")
     a("/ip dns")
     a("set mdns-repeat-ifaces=vlan10-internal,vlan20-servers")
     a("/routing id")

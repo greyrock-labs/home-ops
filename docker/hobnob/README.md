@@ -19,7 +19,8 @@ the third.
   (`op://Docker/Cloudflare - Traefik`), listening on the host's first address. Routes
   `technitium-<host>.internal.greyrock.io` to the Technitium console.
 - `02-technitium`: host networking, binding the Technitium address. Its DHCP server stays
-  off; Kea does DHCP. The console listens on the Technitium address only, and the firewall keeps 5380 closed, so it
+  off; Kea does DHCP. The stock `Default` scope was deleted on both nodes, so there is no
+  scope to enable by mistake. The console listens on the Technitium address only, and the firewall keeps 5380 closed, so it
   is only reachable through Traefik. The admin password is `op://Docker/Technitium`. The
   environment settings apply only on the first start. A `dns-sync` container keeps
   `internal.greyrock.io` in step with NetBox; see "DNS from NetBox" below.
@@ -36,9 +37,9 @@ the third.
 
 ## Kea DHCP
 
-Kea serves DHCP for every VLAN; the router's DHCP servers are disabled. The router's and
+Kea serves DHCP for every VLAN; the router has no DHCP servers left. The router's and
 office-crs309's DHCP relays send each VLAN to both Kea addresses, except VLAN 20: Kea is on
-it and hears its broadcasts directly, so office-crs309's `relay-vlan20` is disabled. Kea is
+it and hears its broadcasts directly, so it has no relay. Kea is
 authoritative, so a client asking to keep a lease Kea does not know gets an answer at once
 instead of silence.
 
@@ -160,5 +161,6 @@ from AdGuard's catalog. Blocked names answer NXDOMAIN with a 120-second TTL. Cus
 
 The playbook opens SSH, DNS, DHCP and DHCPv6 in the public zone, Technitium's HTTPS API
 (53443) only to the other node's two addresses, for clustering, and Kea's HA port (8005)
-only to the other node's Kea address. Traefik's 80/443 are
+only to the other node's two addresses: its main one, which the HA traffic actually comes
+from, and its Kea address. Traefik's 80/443 are
 published by Docker.

@@ -245,14 +245,17 @@
             state: enabled
           loop: "{{ dns_cluster_peers }}"
 
-        # Kea's HA peers exchange heartbeats and lease updates on 8005.
+        # Kea's HA peers exchange heartbeats and lease updates on 8005. The
+        # peer connects from its main address (the kernel's source for the
+        # subnet), not its Kea address, so both are allowed.
         - name: firewall | Allow Kea HA from the peer node
           ansible.posix.firewalld:
             zone: public
-            rich_rule: rule family="ipv4" source address="{{ dns_kea_peer }}" port port="8005" protocol="tcp" accept
+            rich_rule: rule family="ipv4" source address="{{ item }}" port port="8005" protocol="tcp" accept
             permanent: true
             immediate: true
             state: enabled
+          loop: "{{ dns_kea_peers }}"
 
     - name: docker
       tags:

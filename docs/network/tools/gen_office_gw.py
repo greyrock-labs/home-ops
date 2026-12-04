@@ -34,11 +34,8 @@ for line in open(sys.argv[5]):
     parts = line.split()
     if parts and parts[0] == "OK":
         live[parts[1]] = parts[2]
-leases, names, seen_names = [], [], set()
+names, seen_names = [], set()
 for r in rows:
-    mac = r["mac"].upper()
-    name = r["name"].replace('"', "'")
-    leases.append(f'add address={r["ip"]} comment="{name}" mac-address={mac} server={r["network"]}')
     for host, why in ((live.get(r["ip"], ""), "hostname"), (slug(r["name"]), "name")):
         if host and host not in seen_names:
             seen_names.add(host)
@@ -60,8 +57,6 @@ infra_lines.append('add address=10.1.25.50 comment=service name=k8s.internal.gre
 # drop lease-derived names that collide with infra names
 names = [l for l in names if not any(f"name={n}.internal" in l for n in infra)]
 
-ntp = "10.1.20.16,10.1.20.17,10.1.20.18,10.1.20.19"
-adguard = "10.1.20.23,10.1.20.25"
 eth = ["ether1", "ether2", "ether3", "ether4", "ether5", "ether6", "ether7", "ether8", "sfp-sfpplus1"]
 access = ["ether3", "ether4", "ether5", "ether6", "ether7", "ether8"]  # ether2 joins last (bootstrap)
 
@@ -93,18 +88,12 @@ a('add comment="dhcp and dns only, no internet" name=RESTRICTED')
 a('add comment="dhcp and dns only, internet only" name=GUEST')
 a('add comment="internet only" name=WORK')
 a('add comment="dhcp and dns only" include=RESTRICTED,GUEST,WORK name=LOCALSVC')
-a("/ip pool")
-pools = {"vlan10": "10.1.10.6-10.1.10.254", "vlan20": "10.1.20.6-10.1.20.254", "vlan50": "10.1.50.6-10.1.50.254",
-         "vlan60": "10.1.60.6-10.1.60.254", "vlan99": "10.1.99.100-10.1.99.254",
-         "vlan4000": "192.168.23.2-192.168.23.254", "vlan4001": "192.168.24.2-192.168.24.254"}
-for k, v in pools.items():
-    a(f"add name=pool-{k} ranges={v}")
-a("/ip dhcp-server")
-for k, iface, cmt, lt in [("vlan10", "vlan10-internal", "internal", "8h"), ("vlan20", "vlan20-servers", "servers", "8h"),
-                          ("vlan50", "vlan50-iot", "iot", "8h"), ("vlan60", "vlan60-cameras", "cameras", "8h"),
-                          ("vlan99", "vlan99-mgmt", "mgmt", "8h"), ("vlan4000", "vlan4000-guest", "guest", "4h"),
-                          ("vlan4001", "vlan4001-work", "work", "8h")]:
-    a(f"add address-pool=pool-{k} comment={cmt} interface={iface} lease-time={lt} name=dhcp-{k}")
+# DHCP is Kea on hobnob/gabble (10.1.20.29/.30); the router relays the VLANs it routes.
+a("/ip dhcp-relay")
+for k, iface, local in [("vlan50", "vlan50-iot", "10.1.50.1"), ("vlan60", "vlan60-cameras", "10.1.60.1"),
+                        ("vlan99", "vlan99-mgmt", "10.1.99.1"), ("vlan4000", "vlan4000-guest", "192.168.23.1"),
+                        ("vlan4001", "vlan4001-work", "192.168.24.1")]:
+    a(f"add dhcp-server=10.1.20.29,10.1.20.30 disabled=no interface={iface} local-address={local} name=relay-{k}")
 a("/routing bgp instance")
 a("add as=64513 name=greyrock")
 a("/routing id")
@@ -154,17 +143,6 @@ a("/ip cloud")
 a("set ddns-enabled=yes")
 a("/ip dhcp-client")
 a("add comment=wan interface=ether1 use-peer-dns=no")
-a("/ip dhcp-server lease")
-L.extend(leases)
-a("/ip dhcp-server network")
-a(f"add address=10.1.10.0/24 boot-file-name=netboot.xyz-snponly.efi dns-server={adguard} domain=internal.greyrock.io gateway=10.1.10.1 next-server=10.1.10.1 ntp-server={ntp}")
-# VLAN 20 hands out no domain: a search domain there breaks musl (Alpine) lookups in the cluster.
-a(f"add address=10.1.20.0/24 boot-file-name=netboot.xyz-snponly.efi dns-server={adguard} gateway=10.1.20.1 next-server=10.1.20.1 ntp-server={ntp}")
-a(f"add address=10.1.50.0/24 dns-server={adguard} domain=internal.greyrock.io gateway=10.1.50.1 ntp-server={ntp}")
-a(f"add address=10.1.60.0/24 dns-server={adguard} domain=internal.greyrock.io gateway=10.1.60.1 ntp-server={ntp}")
-a(f"add address=10.1.99.0/24 dns-server={adguard} domain=internal.greyrock.io gateway=10.1.99.1 ntp-server={ntp}")
-a(f"add address=192.168.23.0/24 dns-server={adguard} gateway=192.168.23.1")
-a("add address=192.168.24.0/24 dns-server=1.1.1.1,8.8.8.8 gateway=192.168.24.1")
 a("/ip dns")
 a("set allow-remote-requests=yes mdns-repeat-ifaces=vlan10-internal,vlan20-servers servers=9.9.9.9,149.112.112.112")
 a("/ip dns static")
@@ -305,4 +283,4 @@ V = ["# office-gw IPv6 addresses: import at Stage 4, after spectrum-pd exists on
      "add address=::ff:0:0:0:1 from-pool=spectrum-pd interface=vlan4000-guest",
      "add address=fdc0:ffee:215:ff::1 interface=vlan4000-guest"]
 open(out_v6, "w").write("\n".join(V) + "\n")
-print(f"main: {len(L)} lines, {len(leases)} leases, {len(names)} lease names, {len(infra_lines)} infra names")
+print(f"main: {len(L)} lines, {len(names)} lease names, {len(infra_lines)} infra names")

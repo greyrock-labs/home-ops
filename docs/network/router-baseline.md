@@ -184,16 +184,29 @@ for file tools. The same user and group exist on all three CRS309s. The user is 
 
 ## DHCP
 
-Every DHCP server is directly attached to its VLAN interface, except VLAN 10 and 20: those
-listen on `vlan4090-transit` with `relay=10.1.10.1` / `relay=10.1.20.1`, fed by relays on
-`office-crs309`. Leases are 8h everywhere
-except guest at 4h. Pools start at `.100` on VLAN 99, `.2` on guest and work, and `.6` on
-everything else.
+The router serves no DHCP. Kea on hobnob and gabble does, for every VLAN (see
+[docker/hobnob/README.md](../../docker/hobnob/README.md) for its subnets and options). The router
+relays each VLAN it routes to both Kea addresses; office-crs309 relays VLAN 10, and Kea hears
+VLAN 20 directly:
 
-Every network except work hands out the two AdGuards for DNS (guest lands in AdGuard's
-`Guest` client profile), and every network except guest and work hands out the four time servers
-(10.1.20.16-.19) for NTP. Every network except VLAN 20, guest and work also hands out the
-domain `internal.greyrock.io`.
+| VLAN          | Relay                                                                                   |
+| ------------- | --------------------------------------------------------------------------------------- |
+| 10 (internal) | office-crs309 `relay-vlan10` on `vlan10-internal`, local-address 10.1.10.1              |
+| 50 (IoT)      | `relay-vlan50` on `vlan50-iot`, local-address 10.1.50.1                                 |
+| 60 (cameras)  | `relay-vlan60` on `vlan60-cameras`, local-address 10.1.60.1                             |
+| 99 (mgmt)     | `relay-vlan99` on `vlan99-mgmt`, local-address 10.1.99.1                                |
+| 4000 (guest)  | `relay-vlan4000` on `vlan4000-guest`, local-address 192.168.23.1                        |
+| 4001 (work)   | `relay-vlan4001` on `vlan4001-work`, local-address 192.168.24.1                         |
+
+Every relay sends to 10.1.20.29,10.1.20.30. RouterOS creates a relay disabled and accepts no
+comment on one. `LOCALSVC` still lets cameras, guest and work reach the router on 67/udp for
+their relays. The router's DHCP servers, pools, networks and static leases were removed on
+2026-12-04 once every VLAN had moved.
+
+Kea copies the old router settings: 8h leases (guest 4h); pools from `.6` (`.100` on VLAN 99,
+`.2` on guest and work); the two AdGuards for DNS everywhere except work (guest lands in
+AdGuard's `Guest` client profile); the four time servers (10.1.20.16-.19) except on guest and
+work; the domain `internal.greyrock.io` except on VLAN 20, guest and work.
 
 **VLAN 20 hands out no domain.** Talos takes it as a search domain and passes it to every
 pod, and `*.internal.greyrock.io` answers NOERROR with no records for names that do not
@@ -206,33 +219,27 @@ cutover until the domain was removed.
 Work hands out Cloudflare and Google (1.1.1.1, 8.8.8.8) so a work VPN client does not
 depend on anything at home.
 
-Every known device has a **static lease** on the address it already had, first taken from
-the UniFi fixed and current addresses at the 2026-11-20 cutover. NetBox holds every
-reservation as an IP address tagged `dhcp-reservation` (name, DNS name, MAC and DHCP
-server). Reservations for hosts with static addresses (Scrypted, Bambuddy, Codswallop) only
-hold the address and name. The lease comment is its name, and it has a DNS entry commented
-`static-lease name` (the lease name, slugified) and sometimes a second one commented
-`static-lease hostname` (the client's own hostname). The `name` entry is the one copied to
-Technitium's `internal.greyrock.io`, and AdGuard shows clients by that name through reverse
-lookup.
+Reservations live only in NetBox: each is an IP address tagged `dhcp-reservation`, with the
+device name as its description and `MAC <mac>; DHCP server <dhcp-vlanNN>` in its comments.
+The `dhcp-vlanNN` name only picks the Kea subnet now. Reservations for hosts with static
+addresses (Scrypted, Bambuddy, Codswallop) only hold the address and name. kea-sync puts
+every change into Kea within seconds, and dns-sync puts the address's `dns_name` into
+Technitium's `internal.greyrock.io` (A and PTR). DHCP itself registers nothing; AdGuard shows
+clients by name through reverse lookup. Anything dynamic has no DNS name and shows in
+AdGuard as a bare address, which is the cue to reserve it. Deliberately dynamic: everything
+on guest and work.
 
-There is no DHCP lease script. Anything still dynamic has no DNS name and shows in AdGuard
-as a bare address, which is the cue to give it a static lease. Deliberately dynamic:
-everything on guest and work.
-
-To add a device, find its lease - it is the only dynamic one outside guest and work:
-`/ip dhcp-server lease print where dynamic and server!=dhcp-vlan4000 and
-server!=dhcp-vlan4001`. Then on the lease: `make-static`, set `comment="<name>"`, then
-`/ip dns static add name=<name>.internal.greyrock.io address=<ip> comment="static-lease name"`,
-and add the address to NetBox with the `dhcp-reservation` tag. Run each as its own command
-when scripting over SSH: a `:local` from one line is gone on the next.
+To add a device, find its lease on hobnob:
+`sudo docker exec kea grep -i <mac or hostname> /var/lib/kea/kea-leases4.csv`. Add the
+address to NetBox with the `dhcp-reservation` tag, the description, the comment above and a
+`dns_name` (Kea keeps the address the device already has); Kea and DNS follow.
 
 ### Network boot
 
 The router's built-in TFTP server hands out netboot.xyz on VLANs 10 and 20; the menus
 and installers load from `boot.netboot.xyz` over HTTPS. The boot files live in
-`usb1/tftp`, and each has an `/ip tftp` entry limited to those two subnets. The VLAN 10
-and 20 DHCP networks set `next-server` to 10.255.0.1 (the router's transit address) and `boot-file-name` to
+`usb1/tftp`, and each has an `/ip tftp` entry limited to those two subnets. Kea's VLAN 10
+and 20 subnets set `next-server` to 10.255.0.1 (the router's transit address) and `boot-file-name` to
 `netboot.xyz-snponly.efi`, which uses the firmware's network driver rather than iPXE's
 own. `netboot.xyz.efi` (iPXE drivers) and `netboot.xyz.kpxe` (BIOS) are served too, if a
 machine needs them.

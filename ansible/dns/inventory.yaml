@@ -11,7 +11,9 @@ all:
         - 10.1.20.25
         - 10.1.20.28
       dns_kea_address: 10.1.20.29/24
-      dns_kea_peer: 10.1.20.30
+      dns_kea_peers:
+        - 10.1.20.25
+        - 10.1.20.30
       dns_reboot_calendar: Tue *-*-* 04:00:00
       dns_technitium_address: 10.1.20.27/24
     gabble:
@@ -21,6 +23,8 @@ all:
         - 10.1.20.23
         - 10.1.20.27
       dns_kea_address: 10.1.20.30/24
-      dns_kea_peer: 10.1.20.29
+      dns_kea_peers:
+        - 10.1.20.23
+        - 10.1.20.29
       dns_reboot_calendar: Thu *-*-* 04:00:00
       dns_technitium_address: 10.1.20.28/24
