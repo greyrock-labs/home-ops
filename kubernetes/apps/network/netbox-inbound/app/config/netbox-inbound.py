@@ -5,7 +5,8 @@ Reads the routers and switches over SSH (RouterOS as JSON from :serialize,
 FastIron from its running config, after `enable` for skip-page-display) and
 the APs from the Unleashed controller, then writes the facts the devices own into NetBox:
 
-  devices     serial, custom field `firmware`
+  devices     serial, custom field `firmware`; on RouterOS also `minimum_firmware`,
+              `flash_mib` and `flash_free_mib`
   interfaces  enabled, description (only when the device has one), 802.1Q
               mode with untagged and tagged VLANs; missing interfaces are created
   addresses   static addresses on device interfaces: interface assignment and
@@ -93,12 +94,23 @@ def ensure_tag():
         log(f"created tag {TAG}")
 
 
-def ensure_firmware_field():
-    if not nb_all("extras/custom-fields/?name=firmware") and not DRY_RUN:
-        nb("POST", "extras/custom-fields/", {
-            "name": "firmware", "label": "Firmware", "type": "text", "object_types": ["dcim.device"],
-            "description": "Running software version, from the device (netbox-inbound)"})
-        log("created custom field firmware")
+DEVICE_FIELDS = {
+    "firmware": {"label": "Firmware", "type": "text",
+                 "description": "Running software version, from the device (netbox-inbound)"},
+    "minimum_firmware": {"label": "Minimum firmware", "type": "text",
+                         "description": "Oldest RouterOS this board accepts (routerboard minimum-firmware; netbox-inbound)"},
+    "flash_mib": {"label": "Flash (MiB)", "type": "integer",
+                  "description": "Flash size, from the device (netbox-inbound)"},
+    "flash_free_mib": {"label": "Flash free (MiB)", "type": "decimal",
+                       "description": "Free flash, from the device (netbox-inbound)"},
+}
+
+
+def ensure_device_fields():
+    for name, spec in DEVICE_FIELDS.items():
+        if not nb_all(f"extras/custom-fields/?name={name}") and not DRY_RUN:
+            nb("POST", "extras/custom-fields/", {"name": name, "object_types": ["dcim.device"], **spec})
+            log(f"created custom field {name}")
 
 
 def tag_ids(obj, add=False):
@@ -219,6 +231,8 @@ def vid_list(values):
 ROS_QUERY = (':put [:serialize to=json value={'
              '"ident"=[/system identity get name];'
              '"version"=[/system resource get version];'
+             '"hdd"=[/system resource get total-hdd-space];'
+             '"hddfree"=[/system resource get free-hdd-space];'
              '"rb"=[/system routerboard print as-value];'
              '"iface"=[/interface print as-value];'
              '"bport"=[/interface bridge port print as-value];'
@@ -263,7 +277,11 @@ def collect_routeros(host, user, password, name):
                      "untagged": untagged, "tagged": tags, "kind": i["type"]}
     addrs = [(a["address"], a["interface"]) for a in as_list(d["ip"])
              if not a.get("dynamic") and not a.get("disabled")]
-    return {"serial": rb.get("serial-number"), "firmware": d["version"], "interfaces": ifaces, "addresses": addrs}
+    fields = {"minimum_firmware": rb.get("minimum-firmware"),
+              "flash_mib": round(int(d["hdd"]) / 1048576),
+              "flash_free_mib": round(int(d["hddfree"]) / 1048576, 1)}
+    return {"serial": rb.get("serial-number"), "firmware": d["version"], "fields": fields,
+            "interfaces": ifaces, "addresses": addrs}
 
 
 def fastiron_ports(spec):
@@ -415,8 +433,11 @@ def sync_device(dev, facts, vlan_ids, sibling_types):
     patch = {}
     if facts.get("serial") and dev.get("serial") != facts["serial"]:
         patch["serial"] = facts["serial"]
-    if facts.get("firmware") and (dev.get("custom_fields") or {}).get("firmware") != facts["firmware"]:
-        patch["custom_fields"] = {"firmware": facts["firmware"]}
+    have_cf = dev.get("custom_fields") or {}
+    want_cf = {"firmware": facts.get("firmware"), **facts.get("fields", {})}
+    cf = {k: v for k, v in want_cf.items() if v is not None and have_cf.get(k) != v}
+    if cf:
+        patch["custom_fields"] = cf
     change(f"{name}", dev, owned(dev), patch, f"dcim/devices/{dev['id']}/")
 
     existing = {i["name"]: i for i in nb_all(f"dcim/interfaces/?device_id={dev['id']}")}
@@ -529,7 +550,7 @@ def main():
     global ASKPASS, TAG_ID
     ASKPASS = askpass_script()
     ensure_tag()
-    ensure_firmware_field()
+    ensure_device_fields()
     tags = nb_all(f"extras/tags/?slug={TAG}")
     TAG_ID = tags[0]["id"] if tags else 0
     vlan_ids = {v["vid"]: v["id"] for v in nb_all("ipam/vlans/")}

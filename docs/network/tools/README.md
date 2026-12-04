@@ -17,14 +17,14 @@ so a rebuilt device comes out the same as the running one. None of them emit sec
 - **ICX:** console bootstrap first (static `ve 99` address, `todd.pub` from TFTP; see
   switch-baseline.md), then paste the generated config over SSH. `jumbo` needs a reload, then
   `ip mtu 9198` on `ve 99`.
-- **CRS309:** netinstall 7.25.1 from the RB5009 (switch-baseline.md, "CRS309 netinstall from the
+- **CRS309:** netinstall the RouterOS version the other switches run (NetBox `firmware`) from the RB5009 (switch-baseline.md, "CRS309 netinstall from the
   RB5009"), then `/import` the generated file, dry run first
   (`/import file-name=<file> dry-run verbose=yes`). The import adds a `bench` 192.168.88.x
   address for the build; remove it once the switch is in its rack.
 - **RB5009:** restore from the router's own config, not the generator. 1Password
   (Infrastructure vault) holds `office-gw (RB5009) backup 2026-11-21` (binary, unencrypted,
   includes secrets: `/system backup load`) and `office-gw (RB5009) export 2026-11-21`
-  (`/export`, no secrets: import on a no-defaults 7.25.1 router, then add the Cloudflare token,
+  (`/export`, no secrets: import on a no-defaults router on the same RouterOS version, then add the Cloudflare token,
   the `externaldns`/`dexd` passwords and the acme setup by hand). Routine config history is
   Unimus's job: it backs up every switch and the router (export with secrets, every version,
   diffs) into its PostgreSQL database. Refresh the 1Password pair only before risky work such

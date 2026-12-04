@@ -1,6 +1,6 @@
 # Router baseline
 
-`office-gw`, an RB5009UG+S+ on RouterOS 7.25.1, the only gateway since the UniFi removal
+`office-gw`, an RB5009UG+S+, the only gateway since the UniFi removal
 (cut over 2026-11-20). Every VLAN except 10 and 20 is routed here; `office-crs309` routes
 those two in hardware (see [tools/l3/README.md](tools/l3/README.md)). Its management
 endpoint is `office-gw.internal.greyrock.io` (10.1.99.1). See
@@ -9,13 +9,14 @@ endpoint is `office-gw.internal.greyrock.io` (10.1.99.1). See
 
 Configs are not stored here. This documents the _decisions_ and the conventions that the
 running config cannot explain about itself.
-[NetBox](https://netbox.greyrock.io) is the source of truth for addressing and inventory.
+[NetBox](https://netbox.greyrock.io) is the source of truth for addressing and inventory;
+`netbox-inbound` keeps its interfaces, VLANs, serial and firmware in step with the router hourly.
 
 ## Interfaces and addressing
 
-The trunk to `office-crs309` is `sfp-sfpplus1`, carrying VLANs 10, 20, 50, 60, 99, 4000,
-4001 and 4090 (transit) tagged on a VLAN-filtering `bridge`. `ether2`-`ether8` are untagged access ports on
-VLAN 99 for bench and recovery work.
+The trunk to `office-crs309` is `sfp-sfpplus1`, on a VLAN-filtering `bridge`; `ether2`-`ether8`
+are VLAN 99 access ports for bench and recovery work. The VLANs each port carries are in
+NetBox.
 
 Interface addresses, VLANs and prefixes are in [NetBox](https://netbox.greyrock.io)
 (device `office-gw`). `ether1` is the WAN (Spectrum DHCP) and `wg-public-edge` is the
@@ -69,11 +70,8 @@ IDs `00`-`1f` are a /59 delegated to `office-crs309` by the `sync-office-pd` scr
 ([sync-office-pd.rsc](sync-office-pd.rsc)), so VLAN 10 and 20 live on the switch; keep
 other allocations out of that range. Transit is ULA `fdc0:ffee:215:fe::/64`, no RA prefix.
 
-| VLAN | Subnet ID | Public address    | ULA                      |
-| ---- | --------- | ----------------- | ------------------------ |
-| 10   | `0a`      | `::a:0:0:0:1/64`  | `fdc0:ffee:215:a::1/64`  |
-| 20   | `14`      | `::14:0:0:0:1/64` | `fdc0:ffee:215:14::1/64` |
-| 4000 | `ff`      | `::ff:0:0:0:1/64` | `fdc0:ffee:215:ff::1/64` |
+The ULA /64s (VLANs 10, 20 and 4000) are NetBox prefixes. Each VLAN's public /64 uses the
+same subnet ID as its ULA (`a`, `14`, `ff`), and the gateway is `::1` in both.
 
 VLANs 30, 50, 60, 99 and 4001 are IPv4-only. Router advertisements come from the default
 `interface=all` ND entry with DNS advertisement off: clients take SLAAC and keep the IPv4
@@ -285,10 +283,8 @@ multihop 2). `office-crs309` (AS 64516) peers with the same hosts on 10.1.20.1 a
 only the service /32s. Next hops resolve through the static VLAN 20 route, which is
 `scope=10` for that reason.
 
-| Peer       | Address    | AS    | Source                                          |
-| ---------- | ---------- | ----- | ----------------------------------------------- |
-| kerfuffle  | 10.1.20.10 | 64514 | Cilium, `CiliumBGPClusterConfig`                |
-| codswallop | 10.1.20.12 | 64515 | FRR, `docker/codswallop/00-frr/config/frr.conf` |
+The peers are kerfuffle (Cilium, `CiliumBGPClusterConfig`) and codswallop (FRR,
+`docker/codswallop/00-frr/config/frr.conf`); their addresses and ASNs are in NetBox.
 
 The Cilium config selects all linux nodes with one `localASN` and both peers,
 so any k8s node peers the same way. codswallop advertises `10.1.25.21/32`; Cilium

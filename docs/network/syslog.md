@@ -10,8 +10,8 @@ way of Unleashed (its syslog server setting points at `10.1.25.44`).
 
 ## MikroTik senders
 
-Each sends from its management address: `office-gw` `10.1.99.1`, `office-crs309` its
-loopback `10.255.255.10`, `gameroom-crs309` `10.1.99.20` and `garage-crs309` `10.1.99.30`:
+Each sends from its management address, its primary IPv4 in NetBox (`office-crs309`'s is
+its loopback):
 
 ```
 /system logging action add name=victorialogs target=remote remote=10.1.25.44 remote-port=514 src-address=<own source IP> remote-log-format=syslog syslog-facility=local0

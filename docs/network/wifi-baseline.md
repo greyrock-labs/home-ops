@@ -1,6 +1,6 @@
 # Wi-Fi baseline
 
-Ruckus Unleashed 200.19, eight APs, replacing UniFi again (rebuilt 2026-11-20). The master
+Ruckus Unleashed, eight APs (each one's firmware is in NetBox), replacing UniFi again (rebuilt 2026-11-20). The master
 AP floats; `unleashed.internal.greyrock.io` (10.1.99.2) follows whichever AP currently holds
 it, and each AP also has its own A record under `internal.greyrock.io`. Wi-Fi clients never see that
 record: Unleashed intercepts their lookups of `unleashed.internal.greyrock.io` and answers

@@ -8,8 +8,10 @@ Configs themselves are not stored here. This file
 documents the *decisions* and the *gotchas*, not per-device running-configs.
 
 **[NetBox](https://netbox.greyrock.io) is the source of truth for inventory**: devices,
-management addresses, VLANs, prefixes, port names and VLAN membership, and cabling. When a
-port moves, update NetBox and the matching generator in [tools/](tools/README.md).
+management addresses, VLANs, prefixes, port names and VLAN membership, and cabling.
+`netbox-inbound` updates serials, firmware, port names, VLAN membership and port state from
+the switches every hour. When a port moves, change the generator in [tools/](tools/README.md)
+and the switch; cables are still edited in NetBox by hand.
 
 ## Topology
 
@@ -178,7 +180,7 @@ Each of these cost a round trip on the first switch. The published docs describe
 
 ## ICX notes
 
-All six are ICX8200 on FastIron `10.0.10g_cd6T253`, uplinked on `1/2/2` (`2/2/2` on the
+All six are ICX8200 (firmware in NetBox), uplinked on `1/2/2` (`2/2/2` on the
 Garage stack) to their room's CRS309. office-c08zp is the **active** IGMP/MLD querier for
 every VLAN; the other five are passive with flooding. PoE allocation is dynamic. The C08PF
 ports are 1G PoE+ (30 W), so anything needing more (Class 5 and up) goes on a C08ZP.
@@ -196,8 +198,8 @@ stay data ports. Stack ports reject all interface config, including `port-name`.
 on `2/2/2` and the cameras on unit 2.
 `2/1/4` is the rear driveway Hikvision. `2/1/3` is reserved for a camera still to come:
 it has PoE on but sits unnamed in VLAN 1. To bring it into use, put it untagged in
-VLAN 60, give it a `port-name`, add it to `names`/`access` in `gen_icx.py`, and enable
-the port in NetBox.
+VLAN 60, give it a `port-name` and add it to `names`/`access` in `gen_icx.py`; NetBox
+follows within the hour.
 
 ### Joining a second C08PF unit
 
@@ -269,7 +271,7 @@ RouterOS expresses the same trunk profile differently: a `pvid` on each bridge p
 
 ## CRS309 builds
 
-All three are CRS309-1G-8S+ on RouterOS 7.25.1, netinstalled from the RB5009, with
+All three are CRS309-1G-8S+, netinstalled from the RB5009, with
 hardware offload on every port. `ether1` is pvid 99 (`bench-or-recovery`), so it is a
 management access port. Unused SFP+ ports stay in the bridge at pvid 1. Port comments match
 the interface descriptions in NetBox. The Game Room unit is the 32MB board revision; the
@@ -280,11 +282,9 @@ Office and Garage units are 16MB boards. See
 
 Two board revisions are in play, and it matters for upgrades:
 
-| Unit      | Flash | Free    | minimum-version |
-| --------- | ----- | ------- | --------------- |
-| Office    | 16MB  | ~3.0MB  | 6.44.6          |
-| Game Room | 32MB  | ~18.7MB | 7.11.2          |
-| Garage    | 16MB  | ~3.0MB  | 6.44.6          |
+Game Room is the 32MB board; Office and Garage are 16MB with about 3MB free. Each one's
+flash size, free space and minimum firmware are on its NetBox device, kept current by
+`netbox-inbound`.
 
 On the 16MB units a ~17MB package cannot be staged at all, so a manual `.npk` upload is
 not possible there. CRS309 has no `/partitions` support either, so there is no fallback
@@ -295,7 +295,7 @@ image and recovery is netinstall only.
 common to the platform or that version pair, not the board revision. Do not assume the
 roomier board is safe to upgrade in place.
 
-**Use netinstall straight to the target version.** That is how all three reached 7.25.1. With the build blocks here, netinstall
+**Use netinstall straight to the target version.** That is how all three were built. With the build blocks here, netinstall
 plus one paste restores a switch in a couple of minutes, which is both faster and more
 predictable than chasing an in-place upgrade that has failed three times out of three.
 Keep Netinstall and the target `.npk` staged beforehand, and put the switch on stable
@@ -374,7 +374,7 @@ Pre-fetching images needs internet on the server, and `arch` is the **target's**
 architecture, not the server's:
 
 ```
-/tool/netinstall/cache/add arch=arm version=7.25.1 packages=routeros
+/tool/netinstall/cache/add arch=arm version=<version> packages=routeros
 ```
 
 Omitting `version` installs the latest in the Check for Updates channel.
@@ -469,7 +469,7 @@ exists only on CRS520/804/812 - on the 309, Etherboot uses **copper `ether1` onl
 - **`ip-range` is 192.168.88.x**, not production space. The router needs a temporary
   `192.168.88.1/24` on `vlan99-mgmt` (comment `netinstall`); remove it afterwards.
 - **Cache the image with `packages=routeros`**, or the cache never populates:
-  `/tool netinstall cache add arch=arm version=7.25.1 packages=routeros`.
+  `/tool netinstall cache add arch=arm version=<version> packages=routeros`.
 - **`keep-old-configuration=no`** for a clean build, then import the room's `.rsc`.
 - **Device-mode blocks `boot-device` from software** on these units, so Etherboot is by the
   reset button: unplug power, hold reset, plug in, release when the USR LED goes steady
@@ -479,7 +479,7 @@ exists only on CRS520/804/812 - on the 309, Etherboot uses **copper `ether1` onl
 /tool/netinstall/add interface=vlan99-mgmt \
     mac-address=<CRS309 ether1 MAC> \
     ip-range=192.168.88.10-192.168.88.20 \
-    version=7.25.1 \
+    version=<version> \
     keep-old-configuration=no \
     allow-flashfig=no install-once=yes auto-reboot=reboot
 ```
