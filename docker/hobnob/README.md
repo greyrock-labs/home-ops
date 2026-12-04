@@ -30,8 +30,8 @@ the third.
   gabble are overwritten. Credentials are `op://Docker/AdGuard Home`.
 - `05-kea`: Kea DHCPv4, host networking, bound only to the host's Kea address. hobnob is
   the hot-standby primary and answers every client; gabble takes over if hobnob stops
-  answering, and the two keep their leases in sync over 8005. `kea-dhcp4.conf` is generated
-  from NetBox by [`gen_kea.py`](../../docs/network/tools/gen_kea.py); see "Kea DHCP" below.
+  answering, and the two keep their leases in sync over 8005. A `kea-sync` container builds
+  Kea's config from `kea-base.json` and NetBox; see "Kea DHCP" below.
 
 ## Kea DHCP
 
@@ -41,14 +41,24 @@ it and hears its broadcasts directly, so office-crs309's `relay-vlan20` is disab
 authoritative, so a client asking to keep a lease Kea does not know gets an answer at once
 instead of silence.
 
-The subnets copy the router's DHCP settings (pools, lease times, DNS, NTP, domain, netboot).
-Reservations are the NetBox IP addresses tagged `dhcp-reservation`; each comment holds
-`MAC <mac>; DHCP server <dhcp-vlanNN>`. After changing reservations in NetBox, regenerate
-and commit both configs; doco-cd restarts Kea with them:
+`kea-base.json` holds the subnets (the router's old DHCP settings: pools, lease times, DNS,
+NTP, domain, netboot) and the HA setup, but no reservations, so no MAC addresses are in the
+repo. Reservations live only in NetBox: the IP addresses tagged `dhcp-reservation`, whose
+comments hold `MAC <mac>; DHCP server <dhcp-vlanNN>`; the server name picks the subnet
+through each subnet's `router-dhcp-server` user context.
 
-```sh
-NETBOX_TOKEN=$(op-sa read "op://Kubernetes/NetBox MCP/netbox_token") python3 docs/network/tools/gen_kea.py .
-```
+`kea-sync.py` (identical on both hosts) writes Kea's full config into the shared `config`
+volume: the base, the host's interface and HA name, and the reservations. Kea starts only
+once that file exists. It syncs at startup, every 15 minutes, and when NetBox's event rule
+calls `https://kea-sync-<host>.internal.greyrock.io/hook` (Traefik, `/hook` only; the body is
+checked against NetBox's HMAC signature). A changed config goes through Kea's `config-test`
+on its Unix control socket (the shared `control` volume; Kea refuses an HTTP control socket
+without TLS or authentication) and is then reloaded with `config-reload`; a rejected config,
+or NetBox being unreachable, leaves the running config alone. Secrets come from
+`op://Docker/Kea Sync`: `netbox token` (read-only) and `password` (the webhook secret, also
+set on both NetBox webhooks). Its log: `docker logs kea-sync`.
+
+Edit a reservation in NetBox and both hosts have it within seconds; nothing is committed.
 
 Kea does not register names in DNS: friendly names stay hand-made in Technitium's
 `internal.greyrock.io`.

@@ -6,6 +6,8 @@ auto_discovery:
   delete: true
 external_secrets:
   CF_DNS_API_TOKEN: op://Docker/Cloudflare - Traefik/password
+  KEA_SYNC_NETBOX_TOKEN: op://Docker/Kea Sync/netbox token
+  KEA_SYNC_WEBHOOK_SECRET: op://Docker/Kea Sync/password
   TECHNITIUM_ADMIN_PASSWORD: op://Docker/Technitium/password
 force_recreate: false
 reconciliation:

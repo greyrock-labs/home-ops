@@ -1,18 +1,60 @@
 ---
 # Kea DHCPv4 in hot-standby HA (hobnob is the primary; gabble is the standby). Host networking: Kea
 # binds only hobnob's Kea address 10.1.20.29, where the DHCP relays send, and listens
-# for its HA peer on 8005. kea-dhcp4.conf is generated from NetBox by
-# docs/network/tools/gen_kea.py; leases persist in the volume.
+# for its HA peer on 8005. kea-sync builds Kea's config from kea-base.json and
+# the NetBox reservations, keeps it in the config volume and reloads Kea when
+# NetBox's webhook arrives (through Traefik at
+# https://kea-sync-hobnob.internal.greyrock.io/hook) or every 15 minutes. Leases
+# persist in the leases volume.
 services:
   kea:
+    command:
+      - /usr/sbin/kea-dhcp4
+      - -c
+      - /config/kea-dhcp4.conf
     container_name: kea
+    depends_on:
+      kea-sync:
+        condition: service_healthy
     environment:
       TZ: America/New_York
     image: docker.cloudsmith.io/isc/docker/kea-dhcp4:3.2.1@sha256:946be1df56856233f75443a61fd49c030daa9b07f183d68d5f9153637bb8c266
     network_mode: host
     restart: unless-stopped
     volumes:
-      - ./kea-dhcp4.conf:/etc/kea/kea-dhcp4.conf:ro,z
+      - config:/config:ro
+      - control:/run/kea
       - leases:/var/lib/kea
+  kea-sync:
+    command:
+      - python3
+      - /script/kea-sync.py
+    container_name: kea-sync
+    environment:
+      KEA_INTERFACE: enp0s25/10.1.20.29
+      KEA_SERVER_NAME: hobnob
+      LISTEN: 10.1.20.29:8090
+      NETBOX_TOKEN: ${KEA_SYNC_NETBOX_TOKEN}
+      PYTHONDONTWRITEBYTECODE: "1"
+      TZ: America/New_York
+      WEBHOOK_SECRET: ${KEA_SYNC_WEBHOOK_SECRET}
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://10.1.20.29:8090/healthz", timeout=5)
+      interval: 30s
+      start_period: 60s
+    image: docker.io/library/python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - config:/config
+      - control:/run/kea
+      - ./kea-base.json:/script/kea-base.json:ro,z
+      - ./kea-sync.py:/script/kea-sync.py:ro,z
 volumes:
+  config:
+  control:
   leases:
