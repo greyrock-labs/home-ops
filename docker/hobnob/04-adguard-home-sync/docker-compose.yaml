@@ -16,7 +16,7 @@ services:
       FEATURES_DHCP_STATIC_LEASES: "false"
       FEATURES_TLS_CONFIG: "false"
       ORIGIN_PASSWORD: ${ADGUARD_HOME_PASSWORD}
-      ORIGIN_URL: http://adguard-home:3000
+      ORIGIN_URL: http://adguard-home
       ORIGIN_USERNAME: ${ADGUARD_HOME_USERNAME}
       REPLICA1_PASSWORD: ${ADGUARD_HOME_PASSWORD}
       REPLICA1_URL: https://adguard-gabble.internal.greyrock.io

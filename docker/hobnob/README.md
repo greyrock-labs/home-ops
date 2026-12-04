@@ -40,8 +40,10 @@ This must be done before AdGuard Home is deployed on the host.
 The setup wizard is served through Traefik at `https://adguard-<host>.internal.greyrock.io`.
 On both hosts:
 
-1. Leave the admin web interface on **All interfaces, port 3000**; Traefik routes there.
-   Leave DNS on all interfaces, port 53 (inside the container).
+1. Leave the defaults: admin web interface on all interfaces, port 80 (Traefik routes there),
+   and DNS on all interfaces, port 53 (inside the container). Before setup the wizard itself
+   is served on 3000: on a fresh install, set the Traefik port label to 3000 until the wizard
+   finishes.
 2. Create the user from `op://Docker/AdGuard Home`, the same on both hosts.
 
 Then on hobnob only (the sync copies it to gabble), under **Settings > DNS settings**:
