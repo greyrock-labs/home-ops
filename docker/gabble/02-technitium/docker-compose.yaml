@@ -1,5 +1,5 @@
 ---
-# Host networking: hobnob's DHCP server has to advertise a real LAN address.
+# Host networking: Technitium binds its own address for DNS and the cluster API.
 # The settings below only apply on first start (no config yet). The console
 # listens on Technitium's own address; the firewall keeps 5380 closed, so it
 # is reached through Traefik at https://technitium-gabble.internal.greyrock.io.

@@ -1,0 +1,18 @@
+---
+# Kea DHCPv4 in hot-standby HA (gabble is the standby; hobnob is the primary). Host networking: Kea
+# binds only gabble's Kea address 10.1.20.30, where the DHCP relays send, and listens
+# for its HA peer on 8005. kea-dhcp4.conf is generated from NetBox by
+# docs/network/tools/gen_kea.py; leases persist in the volume.
+services:
+  kea:
+    container_name: kea
+    environment:
+      TZ: America/New_York
+    image: docker.cloudsmith.io/isc/docker/kea-dhcp4:3.2.1@sha256:946be1df56856233f75443a61fd49c030daa9b07f183d68d5f9153637bb8c266
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./kea-dhcp4.conf:/etc/kea/kea-dhcp4.conf:ro,z
+      - leases:/var/lib/kea
+volumes:
+  leases:

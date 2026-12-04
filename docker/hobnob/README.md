@@ -4,21 +4,22 @@ Two Fedora IoT NUCs in VLAN 20 that replace Control D and the RB5009's DNS and D
 are configured by `ansible/dns/playbook.yaml` and deploy `docker/hobnob` or `docker/gabble`
 with doco-cd. gabble's stacks match hobnob's except for addresses and names.
 
-| Host   | Address    | Technitium address | Role                                  |
-| ------ | ---------- | ------------------ | ------------------------------------- |
-| hobnob | 10.1.20.23 | 10.1.20.27         | Technitium cluster primary, DHCP      |
-| gabble | 10.1.20.25 | 10.1.20.28         | Technitium cluster secondary          |
+| Host   | Address    | Technitium address | Kea address | Role                                     |
+| ------ | ---------- | ------------------ | ----------- | ---------------------------------------- |
+| hobnob | 10.1.20.23 | 10.1.20.27         | 10.1.20.29  | Technitium cluster primary, Kea primary  |
+| gabble | 10.1.20.25 | 10.1.20.28         | 10.1.20.30  | Technitium cluster secondary, Kea standby |
 
-Each host has two addresses so AdGuard Home and Technitium can both use port 53: AdGuard Home
-on the first, Technitium on the second.
+Each host has three addresses so AdGuard Home and Technitium can both use port 53 and the DHCP
+relays have an address for Kea: AdGuard Home on the first, Technitium on the second, Kea on
+the third.
 
 ## Stacks
 
 - `01-traefik`: `*.internal.greyrock.io` from Let's Encrypt through Cloudflare DNS
   (`op://Docker/Cloudflare - Traefik`), listening on the host's first address. Routes
   `technitium-<host>.internal.greyrock.io` to the Technitium console.
-- `02-technitium`: host networking, so hobnob's DHCP server advertises a real address. The
-  console listens on the Technitium address only, and the firewall keeps 5380 closed, so it
+- `02-technitium`: host networking, binding the Technitium address. Its DHCP server stays
+  off; Kea does DHCP. The console listens on the Technitium address only, and the firewall keeps 5380 closed, so it
   is only reachable through Traefik. The admin password is `op://Docker/Technitium`. The
   environment settings apply only on the first start.
 - `03-adguard-home`: DNS published on the host's first address; the admin UI is only on the
@@ -27,6 +28,30 @@ on the first, Technitium on the second.
 - `04-adguard-home-sync` (hobnob only): copies hobnob's AdGuard Home settings to gabble every
   10 minutes, except DHCP and TLS. Make every AdGuard Home change on hobnob; changes made on
   gabble are overwritten. Credentials are `op://Docker/AdGuard Home`.
+- `05-kea`: Kea DHCPv4, host networking, bound only to the host's Kea address. hobnob is
+  the hot-standby primary and answers every client; gabble takes over if hobnob stops
+  answering, and the two keep their leases in sync over 8005. `kea-dhcp4.conf` is generated
+  from NetBox by [`gen_kea.py`](../../docs/network/tools/gen_kea.py); see "Kea DHCP" below.
+
+## Kea DHCP
+
+Kea takes over DHCP from the router one VLAN at a time. The router's and office-crs309's
+DHCP relays point a VLAN at both Kea addresses, and the router's DHCP server for it is
+then disabled. VLAN 20 is different: Kea is on it and hears its broadcasts directly, so it
+is left out of the config (`"serve": False` in `gen_kea.py`) until its cutover, and the
+office-crs309 `relay-vlan20` is disabled rather than repointed.
+
+The subnets copy the router's DHCP settings (pools, lease times, DNS, NTP, domain, netboot).
+Reservations are the NetBox IP addresses tagged `dhcp-reservation`; each comment holds
+`MAC <mac>; DHCP server <dhcp-vlanNN>`. After changing reservations in NetBox, regenerate
+and commit both configs; doco-cd restarts Kea with them:
+
+```sh
+NETBOX_TOKEN=$(op-sa read "op://Kubernetes/NetBox MCP/netbox_token") python3 docs/network/tools/gen_kea.py .
+```
+
+Kea does not register names in DNS: friendly names stay hand-made in Technitium's
+`internal.greyrock.io`.
 
 ## After Technitium first starts
 
@@ -94,6 +119,7 @@ from AdGuard's catalog. Blocked names answer NXDOMAIN with a 120-second TTL. Cus
 
 ## Firewall
 
-The playbook opens SSH, DNS and DHCPv6 in the public zone, and Technitium's HTTPS API
-(53443) only to the other node's two addresses, for clustering. Traefik's 80/443 are
+The playbook opens SSH, DNS, DHCP and DHCPv6 in the public zone, Technitium's HTTPS API
+(53443) only to the other node's two addresses, for clustering, and Kea's HA port (8005)
+only to the other node's Kea address. Traefik's 80/443 are
 published by Docker.
