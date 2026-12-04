@@ -14,9 +14,9 @@ on the first, Technitium on the second.
 
 ## Stacks
 
-- `01-traefik`: `*.greyrock.io` from Let's Encrypt through Cloudflare DNS
+- `01-traefik`: `*.internal.greyrock.io` from Let's Encrypt through Cloudflare DNS
   (`op://Docker/Cloudflare - Traefik`), listening on the host's first address. Routes
-  `technitium-<host>.greyrock.io` to the Technitium console.
+  `technitium-<host>.internal.greyrock.io` to the Technitium console.
 - `02-technitium`: host networking, so hobnob's DHCP server advertises a real address. The
   console listens on the Technitium address only, and the firewall keeps 5380 closed, so it
   is only reachable through Traefik. The admin password is `op://Docker/Technitium`. The

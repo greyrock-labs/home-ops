@@ -2,7 +2,7 @@
 # Host networking: hobnob's DHCP server has to advertise a real LAN address.
 # The settings below only apply on first start (no config yet). The console
 # listens on Technitium's own address; the firewall keeps 5380 closed, so it
-# is reached through Traefik at https://technitium-hobnob.greyrock.io.
+# is reached through Traefik at https://technitium-hobnob.internal.greyrock.io.
 services:
   technitium:
     container_name: technitium

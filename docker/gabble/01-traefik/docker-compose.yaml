@@ -5,7 +5,7 @@ configs:
       http:
         routers:
           technitium:
-            rule: Host(`technitium-gabble.greyrock.io`)
+            rule: Host(`technitium-gabble.internal.greyrock.io`)
             service: technitium
         services:
           technitium:
@@ -29,7 +29,7 @@ services:
       - --entryPoints.websecure.address=:443
       - --entrypoints.websecure.http.tls=true
       - --entrypoints.websecure.http.tls.certResolver=cf
-      - --entrypoints.websecure.http.tls.domains[0].main=*.greyrock.io
+      - --entrypoints.websecure.http.tls.domains[0].main=*.internal.greyrock.io
       - --providers.docker=true
       - --providers.docker.exposedByDefault=false
       - --providers.file.directory=/etc/traefik/dynamic
