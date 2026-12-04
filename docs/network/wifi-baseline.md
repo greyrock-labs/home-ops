@@ -76,35 +76,11 @@ moved to another AP in the meantime stay there.
 
 ## WLANs
 
-| SSID            | Encryption                     | VLAN | Bands        |
-| --------------- | ------------------------------ | ---- | ------------ |
-| Grey Rock       | WPA3 (SAE)                     | 10   | 5 / 6 GHz    |
-| Grey Rock IoT   | WPA2 (PSK, AES), no transition | 10   | 2.4 GHz only |
-| Grey Rock Work  | WPA3 (SAE)                     | 4001 | 5 / 6 GHz    |
-| Grey Rock Guest | WPA2 (PSK), managed guest pass | 4000 | 5 GHz only   |
-
-Only Grey Rock IoT uses 2.4 GHz. Guest is WPA2 rather than OWE so every guest device can
-join; it is 5 GHz only.
-
-Grey Rock Work exists so a work laptop gets internet before anyone signs in; the router
-keeps it internet-only and hands it public DNS (see [router-baseline.md](router-baseline.md)).
-
-### Grey Rock IoT settings
-
-Nothing on it is older than Wi-Fi 3 (802.11g); most of it is Wi-Fi 4.
-
-| Setting                   | Value                     | Why                                              |
-| ------------------------- | ------------------------- | ------------------------------------------------ |
-| OFDM-Only                 | Enabled                   | keeps 802.11b rates (1–11 Mbps) off the air      |
-| BSS Min Rate              | Default (floor is 6 Mbps) |                                                  |
-| Fast BSS Transition (11r) | Disabled                  | old clients mishandle it; nothing here roams     |
-| Radio Resource Management | Disabled                  | no 802.11k steering for static devices           |
-| Load / Band Balancing     | Disabled                  | single band, nothing to balance                  |
-| PMF (802.11w)             | Disabled                  | Wi-Fi 4 clients fail to join with it required    |
-| Client isolation          | Disabled                  | HA and Matter need to reach the devices directly |
-| Wi-Fi 6/7                 | Disabled                  | older chipsets refuse a BSS advertising 802.11be |
-| Background Scanning       | Enabled                   |                                                  |
-| 802.11d                   | Enabled                   |                                                  |
+The four WLANs (Grey Rock, Grey Rock IoT, Grey Rock Work, Grey Rock Guest) are in
+[NetBox](https://netbox.greyrock.io) under Wireless LANs. `netbox-inbound` keeps their VLAN
+and security in step with the controller every hour. Each one's comments hold its bands and
+the settings that deviate from defaults, with the reasons; edit those in NetBox, the sync
+does not touch comments.
 
 ## CLI
 

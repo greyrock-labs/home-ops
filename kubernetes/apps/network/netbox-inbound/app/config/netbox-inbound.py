@@ -10,6 +10,8 @@ the APs from the Unleashed controller, then writes the facts the devices own int
               mode with untagged and tagged VLANs; missing interfaces are created
   addresses   static addresses on device interfaces: interface assignment and
               prefix length; missing ones are created
+  wireless    one wireless LAN per Unleashed WLAN, matched by SSID: VLAN,
+              status, auth type and cipher, description; never the passphrase
 
 Never touched: dns_name, DHCP reservation tags and comments, cables, and any
 field not listed above. The device list comes from NetBox: platform
@@ -326,7 +328,7 @@ def collect_fastiron(host, user, password, name):
 
 
 def collect_unleashed(user, password):
-    """{ip: {"serial", "firmware"}} for every AP the controller knows."""
+    """({ip: {"serial", "firmware"}}, [wlan]) for the APs and WLANs the controller knows."""
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *a, **k):
             return None
@@ -358,7 +360,20 @@ def collect_unleashed(user, password):
         if a.get("ip"):
             aps[a["ip"]] = {"serial": a.get("serial-number") or a.get("serial"),
                             "firmware": a.get("firmware-version") or a.get("version")}
-    return aps
+    # Configuration reads (getconf) are served by _conf.jsp, not _cmdstat.jsp.
+    # Only the attributes below are kept; the passphrase is never read out.
+    _, _, xml = req(UNLEASHED_URL + "/admin/_conf.jsp",
+                    b"<ajax-request action='getconf' updater='wlansvc-list.0.5' comp='wlansvc-list'/>",
+                    {"Content-Type": "text/xml", "X-CSRF-Token": token})
+    wlans = []
+    for m in re.finditer(r"<wlansvc\s([^>]*)>", xml):
+        w = dict(re.findall(r'([\w-]+)="([^"]*)"', m.group(1)))
+        if w.get("ssid"):
+            wlans.append({k: w.get(k) for k in ("ssid", "vlan-id", "authentication", "encryption", "is-guest",
+                                                "web-auth", "guest-auth")})
+    if not wlans:
+        raise RuntimeError("Unleashed returned no WLANs")
+    return aps, wlans
 
 
 # --------------------------------------------------------------------------- reconcile
@@ -460,6 +475,42 @@ def sync_address(devname, cidr, iface):
     change(f"address {cidr} ({devname} {iface['name']})", ip, owned(ip), patch, f"ipam/ip-addresses/{ip['id']}/")
 
 
+def sync_wlans(wlans, vlan_ids):
+    existing = {w["ssid"]: w for w in nb_all("wireless/wireless-lans/")}
+    for w in sorted(wlans, key=lambda w: w["ssid"]):
+        enc = (w.get("encryption") or "none").lower()
+        if enc == "none":
+            auth_type, cipher = "open", None
+        elif (w.get("authentication") or "open").lower() == "open":
+            auth_type, cipher = "wpa-personal", "aes"
+        else:
+            auth_type, cipher = "wpa-enterprise", "aes"
+        desc = "Open" if enc == "none" else enc.upper()
+        if w.get("is-guest") == "true":
+            desc += ", guest"
+        if w.get("web-auth") == "enabled":
+            desc += ", guest pass on a web portal" if w.get("guest-auth") == "guestpass" else ", web portal"
+        vid = int(w["vlan-id"]) if (w.get("vlan-id") or "").isdigit() else None
+        want = {"status": "active", "auth_type": auth_type, "auth_cipher": cipher, "description": desc}
+        if vid is not None and vid not in vlan_ids:
+            fail(f"wireless LAN {w['ssid']}: VLAN {vid} not in NetBox; VLAN left alone")
+        else:
+            want["vlan"] = vlan_ids[vid] if vid is not None else None
+        cur = existing.get(w["ssid"])
+        if cur is None:
+            log(f"  {'would ' if DRY_RUN else ''}create wireless LAN {w['ssid']}: vlan {vid}, {auth_type}, {desc}")
+            if not DRY_RUN:
+                nb("POST", "wireless/wireless-lans/", {"ssid": w["ssid"], "tags": [{"id": TAG_ID}], **want})
+            continue
+        have = {"status": (cur.get("status") or {}).get("value"), "auth_type": (cur.get("auth_type") or {}).get("value"),
+                "auth_cipher": (cur.get("auth_cipher") or {}).get("value"), "description": cur.get("description") or "",
+                "vlan": (cur.get("vlan") or {}).get("id")}
+        patch = {k: v for k, v in want.items() if have.get(k) != v}
+        change(f"wireless LAN {w['ssid']}", cur, owned(cur), patch, f"wireless/wireless-lans/{cur['id']}/")
+    for ssid in sorted(set(existing) - {w["ssid"] for w in wlans}):
+        log(f"  note: wireless LAN {ssid} is in NetBox but not on the controller (left alone)")
+
+
 def guess_type(ifname, kind):
     if kind in ("bridge",):
         return "bridge"
@@ -490,7 +541,12 @@ def main():
         sibling_types.setdefault((dt, i["name"]), i["type"]["value"])
     log(f"netbox-inbound: {len(devices)} devices{' (dry run)' if DRY_RUN else ''}{' (adopt)' if ADOPT else ''}")
 
-    aps = None
+    aps, wlans = None, None
+    if any((d.get("platform") or {}).get("name", "").startswith("Unleashed") for d in devices):
+        try:
+            aps, wlans = collect_unleashed(*creds("UNLEASHED"))
+        except Exception as e:
+            fail(f"Unleashed: {e}")
     for dev in sorted(devices, key=lambda d: d["name"]):
         platform = (dev.get("platform") or {}).get("name", "")
         ip = (dev.get("primary_ip4") or {}).get("address", "").split("/")[0]
@@ -504,7 +560,7 @@ def main():
                 facts = collect_fastiron(ip, *creds("FASTIRON"), dev["name"])
             elif platform.startswith("Unleashed"):
                 if aps is None:
-                    aps = collect_unleashed(*creds("UNLEASHED"))
+                    raise RuntimeError("no data from the controller")
                 if ip not in aps:
                     raise RuntimeError("the controller does not list this AP")
                 facts = {**aps[ip], "interfaces": {}, "addresses": []}
@@ -513,6 +569,12 @@ def main():
             sync_device(dev, facts, vlan_ids, sibling_types)
         except Exception as e:
             fail(f"{dev['name']}: {e}")
+    if wlans:
+        log("wireless LANs (Unleashed)")
+        try:
+            sync_wlans(wlans, vlan_ids)
+        except Exception as e:
+            fail(f"wireless LANs: {e}")
     log(f"done, {errors} error(s)")
     return 1 if errors else 0
 
