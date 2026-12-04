@@ -176,8 +176,8 @@
               - "{{ dns_technitium_address }}"
             gw4: 10.1.20.1
             dns4:
-              - 10.1.30.2
-              - 10.1.30.4
+              - 10.1.20.23
+              - 10.1.20.25
             method6: auto
             state: present
             conn_reload: true

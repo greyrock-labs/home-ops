@@ -58,7 +58,7 @@ BGP-announced to the RB5009.
   tagged 10/4000/4001.
 - **Hostnames** are `<room>-<model>`: `<room>-c08zp`, `<room>-c08pf` and `<room>-crs309`. Rooms are `office`, `gameroom`, `garage`; the router is `office-gw`. Uplink ports are named `uplink-<room>-crs309`.
 - **Management** is static on VLAN 99 (`ve 99` on FastIron, `vlan99-mgmt` on RouterOS),
-  gateway 10.1.99.1, DNS the two ctrlds 10.1.30.2 and 10.1.30.4, domain
+  gateway 10.1.99.1, DNS the two AdGuards 10.1.20.23 and 10.1.20.25, domain
   `internal.greyrock.io`. Each room gets a block: Office .10-.19, Game Room .20-.29,
   Garage .30-.39; switches take the low numbers and APs follow. On FastIron, `ve 99`
   binds to VLAN 99 by itself (`router-interface ve 99` is rejected), `no ip dns

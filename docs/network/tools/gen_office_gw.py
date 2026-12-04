@@ -61,7 +61,7 @@ infra_lines.append('add address=10.1.25.50 comment=service name=k8s.internal.gre
 names = [l for l in names if not any(f"name={n}.internal" in l for n in infra)]
 
 ntp = "10.1.20.16,10.1.20.17,10.1.20.18,10.1.20.19"
-ctrld = "10.1.30.2,10.1.30.4"
+adguard = "10.1.20.23,10.1.20.25"
 eth = ["ether1", "ether2", "ether3", "ether4", "ether5", "ether6", "ether7", "ether8", "sfp-sfpplus1"]
 access = ["ether3", "ether4", "ether5", "ether6", "ether7", "ether8"]  # ether2 joins last (bootstrap)
 
@@ -157,13 +157,13 @@ a("add comment=wan interface=ether1 use-peer-dns=no")
 a("/ip dhcp-server lease")
 L.extend(leases)
 a("/ip dhcp-server network")
-a(f"add address=10.1.10.0/24 boot-file-name=netboot.xyz-snponly.efi dns-server={ctrld} domain=internal.greyrock.io gateway=10.1.10.1 next-server=10.1.10.1 ntp-server={ntp}")
+a(f"add address=10.1.10.0/24 boot-file-name=netboot.xyz-snponly.efi dns-server={adguard} domain=internal.greyrock.io gateway=10.1.10.1 next-server=10.1.10.1 ntp-server={ntp}")
 # VLAN 20 hands out no domain: a search domain there breaks musl (Alpine) lookups in the cluster.
-a(f"add address=10.1.20.0/24 boot-file-name=netboot.xyz-snponly.efi dns-server={ctrld} gateway=10.1.20.1 next-server=10.1.20.1 ntp-server={ntp}")
-a(f"add address=10.1.50.0/24 dns-server={ctrld} domain=internal.greyrock.io gateway=10.1.50.1 ntp-server={ntp}")
-a(f"add address=10.1.60.0/24 dns-server={ctrld} domain=internal.greyrock.io gateway=10.1.60.1 ntp-server={ntp}")
-a(f"add address=10.1.99.0/24 dns-server=10.1.30.2,10.1.30.4 domain=internal.greyrock.io gateway=10.1.99.1 ntp-server={ntp}")
-a("add address=192.168.23.0/24 dns-server=10.1.30.2,10.1.30.4 gateway=192.168.23.1")
+a(f"add address=10.1.20.0/24 boot-file-name=netboot.xyz-snponly.efi dns-server={adguard} gateway=10.1.20.1 next-server=10.1.20.1 ntp-server={ntp}")
+a(f"add address=10.1.50.0/24 dns-server={adguard} domain=internal.greyrock.io gateway=10.1.50.1 ntp-server={ntp}")
+a(f"add address=10.1.60.0/24 dns-server={adguard} domain=internal.greyrock.io gateway=10.1.60.1 ntp-server={ntp}")
+a(f"add address=10.1.99.0/24 dns-server={adguard} domain=internal.greyrock.io gateway=10.1.99.1 ntp-server={ntp}")
+a(f"add address=192.168.23.0/24 dns-server={adguard} gateway=192.168.23.1")
 a("add address=192.168.24.0/24 dns-server=1.1.1.1,8.8.8.8 gateway=192.168.24.1")
 a("/ip dns")
 a("set allow-remote-requests=yes mdns-repeat-ifaces=vlan10-internal,vlan20-servers servers=9.9.9.9,149.112.112.112")
@@ -173,6 +173,8 @@ L.extend(names)
 a("/ip firewall address-list")
 a("add address=10.1.30.2 comment=ctrld list=ctrld")
 a("add address=10.1.30.4 comment=ctrld-b list=ctrld")
+a("add address=10.1.20.23 comment=adguard-hobnob list=ctrld")
+a("add address=10.1.20.25 comment=adguard-gabble list=ctrld")
 a("/ip firewall filter")
 F = [
     'chain=input comment="accept established,related,untracked" connection-state=established,related,untracked action=accept',
@@ -210,14 +212,18 @@ F = [
 for f in F:
     a("add " + f)
 a("/ip firewall nat")
+# VLAN 10 reaches VLAN 20 through office-crs309, so a redirected query's reply would skip the router; masquerade sends it back here.
+for proto in ("udp", "tcp"):
+    a(f'add chain=srcnat action=masquerade src-address=10.1.10.0/24 dst-address=10.1.20.23 protocol={proto} dst-port=53 comment="dns: masquerade lan redirect to adguard {proto}"')
 a("add action=masquerade chain=srcnat comment=masquerade ipsec-policy=out,none out-interface-list=WAN")
-# Every DNS query from LAN (except servers, VLAN 20) and cameras goes to ctrld; ctrld's own forwards and vlan30 are exempt.
+# Every DNS query from LAN (except servers, VLAN 20), guest and cameras goes to AdGuard on hobnob, whatever server it was sent to;
+# the AdGuards and ctrld (the ctrld address list) and vlan30 are exempt.
 for proto in ("udp", "tcp"):
-    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.30.2 protocol={proto} dst-port=53 in-interface-list=LAN in-interface=!vlan30-container src-address=!10.1.20.0/24 src-address-list=!ctrld dst-address-list=!ctrld comment="dns: force lan to ctrld {proto}"')
+    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=LAN in-interface=!vlan30-container src-address=!10.1.20.0/24 src-address-list=!ctrld dst-address-list=!ctrld comment="dns: force lan to ctrld {proto}"')
 for proto in ("udp", "tcp"):
-    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.30.2 protocol={proto} dst-port=53 in-interface-list=GUEST dst-address-list=!ctrld comment="dns: force guest to ctrld {proto}"')
+    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=GUEST dst-address-list=!ctrld comment="dns: force guest to ctrld {proto}"')
 for proto in ("udp", "tcp"):
-    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.30.2 protocol={proto} dst-port=53 in-interface-list=RESTRICTED dst-address-list=!ctrld comment="dns: force cameras to ctrld {proto}"')
+    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=RESTRICTED dst-address-list=!ctrld comment="dns: force cameras to ctrld {proto}"')
 a("/ip service")
 a("set ftp disabled=yes")
 a("set telnet disabled=yes")

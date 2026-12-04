@@ -83,7 +83,7 @@ DNS servers DHCP gives them.
 
 **The v4 and v6 filter chains have opposite shapes and this matters.** v4 forward is
 default-accept with targeted drops (cameras get no new outbound connections beyond DNS to
-ctrld and NTP, guest cannot reach `LAN` or `RESTRICTED`). v6 forward is stock defconf: default-deny,
+the AdGuards and NTP, guest cannot reach `LAN` or `RESTRICTED`). v6 forward is stock defconf: default-deny,
 ending in `drop everything else not coming from LAN`.
 
 The consequence is that anything outside the `LAN` list gets v4 connectivity for free and
@@ -106,22 +106,27 @@ It clears on its own.
 
 ## DNS
 
-The router runs `allow-remote-requests` with Quad9 upstream, but clients are pointed at
-`ctrld` on 10.1.30.2 and `ctrld-b` on 10.1.30.4, which forward `greyrock.io` and
-`10.in-addr.arpa` back to the router. That split is what makes internal names resolve
-while everything else goes out to Control D. ctrld's `Minimal` network covers VLANs 20, 30
-and 99 and uses the `Minimal` Control D profile; `Internal`, `IoT` and `Cameras` all use the
-`Internal` profile, and `Guest` uses `Guest`.
+DHCP hands every network except work the AdGuard Home pair, 10.1.20.23 (hobnob) and
+10.1.20.25 (gabble), which filter and forward to the Technitium cluster on the same NUCs;
+see [docker/hobnob/README.md](../../docker/hobnob/README.md). Work gets 1.1.1.1 and 8.8.8.8.
+The router still runs `allow-remote-requests` with Quad9 upstream, and `ctrld` on 10.1.30.2
+and `ctrld-b` on 10.1.30.4 still run for anything not yet moved; both go when Control D is
+retired.
 
 `office-crs309` repeats mDNS between VLANs 10 and 20. It does not answer DNS: a host that
-asks its VLAN 10/20 gateway for DNS gets no answer, so everything must use ctrld.
+asks its VLAN 10/20 gateway for DNS gets no answer.
 
-**Every DNS query from `LAN`, cameras and guest goes through ctrld, whatever server the
-client asked for, except from the servers VLAN.** `dstnat` rules `dns: force lan to ctrld`,
-`dns: force guest to ctrld` and `dns: force cameras to ctrld` (UDP and TCP 53) send it to 10.1.30.2, excluding ctrld's own
-addresses (the `ctrld` address list) so its forwards to the router still work, and excluding
-`vlan30-container` itself, where a redirect would reply off-path. DNS-over-TLS (853) is
-rejected from the same networks (guest has its own `guest: reject encrypted dns 853` pair).
+**Every DNS query from `LAN`, cameras and guest goes to AdGuard on hobnob, whatever server
+the client asked for, except from the servers VLAN.** `dstnat` rules `dns: force lan to ctrld`,
+`dns: force guest to ctrld` and `dns: force cameras to ctrld` (UDP and TCP 53; the names
+predate the move) send it to 10.1.20.23, excluding the `ctrld` address list (both AdGuards
+and both ctrlds) and `vlan30-container` itself, where a redirect would reply off-path. A
+redirect has one target, so clients with a hard-coded resolver get no DNS while hobnob is
+down. VLAN 10 reaches VLAN 20 through `office-crs309`, which would send AdGuard's reply
+straight back and skip the router, so `srcnat` rules `dns: masquerade lan redirect to
+adguard` (UDP and TCP) make those redirected queries come from the router; AdGuard sees them
+from the router, not the client. DNS-over-TLS (853) is rejected from the same networks
+(guest has its own `guest: reject encrypted dns 853` pair).
 **VLAN 20 (servers, the cluster) is never captured**
 (`src-address=!10.1.20.0/24` on both): servers resolve wherever they are configured to.
 Work is not redirected. DNS-over-HTTPS cannot be caught this way.
@@ -185,8 +190,8 @@ listen on `vlan4090-transit` with `relay=10.1.10.1` / `relay=10.1.20.1`, fed by 
 except guest at 4h. Pools start at `.100` on VLAN 99, `.2` on guest and work, and `.6` on
 everything else.
 
-Every network except work hands out ctrld for DNS (guest lands in ctrld's `Guest` Control D
-profile), and every network except guest and work hands out the four time servers
+Every network except work hands out the two AdGuards for DNS (guest lands in AdGuard's
+`Guest` client profile), and every network except guest and work hands out the four time servers
 (10.1.20.16-.19) for NTP. Every network except VLAN 20, guest and work also hands out the
 domain `internal.greyrock.io`.
 
@@ -207,10 +212,11 @@ reservation as an IP address tagged `dhcp-reservation` (name, DNS name, MAC and 
 server). Reservations for hosts with static addresses (Scrypted, Bambuddy, Codswallop) only
 hold the address and name. The lease comment is its name, and it has a DNS entry commented
 `static-lease name` (the lease name, slugified) and sometimes a second one commented
-`static-lease hostname` (the client's own hostname). ctrld resolves client names by reverse
-lookup against the router, so the `name` entry is what shows up there.
+`static-lease hostname` (the client's own hostname). The `name` entry is the one copied to
+Technitium's `internal.greyrock.io`, and AdGuard shows clients by that name through reverse
+lookup.
 
-There is no DHCP lease script. Anything still dynamic has no DNS name and shows in ctrld
+There is no DHCP lease script. Anything still dynamic has no DNS name and shows in AdGuard
 as a bare address, which is the cue to give it a static lease. Deliberately dynamic:
 everything on guest and work.
 

@@ -47,7 +47,7 @@ itself, so the token needs Zone:Read as well as DNS:Edit.
 | Mount list    | `acme` — `usb1/acme` to `/acme.sh`                                    |
 | Env list      | `acme`                                                                |
 | veth          | `veth-acme`, 10.1.30.3/24, gateway 10.1.30.1, bridge port `pvid=30`   |
-| Container DNS | 10.1.30.2 (ctrld)                                                     |
+| Container DNS | 10.1.20.23 (AdGuard on hobnob)                                        |
 | RouterOS user | `acme`, group `acme`, key-only                                        |
 | Bound service | `www-ssl` (443). `www` (80) stays disabled.                           |
 
@@ -95,7 +95,7 @@ Container config, the veth, and the RouterOS user:
 /interface bridge port add bridge=bridge interface=veth-acme pvid=30
 /user group add name=acme policy=ssh,ftp,read,write,policy,test
 /user add name=acme password="" group=acme comment="acme.sh cert deploy"
-/container add name=acme remote-image=neilpang/acme.sh:latest hostname=acme interface=veth-acme mountlists=acme envlist=acme root-dir=usb1/acme-root dns=10.1.30.2 entrypoint="/entry.sh" cmd="daemon" logging=yes start-on-boot=yes comment="acme.sh cert automation"
+/container add name=acme remote-image=neilpang/acme.sh:latest hostname=acme interface=veth-acme mountlists=acme envlist=acme root-dir=usb1/acme-root dns=10.1.20.23 entrypoint="/entry.sh" cmd="daemon" logging=yes start-on-boot=yes comment="acme.sh cert automation"
 /container start [find name="acme"]
 ```
 

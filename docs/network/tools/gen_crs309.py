@@ -54,7 +54,7 @@ a("/ip address")
 if room != "office":  # office-crs309 is managed on transit, see below
     a(f"add address={cfg['ip']}/24 interface=vlan99-mgmt")
 a("/ip dns")
-a("set servers=10.1.30.2,10.1.30.4")
+a("set servers=10.1.20.23,10.1.20.25")
 a("/ip route")
 a('remove [find where dst-address="0.0.0.0/0"]')
 a(f"add dst-address=0.0.0.0/0 gateway={'10.255.0.1' if room == 'office' else '10.1.99.1'}")
