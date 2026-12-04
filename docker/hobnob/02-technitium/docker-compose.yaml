@@ -3,7 +3,36 @@
 # The settings below only apply on first start (no config yet). The console
 # listens on Technitium's own address; the firewall keeps 5380 closed, so it
 # is reached through Traefik at https://technitium-hobnob.internal.greyrock.io.
+# dns-sync keeps internal.greyrock.io in step with NetBox (see dns-sync.py); it
+# runs only here, next to the cluster primary.
 services:
+  dns-sync:
+    command:
+      - python3
+      - /script/dns-sync.py
+    container_name: dns-sync
+    depends_on:
+      - technitium
+    environment:
+      LISTEN: 10.1.20.27:8091
+      NETBOX_TOKEN: ${KEA_SYNC_NETBOX_TOKEN}
+      PYTHONDONTWRITEBYTECODE: "1"
+      TECHNITIUM_PASSWORD: ${DNS_SYNC_TECHNITIUM_PASSWORD}
+      TZ: America/New_York
+      WEBHOOK_SECRET: ${KEA_SYNC_WEBHOOK_SECRET}
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://10.1.20.27:8091/healthz", timeout=5)
+      interval: 30s
+      start_period: 30s
+    image: docker.io/library/python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./dns-sync.py:/script/dns-sync.py:ro,z
   technitium:
     container_name: technitium
     environment:

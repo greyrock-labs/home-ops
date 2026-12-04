@@ -8,6 +8,7 @@ external_secrets:
   ADGUARD_HOME_PASSWORD: op://Docker/AdGuard Home/password
   ADGUARD_HOME_USERNAME: op://Docker/AdGuard Home/username
   CF_DNS_API_TOKEN: op://Docker/Cloudflare - Traefik/password
+  DNS_SYNC_TECHNITIUM_PASSWORD: op://Docker/Technitium - dns-sync/password
   KEA_SYNC_NETBOX_TOKEN: op://Docker/Kea Sync/netbox token
   KEA_SYNC_WEBHOOK_SECRET: op://Docker/Kea Sync/password
   TECHNITIUM_ADMIN_PASSWORD: op://Docker/Technitium/password

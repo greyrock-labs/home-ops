@@ -21,7 +21,8 @@ the third.
 - `02-technitium`: host networking, binding the Technitium address. Its DHCP server stays
   off; Kea does DHCP. The console listens on the Technitium address only, and the firewall keeps 5380 closed, so it
   is only reachable through Traefik. The admin password is `op://Docker/Technitium`. The
-  environment settings apply only on the first start.
+  environment settings apply only on the first start. A `dns-sync` container keeps
+  `internal.greyrock.io` in step with NetBox; see "DNS from NetBox" below.
 - `03-adguard-home`: DNS published on the host's first address; the admin UI is only on the
   `apps` network, reached through Traefik at `adguard-<host>.internal.greyrock.io`. Clients'
   real addresses reach it, because Docker does not rewrite the source of published ports.
@@ -60,8 +61,36 @@ set on both NetBox webhooks). Its log: `docker logs kea-sync`.
 
 Edit a reservation in NetBox and both hosts have it within seconds; nothing is committed.
 
-Kea does not register names in DNS: friendly names stay hand-made in Technitium's
-`internal.greyrock.io`.
+Kea does not register names in DNS. A reserved device's name is its NetBox `dns_name`,
+which dns-sync puts in Technitium (see "DNS from NetBox").
+
+## DNS from NetBox
+
+NetBox is the record for `internal.greyrock.io`. `02-technitium/dns-sync.py` (hobnob only,
+next to the cluster primary; gabble gets the changes by zone transfer) gives every NetBox IP
+address with a `dns_name` in that zone an A (or AAAA) record, and a PTR in the most specific
+reverse zone Technitium holds for the address (`1.10.in-addr.arpa` and
+`255.255.10.in-addr.arpa` today; none and a log line if there is no zone). It syncs at startup, every 15 minutes and on NetBox's signed webhook at
+`https://dns-sync-hobnob.internal.greyrock.io/hook`, the same event as kea-sync.
+
+The records it owns carry the comment `netbox`; it adds, changes and deletes only those. A
+record without that comment is hand-made and never touched: the `adguard-*`, `technitium-*`,
+`kea-sync-*` and `dns-sync-*` service names, which point at the hosts' addresses NetBox already
+names. A hand-made record that disagrees with NetBox is logged as a conflict and left alone.
+NetBox unreachable or returning no names changes nothing, and a run that would delete more
+than 20 records skips the deletes and logs why.
+
+It logs in as the Technitium user `dns-sync` (`op://Docker/Technitium - dns-sync`), which can
+modify only `internal.greyrock.io` and the reverse zones (a new reverse zone needs the same
+grant; zones it cannot see are left out); the NetBox token and webhook secret are kea-sync's
+(`op://Docker/Kea Sync`). Its log: `docker logs dns-sync`. A dry run by hand:
+
+```sh
+DRY_RUN=1 NETBOX_TOKEN="$(op-sa read 'op://Docker/Kea Sync/netbox token')" \
+  TECHNITIUM_PASSWORD="$(op-sa read 'op://Docker/Technitium - dns-sync/password')" \
+  TECHNITIUM_URL=https://technitium-hobnob.internal.greyrock.io \
+  python3 docker/hobnob/02-technitium/dns-sync.py
+```
 
 ## After Technitium first starts
 

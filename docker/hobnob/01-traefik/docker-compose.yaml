@@ -12,6 +12,18 @@ configs:
             loadBalancer:
               servers:
                 - url: http://10.1.20.27:5380
+  dns-sync:
+    content: |
+      http:
+        routers:
+          dns-sync:
+            rule: Host(`dns-sync-hobnob.internal.greyrock.io`) && Path(`/hook`)
+            service: dns-sync
+        services:
+          dns-sync:
+            loadBalancer:
+              servers:
+                - url: http://10.1.20.27:8091
   kea-sync:
     content: |
       http:
@@ -46,6 +58,8 @@ services:
       - --providers.docker.exposedByDefault=false
       - --providers.file.directory=/etc/traefik/dynamic
     configs:
+      - source: dns-sync
+        target: /etc/traefik/dynamic/dns-sync.yaml
       - source: kea-sync
         target: /etc/traefik/dynamic/kea-sync.yaml
       - source: technitium
