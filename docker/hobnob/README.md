@@ -50,7 +50,15 @@ of the catalog `cluster-catalog.dns.internal.greyrock.io`.
 
 `internal.greyrock.io` and its reverse zones (`1.10.in-addr.arpa`,
 `255.255.10.in-addr.arpa`) were seeded from the router's hand-made entries with
-`docs/network/tools/router_dns_to_technitium.py`.
+`docs/network/tools/router_dns_to_technitium.py`, then trimmed by hand to one friendly name
+per device (the NetBox name).
+
+`greyrock.io` is a Forwarder zone (`this-server`, in the catalog) for `externaldns-technitium`
+(`kubernetes/apps/network/external-dns/technitium`): it holds only the records external-dns
+writes, and every other `greyrock.io` name resolves publicly. Its Technitium user
+`external-dns` (`op://Kubernetes/Technitium - External DNS`) has Zones: View and Modify (the
+webhook reads zone options, which needs section Modify) and View, Modify and Delete on
+`greyrock.io` only, so it cannot touch `internal.greyrock.io`.
 
 ## After AdGuard Home first starts
 
@@ -68,6 +76,21 @@ Then on hobnob only (the sync copies it to gabble), under **Settings > DNS setti
 - Upstream DNS servers: `10.1.20.27` and `10.1.20.28`, in parallel mode.
 - Private reverse DNS servers: the same two, with private reverse DNS enabled, so client names
   show in the query log.
+
+### Profiles
+
+AdGuard Home's blocklists are global; a client can only turn filtering, parental control and
+SafeSearch on or off. The Control D profiles map to persistent clients by subnet:
+
+| Client   | Subnets                                   | Settings                                          |
+| -------- | ----------------------------------------- | ------------------------------------------------- |
+| Internal | 10.1.10.0/24, 10.1.50.0/24, 10.1.60.0/24  | Global settings: the blocklists                   |
+| Minimal  | 10.1.20.0/24, 10.1.30.0/24, 10.1.99.0/24  | Filtering off                                     |
+| Guest    | 192.168.23.0/24                           | Filtering off, parental control and SafeSearch on |
+
+Blocklists: HaGeZi's Pro++, Threat Intelligence Feeds and Encrypted DNS/VPN/TOR/Proxy Bypass,
+from AdGuard's catalog. Blocked names answer NXDOMAIN with a 120-second TTL. Custom rule:
+`@@||mask-api.icloud.com^`.
 
 ## Firewall
 

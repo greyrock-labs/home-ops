@@ -110,7 +110,8 @@ The router runs `allow-remote-requests` with Quad9 upstream, but clients are poi
 `ctrld` on 10.1.30.2 and `ctrld-b` on 10.1.30.4, which forward `greyrock.io` and
 `10.in-addr.arpa` back to the router. That split is what makes internal names resolve
 while everything else goes out to Control D. ctrld's `Minimal` network covers VLANs 20, 30
-and 99; `Internal`, `IoT`, `Cameras` and `Guest` have their own Control D profiles.
+and 99 and uses the `Minimal` Control D profile; `Internal`, `IoT` and `Cameras` all use the
+`Internal` profile, and `Guest` uses `Guest`.
 
 `office-crs309` repeats mDNS between VLANs 10 and 20. It does not answer DNS: a host that
 asks its VLAN 10/20 gateway for DNS gets no answer, so everything must use ctrld.
