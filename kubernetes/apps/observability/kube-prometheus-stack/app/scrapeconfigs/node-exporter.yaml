@@ -8,6 +8,7 @@ spec:
   staticConfigs:
     - targets:
         - codswallop.internal.greyrock.io:9100
+        - gallivant.internal.greyrock.io:9100
         - gabble.internal.greyrock.io:9100
         - hobnob.internal.greyrock.io:9100
   metricsPath: /metrics

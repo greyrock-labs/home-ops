@@ -1,5 +1,5 @@
 ---
-- name: Configure Gallivant Tailscale router
+- name: Configure Gallivant Tailscale router and Docker host
   hosts: all
   become: true
   gather_facts: false
@@ -8,6 +8,7 @@
     ansible_python_interpreter: auto_silent
     ansible_ssh_use_tty: false
     gallivant_lan_interface: eno1
+    dococd_config_dir: /opt/doco-cd
     gallivant_lan_connection: Wired connection 1
     gallivant_tailscale_routes:
       - 10.1.10.0/24
@@ -21,6 +22,31 @@
   tasks:
     - name: Check host connectivity
       ansible.builtin.ping:
+
+    - name: Read secrets from 1Password
+      tags:
+        - always
+      ansible.builtin.shell: "op read 'op://{{ item }}' < /dev/null"
+      delegate_to: localhost
+      become: false
+      run_once: true
+      loop:
+        - Infrastructure/1Password - Doco-CD/password
+        - Infrastructure/Doco-CD/api_secret
+        - Infrastructure/Doco-CD/webhook_secret
+      check_mode: false
+      changed_when: false
+      no_log: true
+      register: secrets_raw
+
+    - name: Set secret facts
+      tags:
+        - always
+      ansible.builtin.set_fact:
+        doco_1pw_sa_token: "{{ secrets_raw.results[0].stdout }}"
+        doco_api_key: "{{ secrets_raw.results[1].stdout }}"
+        doco_webhook_secret: "{{ secrets_raw.results[2].stdout }}"
+      no_log: true
 
     - name: users
       tags:
@@ -58,7 +84,7 @@
             mode: "0644"
 
         - name: packages | Check required networking packages
-          ansible.builtin.command: rpm -q tailscale firewalld NetworkManager
+          ansible.builtin.command: rpm -q tailscale firewalld NetworkManager moby-engine docker-compose python3-requests
           register: network_packages_installed
           check_mode: false
           failed_when: false
@@ -76,6 +102,9 @@
               - tailscale
               - firewalld
               - NetworkManager
+              - moby-engine
+              - docker-compose
+              - python3-requests
           register: network_packages_layering
           failed_when: network_packages_layering.rc not in [0, 77]
           changed_when: network_packages_layering.rc == 0
@@ -83,13 +112,13 @@
 
         - name: packages | Reboot into the staged rpm-ostree deployment
           ansible.builtin.reboot:
-            msg: Rebooting Gallivant into the deployment containing required network packages
+            msg: Rebooting Gallivant into the deployment containing the required packages
             reboot_timeout: 1800
             test_command: rpm-ostree status --booted
           when: not ansible_check_mode and network_packages_layering is changed
 
         - name: packages | Verify required packages after reboot
-          ansible.builtin.command: rpm -q tailscale firewalld NetworkManager
+          ansible.builtin.command: rpm -q tailscale firewalld NetworkManager moby-engine docker-compose python3-requests
           changed_when: false
           check_mode: false
           when: not ansible_check_mode
@@ -210,6 +239,16 @@
             immediate: true
             state: enabled
 
+        # node-exporter runs on the host network, so Prometheus needs 9100
+        # open; smartctl-exporter's 9633 is published by Docker.
+        - name: firewall | Allow node-exporter
+          ansible.posix.firewalld:
+            zone: public
+            port: 9100/tcp
+            permanent: true
+            immediate: true
+            state: enabled
+
         - name: firewall | Preserve forwarding without broad masquerading
           ansible.posix.firewalld:
             zone: public
@@ -283,3 +322,90 @@
               - --netfilter-mode=on
               - --ssh=false
           changed_when: false
+
+    - name: docker
+      tags:
+        - docker
+      block:
+        # Gallivant routes Tailscale subnet traffic; Docker must not set the
+        # FORWARD policy to DROP.
+        - name: docker | Create the config directory
+          ansible.builtin.file:
+            path: /etc/docker
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+
+        - name: docker | Keep forwarded traffic accepted
+          ansible.builtin.copy:
+            src: templates/docker-daemon.json
+            dest: /etc/docker/daemon.json
+            owner: root
+            group: root
+            mode: "0644"
+          register: docker_daemon_json
+
+        - name: docker | Enable and start Docker
+          ansible.builtin.systemd:
+            name: docker.service
+            enabled: true
+            state: "{{ 'restarted' if docker_daemon_json is changed else 'started' }}"
+          when: not ansible_check_mode
+
+    - name: doco-cd
+      tags:
+        - doco-cd
+      block:
+        - name: doco-cd | Create directory
+          ansible.builtin.file:
+            path: "{{ dococd_config_dir }}"
+            state: directory
+            owner: todd
+            group: todd
+            mode: "0755"
+
+        - name: doco-cd | Copy docker-compose app file
+          ansible.builtin.copy:
+            src: ../../docker/gallivant/.doco-cd/docker-compose.app.yaml
+            dest: "{{ dococd_config_dir }}/docker-compose.yaml"
+            owner: todd
+            group: todd
+            mode: "0644"
+
+        - name: doco-cd | Create secrets
+          ansible.builtin.copy:
+            dest: "{{ dococd_config_dir }}/{{ item.name }}"
+            content: |
+              {{ item.content }}
+            owner: todd
+            group: todd
+            mode: "0600"
+          no_log: true
+          loop:
+            - name: 1pw_token
+              content: "{{ doco_1pw_sa_token }}"
+            - name: api_keys
+              content: |
+                - key: {{ doco_api_key }}
+                  role: full
+            - name: webhook_secret
+              content: "{{ doco_webhook_secret }}"
+
+        - name: doco-cd | Run docker-compose
+          community.docker.docker_compose_v2:
+            project_src: "{{ dococd_config_dir }}"
+            files:
+              - docker-compose.yaml
+            pull: always
+            state: present
+          when: not ansible_check_mode
+
+        - name: doco-cd | Wait for healthy
+          community.docker.docker_container_info:
+            name: doco-cd
+          register: dococd_info
+          until: dococd_info.container.State.Health.Status == "healthy"
+          retries: 30
+          delay: 10
+          when: not ansible_check_mode
