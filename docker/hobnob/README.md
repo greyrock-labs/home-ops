@@ -149,7 +149,7 @@ address there, or one with no name, is the cue to reserve it.
 | 192.168.23.0/24                                                  | `guest`      | Adult content only        |
 
 The most specific network wins. VLAN 10 clients with a hard-coded resolver reach Technitium
-from 10.255.0.1, through the router's `dns: masquerade lan redirect to adguard` rules (see
+from 10.255.0.1, through the router's `dns: masquerade lan redirect to hobnob` rules (see
 `docs/network/router-baseline.md`). Blocked names answer NXDOMAIN with a 120-second TTL; a TXT
 query for a blocked name reports the group and list that blocked it.
 

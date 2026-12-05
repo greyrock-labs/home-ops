@@ -81,7 +81,7 @@ DNS servers DHCP gives them.
 
 **The v4 and v6 filter chains have opposite shapes and this matters.** v4 forward is
 default-accept with targeted drops (cameras get no new outbound connections beyond DNS to
-the AdGuards and NTP, guest cannot reach `LAN` or `RESTRICTED`). v6 forward is stock defconf: default-deny,
+the DNS servers and NTP, guest cannot reach `LAN` or `RESTRICTED`). v6 forward is stock defconf: default-deny,
 ending in `drop everything else not coming from LAN`.
 
 The consequence is that anything outside the `LAN` list gets v4 connectivity for free and
@@ -104,8 +104,8 @@ It clears on its own.
 
 ## DNS
 
-DHCP hands every network except work the AdGuard Home pair, 10.1.20.23 (hobnob) and
-10.1.20.25 (gabble), which filter and forward to the Technitium cluster on the same NUCs;
+DHCP hands every network except work the Technitium pair, 10.1.20.23 (hobnob) and
+10.1.20.25 (gabble), which resolve and filter;
 see [docker/hobnob/README.md](../../docker/hobnob/README.md). Work gets 1.1.1.1 and 8.8.8.8.
 The router does not answer DNS (`allow-remote-requests=no`, no static entries); it uses
 Quad9 for its own lookups.
@@ -113,17 +113,17 @@ Quad9 for its own lookups.
 `office-crs309` repeats mDNS between VLANs 10 and 20. It does not answer DNS: a host that
 asks its VLAN 10/20 gateway for DNS gets no answer.
 
-**Every DNS query from `LAN`, cameras and guest goes to AdGuard on hobnob, whatever server
-the client asked for, except from the servers VLAN.** `dstnat` rules `dns: force lan to adguard`,
-`dns: force guest to adguard` and `dns: force cameras to adguard` (UDP and TCP 53) send it
-to 10.1.20.23, excluding the `adguard` address list (both AdGuards) and `vlan30-container`
-itself, where a redirect would reply off-path. Forward accepts `dns to adguard` (UDP and
+**Every DNS query from `LAN`, cameras and guest goes to Technitium on hobnob, whatever server
+the client asked for, except from the servers VLAN.** `dstnat` rules `dns: force lan to hobnob`,
+`dns: force guest to hobnob` and `dns: force cameras to hobnob` (UDP and TCP 53) send it
+to 10.1.20.23, excluding the `dns` address list (both DNS servers) and `vlan30-container`
+itself, where a redirect would reply off-path. Forward accepts `dns to dns servers` (UDP and
 TCP) let networks outside `LAN` reach that list. A
 redirect has one target, so clients with a hard-coded resolver get no DNS while hobnob is
-down. VLAN 10 reaches VLAN 20 through `office-crs309`, which would send AdGuard's reply
+down. VLAN 10 reaches VLAN 20 through `office-crs309`, which would send Technitium's reply
 straight back and skip the router, so `srcnat` rules `dns: masquerade lan redirect to
-adguard` (UDP and TCP) make those redirected queries come from the router; AdGuard sees them
-from the router, not the client. DNS-over-TLS (853) is rejected from the same networks
+hobnob` (UDP and TCP) make those redirected queries come from the router (10.255.0.1, its
+transit address); Technitium sees them from the router, not the client. DNS-over-TLS (853) is rejected from the same networks
 (guest has its own `guest: reject encrypted dns 853` pair).
 **VLAN 20 (servers, the cluster) is never captured**
 (`src-address=!10.1.20.0/24` on both): servers resolve wherever they are configured to.
@@ -180,8 +180,8 @@ comment on one. `LOCALSVC` still lets cameras, guest and work reach the router o
 their relays. The router has no DHCP servers.
 
 Kea copies the old router settings: 8h leases (guest 4h); pools from `.6` (`.100` on VLAN 99,
-`.2` on guest and work); the two AdGuards for DNS everywhere except work (guest lands in
-AdGuard's `Guest` client profile); the four time servers (10.1.20.16-.19) except on guest and
+`.2` on guest and work); the two Technitium servers for DNS everywhere except work (guest lands in
+Advanced Blocking's `guest` group); the four time servers (10.1.20.16-.19) except on guest and
 work; the domain `internal.greyrock.io` except on VLAN 20, guest and work.
 
 **VLAN 20 hands out no domain.** Talos takes it as a search domain and passes it to every
@@ -200,9 +200,9 @@ device name as its description and `MAC <mac>; DHCP server <dhcp-vlanNN>` in its
 The `dhcp-vlanNN` name only picks the Kea subnet now. Reservations for hosts with static
 addresses (Scrypted, Bambuddy, Codswallop) only hold the address and name. kea-sync puts
 every change into Kea within seconds, and dns-sync puts the address's `dns_name` into
-Technitium's `internal.greyrock.io` (A and PTR). DHCP itself registers nothing; AdGuard shows
+Technitium's `internal.greyrock.io` (A and PTR). DHCP itself registers nothing; Technitium's Top Clients shows
 clients by name through reverse lookup. Anything dynamic has no DNS name and shows in
-AdGuard as a bare address, which is the cue to reserve it. Deliberately dynamic: everything
+there as a bare address, which is the cue to reserve it. Deliberately dynamic: everything
 on guest and work.
 
 To add a device, find its lease on hobnob:

@@ -91,8 +91,8 @@ a("add comment=wan interface=ether1 use-peer-dns=no")
 a("/ip dns")
 a("set allow-remote-requests=no mdns-repeat-ifaces=vlan10-internal,vlan20-servers servers=9.9.9.9,149.112.112.112")
 a("/ip firewall address-list")
-a("add address=10.1.20.23 comment=adguard-hobnob list=adguard")
-a("add address=10.1.20.25 comment=adguard-gabble list=adguard")
+a("add address=10.1.20.23 comment=dns-hobnob list=dns")
+a("add address=10.1.20.25 comment=dns-gabble list=dns")
 a("/ip firewall filter")
 F = [
     'chain=input comment="accept established,related,untracked" connection-state=established,related,untracked action=accept',
@@ -104,8 +104,8 @@ F = [
     'chain=input comment="drop all not coming from LAN" in-interface-list=!LAN action=drop',
     'chain=forward comment="accept in ipsec policy" ipsec-policy=in,ipsec action=accept',
     'chain=forward comment="accept out ipsec policy" ipsec-policy=out,ipsec action=accept',
-    'chain=forward comment="dns to adguard udp" dst-address-list=adguard dst-port=53 protocol=udp action=accept',
-    'chain=forward comment="dns to adguard tcp" dst-address-list=adguard dst-port=53 protocol=tcp action=accept',
+    'chain=forward comment="dns to dns servers udp" dst-address-list=dns dst-port=53 protocol=udp action=accept',
+    'chain=forward comment="dns to dns servers tcp" dst-address-list=dns dst-port=53 protocol=tcp action=accept',
     'chain=forward comment=ntp dst-address=10.1.20.16/30 dst-port=123 protocol=udp action=accept',
     'chain=forward comment="cameras: no forwarding out of vlan 60" connection-state=new in-interface-list=RESTRICTED log=yes log-prefix=cam-block action=drop',
     'chain=forward comment="guest: reject encrypted dns 853 tcp" dst-port=853 in-interface-list=GUEST out-interface-list=WAN protocol=tcp action=reject reject-with=icmp-network-unreachable',
@@ -130,16 +130,16 @@ for f in F:
 a("/ip firewall nat")
 # VLAN 10 reaches VLAN 20 through office-crs309, so a redirected query's reply would skip the router; masquerade sends it back here.
 for proto in ("udp", "tcp"):
-    a(f'add chain=srcnat action=masquerade src-address=10.1.10.0/24 dst-address=10.1.20.23 protocol={proto} dst-port=53 comment="dns: masquerade lan redirect to adguard {proto}"')
+    a(f'add chain=srcnat action=masquerade src-address=10.1.10.0/24 dst-address=10.1.20.23 protocol={proto} dst-port=53 comment="dns: masquerade lan redirect to hobnob {proto}"')
 a("add action=masquerade chain=srcnat comment=masquerade ipsec-policy=out,none out-interface-list=WAN")
-# Every DNS query from LAN (except servers, VLAN 20), guest and cameras goes to AdGuard on hobnob, whatever server it was sent to;
-# the AdGuards (the adguard address list) and vlan30 are exempt.
+# Every DNS query from LAN (except servers, VLAN 20), guest and cameras goes to Technitium on hobnob, whatever server it was sent to;
+# the DNS servers (the dns address list) and vlan30 are exempt.
 for proto in ("udp", "tcp"):
-    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=LAN in-interface=!vlan30-container src-address=!10.1.20.0/24 src-address-list=!adguard dst-address-list=!adguard comment="dns: force lan to adguard {proto}"')
+    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=LAN in-interface=!vlan30-container src-address=!10.1.20.0/24 src-address-list=!dns dst-address-list=!dns comment="dns: force lan to hobnob {proto}"')
 for proto in ("udp", "tcp"):
-    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=GUEST dst-address-list=!adguard comment="dns: force guest to adguard {proto}"')
+    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=GUEST dst-address-list=!dns comment="dns: force guest to hobnob {proto}"')
 for proto in ("udp", "tcp"):
-    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=RESTRICTED dst-address-list=!adguard comment="dns: force cameras to adguard {proto}"')
+    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=RESTRICTED dst-address-list=!dns comment="dns: force cameras to hobnob {proto}"')
 a("/ip service")
 a("set ftp disabled=yes")
 a("set telnet disabled=yes")

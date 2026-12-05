@@ -12,7 +12,7 @@ and the settings that deviate from defaults.
 ## APs
 
 All eight are on VLAN 99 with static addresses (mask /24, gateway 10.1.99.1, DNS the
-AdGuards 10.1.20.23 and 10.1.20.25). Their switch ports carry VLAN 99 untagged and 10, 4000
+DNS servers 10.1.20.23 and 10.1.20.25). Their switch ports carry VLAN 99 untagged and 10, 4000
 and 4001 tagged; see [switch-baseline.md](switch-baseline.md). Names, models, addresses,
 MACs and switch ports are in [NetBox](https://netbox.greyrock.io) (role Access Point).
 
