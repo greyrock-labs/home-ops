@@ -11,7 +11,7 @@ configs:
           technitium:
             loadBalancer:
               servers:
-                - url: http://10.1.20.27:5380
+                - url: http://10.1.20.23:5380
   dns-sync:
     content: |
       http:
@@ -23,7 +23,7 @@ configs:
           dns-sync:
             loadBalancer:
               servers:
-                - url: http://10.1.20.27:8091
+                - url: http://10.1.20.23:8091
   kea-sync:
     content: |
       http:

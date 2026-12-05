@@ -14,7 +14,7 @@ services:
     depends_on:
       - technitium
     environment:
-      LISTEN: 10.1.20.27:8091
+      LISTEN: 10.1.20.23:8091
       NETBOX_TOKEN: ${DNS_SYNC_NETBOX_TOKEN}
       PYTHONDONTWRITEBYTECODE: "1"
       TECHNITIUM_PASSWORD: ${DNS_SYNC_TECHNITIUM_PASSWORD}
@@ -25,7 +25,7 @@ services:
         - CMD
         - python3
         - -c
-        - import urllib.request; urllib.request.urlopen("http://10.1.20.27:8091/healthz", timeout=5)
+        - import urllib.request; urllib.request.urlopen("http://10.1.20.23:8091/healthz", timeout=5)
       interval: 30s
       start_period: 30s
     image: docker.io/library/python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
@@ -41,7 +41,7 @@ services:
       DNS_SERVER_LOG_USING_LOCAL_TIME: "true"
       DNS_SERVER_RECURSION: AllowOnlyForPrivateNetworks
       DNS_SERVER_WEB_SERVICE_HTTP_PORT: "5380"
-      DNS_SERVER_WEB_SERVICE_LOCAL_ADDRESSES: 10.1.20.27
+      DNS_SERVER_WEB_SERVICE_LOCAL_ADDRESSES: 10.1.20.23
       DNS_SERVER_WEB_SERVICE_REVERSE_PROXY_ADDRESSES: 172.16.0.0/12
       TZ: America/New_York
     image: docker.io/technitium/dns-server:15.6.2@sha256:eb48ac5c135f4ab936b536f74f853d53e15ab39ef37fdbc9598a089b90d9f245

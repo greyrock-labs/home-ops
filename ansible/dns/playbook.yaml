@@ -152,8 +152,7 @@
 
     # Kea on these hosts serves DHCP, so neither host depends on DHCP for its
     # own address. The addresses match the router reservations.
-    # The second address is Technitium's, so AdGuard Home can have port 53 on
-    # the first. The third is Kea DHCP's, which the DHCP relays send to.
+    # The second address is Kea DHCP's, which the DHCP relays send to.
     - name: network
       tags:
         - network
@@ -173,7 +172,6 @@
             method4: manual
             ip4:
               - "{{ dns_address }}"
-              - "{{ dns_technitium_address }}"
               - "{{ dns_kea_address }}"
             gw4: 10.1.20.1
             dns4:
