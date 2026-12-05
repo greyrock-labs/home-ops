@@ -34,6 +34,9 @@ the third.
   the hot-standby primary and answers every client; gabble takes over if hobnob stops
   answering, and the two keep their leases in sync over 8005. A `kea-sync` container builds
   Kea's config from `kea-base.json` and NetBox; see "Kea DHCP" below.
+- `06-exporters`: node-exporter (host network, 9100) and smartctl-exporter (9633), the same
+  as codswallop's. Prometheus scrapes both hosts through the `node-exporter` and
+  `smartctl-exporter` ScrapeConfigs in `kubernetes/apps/observability/kube-prometheus-stack`.
 
 ## Kea DHCP
 
@@ -180,5 +183,5 @@ without it rebind protection blocks them), plus the three exception rules above.
 The playbook opens SSH, DNS, DHCP and DHCPv6 in the public zone, Technitium's HTTPS API
 (53443) only to the other node's two addresses, for clustering, and Kea's HA port (8005)
 only to the other node's two addresses: its main one, which the HA traffic actually comes
-from, and its Kea address. Traefik's 80/443 are
+from, and its Kea address. node-exporter's 9100 is open to everyone, as on codswallop. Traefik's 80/443 are
 published by Docker.

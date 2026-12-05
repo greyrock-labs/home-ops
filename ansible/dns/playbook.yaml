@@ -257,6 +257,16 @@
             state: enabled
           loop: "{{ dns_kea_peers }}"
 
+        # node-exporter runs on the host network, so Prometheus needs 9100
+        # open; smartctl-exporter's 9633 is published by Docker.
+        - name: firewall | Allow node-exporter
+          ansible.posix.firewalld:
+            zone: public
+            port: 9100/tcp
+            permanent: true
+            immediate: true
+            state: enabled
+
     - name: docker
       tags:
         - docker

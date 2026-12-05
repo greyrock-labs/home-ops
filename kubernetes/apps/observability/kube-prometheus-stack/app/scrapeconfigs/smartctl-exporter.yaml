@@ -8,6 +8,8 @@ spec:
   staticConfigs:
     - targets:
         - codswallop.internal.greyrock.io:9633
+        - gabble.internal.greyrock.io:9633
+        - hobnob.internal.greyrock.io:9633
   metricsPath: /metrics
   relabelings:
     - action: replace
