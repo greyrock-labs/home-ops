@@ -70,8 +70,8 @@ needs `policy` and `test`. This is tighter than the gist's `group=full`.
 - `/container envs add` takes `key=`, not `name=`.
 - The image's entrypoint is `/entry.sh`. The gist says `/entrypoint.sh`.
 - USB paths are `usb1/...`, not `usb1-part1/...`.
-- `/container config` was already set for ctrld (`layer-dir=usb1/pull tmpdir=usb1/pull`)
-  and is shared. Do not re-run step 0.
+- `/container config` is already set (`layer-dir=usb1/pull tmpdir=usb1/pull`). Do not
+  re-run step 0.
 - `--dns dns_cf` with `CF_Token` only.
 - **No `/system scheduler` entry.** `cmd=daemon` makes the image run supercronic against
   a crontab it generates at `/acme.sh/crontab`, firing `acme.sh --cron` four times a

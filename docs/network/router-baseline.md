@@ -33,8 +33,8 @@ Traffic from VLANs 10 and 20 arrives on transit, so it keeps its `LAN` policy. `
 `GUEST` and `vlan4001-work` is `WORK`, all deliberately outside `LAN` - the v4 input chain
 and both v6 chains end in a drop for anything not from `LAN`.
 
-`LOCALSVC` covers cameras, guest and work so they can still reach the router for DHCP and
-DNS despite being outside `LAN`. It does this with `include=RESTRICTED,GUEST,WORK` rather
+`LOCALSVC` covers cameras, guest and work so they can still reach the router's DHCP relays
+despite being outside `LAN`. It does this with `include=RESTRICTED,GUEST,WORK` rather
 than direct members - the lists are pulled in dynamically.
 
 **`/interface list member print` shows nothing for a list built from includes.** An empty
@@ -107,18 +107,18 @@ It clears on its own.
 DHCP hands every network except work the AdGuard Home pair, 10.1.20.23 (hobnob) and
 10.1.20.25 (gabble), which filter and forward to the Technitium cluster on the same NUCs;
 see [docker/hobnob/README.md](../../docker/hobnob/README.md). Work gets 1.1.1.1 and 8.8.8.8.
-The router still runs `allow-remote-requests` with Quad9 upstream, and `ctrld` on 10.1.30.2
-and `ctrld-b` on 10.1.30.4 still run for anything not yet moved; both go when Control D is
-retired.
+The router does not answer DNS (`allow-remote-requests=no`, no static entries); it uses
+Quad9 for its own lookups.
 
 `office-crs309` repeats mDNS between VLANs 10 and 20. It does not answer DNS: a host that
 asks its VLAN 10/20 gateway for DNS gets no answer.
 
 **Every DNS query from `LAN`, cameras and guest goes to AdGuard on hobnob, whatever server
-the client asked for, except from the servers VLAN.** `dstnat` rules `dns: force lan to ctrld`,
-`dns: force guest to ctrld` and `dns: force cameras to ctrld` (UDP and TCP 53; the names
-predate the move) send it to 10.1.20.23, excluding the `ctrld` address list (both AdGuards
-and both ctrlds) and `vlan30-container` itself, where a redirect would reply off-path. A
+the client asked for, except from the servers VLAN.** `dstnat` rules `dns: force lan to adguard`,
+`dns: force guest to adguard` and `dns: force cameras to adguard` (UDP and TCP 53) send it
+to 10.1.20.23, excluding the `adguard` address list (both AdGuards) and `vlan30-container`
+itself, where a redirect would reply off-path. Forward accepts `dns to adguard` (UDP and
+TCP) let networks outside `LAN` reach that list. A
 redirect has one target, so clients with a hard-coded resolver get no DNS while hobnob is
 down. VLAN 10 reaches VLAN 20 through `office-crs309`, which would send AdGuard's reply
 straight back and skip the router, so `srcnat` rules `dns: masquerade lan redirect to
@@ -128,26 +128,6 @@ from the router, not the client. DNS-over-TLS (853) is rejected from the same ne
 **VLAN 20 (servers, the cluster) is never captured**
 (`src-address=!10.1.20.0/24` on both): servers resolve wherever they are configured to.
 Work is not redirected. DNS-over-HTTPS cannot be caught this way.
-
-Every static entry is either hand-made and commented, or created by automation that tracks
-it with a TXT ownership record:
-
-| Comment         | Source               | Notes                                                                   |
-| --------------- | -------------------- | ----------------------------------------------------------------------- |
-| `static-lease`  | Hand-made            | `static-lease name` / `static-lease hostname`, one set per reservation   |
-| `infra`         | Hand-made            | Router, switches, APs, `unleashed` (10.1.99.2) and time1-4              |
-| `service`       | Hand-made            | `k8s.internal.greyrock.io` → 10.1.25.50, the Kubernetes API             |
-| _(none)_        | `external-dns`       | Owned via TXT registry, `txtPrefix: k8s.main.%{record_type}-`           |
-| `dexd-mikrotik` | `dexd` on codswallop | Owned via `a-<name>` TXT records (`heritage=dexd-mikrotik`); 10.1.25.21 |
-
-To find an unlabelled hand-made entry, filter on `!comment` - `comment=""` does not match an
-unset comment.
-
-`external-dns` and dexd only delete records they hold an ownership TXT for, so hand-made
-entries are safe from them.
-
-`office-gw.internal.greyrock.io` exists so `external-dns` and dexd can reach the REST API by
-a name the router's certificate covers.
 
 ### Service exposure
 
@@ -162,23 +142,20 @@ the router leaves that CIDR and is masqueraded to the node's server-VLAN address
 The CLI keyword is `available-from`; `address=` still works but warns that it is
 deprecated.
 
-### API users
+### Users
 
-| User          | Group         | Used by                                   | 1Password                 |
-| ------------- | ------------- | ----------------------------------------- | ------------------------- |
-| `externaldns` | `externaldns` | external-dns MikroTik webhook             | `MikroTik - External DNS` |
-| `dexd`        | `dexd`        | dexd-mikrotik on codswallop               | `MikroTik - dexd`         |
-| `acme`        | `acme`        | acme.sh deploy hook, see `router-acme.md` | -                         |
-| `mcp`         | `mcp`         | mikrotik-mcp (`ai` namespace), over SSH   | `MikroTik MCP`            |
+| User             | Group            | Used by                                   | 1Password                   |
+| ---------------- | ---------------- | ----------------------------------------- | --------------------------- |
+| `acme`           | `acme`           | acme.sh deploy hook, see `router-acme.md` | -                           |
+| `mcp`            | `mcp`            | mikrotik-mcp (`ai` namespace), over SSH   | `MikroTik MCP`              |
+| `netbox-inbound` | `netbox-inbound` | netbox-inbound CronJob (`network`), SSH   | `MikroTik - netbox-inbound` |
 
-The API groups are `read,write,web,api,rest-api` with no `ssh`, `winbox` or `local`.
-`rest-api` alone is not enough: without `web` and `api` every REST call returns 500
-`not allowed (9)`.
-
-The `mcp` group is the opposite: `ssh,ftp,read,write,test` and nothing else (no `policy`,
-`sensitive`, `reboot` or REST), because mikrotik-mcp drives RouterOS over SSH and uses SFTP
-for file tools. The same user and group exist on all three CRS309s. The user is limited to
+The `mcp` group is `ssh,ftp,read,write,test` and nothing else (no `policy`, `sensitive`,
+`reboot` or REST), because mikrotik-mcp drives RouterOS over SSH and uses SFTP for file
+tools. The same user and group exist on all three CRS309s. The user is limited to
 `address=10.1.20.0/24`: the cluster reaches the routers as its node address.
+
+The `netbox-inbound` group is `ssh,read` only.
 
 ## DHCP
 
@@ -198,8 +175,7 @@ VLAN 20 directly:
 
 Every relay sends to 10.1.20.29,10.1.20.30. RouterOS creates a relay disabled and accepts no
 comment on one. `LOCALSVC` still lets cameras, guest and work reach the router on 67/udp for
-their relays. The router's DHCP servers, pools, networks and static leases were removed on
-2026-12-04 once every VLAN had moved.
+their relays. The router has no DHCP servers.
 
 Kea copies the old router settings: 8h leases (guest 4h); pools from `.6` (`.100` on VLAN 99,
 `.2` on guest and work); the two AdGuards for DNS everywhere except work (guest lands in
@@ -244,12 +220,10 @@ machine needs them.
 
 ## Containers
 
-Three, all on `vlan30-container` via veth, with layers and tmpdir shared on `usb1/pull`.
+One, on `vlan30-container` via veth, with layers and tmpdir on `usb1/pull`.
 
 | Container | veth           | Address   | Purpose                             |
 | --------- | -------------- | --------- | ----------------------------------- |
-| `ctrld`   | `veth-ctrld`   | 10.1.30.2 | DNS, split-horizon to the router    |
-| `ctrld-b` | `veth-ctrld-b` | 10.1.30.4 | Second DNS, same config             |
 | `acme`    | `veth-acme`    | 10.1.30.3 | Let's Encrypt, see `router-acme.md` |
 
 VLAN 30 is in the `LAN` interface list, so containers reach the router without a
@@ -258,22 +232,10 @@ dedicated firewall rule. Bridge membership comes from `pvid=30` on the bridge po
 `/container envs` takes `key=`, and `/container mounts` takes `list=`, with
 `mountlists=` on `/container add`. Every published guide uses `name=`/`mounts=`.
 
-### Two ctrlds
-
-`ctrld` and `ctrld-b` share the `ctrld` mount list, so both read the one
-`usb1/ctrld/ctrld.toml`. That works because the listener binds `0.0.0.0` and ctrld never
-writes to that directory. Clients outside `LAN` reach them through the `dns to ctrld`
-forward accepts, which match the `ctrld` address list holding both addresses. After a
-config change, restart them one at a time so DNS never goes fully down.
-
-`[service]` sets `cache_enable = true` and `cache_serve_stale = true`. ctrld does not
-cache by default, so without it every query goes out to Control D. Each instance keeps its
-own cache, and a container restart empties it.
-
 ### Image updates
 
 Container images are updated by hand: set `remote-image` to the new tag and RouterOS
-stops, repulls and starts the container on its own. Do one ctrld at a time.
+stops, repulls and starts the container on its own.
 
 ## BGP
 

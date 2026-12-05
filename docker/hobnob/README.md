@@ -113,11 +113,6 @@ join gabble with secondary address `10.1.20.28` and primary URL
 that, settings and zones are made on hobnob only. A zone reaches gabble only if it is a member
 of the catalog `cluster-catalog.dns.internal.greyrock.io`.
 
-`internal.greyrock.io` and its reverse zones (`1.10.in-addr.arpa`,
-`255.255.10.in-addr.arpa`) were seeded from the router's hand-made entries with
-`docs/network/tools/router_dns_to_technitium.py`, then trimmed by hand to one friendly name
-per device (the NetBox name).
-
 `greyrock.io` is a Forwarder zone (`this-server`, in the catalog) for `externaldns-technitium`
 (`kubernetes/apps/network/external-dns/technitium`): it holds only the records external-dns
 writes, and every other `greyrock.io` name resolves publicly. Its Technitium user
@@ -138,24 +133,47 @@ On both hosts:
 
 Then on hobnob only (the sync copies it to gabble), under **Settings > DNS settings**:
 
-- Upstream DNS servers: `10.1.20.27` and `10.1.20.28`, in parallel mode.
+- Upstream DNS servers: `10.1.20.27` and `10.1.20.28`, in parallel mode, so both nodes'
+  caches see every query.
+- DNS cache: off. Technitium is the only cache, so its prefetch and serve-stale see every
+  query.
 - Private reverse DNS servers: the same two, with private reverse DNS enabled, so client names
   show in the query log.
 
 ### Profiles
 
-AdGuard Home's blocklists are global; a client can only turn filtering, parental control and
-SafeSearch on or off. The Control D profiles map to persistent clients by subnet:
+AdGuard Home's blocklists are global. A persistent client hides device names: AdGuard Home
+labels every address a client covers with the client's name instead of its reverse-DNS name.
+So only Guest has one, and the Control D profiles are otherwise done without clients:
 
-| Client   | Subnets                                   | Settings                                          |
-| -------- | ----------------------------------------- | ------------------------------------------------- |
-| Internal | 10.1.10.0/24, 10.1.50.0/24, 10.1.60.0/24  | Global settings: the blocklists                   |
-| Minimal  | 10.1.20.0/24, 10.1.30.0/24, 10.1.99.0/24  | Filtering off                                     |
-| Guest    | 192.168.23.0/24                           | Filtering off, parental control and SafeSearch on |
+| Subnets                                  | How                                                                     | Result                                            |
+| ---------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------- |
+| 10.1.10.0/24, 10.1.50.0/24, 10.1.60.0/24 | nothing: the global settings                                            | The blocklists                                    |
+| 10.1.20.0/24, 10.1.30.0/24, 10.1.99.0/24 | custom rule `@@\|\|*^$client=<subnet>,important`, one per subnet       | Nothing blocked                                   |
+| 192.168.23.0/24                          | persistent client `Guest`                                               | Filtering off, parental control and SafeSearch on |
+
+The exception rules match only blocklist filtering; safe browsing, parental control and
+SafeSearch are off globally, so they need nothing more. `important` makes them beat
+`$important` rules in the lists.
 
 Blocklists: HaGeZi's Pro++, Threat Intelligence Feeds and Encrypted DNS/VPN/TOR/Proxy Bypass,
-from AdGuard's catalog. Blocked names answer NXDOMAIN with a 120-second TTL. Custom rule:
-`@@||mask-api.icloud.com^`.
+from AdGuard's catalog. Added by URL to cover Control D categories the catalog lacks:
+
+- device telemetry: every HaGeZi native tracker list (`adblock/native.<vendor>.txt`: amazon,
+  apple, huawei, lgwebos, oppo-realme, roku, samsung, tiktok, vivo, winoffice, xiaomi). A
+  vendor's list blocks only that vendor's telemetry, so one for hardware we do not own never
+  matches. `tiktok.extended` is left out because it breaks the TikTok app.
+- algorithm-generated new domains: HaGeZi DGA, past 7 days (`hagezi/nrd`, `adblock/dga7.txt`).
+  The full newly-registered-domain lists (about 2 million names a week) were not added.
+- fake news: StevenBlack `alternates/fakenews-only/hosts`.
+- typosquatting: ShadowWhisperer `Lists/Typo` (misspellings of popular sites, about 74k).
+- DNS rebinding: HaGeZi DNS Rebind Protection (`adguard/dns-rebind-protection.txt`). It blocks
+  any answer with a private, loopback or link-local address; its own allow rules cover
+  `plex.direct` and other known local-answer domains.
+
+Blocked names answer NXDOMAIN with a 120-second TTL. Custom rules: `@@||mask-api.icloud.com^`,
+`@@||greyrock.io^` (our own names, internal and external-dns's, answer with private addresses;
+without it rebind protection blocks them), plus the three exception rules above.
 
 ## Firewall
 

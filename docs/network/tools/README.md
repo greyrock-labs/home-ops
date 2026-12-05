@@ -24,14 +24,13 @@ so a rebuilt device comes out the same as the running one. None of them emit sec
 - **RB5009:** restore from the router's own config, not the generator. 1Password
   (Infrastructure vault) holds `office-gw (RB5009) backup 2026-11-21` (binary, unencrypted,
   includes secrets: `/system backup load`) and `office-gw (RB5009) export 2026-11-21`
-  (`/export`, no secrets: import on a no-defaults router on the same RouterOS version, then add the Cloudflare token,
-  the `externaldns`/`dexd` passwords and the acme setup by hand). Routine config history is
+  (`/export`, no secrets: import on a no-defaults router on the same RouterOS version, then add the Cloudflare token
+  and the acme setup by hand). Routine config history is
   Unimus's job: it backs up every switch and the router (export with secrets, every version,
   diffs) into its PostgreSQL database. Refresh the 1Password pair only before risky work such
   as a RouterOS upgrade; it adds what an export lacks (local user passwords, certificates,
-  SSH host keys). Neither covers `usb1` (ctrld, acme, tftp). `gen_office_gw.py` is the record of how the router was first built from
-  the 2026-09-29 backup; its inputs (that backup and the reservations CSV) were kept outside
-  the repo and are not needed for a restore.
+  SSH host keys). Neither covers `usb1` (acme, tftp). `gen_office_gw.py` generates the router's build import
+  (`gen_office_gw.py <out-main.rsc> <out-stage4-ipv6.rsc>`); it is not needed for a restore.
 
 Generated output goes outside the repo; it is reproducible from these scripts.
 
