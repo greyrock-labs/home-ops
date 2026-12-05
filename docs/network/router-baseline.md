@@ -127,7 +127,9 @@ from the router, not the client. DNS-over-TLS (853) is rejected from the same ne
 (guest has its own `guest: reject encrypted dns 853` pair).
 **VLAN 20 (servers, the cluster) is never captured**
 (`src-address=!10.1.20.0/24` on both): servers resolve wherever they are configured to.
-Work is not redirected. DNS-over-HTTPS cannot be caught this way.
+Neither is Home Assistant (10.1.10.3): `dstnat` accepts `dns: home assistant bypasses
+capture` (UDP and TCP), ahead of the redirects, let its DNS-01 renewals query outside
+servers directly. Work is not redirected. DNS-over-HTTPS cannot be caught this way.
 
 ### Service exposure
 

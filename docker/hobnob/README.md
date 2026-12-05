@@ -4,32 +4,26 @@ Two Fedora IoT NUCs in VLAN 20 that replace Control D and the RB5009's DNS and D
 are configured by `ansible/dns/playbook.yaml` and deploy `docker/hobnob` or `docker/gabble`
 with doco-cd. gabble's stacks match hobnob's except for addresses and names.
 
-| Host   | Address    | Technitium address | Kea address | Role                                     |
-| ------ | ---------- | ------------------ | ----------- | ---------------------------------------- |
-| hobnob | 10.1.20.23 | 10.1.20.27         | 10.1.20.29  | Technitium cluster primary, Kea primary  |
-| gabble | 10.1.20.25 | 10.1.20.28         | 10.1.20.30  | Technitium cluster secondary, Kea standby |
+| Host   | Address    | Kea address | Role                                      |
+| ------ | ---------- | ----------- | ----------------------------------------- |
+| hobnob | 10.1.20.23 | 10.1.20.29  | Technitium cluster primary, Kea primary   |
+| gabble | 10.1.20.25 | 10.1.20.30  | Technitium cluster secondary, Kea standby |
 
-Each host has three addresses so AdGuard Home and Technitium can both use port 53 and the DHCP
-relays have an address for Kea: AdGuard Home on the first, Technitium on the second, Kea on
-the third.
+Each host has two addresses: Technitium (DNS, its console and the cluster API) and Traefik
+on the first, and Kea on the second, which the DHCP relays send to.
 
 ## Stacks
 
 - `01-traefik`: `*.internal.greyrock.io` from Let's Encrypt through Cloudflare DNS
   (`op://Docker/Cloudflare - Traefik`), listening on the host's first address. Routes
   `technitium-<host>.internal.greyrock.io` to the Technitium console.
-- `02-technitium`: host networking, binding the Technitium address. Its DHCP server stays
+- `02-technitium`: host networking, binding the host's first address. Its DHCP server stays
   off; Kea does DHCP. The stock `Default` scope was deleted on both nodes, so there is no
-  scope to enable by mistake. The console listens on the Technitium address only, and the firewall keeps 5380 closed, so it
+  scope to enable by mistake. The console listens on the first address only, and the firewall keeps 5380 closed, so it
   is only reachable through Traefik. The admin password is `op://Docker/Technitium`. The
   environment settings apply only on the first start. A `dns-sync` container keeps
-  `internal.greyrock.io` in step with NetBox; see "DNS from NetBox" below.
-- `03-adguard-home`: DNS published on the host's first address; the admin UI is only on the
-  `apps` network, reached through Traefik at `adguard-<host>.internal.greyrock.io`. Clients'
-  real addresses reach it, because Docker does not rewrite the source of published ports.
-- `04-adguard-home-sync` (hobnob only): copies hobnob's AdGuard Home settings to gabble every
-  10 minutes, except DHCP and TLS. Make every AdGuard Home change on hobnob; changes made on
-  gabble are overwritten. Credentials are `op://Docker/AdGuard Home`.
+  `internal.greyrock.io` in step with NetBox; see "DNS from NetBox" below. Filtering is done
+  by Technitium's apps; see "Blocking" below.
 - `05-kea`: Kea DHCPv4, host networking, bound only to the host's Kea address. hobnob is
   the hot-standby primary and answers every client; gabble takes over if hobnob stops
   answering, and the two keep their leases in sync over 8005. A `kea-sync` container builds
@@ -80,7 +74,7 @@ reverse zone Technitium holds for the address (`1.10.in-addr.arpa` and
 `https://dns-sync-hobnob.internal.greyrock.io/hook`, the same event as kea-sync.
 
 The records it owns carry the comment `netbox`; it adds, changes and deletes only those. A
-record without that comment is hand-made and never touched: the `adguard-*`, `technitium-*`,
+record without that comment is hand-made and never touched: the `technitium-*`,
 `kea-sync-*` and `dns-sync-*` service names, which point at the hosts' addresses NetBox already
 names. A hand-made record that disagrees with NetBox is logged as a conflict and left alone.
 NetBox unreachable or returning no names changes nothing, and a run that would delete more
@@ -102,21 +96,28 @@ DRY_RUN=1 NETBOX_TOKEN="$(op-sa read 'op://Docker/NetBox - dns-sync/netbox token
 
 Its DNS service listens on every address by default and cannot be set from the environment.
 In **Settings > General > DNS Server Local End Points**, replace the defaults with the
-Technitium address only (`10.1.20.27:53` on hobnob, `10.1.20.28:53` on gabble) and save.
-This must be done before AdGuard Home is deployed on the host.
+host's first address only (`10.1.20.23:53` on hobnob, `10.1.20.25:53` on gabble) and save.
+Otherwise it also binds the Kea address and Docker's bridges.
 
-In the same page, set **DNS Server IPv4 Source Addresses** to the Technitium address too.
-Otherwise zone transfers and notifies leave from the host's first address, the primary
-refuses them, and the secondary shows the primary as Unreachable.
+In the same page, set **DNS Server IPv4 Source Addresses** to the same address. Otherwise
+zone transfers and notifies may leave from the Kea address, the primary refuses them, and
+the secondary shows the primary as Unreachable.
 
 ## Technitium cluster
 
 hobnob is the primary and gabble the secondary, with cluster domain
-`dns.internal.greyrock.io`. Initialise it on hobnob with primary address `10.1.20.27`, then
-join gabble with secondary address `10.1.20.28` and primary URL
+`dns.internal.greyrock.io`. Initialise it on hobnob with primary address `10.1.20.23`, then
+join gabble with secondary address `10.1.20.25` and primary URL
 `https://hobnob.dns.internal.greyrock.io:53443/`, ignoring the self-signed certificate. After
 that, settings and zones are made on hobnob only. A zone reaches gabble only if it is a member
 of the catalog `cluster-catalog.dns.internal.greyrock.io`.
+
+The nodes check each other's self-signed certificate against the TLSA records in
+`dns.internal.greyrock.io`. Changing a node's web service addresses makes it generate a new
+certificate; if the other node then shows it as Unreachable with a DANE validation error in
+the log, run **Administration > Cluster > Update IP Address** (API
+`admin/cluster/updateIpAddress`) on that node with its unchanged address, which sends the new
+certificate to the primary.
 
 `greyrock.io` is a Forwarder zone (`this-server`, in the catalog) for `externaldns-technitium`
 (`kubernetes/apps/network/external-dns/technitium`): it holds only the records external-dns
@@ -125,65 +126,67 @@ writes, and every other `greyrock.io` name resolves publicly. Its Technitium use
 webhook reads zone options, which needs section Modify) and View, Modify and Delete on
 `greyrock.io` only, so it cannot touch `internal.greyrock.io`.
 
-## After AdGuard Home first starts
+## Blocking
 
-The setup wizard is served through Traefik at `https://adguard-<host>.internal.greyrock.io`.
-On both hosts:
+Technitium's **Advanced Blocking** app filters, by client subnet; **DNS Rebinding Protection**
+removes private answers from public names; **Query Logs (Sqlite)** keeps 90 days of queries
+on each node (the dashboard's Cluster view aggregates). All three are configured on hobnob and
+reach gabble through the cluster. Both blocking apps start enabled with sample configs that
+block everything, so install them by uploading the store zip with `dnsApp.config` replaced by
+the config below. Settings > Blocking (the built-in blocking) has no lists.
 
-1. Leave the defaults: admin web interface on all interfaces, port 80 (Traefik routes there),
-   and DNS on all interfaces, port 53 (inside the container). Before setup the wizard itself
-   is served on 3000: on a fresh install, set the Traefik port label to 3000 until the wizard
-   finishes.
-2. Create the user from `op://Docker/AdGuard Home`, the same on both hosts.
+The query log shows client addresses only; the dashboard's Top Clients shows names. A bare
+address there, or one with no name, is the cue to reserve it.
 
-Then on hobnob only (the sync copies it to gabble), under **Settings > DNS settings**:
+### Groups
 
-- Upstream DNS servers: `10.1.20.27` and `10.1.20.28`, in parallel mode, so both nodes'
-  caches see every query.
-- DNS cache: off. Technitium is the only cache, so its prefetch and serve-stale see every
-  query.
-- Private reverse DNS servers: the same two, with private reverse DNS enabled, so client names
-  show in the query log.
+| Networks                                                        | Group        | Result                    |
+| --------------------------------------------------------------- | ------------ | ------------------------- |
+| 10.1.10.0/24, 10.1.50.0/24, 10.1.60.0/24, everything else        | `filtered`   | The blocklists            |
+| 10.255.0.1/32 (the router's transit address)                     | `filtered`   | The blocklists            |
+| 10.1.20.0/24, 10.1.30.0/24, 10.1.99.0/24                         | `unfiltered` | Nothing blocked           |
+| 172.16.0.0/12, 127.0.0.0/8, ::1/128 (containers, the host)       | `unfiltered` | Nothing blocked           |
+| 192.168.23.0/24                                                  | `guest`      | Adult content only        |
 
-### Profiles
+The most specific network wins. VLAN 10 clients with a hard-coded resolver reach Technitium
+from 10.255.0.1, through the router's `dns: masquerade lan redirect to adguard` rules (see
+`docs/network/router-baseline.md`). Blocked names answer NXDOMAIN with a 120-second TTL; a TXT
+query for a blocked name reports the group and list that blocked it.
 
-AdGuard Home's blocklists are global. A persistent client hides device names: AdGuard Home
-labels every address a client covers with the client's name instead of its reverse-DNS name.
-So only Guest has one, and the Control D profiles are otherwise done without clients:
+### Lists
 
-| Subnets                                  | How                                                                     | Result                                            |
-| ---------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------- |
-| 10.1.10.0/24, 10.1.50.0/24, 10.1.60.0/24 | nothing: the global settings                                            | The blocklists                                    |
-| 10.1.20.0/24, 10.1.30.0/24, 10.1.99.0/24 | custom rule `@@\|\|*^$client=<subnet>,important`, one per subnet       | Nothing blocked                                   |
-| 192.168.23.0/24                          | persistent client `Guest`                                               | Filtering off, parental control and SafeSearch on |
+`filtered` (HaGeZi lists in the `wildcard/*-onlydomains.txt` format through jsDelivr, which
+also block subdomains):
 
-The exception rules match only blocklist filtering; safe browsing, parental control and
-SafeSearch are off globally, so they need nothing more. `important` makes them beat
-`$important` rules in the lists.
-
-Blocklists: HaGeZi's Pro++, Threat Intelligence Feeds and Encrypted DNS/VPN/TOR/Proxy Bypass,
-from AdGuard's catalog. Added by URL to cover Control D categories the catalog lacks:
-
-- device telemetry: every HaGeZi native tracker list (`adblock/native.<vendor>.txt`: amazon,
-  apple, huawei, lgwebos, oppo-realme, roku, samsung, tiktok, vivo, winoffice, xiaomi). A
-  vendor's list blocks only that vendor's telemetry, so one for hardware we do not own never
-  matches. `tiktok.extended` is left out because it breaks the TikTok app.
-- algorithm-generated new domains: HaGeZi DGA, past 7 days (`hagezi/nrd`, `adblock/dga7.txt`).
-  The full newly-registered-domain lists (about 2 million names a week) were not added.
+- Pro++, Threat Intelligence Feeds, and Encrypted DNS/VPN/TOR/Proxy Bypass.
+- device telemetry: every HaGeZi native tracker list (`native.<vendor>`: amazon, apple,
+  huawei, lgwebos, oppo-realme, roku, samsung, tiktok, vivo, winoffice, xiaomi). A vendor's
+  list blocks only that vendor's telemetry, so one for hardware we do not own never matches.
+  `tiktok.extended` is left out because it breaks the TikTok app.
+- algorithm-generated new domains: HaGeZi DGA, past 7 days (`hagezi/nrd`, `domains/dga7.txt`).
+- typosquatting: ShadowWhisperer `Lists/Typo`.
 - fake news: StevenBlack `alternates/fakenews-only/hosts`.
-- typosquatting: ShadowWhisperer `Lists/Typo` (misspellings of popular sites, about 74k).
-- DNS rebinding: HaGeZi DNS Rebind Protection (`adguard/dns-rebind-protection.txt`). It blocks
-  any answer with a private, loopback or link-local address; its own allow rules cover
-  `plex.direct` and other known local-answer domains.
 
-Blocked names answer NXDOMAIN with a 120-second TTL. Custom rules: `@@||mask-api.icloud.com^`,
-`@@||greyrock.io^` (our own names, internal and external-dns's, answer with private addresses;
-without it rebind protection blocks them), plus the three exception rules above.
+Allowed in `filtered`: `mask-api.icloud.com`, `tailscale.com` (Tailscale is in use; the
+bypass list blocks it) and `greyrock.io`.
+
+`guest`: HaGeZi NSFW only. Guest has no SafeSearch: Technitium cannot enforce it per subnet.
+
+Advanced Blocking reads only plain `||domain^` / `@@||domain^` AdBlock rules and drops rules
+with other modifiers without a log line, so lists written for AdGuard's syntax need a
+domains-format equivalent.
+
+### DNS rebinding
+
+DNS Rebinding Protection strips private, loopback and link-local answers for names outside
+`home.arpa`, `greyrock.io` (our names and external-dns's answer with private addresses),
+`plex.direct` and `ipv4only.arpa`. It skips 10.1.20.0/24, 10.1.30.0/24, 10.1.99.0/24 and the
+container and loopback networks.
 
 ## Firewall
 
 The playbook opens SSH, DNS, DHCP and DHCPv6 in the public zone, Technitium's HTTPS API
-(53443) only to the other node's two addresses, for clustering, and Kea's HA port (8005)
+(53443) only to the other node's address, for clustering, and Kea's HA port (8005)
 only to the other node's two addresses: its main one, which the HA traffic actually comes
 from, and its Kea address. node-exporter's 9100 is open to everyone, as on codswallop. Traefik's 80/443 are
 published by Docker.
