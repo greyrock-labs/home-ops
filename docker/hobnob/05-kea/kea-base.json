@@ -1,6 +1,40 @@
 {
   "Dhcp4": {
     "authoritative": true,
+    "option-def": [
+      {
+        "name": "netbios-options",
+        "code": 1,
+        "space": "MSFT",
+        "type": "uint32"
+      }
+    ],
+    "client-classes": [
+      {
+        "name": "MSFT",
+        "test": "option[vendor-class-identifier].text == 'MSFT 5.0'",
+        "option-def": [
+          {
+            "name": "vendor-encapsulated-options",
+            "code": 43,
+            "type": "empty",
+            "encapsulate": "MSFT"
+          }
+        ],
+        "option-data": [
+          {
+            "name": "vendor-encapsulated-options",
+            "always-send": true
+          },
+          {
+            "name": "netbios-options",
+            "space": "MSFT",
+            "data": "2",
+            "always-send": true
+          }
+        ]
+      }
+    ],
     "interfaces-config": {
       "interfaces": [
         "FILLED-IN-BY-KEA-SYNC"

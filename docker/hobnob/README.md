@@ -48,7 +48,9 @@ instead of silence.
 
 `kea-base.json` holds the subnets (the router's old DHCP settings: pools, lease times, DNS,
 NTP, domain, netboot) and the HA setup, but no reservations, so no MAC addresses are in the
-repo. Reservations live only in NetBox: the IP addresses tagged `dhcp-reservation`, whose
+repo. Its `MSFT` client class matches Windows clients (vendor class `MSFT 5.0`) and sends
+Microsoft's vendor option 43, sub-option 1 = 2, which turns off NetBIOS over TCP/IP on
+adapters left at "Default". Reservations live only in NetBox: the IP addresses tagged `dhcp-reservation`, whose
 comments hold `MAC <mac>; DHCP server <dhcp-vlanNN>`; the server name picks the subnet
 through each subnet's `router-dhcp-server` user context.
 
