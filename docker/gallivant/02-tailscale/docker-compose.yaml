@@ -1,0 +1,31 @@
+---
+# Subnet router and exit node, on the host network so it routes for the LAN.
+# The `state` volume holds the node's identity. With TS_AUTH_ONCE an already
+# logged-in node only gets `tailscale set` (DNS, routes, hostname);
+# TS_EXTRA_ARGS applies on a fresh login. 0.0.0.0/0 and ::/0 in TS_ROUTES
+# advertise the exit node. The image's iptables is legacy while the host's is
+# nftables, so tailscaled uses nftables directly.
+services:
+  tailscale:
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    container_name: tailscale
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      TS_ACCEPT_DNS: "false"
+      TS_AUTH_ONCE: "true"
+      TS_DEBUG_FIREWALL_MODE: nftables
+      TS_EXTRA_ARGS: --snat-subnet-routes=true --stateful-filtering=false --netfilter-mode=on --ssh=false
+      TS_HOSTNAME: gallivant
+      TS_ROUTES: 0.0.0.0/0,::/0,10.1.10.0/24,10.1.20.0/24,10.1.25.0/24,10.1.30.0/24,10.1.50.0/24,10.1.60.0/24,10.1.99.0/24
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"
+    image: docker.io/tailscale/tailscale:v1.106.4
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - state:/var/lib/tailscale
+volumes:
+  state:

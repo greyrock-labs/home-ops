@@ -10,14 +10,6 @@
     gallivant_lan_interface: eno1
     dococd_config_dir: /opt/doco-cd
     gallivant_lan_connection: Wired connection 1
-    gallivant_tailscale_routes:
-      - 10.1.10.0/24
-      - 10.1.20.0/24
-      - 10.1.25.0/24
-      - 10.1.30.0/24
-      - 10.1.50.0/24
-      - 10.1.60.0/24
-      - 10.1.99.0/24
 
   tasks:
     - name: Check host connectivity
@@ -65,8 +57,7 @@
       tags:
         - system
       block:
-        # Without a static hostname tailscaled starts before DHCP sets the
-        # transient one and registers as localhost.
+        # Keep the hostname stable rather than taking DHCP's transient one.
         - name: system | Set the static hostname
           ansible.builtin.hostname:
             name: gallivant
@@ -75,22 +66,33 @@
       tags:
         - packages
       block:
-        - name: packages | Install Tailscale repository
-          ansible.builtin.copy:
-            src: templates/tailscale.repo
-            dest: /etc/yum.repos.d/tailscale.repo
-            owner: root
-            group: root
-            mode: "0644"
+        # Tailscale runs in Docker (docker/gallivant/02-tailscale); the
+        # layered package and its repository are removed.
+        - name: packages | Remove the Tailscale repository
+          ansible.builtin.file:
+            path: /etc/yum.repos.d/tailscale.repo
+            state: absent
 
-        - name: packages | Check required networking packages
-          ansible.builtin.command: rpm -q tailscale firewalld NetworkManager moby-engine docker-compose python3-requests
+        - name: packages | Check for the layered Tailscale package
+          ansible.builtin.command: rpm -q tailscale
+          register: tailscale_package_installed
+          check_mode: false
+          failed_when: false
+          changed_when: false
+
+        - name: packages | Remove Tailscale from the next rpm-ostree deployment
+          ansible.builtin.command: rpm-ostree uninstall tailscale
+          register: tailscale_package_removal
+          when: not ansible_check_mode and tailscale_package_installed.rc == 0
+
+        - name: packages | Check required packages
+          ansible.builtin.command: rpm -q firewalld NetworkManager moby-engine docker-compose python3-requests
           register: network_packages_installed
           check_mode: false
           failed_when: false
           changed_when: false
 
-        - name: packages | Stage required networking packages in the next rpm-ostree deployment
+        - name: packages | Stage required packages in the next rpm-ostree deployment
           ansible.builtin.command:
             argv:
               - rpm-ostree
@@ -99,7 +101,6 @@
               - --idempotent
               - --allow-inactive
               - --unchanged-exit-77
-              - tailscale
               - firewalld
               - NetworkManager
               - moby-engine
@@ -115,10 +116,12 @@
             msg: Rebooting Gallivant into the deployment containing the required packages
             reboot_timeout: 1800
             test_command: rpm-ostree status --booted
-          when: not ansible_check_mode and network_packages_layering is changed
+          when: >-
+            not ansible_check_mode and
+            (network_packages_layering is changed or tailscale_package_removal is changed)
 
         - name: packages | Verify required packages after reboot
-          ansible.builtin.command: rpm -q tailscale firewalld NetworkManager moby-engine docker-compose python3-requests
+          ansible.builtin.command: rpm -q firewalld NetworkManager moby-engine docker-compose python3-requests
           changed_when: false
           check_mode: false
           when: not ansible_check_mode
@@ -127,7 +130,7 @@
       tags:
         - updates
       block:
-        # Stage new OS images (including layered Tailscale) in the background;
+        # Stage new OS images (including layered Docker) in the background;
         # the weekly reboot timer below boots into them.
         - name: updates | Stage automatic rpm-ostree updates
           ansible.builtin.copy:
@@ -273,55 +276,13 @@
           changed_when: false
 
         # Applied in place rather than from a handler: a run that fails later
-        # (e.g. before Tailscale is authenticated) would skip the handler and
+        # would skip the handler and
         # leave forwarding off until the next reboot.
         - name: firewall | Apply Tailscale routing sysctls
           ansible.builtin.command: sysctl -p /etc/sysctl.d/90-tailscale-forward.conf
           when: >-
             not ansible_check_mode and
             (tailscale_forward_sysctls is changed or tailscale_forward_live.stdout_lines != ["1", "1"])
-
-    - name: tailscale
-      tags:
-        - tailscale
-      block:
-        - name: tailscale | Enable and start daemon
-          ansible.builtin.systemd:
-            name: tailscaled.service
-            enabled: true
-            state: started
-
-        - name: tailscale | Read local authentication state
-          ansible.builtin.command: tailscale status --json
-          register: tailscale_status
-          check_mode: false
-          changed_when: false
-          failed_when: false
-
-        - name: tailscale | Require an authenticated Gallivant device
-          ansible.builtin.assert:
-            that:
-              - tailscale_status.rc == 0
-              - (tailscale_status.stdout | from_json).BackendState == "Running"
-            fail_msg: >-
-              Gallivant is not authenticated to Tailscale. Run `sudo tailscale up` interactively,
-              authenticate the device, and rerun this playbook. Then approve its IPv4 subnet
-              and IPv4/IPv6 exit-node routes in the Tailscale admin console.
-
-        - name: tailscale | Configure IPv4 subnets and dual-stack exit-node routes
-          ansible.builtin.command:
-            argv:
-              - tailscale
-              - set
-              - --advertise-exit-node
-              - --hostname=gallivant
-              - "--advertise-routes={{ gallivant_tailscale_routes | join(',') }}"
-              - --accept-dns=false
-              - --snat-subnet-routes=true
-              - --stateful-filtering=false
-              - --netfilter-mode=on
-              - --ssh=false
-          changed_when: false
 
     - name: docker
       tags:
