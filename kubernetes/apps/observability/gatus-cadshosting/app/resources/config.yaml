@@ -1,6 +1,20 @@
 ---
 # Public status page for cadshosting.com. Kept apart from the greyrock.io
 # Gatus so nothing here links to greyrock.io.
+alerting:
+  pushover:
+    application-token: ${PUSHOVER_TOKEN}
+    default-alert:
+      description: health-check failed
+      failure-threshold: 3
+      minimum-reminder-interval: 1h
+      send-on-resolved: true
+      success-threshold: 2
+    priority: 1
+    resolved-priority: 0
+    title: Gatus
+    user-key: ${PUSHOVER_USER_KEY}
+
 endpoints:
   - name: fluxer.cadshosting.com
     group: external
@@ -26,12 +40,18 @@ endpoints:
 
 # hullabaloo's fluxer-backup-sweep pushes here after each upload to R2, and
 # reports success=false if a step fails. No push for 25h fails the endpoint.
+# Either one alerts on the first failure.
 external-endpoints:
   - name: fluxer backup
     group: external
     token: ${FLUXER_BACKUP_HEARTBEAT_TOKEN}
     heartbeat:
       interval: 25h
+    alerts:
+      - type: pushover
+        description: Fluxer backup upload failed or missed
+        failure-threshold: 1
+        success-threshold: 1
 
 metrics: true
 
