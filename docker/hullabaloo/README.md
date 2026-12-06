@@ -41,7 +41,7 @@ The playbook disables root and password logins. CrowdSec registration (bouncer k
 is described in `docs/network/public-edge.md`. Uptime is checked by `gatus-cadshosting`
 (https://status.cadshosting.com; `fluxer.cadshosting.com` for `/_health` and
 `fluxer.cadshosting.com api` for `/api/v1/_health`, group `external`), which alerts through
-`GatusEndpointDown`.
+Pushover itself; see `docs/monitoring/alerting.md`.
 
 ## Backups
 
@@ -59,7 +59,7 @@ watcher missed. R2 deletes objects after 30 days.
 
 After each upload the sweep pushes `success=true` to the cadshosting Gatus external endpoint
 `fluxer backup` (group `external`), and `success=false` if any step fails. A failure, or no
-push for 25 hours, fires `GatusEndpointDown`. The token is `Kubernetes/Gatus - Fluxer Backup
+push for 25 hours, sends a Pushover alert. The token is `Kubernetes/Gatus - Fluxer Backup
 Heartbeat` (`token`), read by Gatus through `gatus-cadshosting-secret` and by Ansible for the box.
 
 | 1Password (`Docker` vault)         | Holds                                                                             |
