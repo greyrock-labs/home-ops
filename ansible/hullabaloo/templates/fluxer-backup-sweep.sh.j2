@@ -3,6 +3,10 @@
 # (scheduled, pre-upgrade or manual), uploads it to R2 and deletes it.
 # Fluxer writes <name>.tar.zst.partial and renames it when complete; restore
 # stages its archive under a dot name. The glob skips both.
+# rclone 1.60 checks a multipart upload with HEAD ?versionId=, which R2
+# answers with 501 although the object is stored. rcat streams anything over
+# 100 KiB as multipart; the raised cutoff buffers the archive in memory and
+# sends one PUT instead.
 set -euo pipefail
 shopt -s nullglob
 
@@ -20,7 +24,7 @@ while files=("${dir}"/[!.]*.tar.zst) && [[ -n "${files[0]:-}" ]]; do
   for f in "${files[@]}"; do
     object="$(basename "${f}").age"
     age --encrypt --recipient '{{ fluxer_backup_age_recipient }}' "${f}" \
-      | rclone --config /etc/fluxer-backup/rclone.conf rcat "r2:{{ fluxer_backup_bucket }}/${object}"
+      | rclone --config /etc/fluxer-backup/rclone.conf rcat --streaming-upload-cutoff 1G "r2:{{ fluxer_backup_bucket }}/${object}"
     rm -f -- "${f}"
     echo "uploaded ${object}"
     heartbeat true
