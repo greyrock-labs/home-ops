@@ -22,6 +22,8 @@ endpoints:
     interval: 1m
     conditions:
       - "[STATUS] == 200"
+    alerts:
+      - type: pushover
   - name: fluxer.cadshosting.com api
     group: external
     url: https://fluxer.cadshosting.com/api/v1/_health
@@ -29,6 +31,8 @@ endpoints:
     conditions:
       - "[STATUS] == 200"
       - "[BODY] == OK"
+    alerts:
+      - type: pushover
   - name: trusttracker.cadshosting.com
     group: external
     url: https://trusttracker.cadshosting.com
