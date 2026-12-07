@@ -57,7 +57,7 @@ spec:
             whitelist:
               reason: home WAN
               expression:
-                - evt.Overflow.Alert.Source.IP in LookupHost("public-edge.greyrock.io")
+                - evt.Overflow.Alert.Source.IP in LookupHost("home-wan.greyrock.io")
       resources:
         requests:
           cpu: 50m
@@ -73,7 +73,7 @@ spec:
             whitelist:
               reason: home WAN
               expression:
-                - evt.Overflow.Alert.Source.IP in LookupHost("public-edge.greyrock.io")
+                - evt.Overflow.Alert.Source.IP in LookupHost("home-wan.greyrock.io")
     container_runtime: containerd
     lapi:
       env:
@@ -87,6 +87,11 @@ spec:
             secretKeyRef:
               name: crowdsec-secret
               key: BOUNCER_KEY_fluxer
+        - name: BOUNCER_KEY_public_edge
+          valueFrom:
+            secretKeyRef:
+              name: crowdsec-secret
+              key: BOUNCER_KEY_public_edge
         - name: BOUNCER_KEY_resolver_01
           valueFrom:
             secretKeyRef:
@@ -97,11 +102,6 @@ spec:
             secretKeyRef:
               name: crowdsec-secret
               key: BOUNCER_KEY_resolver_02
-        - name: BOUNCER_KEY_skedaddle
-          valueFrom:
-            secretKeyRef:
-              name: crowdsec-secret
-              key: BOUNCER_KEY_skedaddle
         - name: ENROLL_INSTANCE_NAME
           value: home-ops
         - name: ENROLL_KEY

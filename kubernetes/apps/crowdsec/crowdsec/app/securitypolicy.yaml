@@ -9,7 +9,7 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: crowdsec-lapi
-  # Only the VPSs talk to LAPI from outside. skedaddle's host (firewall bouncer)
+  # Only the VPSs talk to LAPI from outside. public-edge's host (firewall bouncer)
   # arrives as its public address, and its containers (agent) as the Docker bridge
   # gateway. fluxer's, resolver-01's and resolver-02's hosts and containers arrive as
   # their public addresses. This route-level policy replaces the Gateway's ext_authz,

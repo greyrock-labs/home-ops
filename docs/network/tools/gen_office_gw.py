@@ -15,7 +15,7 @@ L = []
 a = L.append
 a("# office-gw (RB5009) build, generated 2026-11-19 from the 2026-09-29 backup and the migration doc.")
 a("# Run on a no-defaults 7.25.1 router. Not included (done by hand): CF_Token,")
-a("# user passwords, skedaddle WireGuard peer public key, Spamhaus/DoH lists, IPv6 addresses (stage4 file).")
+a("# user passwords, public-edge WireGuard peer public key, Spamhaus/DoH lists, IPv6 addresses (stage4 file).")
 a("/interface bridge")
 a('add admin-mac=D0:EA:11:C7:4F:C3 auto-mac=no comment="lan bridge - vlan filtering" mtu=9000 name=bridge protocol-mode=none vlan-filtering=no')
 a("/interface ethernet")
@@ -24,7 +24,7 @@ for e in eth:
 a("/interface veth")
 a('add address=10.1.30.3/24 container-mac-address=6E:E0:74:78:3A:3C dhcp=no gateway=10.1.30.1 mac-address=6E:E0:74:78:3A:3B name=veth-acme')
 a("/interface wireguard")
-a('add comment="public edge: skedaddle" listen-port=51822 mtu=1420 name=wg-public-edge')
+a('add comment="public edge: public-edge" listen-port=51822 mtu=1420 name=wg-public-edge')
 a("/interface vlan")
 for vid, name, mtu in [(10, "vlan10-internal", 9000), (20, "vlan20-servers", 9000), (30, "vlan30-container", None),
                        (50, "vlan50-iot", 9000), (60, "vlan60-cameras", 9000), (99, "vlan99-mgmt", None),
@@ -83,7 +83,7 @@ for addr, iface in [("10.1.10.1/24", "vlan10-internal"), ("10.1.20.1/24", "vlan2
                     ("10.1.50.1/24", "vlan50-iot"), ("10.1.60.1/24", "vlan60-cameras"), ("10.1.99.1/24", "vlan99-mgmt"),
                     ("192.168.23.1/24", "vlan4000-guest"), ("192.168.24.1/24", "vlan4001-work")]:
     a(f"add address={addr} interface={iface}")
-a('add address=10.254.45.1/24 comment="public edge: skedaddle" interface=wg-public-edge')
+a('add address=10.254.45.1/24 comment="public edge: public-edge" interface=wg-public-edge')
 a("/ip cloud")
 a("set ddns-enabled=yes")
 a("/ip dhcp-client")
@@ -118,7 +118,7 @@ F = [
     'chain=forward comment="lan: no guest" connection-state=new in-interface-list=LAN out-interface-list=GUEST action=drop',
     'chain=forward comment="internal: reject encrypted dns 853" dst-port=853 in-interface=!vlan30-container in-interface-list=LAN src-address=!10.1.20.0/24 out-interface-list=WAN protocol=tcp action=reject reject-with=icmp-network-unreachable',
     'chain=forward comment="internal: reject encrypted dns 853 udp" dst-port=853 in-interface=!vlan30-container in-interface-list=LAN src-address=!10.1.20.0/24 out-interface-list=WAN protocol=udp action=reject reject-with=icmp-network-unreachable',
-    'chain=forward comment="public edge: skedaddle to envoy-external" connection-state=new dst-address=10.1.25.41 dst-port=8022,8080,8443 in-interface=wg-public-edge protocol=tcp action=accept',
+    'chain=forward comment="public edge: public-edge to envoy-external" connection-state=new dst-address=10.1.25.41 dst-port=8022,8080,8443 in-interface=wg-public-edge protocol=tcp action=accept',
     'chain=forward comment=fasttrack connection-state=established,related action=fasttrack-connection',
     'chain=forward comment="accept established,related, untracked" connection-state=established,related,untracked action=accept',
     'chain=forward comment="public edge: drop everything else" in-interface=wg-public-edge action=drop',

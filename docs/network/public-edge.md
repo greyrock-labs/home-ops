@@ -1,11 +1,11 @@
 # Public edge
 
-Public traffic for `*.greyrock.io` and `*.cadshosting.com` enters at `skedaddle`, the RackNerd VPS, and reaches
+Public traffic for `*.greyrock.io` and `*.cadshosting.com` enters at `public-edge`, the RackNerd VPS, and reaches
 `envoy-external` (10.1.25.41) over a dedicated WireGuard tunnel to `office-gw`. Nothing at
 home is exposed to the internet except the tunnel's UDP port.
 
 ```
-client ─► skedaddle caddy-l4 :443 / :80 / :22
+client ─► public-edge caddy-l4 :443 / :80 / :22
             │  PROXY v2, raw TCP
             ▼
           public-edge (10.254.45.2) ══ WireGuard ══► office-gw wg-public-edge :51822
@@ -14,35 +14,35 @@ client ─► skedaddle caddy-l4 :443 / :80 / :22
                                    envoy-external 10.1.25.41 :8443 / :8080 / :8022
 ```
 
-`ingress-ext.greyrock.io` and the `skedaddle-*` names point at the VPS through the
+`ingress-ext.greyrock.io` and the `public-edge-*` names point at the VPS through the
 `public-edge` DNSEndpoint in `kubernetes/apps/network/external-dns/cloudflare/`.
 For cadshosting.com, see [cadshosting.com](#cadshostingcom).
 
-## skedaddle
+## public-edge
 
-`ansible/skedaddle/playbook.yaml`, tag `public-edge`:
+`ansible/public-edge/playbook.yaml`, tag `public-edge`:
 
 - `/etc/wireguard/public-edge.conf`: address `10.254.45.2/32`, MTU 1420, `Table = off`,
   one peer (`office-gw`) with `AllowedIPs = 10.1.25.41/32`. The endpoint is
-  `public-edge.greyrock.io:51822`, a CNAME (the `public-edge` DNSEndpoint) to the router's
+  `home-wan.greyrock.io:51822`, a CNAME (the `public-edge` DNSEndpoint) to the router's
   MikroTik cloud DDNS name, `hmm0bddpjam.sn.mynetname.net`, which follows the DHCP WAN address.
 - `public-edge-route.service` adds the only route through the tunnel,
   `10.1.25.41/32 dev public-edge src 10.254.45.2`. With `Table = off`, wg-quick installs
   no routes itself, so the VPS reaches nothing else at home.
 - `public_edge_start=false` stops and disables both units.
 
-Keys come from 1Password, `Infrastructure/Skedaddle - Wireguard - MikroTik Public Edge`:
-`private_key` and `public_key` are skedaddle's, and `server_public_key` is the router's.
-The router's `skedaddle` peer must carry the same `public_key`; skedaddle's pair was rotated
+Keys come from 1Password, `Infrastructure/public-edge - Wireguard - MikroTik`:
+`private_key` and `public_key` are public-edge's, and `server_public_key` is the router's.
+The router's `public-edge` peer must carry the same `public_key`; public-edge's pair was rotated
 on 2026-11-20.
 
-Caddy (`docker/skedaddle/03-caddy-l4/`) answers the names in `VPS_LOCAL_HOSTS` itself.
+Caddy (`docker/public-edge/03-caddy-l4/`) answers the names in `VPS_LOCAL_HOSTS` itself.
 It forwards every other TLS connection on 443 to `10.1.25.41:8443`, every other HTTP
 request on 80 to `:8080`, and SSH on 22 to `:8022`. Anything on 443 that is not TLS, and
 anything on 22 that is not SSH, is closed at the VPS and never crosses the tunnel. Every hop
 carries PROXY v2, so Envoy and Forgejo see the real client address. Host SSH is on 22222.
 
-Requests skedaddle makes to the public names arrive at Envoy as `104.168.59.58` from the
+Requests public-edge makes to the public names arrive at Envoy as `104.168.59.58` from the
 host and as `172.18.0.1` (the Docker bridge gateway) from containers.
 
 doco-cd polls the GitHub mirror hourly. Restarting the `doco-cd` container applies a push
@@ -53,11 +53,11 @@ immediately.
 The RB5009 (`office-gw`, 10.1.99.1).
 
 - `wg-public-edge`: listen port 51822, MTU 1420, address `10.254.45.1/24`, a single peer
-  `skedaddle` with `allowed-address=10.254.45.2/32`.
+  `public-edge` with `allowed-address=10.254.45.2/32`.
 - Input: `wireguard public edge` accepts UDP 51822 from `WAN`, above
   `drop all not coming from LAN`. The interface is in no interface list, so everything
   else from it to the router hits that drop.
-- Forward: `public edge: skedaddle to envoy-external` accepts new TCP to `10.1.25.41`
+- Forward: `public edge: public-edge to envoy-external` accepts new TCP to `10.1.25.41`
   ports 8022, 8080 and 8443. `public edge: drop everything else` drops the rest from the
   tunnel.
 - No srcnat. Envoy's policy matches on `10.254.45.2`, so the source must arrive unchanged.
@@ -80,7 +80,7 @@ VLAN 20 with no NAT.
 | Listener                                   | Port               | PROXY protocol | Used by                          |
 | ------------------------------------------ | ------------------ | -------------- | -------------------------------- |
 | `http` / `https` / `ssh`                   | 80 / 443 / 22      | not accepted   | direct connections to 10.1.25.41 |
-| `http-proxy` / `https-proxy` / `ssh-proxy` | 8080 / 8443 / 8022 | required       | skedaddle                        |
+| `http-proxy` / `https-proxy` / `ssh-proxy` | 8080 / 8443 / 8022 | required       | public-edge                        |
 
 Each proxy listener has its own ClientTrafficPolicy with `proxyProtocol.optional: false`.
 The http-proxy and https-proxy policies strip any incoming `x-forwarded-for`, so the client
@@ -164,15 +164,15 @@ certificate.
 
 CrowdSec bans and filters at the point where TLS ends and the real client address is known:
 `envoy-external`. One LAPI in the cluster holds every decision, and Envoy and the
-skedaddle, fluxer, resolver-01 and resolver-02 firewalls enforce them.
+public-edge, fluxer, resolver-01 and resolver-02 firewalls enforce them.
 
 ```
 envoy-external access log ─────► agent (DaemonSet) ──┐
-skedaddle sshd (journald) ─────► skedaddle agent ────┤
+public-edge sshd (journald) ───► public-edge agent ──┤
 fluxer sshd + Caddy logs ──► fluxer agent ───────────┼─► LAPI (crowdsec/crowdsec) ◄── CAPI + Console blocklists
 AppSec (WAF) alerts ─────────────────────────────────┘        │
                                                               ├─► envoy bouncer ─► ext_authz on envoy-external
-                                                              ├─► skedaddle firewall bouncer ─► iptables/ipset
+                                                              ├─► public-edge firewall bouncer ─► iptables/ipset
                                                               └─► fluxer firewall bouncer ─► iptables/ipset
 ```
 
@@ -191,18 +191,18 @@ AppSec (WAF) alerts ────────────────────
 - Both layers fail open. If the bouncer is down, Envoy passes requests unchecked. If AppSec
   errors, the bouncer still enforces LAPI bans but lets the request through.
 - The home WAN is never banned: the `greyrock/home-wan` postoverflow resolves
-  `public-edge.greyrock.io` on each alert, so it follows the DHCP address.
+  `home-wan.greyrock.io` on each alert, so it follows the DHCP address.
   Private ranges are whitelisted by `crowdsecurity/whitelists`.
 
 LAPI is enrolled in the CrowdSec Console as `home-ops` (free plan; decision management in the
 Console needs a paid plan). Besides the community blocklist, it pulls the blocklists
 subscribed in the Console.
 
-### skedaddle
+### public-edge
 
-- The CrowdSec container (`docker/skedaddle/01-crowdsec/`) is agent-only. It parses host
+- The CrowdSec container (`docker/public-edge/01-crowdsec/`) is agent-only. It parses host
   sshd from journald, applies `custom/gafam-asn` and the same `greyrock/home-wan` whitelist
-  as the cluster, and sends alerts to the cluster LAPI as machine `skedaddle`. Decisions from `gafam-asn` are
+  as the cluster, and sends alerts to the cluster LAPI as machine `public-edge`. Decisions from `gafam-asn` are
   enforced at Envoy too.
 - The host firewall bouncer (`crowdsec-firewall-bouncer-iptables`, Ansible tag `crowdsec`)
   pulls decisions from the same LAPI every 10s and drops banned addresses in iptables.
@@ -211,7 +211,7 @@ subscribed in the Console.
 - Both reach LAPI at `crowdsec-lapi.greyrock.io`, an HTTPRoute on `envoy-external`. Its own
   SecurityPolicy, `crowdsec-lapi`, allows only `104.168.59.58`, `172.18.0.1` and
   fluxer's `192.3.55.67`, and replaces the Gateway's ext_authz for that route, so a ban
-  on skedaddle or fluxer cannot cut either off from LAPI.
+  on public-edge or fluxer cannot cut either off from LAPI.
 
 ### fluxer
 
@@ -219,10 +219,10 @@ subscribed in the Console.
   container (`01-crowdsec`) parses host sshd from journald and Caddy's access logs from
   `/var/log/caddy`, applies the `greyrock/home-wan` whitelist, and sends alerts to the
   cluster LAPI as machine `fluxer`.
-- Its host firewall bouncer works like skedaddle's (Ansible tag `crowdsec`), including the
+- Its host firewall bouncer works like public-edge's (Ansible tag `crowdsec`), including the
   `DOCKER-USER` chain that covers Caddy's and Fluxer's published ports.
-- It reaches `crowdsec-lapi.greyrock.io` through skedaddle like any other client, and arrives
-  as `192.3.55.67` for both the agent and the bouncer. If skedaddle or home is down, the
+- It reaches `crowdsec-lapi.greyrock.io` through public-edge like any other client, and arrives
+  as `192.3.55.67` for both the agent and the bouncer. If public-edge or home is down, the
   bouncer keeps its current rules but gets no new decisions.
 
 ### Credentials
@@ -233,8 +233,8 @@ All in the 1Password item `Infrastructure - Automation/CrowdSec`:
 | ----------------------------- | ------------------------------------------------------------------- |
 | `password`                    | Console enrollment key (`ENROLL_KEY` on LAPI)                       |
 | `bouncer_key_envoy`           | envoy bouncer; registered on LAPI by `BOUNCER_KEY_envoy`            |
-| `bouncer_key_skedaddle`       | skedaddle firewall bouncer; registered by `BOUNCER_KEY_skedaddle`   |
-| `skedaddle_machine_password`  | skedaddle agent (`AGENT_PASSWORD` via doco-cd)                      |
+| `bouncer_key_public_edge`       | public-edge firewall bouncer; registered by `BOUNCER_KEY_public_edge`   |
+| `public_edge_machine_password`  | public-edge agent (`AGENT_PASSWORD` via doco-cd)                      |
 | `bouncer_key_fluxer`      | fluxer firewall bouncer; registered by `BOUNCER_KEY_fluxer` |
 | `fluxer_machine_password` | fluxer agent (`AGENT_PASSWORD` via doco-cd)                     |
 | `bouncer_key_resolver_01`          | resolver-01 firewall bouncer; registered by `BOUNCER_KEY_resolver_01`         |
@@ -242,12 +242,12 @@ All in the 1Password item `Infrastructure - Automation/CrowdSec`:
 | `bouncer_key_resolver_02`         | resolver-02 firewall bouncer; registered by `BOUNCER_KEY_resolver_02`       |
 | `resolver_02_machine_password`    | resolver-02 agent (`AGENT_PASSWORD` via doco-cd)                        |
 
-Bouncer keys are re-registered from the env vars on every LAPI start. The `skedaddle`,
+Bouncer keys are re-registered from the env vars on every LAPI start. The `public-edge`,
 `fluxer`, `resolver-01` and `resolver-02` machines are not: they live in the LAPI database. To add one for the first time,
 or again if that PVC is lost:
 
 ```
-kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add skedaddle --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.SKEDADDLE_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
+kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add public-edge --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.PUBLIC_EDGE_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add fluxer --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.FLUXER_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add resolver-01 --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.RESOLVER_01_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add resolver-02 --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.RESOLVER_02_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
@@ -274,11 +274,11 @@ kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli decision
 ```
 
 A 403 from Envoy shows `response_code_details: ext_authz_denied` in the `envoy-external`
-access log. On skedaddle, `sudo ipset list -n | grep crowdsec` lists the ban sets.
+access log. On public-edge, `sudo ipset list -n | grep crowdsec` lists the ban sets.
 
 ## Checking it
 
-From skedaddle:
+From public-edge:
 
 ```
 sudo wg show public-edge; ip route get 10.1.25.41

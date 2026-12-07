@@ -9,8 +9,8 @@ services:
     environment:
       CADDY_ACME_EMAIL: ${CADDY_ACME_EMAIL}
       VPS_LOCAL_HOSTS: >-
-        skedaddle-doco-cd.greyrock.io
-        skedaddle-gatus.greyrock.io
+        public-edge-doco-cd.greyrock.io
+        status-public-edge.greyrock.io
     ports:
       - 22:22
       - 80:80

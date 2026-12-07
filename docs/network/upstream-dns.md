@@ -93,9 +93,9 @@ dig @10.1.20.23 example.org            # resolves
 dig @10.1.20.23 dnssec-failed.org      # SERVFAIL (validation)
 # each VPS from kerfuffle's address or hobnob
 dig @10.254.53.2 cloudflare.com +dnssec   # ad flag
-# from outside (skedaddle): no answer on 53/udp, 53/tcp, 853/tcp
+# from outside (public-edge): no answer on 53/udp, 53/tcp, 853/tcp
 dig @192.210.150.84 example.org
 ```
 
 Monitoring is in [alerting.md](../monitoring/alerting.md): blackbox probes and rules in the
-cluster, Gatus on resolver-01 and resolver-02, and open-resolver checks from skedaddle.
+cluster, Gatus on resolver-01 and resolver-02, and open-resolver checks from public-edge.

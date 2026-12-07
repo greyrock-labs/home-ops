@@ -14,19 +14,19 @@ spec:
       recordType: A
       targets:
         - *vps_ip
-    - dnsName: public-edge.greyrock.io
+    - dnsName: home-wan.greyrock.io
       recordType: CNAME
       targets:
         - hmm0bddpjam.sn.mynetname.net
-    - dnsName: skedaddle.greyrock.io
+    - dnsName: public-edge.vps.greyrock.io
       recordType: A
       targets:
         - *vps_ip
-    - dnsName: skedaddle-doco-cd.greyrock.io
+    - dnsName: public-edge-doco-cd.greyrock.io
       recordType: A
       targets:
         - *vps_ip
-    - dnsName: skedaddle-gatus.greyrock.io
+    - dnsName: status-public-edge.greyrock.io
       recordType: A
       targets:
         - *vps_ip

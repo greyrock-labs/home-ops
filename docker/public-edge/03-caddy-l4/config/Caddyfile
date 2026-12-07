@@ -73,10 +73,10 @@
 	}
 }
 
-skedaddle-doco-cd.greyrock.io {
+public-edge-doco-cd.greyrock.io {
 	reverse_proxy doco-cd:8880
 }
 
-skedaddle-gatus.greyrock.io {
+status-public-edge.greyrock.io {
 	reverse_proxy gatus:8080
 }

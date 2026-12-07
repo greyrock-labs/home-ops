@@ -1,5 +1,5 @@
 ---
-working_dir: ./docker/skedaddle
+working_dir: ./docker/public-edge
 auto_discovery:
   enabled: true
   depth: 1
@@ -8,9 +8,9 @@ external_secrets:
   GATUS_PUSHOVER_TOKEN: op://Docker/Pushover - Gatus/password
   GATUS_PUSHOVER_KEY: op://Infrastructure - Automation/Pushover/userkey_todd
   GATUS_REMOTE_DDNS_HOSTNAME: op://Infrastructure - Automation/Gatus/home_heartbeat_ddns_hostname
-  GATUS_REMOTE_HEARTBEAT_TOKEN: op://Infrastructure - Automation/Gatus/skedaddle_home_heartbeat_token
-  CADDY_ACME_EMAIL: op://Docker/Skedaddle - ACME/username
-  CROWDSEC_AGENT_PASSWORD: op://Infrastructure - Automation/CrowdSec/skedaddle_machine_password
+  GATUS_REMOTE_HEARTBEAT_TOKEN: op://Infrastructure - Automation/Gatus/public_edge_home_heartbeat_token
+  CADDY_ACME_EMAIL: op://Docker/public-edge - ACME/username
+  CROWDSEC_AGENT_PASSWORD: op://Infrastructure - Automation/CrowdSec/public_edge_machine_password
 force_recreate: false
 reconciliation:
   enabled: true

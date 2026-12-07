@@ -11,9 +11,9 @@ configMapGenerator:
     files:
       - config.yaml=./resources/config.yaml
       - fluxer.yaml=./resources/fluxer.yaml
+      - public-edge.yaml=./resources/public-edge.yaml
       - resolver-01.yaml=./resources/resolver-01.yaml
       - resolver-02.yaml=./resources/resolver-02.yaml
-      - skedaddle.yaml=./resources/skedaddle.yaml
 generatorOptions:
   disableNameSuffixHash: true
   annotations:

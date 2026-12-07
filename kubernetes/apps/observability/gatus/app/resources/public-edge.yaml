@@ -1,6 +1,6 @@
 ---
 endpoints:
-  - name: skedaddle | ping
+  - name: public-edge | ping
     group: vps
     url: icmp://104.168.59.58
     interval: 1m

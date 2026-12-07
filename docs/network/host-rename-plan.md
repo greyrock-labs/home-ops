@@ -54,7 +54,11 @@ what it is: the job, plus a number where there is more than one.
      Tailscale machine `tailscale-exit-01` online with its 7 routes, Prometheus scraping both
      exporters under the new name, office-c08pf port names saved, `known_hosts` and Safari
      updated. No `gallivant` left outside this plan.
-3. [ ] hullabaloo → fluxer
+3. [x] hullabaloo → fluxer
+   - Result (2026-12-07): done in #1247 plus live steps. Public names `fluxer.vps.greyrock.io` and
+     `fluxer-doco-cd.greyrock.io` (`fluxer.cadshosting.com` never dropped); CrowdSec fields
+     renamed, machine and bouncer `fluxer` checking in, `hullabaloo` entries deleted; playbook
+     run (hostname, doco-cd path); `known_hosts` swapped. No `hullabaloo` left outside the plans.
 4. [ ] skedaddle → proxy
 5. [ ] hobnob, gabble → dns-01, dns-02
 6. [ ] codswallop → nas

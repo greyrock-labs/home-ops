@@ -20,7 +20,7 @@ NetBox.
 
 Interface addresses, VLANs and prefixes are in [NetBox](https://netbox.greyrock.io)
 (device `office-gw`). `ether1` is the WAN (Spectrum DHCP) and `wg-public-edge` is the
-WireGuard tunnel to skedaddle; see [public-edge.md](public-edge.md). `wg-resolver-01`
+WireGuard tunnel to public-edge; see [public-edge.md](public-edge.md). `wg-resolver-01`
 (10.254.53.1/30) and `wg-resolver-02` (10.254.53.5/30) are the tunnels to the upstream DNS
 resolvers; see [upstream-dns.md](upstream-dns.md). None of the three is in an interface list.
 

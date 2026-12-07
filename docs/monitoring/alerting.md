@@ -5,7 +5,7 @@ Every alert ends up in Pushover. There are four independent senders:
 | Sender                            | Config                                                                  | Pushover app (1Password)                                   |
 | --------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Alertmanager (cluster)            | `kubernetes/apps/observability/kube-prometheus-stack/app/`              | `Kubernetes/Pushover - Alertmanager`                       |
-| Gatus on skedaddle                | `docker/skedaddle/04-gatus/config/config.yaml`                          | `Docker/Pushover - Gatus`                                  |
+| Gatus on public-edge                | `docker/public-edge/04-gatus/config/config.yaml`                          | `Docker/Pushover - Gatus`                                  |
 | Gatus on resolver-01 and resolver-02       | `docker/{resolver-01,resolver-02}/04-gatus/config/config.yaml`                   | `Docker/Pushover - Gatus`                                  |
 | gatus-cadshosting (cluster)       | `kubernetes/apps/observability/gatus-cadshosting/app/resources/config.yaml` | `Kubernetes/Pushover - Alertmanager` (the cluster store can't read the `Docker` vault) |
 
@@ -15,13 +15,13 @@ The cluster Gatus (`status.greyrock.io`, `kubernetes/apps/observability/gatus/`)
 nothing. It has no `alerting` block and Prometheus doesn't scrape it, so the
 `GatusEndpointDown` and `GatusEndpointExposed` rules in its `prometheusrule.yaml` never have
 data and never fire. Its checks (connectivity, external, internal, and the vps pings for
-fluxer, skedaddle, resolver-01 and resolver-02) are a status page only.
+fluxer, public-edge, resolver-01 and resolver-02) are a status page only.
 
 ## Cluster: Prometheus and Alertmanager
 
 Alertmanager routing (`alertmanagerconfig.yaml`):
 
-- `Watchdog` (always firing) goes to the `skedaddle-heartbeat` webhook every 2m30s; see below.
+- `Watchdog` (always firing) goes to the `public-edge-heartbeat` webhook every 2m30s; see below.
 - `InfoInhibitor` goes nowhere.
 - Everything else goes to Pushover, warnings included. Critical inhibits warning for the same
   `alertname` and `namespace`. Repeats every 12h.
@@ -63,22 +63,22 @@ resolver-01/resolver-02. The resolver-01/resolver-02 probes carry a `host` label
 These jobs are excluded from `BlackboxProbeFailed`. With both home resolvers down the cluster
 cannot resolve Pushover; the resolver-01 and resolver-02 Gatus alert instead.
 
-Nothing outside the LAN is scraped: no metrics from skedaddle, fluxer, resolver-01 or
+Nothing outside the LAN is scraped: no metrics from public-edge, fluxer, resolver-01 or
 resolver-02 (their DNS is probed over the tunnels).
 
-## skedaddle Gatus
+## public-edge Gatus
 
 Two endpoints, both alerting (3 failures to alert, 2 successes to resolve):
 
 - `home/heartbeat`: external endpoint, 5m heartbeat. The cluster's Watchdog pushes to it, so it
   alerts when Prometheus, Alertmanager, the cluster or home's internet stops.
-- `home/status page`: fetches `https://status.greyrock.io`. That name resolves to skedaddle,
+- `home/status page`: fetches `https://status.greyrock.io`. That name resolves to public-edge,
   whose caddy-l4 passes it to home's envoy-external (10.1.25.41), which serves the cluster
   Gatus. This checks the whole public edge path end to end.
 
-skedaddle itself going down: the Watchdog webhook fails and
+public-edge itself going down: the Watchdog webhook fails and
 `AlertmanagerClusterFailedToSendAlerts` (critical, 5m) fires to Pushover. The alert names
-Alertmanager, not skedaddle.
+Alertmanager, not public-edge.
 
 ### Open-resolver checks
 
@@ -116,7 +116,7 @@ The fluxer VPS going down shows up as both Fluxer checks failing. There is no ho
 ## Adding an alert
 
 - A check that Gatus runs: add `alerts: [{type: pushover}]` to the endpoint in a Gatus that
-  has an `alerting.pushover` block (skedaddle or gatus-cadshosting). Adding it to the cluster
+  has an `alerting.pushover` block (public-edge or gatus-cadshosting). Adding it to the cluster
   Gatus does nothing until that Gatus gets its own `alerting` block.
 - A metric: add a PrometheusRule next to the app. Before relying on it, check that the
   metric has series in Prometheus (`count(<metric>)`). A rule on a metric nobody scrapes is
@@ -134,8 +134,8 @@ The fluxer VPS going down shows up as both Fluxer checks failing. There is no ho
   Watchdog webhook are getting through.
 - Gatus sends: the Gatus log shows `[config.ValidateAlertingConfig] configuredProviders=[pushover]`
   at startup and `Sending pushover alert` for each notification
-  (`kubectl -n observability logs deploy/gatus-cadshosting`; on skedaddle `sudo docker logs gatus`).
-- Gatus state: `https://status.cadshosting.com/api/v1/endpoints/statuses`. For skedaddle's
-  Gatus, curl it from skedaddle itself.
+  (`kubectl -n observability logs deploy/gatus-cadshosting`; on public-edge `sudo docker logs gatus`).
+- Gatus state: `https://status.cadshosting.com/api/v1/endpoints/statuses`. For public-edge's
+  Gatus, curl it from public-edge itself.
 - Public DNS: DNS from the LAN is captured, including DoH and `@1.1.1.1`. Resolve public names
-  from skedaddle or fluxer (`getent hosts <name>`).
+  from public-edge or fluxer (`getent hosts <name>`).
