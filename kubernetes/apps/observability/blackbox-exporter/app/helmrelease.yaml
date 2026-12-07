@@ -27,7 +27,7 @@ spec:
         # Home and upstream resolvers. dns_internal asks for a probe-only name
         # that home Technitium holds (hand-made record, TEST-NET-1 address that
         # never routes); dns_public for one that needs recursion (on hobnob
-        # and gabble, through natter/blather once they forward).
+        # and gabble, through resolver-01/resolver-02 once they forward).
         dns_internal:
           prober: dns
           timeout: 5s
@@ -124,7 +124,7 @@ spec:
               The host {{ $labels.instance }} is currently unreachable
         # Capture sends every client to hobnob alone, so hobnob not answering
         # is a house-wide outage. If both home resolvers are down the cluster
-        # can't resolve Pushover either; Gatus on natter and blather (which
+        # can't resolve Pushover either; Gatus on resolver-01 and resolver-02 (which
         # resolve through their provider) alerts instead.
         - alert: HomeDnsDown
           expr: max by (instance) (1 - probe_success{job="dns_home", instance=~"10.1.20.23:.*"}) == 1
@@ -152,7 +152,7 @@ spec:
             severity: warning
           annotations:
             summary: |-
-              {{ if eq $labels.instance "10.1.20.23:53" }}hobnob{{ else }}gabble{{ end }} ({{ $labels.instance }}) answers but cannot resolve public names through natter/blather
+              {{ if eq $labels.instance "10.1.20.23:53" }}hobnob{{ else }}gabble{{ end }} ({{ $labels.instance }}) answers but cannot resolve public names through resolver-01/resolver-02
         - alert: UpstreamDnsDegraded
           expr: (1 - probe_success{job="dns_upstream"}) == 1 or (1 - probe_success{job="wg_upstream"}) == 1
           for: 5m
@@ -168,7 +168,7 @@ spec:
             severity: critical
           annotations:
             summary: |-
-              Neither natter nor blather is answering DNS over its tunnel
+              Neither resolver-01 nor resolver-02 is answering DNS over its tunnel
     securityContext:
       readOnlyRootFilesystem: true
       allowPrivilegeEscalation: false

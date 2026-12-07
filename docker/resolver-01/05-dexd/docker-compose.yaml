@@ -1,0 +1,23 @@
+---
+# Creates this host's internal.greyrock.io records in hobnob's Technitium from
+# Traefik Host() rules (dexd.enabled labels), pointing at 10.254.53.2.
+# Each DNS host runs its own dexd with its own TXT_OWNER.
+# This VPS resolves through its provider, so the API name is pinned to hobnob.
+name: dexd
+services:
+  dexd:
+    container_name: dexd
+    environment:
+      DEFAULT_TARGET: 10.254.53.2
+      METRICS_ADDR: ''
+      TECHNITIUM_BASEURL: https://technitium-hobnob.internal.greyrock.io
+      TECHNITIUM_PASSWORD: ${DEXD_TECHNITIUM_PASSWORD}
+      TECHNITIUM_USERNAME: ${DEXD_TECHNITIUM_USERNAME}
+      TECHNITIUM_ZONE: greyrock.io
+      TXT_OWNER: dexd-resolver-01
+    extra_hosts:
+      - technitium-hobnob.internal.greyrock.io:10.1.20.23
+    image: ghcr.io/greyrock-labs/dexd-technitium:2.0.0
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro

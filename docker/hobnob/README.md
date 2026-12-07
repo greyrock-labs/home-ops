@@ -25,7 +25,7 @@ on the first, and Kea on the second, which the DHCP relays send to.
   environment settings apply only on the first start. A `dns-sync` container keeps
   `internal.greyrock.io` in step with NetBox; see "DNS from NetBox" below. Filtering is done
   by Technitium's apps; see "Blocking" below.
-  Outside names are forwarded to natter and blather over WireGuard (set on hobnob, copied by
+  Outside names are forwarded to resolver-01 and resolver-02 over WireGuard (set on hobnob, copied by
   the cluster); see [docs/network/upstream-dns.md](../../docs/network/upstream-dns.md).
 - `03-dexd`: creates this host's `internal.greyrock.io` records (`technitium-*`, `dns-sync-*`,
   `kea-sync-*`) from Traefik's `Host()` labels, pointing at the host's first address. Each DNS
@@ -82,8 +82,8 @@ reverse zone Technitium holds for the address (`1.10.in-addr.arpa` and
 `https://dns-sync-hobnob.internal.greyrock.io/hook`, the same event as kea-sync.
 
 The records it owns carry the comment `netbox`; it adds, changes and deletes only those. A
-record without that comment is never touched: the `technitium-*`, `kea-sync-*`,
-`dns-sync-*` and `gatus-*` service names belong to dexd (ownership TXT records). A hand-made record that disagrees with NetBox is logged as a conflict and left alone.
+record without that comment is never touched: the `technitium-*`, `kea-sync-*`
+and `dns-sync-*` service names belong to dexd (ownership TXT records). A hand-made record that disagrees with NetBox is logged as a conflict and left alone.
 NetBox unreachable or returning no names changes nothing, and a run that would delete more
 than 20 records skips the deletes and logs why.
 

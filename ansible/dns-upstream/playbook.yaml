@@ -49,7 +49,7 @@
           var: doco_api_key
         - key: Infrastructure/Doco-CD/webhook_secret
           var: doco_webhook_secret
-        - key: Infrastructure - Automation/CrowdSec/bouncer_key_{{ inventory_hostname }}
+        - key: Infrastructure - Automation/CrowdSec/bouncer_key_{{ inventory_hostname | replace('-', '_') }}
           var: crowdsec_api_key
         - key: Developer/Personal SSH Key/public key
           var: todd_ssh_public_key

@@ -14,13 +14,13 @@ all:
     wg_admin_sources:
       - 10.1.10.0/24
   hosts:
-    natter:
-      ansible_host: natter.greyrock.io
+    resolver-01:
+      ansible_host: resolver-01.vps.greyrock.io
       wg_address: 10.254.53.2
       wg_router_address: 10.254.53.1
-      wg_item: Natter - Wireguard - MikroTik
-    blather:
-      ansible_host: blather.greyrock.io
+      wg_item: resolver-01 - Wireguard - MikroTik
+    resolver-02:
+      ansible_host: resolver-02.vps.greyrock.io
       wg_address: 10.254.53.6
       wg_router_address: 10.254.53.5
-      wg_item: Blather - Wireguard - MikroTik
+      wg_item: resolver-02 - Wireguard - MikroTik

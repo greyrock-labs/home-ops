@@ -26,9 +26,9 @@ endpoints:
     alerts:
       - type: pushover
 
-  # natter must never answer DNS on its public address (open resolver). Healthy
+  # resolver-01 must never answer DNS on its public address (open resolver). Healthy
   # means no answer: a timeout or REFUSED; NOERROR means it resolved for us.
-  - name: natter not an open resolver (udp)
+  - name: resolver-01 not an open resolver (udp)
     group: dns-upstream
     url: "192.210.150.84"
     interval: 5m
@@ -39,7 +39,7 @@ endpoints:
       - "[DNS_RCODE] != NOERROR"
     alerts:
       - type: pushover
-  - name: natter no public dns (tcp 53)
+  - name: resolver-01 no public dns (tcp 53)
     group: dns-upstream
     url: "tcp://192.210.150.84:53"
     interval: 5m
@@ -47,7 +47,7 @@ endpoints:
       - "[CONNECTED] == false"
     alerts:
       - type: pushover
-  - name: natter no public dns-over-tls (tcp 853)
+  - name: resolver-01 no public dns-over-tls (tcp 853)
     group: dns-upstream
     url: "tcp://192.210.150.84:853"
     interval: 5m
@@ -55,9 +55,9 @@ endpoints:
       - "[CONNECTED] == false"
     alerts:
       - type: pushover
-  # blather must never answer DNS on its public address (open resolver). Healthy
+  # resolver-02 must never answer DNS on its public address (open resolver). Healthy
   # means no answer: a timeout or REFUSED; NOERROR means it resolved for us.
-  - name: blather not an open resolver (udp)
+  - name: resolver-02 not an open resolver (udp)
     group: dns-upstream
     url: "64.188.8.13"
     interval: 5m
@@ -68,7 +68,7 @@ endpoints:
       - "[DNS_RCODE] != NOERROR"
     alerts:
       - type: pushover
-  - name: blather no public dns (tcp 53)
+  - name: resolver-02 no public dns (tcp 53)
     group: dns-upstream
     url: "tcp://64.188.8.13:53"
     interval: 5m
@@ -76,7 +76,7 @@ endpoints:
       - "[CONNECTED] == false"
     alerts:
       - type: pushover
-  - name: blather no public dns-over-tls (tcp 853)
+  - name: resolver-02 no public dns-over-tls (tcp 853)
     group: dns-upstream
     url: "tcp://64.188.8.13:853"
     interval: 5m

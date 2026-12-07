@@ -10,9 +10,9 @@ configMapGenerator:
   - name: gatus-configmap
     files:
       - config.yaml=./resources/config.yaml
-      - blather.yaml=./resources/blather.yaml
       - hullabaloo.yaml=./resources/hullabaloo.yaml
-      - natter.yaml=./resources/natter.yaml
+      - resolver-01.yaml=./resources/resolver-01.yaml
+      - resolver-02.yaml=./resources/resolver-02.yaml
       - skedaddle.yaml=./resources/skedaddle.yaml
 generatorOptions:
   disableNameSuffixHash: true

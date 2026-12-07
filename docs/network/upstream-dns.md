@@ -1,4 +1,4 @@
-# Upstream DNS (natter, blather)
+# Upstream DNS (resolver-01, resolver-02)
 
 Home Technitium (hobnob 10.1.20.23, gabble 10.1.20.25) resolves nothing on the internet
 itself. Every name it does not hold or have cached goes to two RackNerd VPSs over WireGuard,
@@ -10,18 +10,18 @@ Filtering stays at home.
 client ─► hobnob / gabble Technitium (cache, blocking, internal zones)
             │  forwarders 10.254.53.2, 10.254.53.6 (UDP, concurrent, serve stale)
             ▼
-office-gw wg-natter  10.254.53.1/30 ══ WireGuard ══► natter  10.254.53.2  (New York)
-office-gw wg-blather 10.254.53.5/30 ══ WireGuard ══► blather 10.254.53.6  (Chicago)
+office-gw wg-resolver-01  10.254.53.1/30 ══ WireGuard ══► resolver-01  10.254.53.2  (New York)
+office-gw wg-resolver-02 10.254.53.5/30 ══ WireGuard ══► resolver-02 10.254.53.6  (Chicago)
                                                        Technitium, recursive
 ```
 
 | Host    | Public IP      | Tunnel IP   | Router side            |
 | ------- | -------------- | ----------- | ---------------------- |
-| natter  | 192.210.150.84 | 10.254.53.2 | `wg-natter` 10.254.53.1 |
-| blather | 64.188.8.13    | 10.254.53.6 | `wg-blather` 10.254.53.5 |
+| resolver-01  | 192.210.150.84 | 10.254.53.2 | `wg-resolver-01` 10.254.53.1 |
+| resolver-02 | 64.188.8.13    | 10.254.53.6 | `wg-resolver-02` 10.254.53.5 |
 
-Both are 2 GB / 2 vCPU, Ubuntu 26.04, each in a different data center. `natter.greyrock.io`
-and `blather.greyrock.io` are DNS-only A records in the `dns-upstream` DNSEndpoint
+Both are 2 GB / 2 vCPU, Ubuntu 26.04, each in a different data center. `resolver-01.vps.greyrock.io`
+and `resolver-02.vps.greyrock.io` are DNS-only A records in the `dns-upstream` DNSEndpoint
 (`kubernetes/apps/network/external-dns/cloudflare/`). The VPSs resolve their own names
 through their provider (8.8.8.8), not home DNS.
 
@@ -45,7 +45,7 @@ The router starts both tunnels: each peer's endpoint is `<vps>.greyrock.io:51820
 the router's next packet. Keys are in 1Password `Infrastructure/<Host> - Wireguard - MikroTik`.
 
 On the router (see [router-baseline.md](router-baseline.md#firewall)), new connections from
-the tunnels are dropped (`upstream dns: drop new from wg-natter/wg-blather`). Above that,
+the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver-02`). Above that,
 two rules let each VPS reach hobnob's Technitium API (10.1.20.23 tcp/443, for dexd), and
 `dns to dns servers` lets them query hobnob and gabble on 53 (for Gatus). Replies to home's
 queries pass as established.
@@ -61,7 +61,7 @@ On each VPS (`ansible/dns-upstream/`):
 - CrowdSec agent and firewall bouncer report to the cluster LAPI; countries are geo-blocked
   as on hullabaloo.
 
-## Stacks (`docker/natter`, `docker/blather`)
+## Stacks (`docker/resolver-01`, `docker/resolver-02`)
 
 doco-cd polls hourly, like the other hosts.
 
@@ -69,19 +69,19 @@ doco-cd polls hourly, like the other hosts.
 | --------------- | ------- |
 | `01-crowdsec`   | Agent only (sshd from the journal, iptables) |
 | `02-technitium` | Host network. DNS on the tunnel IP only, console on 127.0.0.1:5380. Recursion only for hobnob, gabble and kerfuffle |
-| `03-traefik`    | Host network, tunnel IP:443 only, `*.internal.greyrock.io` via Cloudflare DNS-01. Routes `technitium-<host>` and `gatus-<host>.internal.greyrock.io` |
-| `04-gatus`      | Watches home DNS over the tunnel; see [alerting.md](../monitoring/alerting.md#natter-and-blather-gatus) |
-| `05-dexd`       | Creates this host's `internal.greyrock.io` records from the Traefik labels |
+| `03-traefik`    | Host network, tunnel IP:443 only, `*.greyrock.io` via Cloudflare DNS-01. Routes `<host>.greyrock.io` (Technitium) and `status-<host>.greyrock.io` (Gatus) |
+| `04-gatus`      | Watches home DNS over the tunnel; see [alerting.md](../monitoring/alerting.md#resolver-01-and-resolver-02-gatus) |
+| `05-dexd`       | Creates this host's `greyrock.io` service records (home Technitium only) from the Traefik labels |
 
 Technitium's environment applies on first start only. The settings it has no variable for
 (listen address, console address, recursion ACL, DNSSEC, QNAME minimization, ECS, logging,
 blocking, DoH/DoT/DoQ off) are applied through its API by the Ansible `technitium` tag; run
-it again after rebuilding a VPS. Admin passwords: `Docker/Technitium - natter` and
-`Docker/Technitium - blather`.
+it again after rebuilding a VPS. Admin passwords: `Docker/Technitium - resolver-01` and
+`Docker/Technitium - resolver-02`.
 
 The consoles and Gatus pages are reachable from Internal only, through the tunnel:
-`https://technitium-natter.internal.greyrock.io`, `https://gatus-natter.internal.greyrock.io`,
-and the same for blather. Nothing answers on the public IPs except SSH and WireGuard.
+`https://resolver-01.greyrock.io`, `https://status-resolver-01.greyrock.io`,
+and the same for resolver-02. Nothing answers on the public IPs except SSH and WireGuard.
 
 A VPS rebuilds from the repo: the Ansible playbook, then doco-cd.
 
@@ -98,4 +98,4 @@ dig @192.210.150.84 example.org
 ```
 
 Monitoring is in [alerting.md](../monitoring/alerting.md): blackbox probes and rules in the
-cluster, Gatus on natter and blather, and open-resolver checks from skedaddle.
+cluster, Gatus on resolver-01 and resolver-02, and open-resolver checks from skedaddle.

@@ -164,7 +164,7 @@ certificate.
 
 CrowdSec bans and filters at the point where TLS ends and the real client address is known:
 `envoy-external`. One LAPI in the cluster holds every decision, and Envoy and the
-skedaddle, hullabaloo, natter and blather firewalls enforce them.
+skedaddle, hullabaloo, resolver-01 and resolver-02 firewalls enforce them.
 
 ```
 envoy-external access log ─────► agent (DaemonSet) ──┐
@@ -237,20 +237,20 @@ All in the 1Password item `Infrastructure - Automation/CrowdSec`:
 | `skedaddle_machine_password`  | skedaddle agent (`AGENT_PASSWORD` via doco-cd)                      |
 | `bouncer_key_hullabaloo`      | hullabaloo firewall bouncer; registered by `BOUNCER_KEY_hullabaloo` |
 | `hullabaloo_machine_password` | hullabaloo agent (`AGENT_PASSWORD` via doco-cd)                     |
-| `bouncer_key_natter`          | natter firewall bouncer; registered by `BOUNCER_KEY_natter`         |
-| `natter_machine_password`     | natter agent (`AGENT_PASSWORD` via doco-cd)                         |
-| `bouncer_key_blather`         | blather firewall bouncer; registered by `BOUNCER_KEY_blather`       |
-| `blather_machine_password`    | blather agent (`AGENT_PASSWORD` via doco-cd)                        |
+| `bouncer_key_resolver_01`          | resolver-01 firewall bouncer; registered by `BOUNCER_KEY_resolver_01`         |
+| `resolver_01_machine_password`     | resolver-01 agent (`AGENT_PASSWORD` via doco-cd)                         |
+| `bouncer_key_resolver_02`         | resolver-02 firewall bouncer; registered by `BOUNCER_KEY_resolver_02`       |
+| `resolver_02_machine_password`    | resolver-02 agent (`AGENT_PASSWORD` via doco-cd)                        |
 
 Bouncer keys are re-registered from the env vars on every LAPI start. The `skedaddle`,
-`hullabaloo`, `natter` and `blather` machines are not: they live in the LAPI database. To add one for the first time,
+`hullabaloo`, `resolver-01` and `resolver-02` machines are not: they live in the LAPI database. To add one for the first time,
 or again if that PVC is lost:
 
 ```
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add skedaddle --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.SKEDADDLE_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add hullabaloo --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.HULLABALOO_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
-kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add natter --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.NATTER_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
-kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add blather --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.BLATHER_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
+kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add resolver-01 --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.RESOLVER_01_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
+kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add resolver-02 --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.RESOLVER_02_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 ```
 
 ### Checking CrowdSec

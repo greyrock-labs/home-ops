@@ -6,11 +6,11 @@ metadata:
   name: dns-upstream
 spec:
   endpoints:
-    - dnsName: natter.greyrock.io
+    - dnsName: resolver-01.vps.greyrock.io
       recordType: A
       targets:
         - 192.210.150.84
-    - dnsName: blather.greyrock.io
+    - dnsName: resolver-02.vps.greyrock.io
       recordType: A
       targets:
         - 64.188.8.13

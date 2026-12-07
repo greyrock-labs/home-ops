@@ -1,0 +1,62 @@
+---
+# Serves the Technitium console (https://resolver-02.greyrock.io)
+# and Gatus (https://status-resolver-02.greyrock.io) on the tunnel address
+# only. Host networking so it can reach both on 127.0.0.1 and so ufw governs
+# it (443 on wg-home from the admin network).
+configs:
+  gatus:
+    content: |
+      http:
+        services:
+          gatus:
+            loadBalancer:
+              servers:
+                - url: http://127.0.0.1:8080
+  technitium:
+    content: |
+      http:
+        services:
+          technitium:
+            loadBalancer:
+              servers:
+                - url: http://127.0.0.1:5380
+services:
+  traefik:
+    command:
+      - --certificatesresolvers.cf.acme.caserver=https://acme-v02.api.letsencrypt.org/directory
+      - --certificatesresolvers.cf.acme.dnsChallenge.provider=cloudflare
+      - --certificatesresolvers.cf.acme.dnsChallenge.resolvers=1.1.1.1:53,8.8.8.8:53
+      - --certificatesresolvers.cf.acme.storage=/certs/acme.json
+      - --entryPoints.websecure.address=10.254.53.6:443
+      - --entrypoints.websecure.http.tls=true
+      - --entrypoints.websecure.http.tls.certResolver=cf
+      - --entrypoints.websecure.http.tls.domains[0].main=*.greyrock.io
+      - --providers.docker=true
+      - --providers.docker.exposedByDefault=false
+      - --providers.file.directory=/etc/traefik/dynamic
+    configs:
+      - source: gatus
+        target: /etc/traefik/dynamic/gatus.yaml
+      - source: technitium
+        target: /etc/traefik/dynamic/technitium.yaml
+    container_name: traefik
+    environment:
+      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}
+    image: ghcr.io/traefik/traefik:v3.8.0@sha256:cd3078e07dfe0c551b1df6fca2697c52f35da0a18c7bd81da4d3b1f012405098
+    labels:
+      dexd.enabled: 'true'
+      traefik.enable: 'true'
+      traefik.http.routers.gatus.rule: Host(`status-resolver-02.greyrock.io`)
+      traefik.http.routers.gatus.service: gatus@file
+      traefik.http.routers.technitium.rule: Host(`resolver-02.greyrock.io`)
+      traefik.http.routers.technitium.service: technitium@file
+      # Host networking publishes no ports, and the Docker provider rejects a
+      # container without one; this port is never used by the routers above.
+      traefik.http.services.traefik.loadbalancer.server.port: '443'
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - acme:/certs
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+volumes:
+  acme:

@@ -101,7 +101,7 @@ spec:
         - 10.1.20.23:53
         - 10.1.20.25:53
 ---
-# natter and blather, over their tunnels. kerfuffle (10.1.20.10) is in their recursion ACL.
+# resolver-01 and resolver-02, over their tunnels. kerfuffle (10.1.20.10) is in their recursion ACL.
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/probe_v1.json
 apiVersion: monitoring.coreos.com/v1
 kind: Probe
@@ -121,13 +121,13 @@ spec:
         - sourceLabels: [__param_target]
           regex: 10\.254\.53\.2(:.*)?
           targetLabel: host
-          replacement: natter
+          replacement: resolver-01
         - sourceLabels: [__param_target]
           regex: 10\.254\.53\.6(:.*)?
           targetLabel: host
-          replacement: blather
+          replacement: resolver-02
 ---
-# The WireGuard tunnels to natter and blather.
+# The WireGuard tunnels to resolver-01 and resolver-02.
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/probe_v1.json
 apiVersion: monitoring.coreos.com/v1
 kind: Probe
@@ -147,8 +147,8 @@ spec:
         - sourceLabels: [__param_target]
           regex: 10\.254\.53\.2(:.*)?
           targetLabel: host
-          replacement: natter
+          replacement: resolver-01
         - sourceLabels: [__param_target]
           regex: 10\.254\.53\.6(:.*)?
           targetLabel: host
-          replacement: blather
+          replacement: resolver-02

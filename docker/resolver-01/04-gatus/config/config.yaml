@@ -1,0 +1,117 @@
+---
+alerting:
+  pushover:
+    application-token: ${PUSHOVER_TOKEN}
+    default-alert:
+      description: health-check failed
+      failure-threshold: 3
+      minimum-reminder-interval: 1h
+      send-on-resolved: true
+      success-threshold: 2
+    priority: 1
+    resolved-priority: 0
+    title: Gatus (resolver-01)
+    user-key: ${PUSHOVER_USER_KEY}
+
+# dns-probe.internal.greyrock.io is a NetBox-managed record in home Technitium
+# (192.0.2.1, never routes): it answers only if Technitium itself is up.
+# cloudflare.com needs home Technitium's upstream path as well.
+#
+# Each home check runs in its own suite behind a ping of the router's end of
+# this VPS's tunnel (10.254.53.1). When the tunnel is down the ping fails, the DNS
+# check is skipped and sends nothing, and only the tunnel endpoint alerts; a
+# real home DNS failure still alerts (from both VPSs).
+endpoints:
+  - name: tunnel to home
+    group: home-dns
+    url: icmp://10.254.53.1
+    interval: 1m
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: pushover
+        description: resolver-01 tunnel to home is down
+
+suites:
+  - name: hobnob | local name via tunnel
+    group: home-dns
+    interval: 1m
+    timeout: 30s
+    endpoints:
+      - name: hobnob | local name | tunnel
+        url: icmp://10.254.53.1
+        conditions:
+          - "[CONNECTED] == true"
+      - name: hobnob | local name
+        url: "10.1.20.23"
+        dns:
+          query-name: dns-probe.internal.greyrock.io
+          query-type: A
+        conditions:
+          - "[DNS_RCODE] == NOERROR"
+          - "[BODY] == 192.0.2.1"
+        alerts:
+          - type: pushover
+  - name: hobnob | public name via tunnel
+    group: home-dns
+    interval: 1m
+    timeout: 30s
+    endpoints:
+      - name: hobnob | public name | tunnel
+        url: icmp://10.254.53.1
+        conditions:
+          - "[CONNECTED] == true"
+      - name: hobnob | public name
+        url: "10.1.20.23"
+        dns:
+          query-name: cloudflare.com
+          query-type: A
+        conditions:
+          - "[DNS_RCODE] == NOERROR"
+        alerts:
+          - type: pushover
+  - name: gabble | local name via tunnel
+    group: home-dns
+    interval: 1m
+    timeout: 30s
+    endpoints:
+      - name: gabble | local name | tunnel
+        url: icmp://10.254.53.1
+        conditions:
+          - "[CONNECTED] == true"
+      - name: gabble | local name
+        url: "10.1.20.25"
+        dns:
+          query-name: dns-probe.internal.greyrock.io
+          query-type: A
+        conditions:
+          - "[DNS_RCODE] == NOERROR"
+          - "[BODY] == 192.0.2.1"
+        alerts:
+          - type: pushover
+  - name: gabble | public name via tunnel
+    group: home-dns
+    interval: 1m
+    timeout: 30s
+    endpoints:
+      - name: gabble | public name | tunnel
+        url: icmp://10.254.53.1
+        conditions:
+          - "[CONNECTED] == true"
+      - name: gabble | public name
+        url: "10.1.20.25"
+        dns:
+          query-name: cloudflare.com
+          query-type: A
+        conditions:
+          - "[DNS_RCODE] == NOERROR"
+        alerts:
+          - type: pushover
+
+storage:
+  type: sqlite
+  path: /config/gatus.db
+
+web:
+  address: 127.0.0.1
+  port: 8080
