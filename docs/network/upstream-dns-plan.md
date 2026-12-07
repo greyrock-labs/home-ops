@@ -53,18 +53,21 @@
 - Create: `kubernetes/apps/network/external-dns/cloudflare/dns-upstream-dnsendpoint.yaml` (pattern: `hullabaloo-dnsendpoint.yaml`)
 - Modify: `kubernetes/apps/network/external-dns/cloudflare/kustomization.yaml`
 
-- [ ] **Step 1:** Todd orders both 2 GB VPSs (Ubuntu 26.04) in different data centers and passes on the public IPs.
-- [ ] **Step 2:** DNSEndpoint with A records `natter.greyrock.io` and `blather.greyrock.io` (DNS-only, no other names). PR, merge on Todd's go.
-- [ ] **Step 3:** Verify from skedaddle: `getent hosts natter.greyrock.io blather.greyrock.io` returns the two IPs.
+- [x] **Step 1:** Todd orders both 2 GB VPSs (Ubuntu 26.04) in different data centers and passes on the public IPs.
+  - 2026-12-07: natter 192.210.150.84 (RackNerd New York), blather 64.188.8.13 (RackNerd Chicago).
+- [x] **Step 2:** DNSEndpoint with A records `natter.greyrock.io` and `blather.greyrock.io` (DNS-only, no other names). PR, merge on Todd's go.
+- [x] **Step 3:** Verify from skedaddle: `getent hosts natter.greyrock.io blather.greyrock.io` returns the two IPs.
+  - 2026-12-07: PR #1223 merged; both resolve from skedaddle.
 
 ### Task 2: WireGuard keys in 1Password
 
 **Interfaces:**
 - Produces: items `Infrastructure/Natter - Wireguard - MikroTik` and `Infrastructure/Blather - Wireguard - MikroTik`, fields `private_key`, `public_key` (the VPS's), `server_public_key` (the router interface's), mirroring `Skedaddle - Wireguard - MikroTik Public Edge`.
 
-- [ ] **Step 1:** Create `wg-natter` and `wg-blather` on office-gw (listen port unused but set, MTU 1420, disabled until Task 4) so RouterOS generates their keys; read back each public key.
-- [ ] **Step 2:** Give Todd the commands to generate each VPS keypair locally and create the two items (fish, `read -s` for secrets).
-- [ ] **Step 3:** Verify with `op-sa` that both items have all three fields (read field names only, never print values).
+- [x] **Step 1:** Create `wg-natter` and `wg-blather` on office-gw (listen port unused but set, MTU 1420, disabled until Task 4) so RouterOS generates their keys; read back each public key.
+- [x] **Step 2:** Give Todd the commands to generate each VPS keypair locally and create the two items (fish, `read -s` for secrets).
+- [x] **Step 3:** Verify with `op-sa` that both items have all three fields (read field names only, never print values).
+  - 2026-12-07: `wg-natter` (51831) and `wg-blather` (51832) created disabled; both items have the three 44-character fields.
 
 ### Task 3: Ansible bootstrap (natter, blather)
 
@@ -79,8 +82,10 @@
 - Produces: ufw default deny; allow 22/tcp, 51820/udp; on `wg-home` only: 53 udp+tcp from the three home sources, 5380/tcp from 10.1.20.23. Nothing else.
 - Produces: doco-cd with `POLL_CONFIG` using `schedule` (natter `5 * * * *`, blather `35 * * * *`), no public webhook name.
 
-- [ ] **Step 1:** Confirm the deployed doco-cd version supports poll `schedule` (doco-cd poll config docs); if not, stop and ask.
-- [ ] **Step 2:** Write the files; CrowdSec items (`bouncer_key_<host>`, `<host>_machine_password`) requested from Todd first, same layout as hullabaloo.
+- [x] **Step 1:** Confirm the deployed doco-cd version supports poll `schedule` (doco-cd poll config docs); if not, stop and ask.
+  - 2026-12-07: v0.139.0 `internal/config/poll/poll_config.go` has `schedule`; `interval` must be left unset.
+- [x] **Step 2:** Write the files; CrowdSec items (`bouncer_key_<host>`, `<host>_machine_password`) requested from Todd first, same layout as hullabaloo.
+  - 2026-12-07: CrowdSec fields added, LAPI registers both bouncers and allows both IPs (PR #1226), machines added with `cscli machines add`. Files in `ansible/dns-upstream/`, `docker/natter/`, `docker/blather/`.
 - [ ] **Step 3:** `ansible-playbook --check --diff` against each host, then the real run once Todd says go.
 - [ ] **Step 4:** Verify on each host: `sudo ufw status verbose` matches the list above; `systemctl show docker -p After` includes `wg-quick@wg-home.service`; `sudo docker ps` shows doco-cd healthy.
 

@@ -1,0 +1,12 @@
+# The private key and the router's public key are read from 1Password by Ansible.
+# office-gw initiates; this side has no endpoint and learns the router's
+# address from its handshakes.
+[Interface]
+Address = {{ wg_address }}/32
+ListenPort = 51820
+MTU = 1420
+PrivateKey = {{ wg_private_key }}
+
+[Peer]
+AllowedIPs = {{ ([wg_router_address] + wg_home_sources) | map('regex_replace', '$', '/32') | join(', ') }}
+PublicKey = {{ wg_server_public_key }}

@@ -1,0 +1,12 @@
+---
+working_dir: ./docker/natter
+auto_discovery:
+  enabled: true
+  depth: 1
+  delete: true
+external_secrets:
+  CROWDSEC_AGENT_PASSWORD: op://Infrastructure - Automation/CrowdSec/natter_machine_password
+force_recreate: false
+reconciliation:
+  enabled: true
+  interval: 3600

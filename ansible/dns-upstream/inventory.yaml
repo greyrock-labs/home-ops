@@ -1,0 +1,23 @@
+---
+# Upstream resolvers for hobnob and gabble, reached over WireGuard from
+# office-gw (see docs/network/upstream-dns-plan.md). Each VPS answers DNS only
+# on its tunnel address.
+all:
+  vars:
+    # Home hosts allowed through the tunnel besides the router: hobnob, gabble
+    # and kerfuffle (blackbox probes; pods leave as the node address).
+    wg_home_sources:
+      - 10.1.20.23
+      - 10.1.20.25
+      - 10.1.20.10
+  hosts:
+    natter:
+      ansible_host: natter.greyrock.io
+      wg_address: 10.254.53.2
+      wg_router_address: 10.254.53.1
+      wg_item: Natter - Wireguard - MikroTik
+    blather:
+      ansible_host: blather.greyrock.io
+      wg_address: 10.254.53.6
+      wg_router_address: 10.254.53.5
+      wg_item: Blather - Wireguard - MikroTik
