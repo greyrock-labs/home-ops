@@ -66,3 +66,71 @@ spec:
     staticConfig:
       static:
         - https://home.internal.greyrock.io
+---
+# Home Technitium answering a local name (no upstream involved).
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/probe_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: dns-home-internal
+spec:
+  jobName: dns_home
+  module: dns_internal
+  prober:
+    url: blackbox-exporter.observability.svc.cluster.local:9115
+  targets:
+    staticConfig:
+      static:
+        - 10.1.20.23:53
+        - 10.1.20.25:53
+---
+# Home Technitium resolving a public name (the upstream path once it forwards).
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/probe_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: dns-home-public
+spec:
+  jobName: dns_home
+  module: dns_public
+  prober:
+    url: blackbox-exporter.observability.svc.cluster.local:9115
+  targets:
+    staticConfig:
+      static:
+        - 10.1.20.23:53
+        - 10.1.20.25:53
+---
+# natter and blather, over their tunnels. kerfuffle (10.1.20.10) is in their recursion ACL.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/probe_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: dns-upstream
+spec:
+  jobName: dns_upstream
+  module: dns_public
+  prober:
+    url: blackbox-exporter.observability.svc.cluster.local:9115
+  targets:
+    staticConfig:
+      static:
+        - 10.254.53.2:53
+        - 10.254.53.6:53
+---
+# The WireGuard tunnels to natter and blather.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/probe_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: wg-upstream
+spec:
+  jobName: wg_upstream
+  module: icmp
+  prober:
+    url: blackbox-exporter.observability.svc.cluster.local:9115
+  targets:
+    staticConfig:
+      static:
+        - 10.254.53.2
+        - 10.254.53.6

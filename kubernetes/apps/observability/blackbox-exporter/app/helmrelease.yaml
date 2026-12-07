@@ -24,6 +24,34 @@ spec:
             fail_if_body_not_matches_regexp:
               - '"integrity":"good"'
             preferred_ip_protocol: ip4
+        # Home and upstream resolvers. dns_internal asks for a probe-only name
+        # that home Technitium holds (hand-made record, TEST-NET-1 address that
+        # never routes); dns_public for one that needs recursion (on hobnob
+        # and gabble, through natter/blather once they forward).
+        dns_internal:
+          prober: dns
+          timeout: 5s
+          dns:
+            query_name: dns-probe.internal.greyrock.io
+            query_type: A
+            preferred_ip_protocol: ip4
+            valid_rcodes:
+              - NOERROR
+            validate_answer_rrs:
+              fail_if_none_matches_regexp:
+                - ".*\\tA\\t192\\.0\\.2\\.1$"
+        dns_public:
+          prober: dns
+          timeout: 5s
+          dns:
+            query_name: cloudflare.com
+            query_type: A
+            preferred_ip_protocol: ip4
+            valid_rcodes:
+              - NOERROR
+            validate_answer_rrs:
+              fail_if_none_matches_regexp:
+                - ".*\\tA\\t.*"
         http_2xx:
           prober: http
           timeout: 5s
@@ -87,13 +115,48 @@ spec:
             summary: |-
               The SD card in {{ $labels.instance }} is not reporting good integrity, or its status page is unreachable
         - alert: BlackboxProbeFailed
-          expr: probe_success{job!="centerclick_flash"} == 0
+          expr: probe_success{job!~"centerclick_flash|dns_home|dns_upstream|wg_upstream"} == 0
           for: 15m
           labels:
             severity: critical
           annotations:
             summary: |-
               The host {{ $labels.instance }} is currently unreachable
+        # Capture sends every client to hobnob alone, so hobnob not answering
+        # is a house-wide outage. If both home resolvers are down the cluster
+        # can't resolve Pushover either; skedaddle's home/heartbeat is the backstop.
+        - alert: HomeDnsDown
+          expr: max by (instance) (1 - probe_success{job="dns_home", instance=~"10.1.20.23:.*"}) == 1
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: |-
+              hobnob ({{ $labels.instance }}) is not answering DNS; every captured client is without DNS
+        - alert: HomeDnsDegraded
+          expr: max by (instance) (1 - probe_success{job="dns_home", instance=~"10.1.20.25:.*"}) == 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: |-
+              gabble ({{ $labels.instance }}) is not answering DNS
+        - alert: UpstreamDnsDegraded
+          expr: (1 - probe_success{job="dns_upstream"}) == 1 or (1 - probe_success{job="wg_upstream"}) == 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: |-
+              Upstream resolver or tunnel {{ $labels.instance }} ({{ $labels.job }}) is failing; the other one is carrying home DNS
+        - alert: UpstreamDnsDown
+          expr: sum(probe_success{job="dns_upstream"}) == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: |-
+              Neither natter nor blather answers DNS; home resolvers can only serve cached names
     securityContext:
       readOnlyRootFilesystem: true
       allowPrivilegeEscalation: false
