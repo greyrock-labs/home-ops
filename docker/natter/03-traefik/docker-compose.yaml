@@ -50,6 +50,9 @@ services:
       traefik.http.routers.gatus.service: gatus@file
       traefik.http.routers.technitium.rule: Host(`technitium-natter.internal.greyrock.io`)
       traefik.http.routers.technitium.service: technitium@file
+      # Host networking publishes no ports, and the Docker provider rejects a
+      # container without one; this port is never used by the routers above.
+      traefik.http.services.traefik.loadbalancer.server.port: '443'
     network_mode: host
     restart: unless-stopped
     volumes:
