@@ -115,7 +115,7 @@ spec:
             summary: |-
               The SD card in {{ $labels.instance }} is not reporting good integrity, or its status page is unreachable
         - alert: BlackboxProbeFailed
-          expr: probe_success{job!~"centerclick_flash|dns_home|dns_upstream|wg_upstream"} == 0
+          expr: probe_success{job!~"centerclick_flash|dns_home|dns_home_public|dns_upstream|wg_upstream"} == 0
           for: 15m
           labels:
             severity: critical
@@ -126,7 +126,7 @@ spec:
         # is a house-wide outage. If both home resolvers are down the cluster
         # can't resolve Pushover either; skedaddle's home/heartbeat is the backstop.
         - alert: HomeDnsDown
-          expr: max by (instance) (1 - probe_success{job="dns_home", instance=~"10.1.20.23:.*"}) == 1
+          expr: max by (instance) (1 - probe_success{job=~"dns_home|dns_home_public", instance=~"10.1.20.23:.*"}) == 1
           for: 2m
           labels:
             severity: critical
@@ -134,7 +134,7 @@ spec:
             summary: |-
               hobnob ({{ $labels.instance }}) is not answering DNS; every captured client is without DNS
         - alert: HomeDnsDegraded
-          expr: max by (instance) (1 - probe_success{job="dns_home", instance=~"10.1.20.25:.*"}) == 1
+          expr: max by (instance) (1 - probe_success{job=~"dns_home|dns_home_public", instance=~"10.1.20.25:.*"}) == 1
           for: 5m
           labels:
             severity: warning
