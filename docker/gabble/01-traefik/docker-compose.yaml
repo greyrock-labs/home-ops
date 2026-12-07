@@ -3,10 +3,6 @@ configs:
   technitium:
     content: |
       http:
-        routers:
-          technitium:
-            rule: Host(`technitium-gabble.internal.greyrock.io`)
-            service: technitium
         services:
           technitium:
             loadBalancer:
@@ -15,10 +11,6 @@ configs:
   kea-sync:
     content: |
       http:
-        routers:
-          kea-sync:
-            rule: Host(`kea-sync-gabble.internal.greyrock.io`) && Path(`/hook`)
-            service: kea-sync
         services:
           kea-sync:
             loadBalancer:
@@ -54,6 +46,13 @@ services:
     environment:
       - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}
     image: ghcr.io/traefik/traefik:v3.8.0@sha256:cd3078e07dfe0c551b1df6fca2697c52f35da0a18c7bd81da4d3b1f012405098
+    labels:
+      dexd.enabled: 'true'
+      traefik.enable: 'true'
+      traefik.http.routers.kea-sync.rule: Host(`kea-sync-gabble.internal.greyrock.io`) && Path(`/hook`)
+      traefik.http.routers.kea-sync.service: kea-sync@file
+      traefik.http.routers.technitium.rule: Host(`technitium-gabble.internal.greyrock.io`)
+      traefik.http.routers.technitium.service: technitium@file
     networks:
       - apps
     ports:

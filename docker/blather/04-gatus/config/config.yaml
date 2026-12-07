@@ -1,0 +1,73 @@
+---
+alerting:
+  pushover:
+    application-token: ${PUSHOVER_TOKEN}
+    default-alert:
+      description: health-check failed
+      failure-threshold: 3
+      minimum-reminder-interval: 1h
+      send-on-resolved: true
+      success-threshold: 2
+    priority: 1
+    resolved-priority: 0
+    title: Gatus (blather)
+    user-key: ${PUSHOVER_USER_KEY}
+
+# dns-probe.internal.greyrock.io is a hand-made record in home Technitium
+# (192.0.2.1, never routes): it answers only if Technitium itself is up.
+# cloudflare.com needs home Technitium's upstream path as well.
+endpoints:
+  - name: hobnob | local name
+    group: home-dns
+    url: "10.1.20.23"
+    interval: 1m
+    dns:
+      query-name: dns-probe.internal.greyrock.io
+      query-type: A
+    conditions:
+      - "[DNS_RCODE] == NOERROR"
+      - "[BODY] == 192.0.2.1"
+    alerts:
+      - type: pushover
+  - name: hobnob | public name
+    group: home-dns
+    url: "10.1.20.23"
+    interval: 1m
+    dns:
+      query-name: cloudflare.com
+      query-type: A
+    conditions:
+      - "[DNS_RCODE] == NOERROR"
+    alerts:
+      - type: pushover
+  - name: gabble | local name
+    group: home-dns
+    url: "10.1.20.25"
+    interval: 1m
+    dns:
+      query-name: dns-probe.internal.greyrock.io
+      query-type: A
+    conditions:
+      - "[DNS_RCODE] == NOERROR"
+      - "[BODY] == 192.0.2.1"
+    alerts:
+      - type: pushover
+  - name: gabble | public name
+    group: home-dns
+    url: "10.1.20.25"
+    interval: 1m
+    dns:
+      query-name: cloudflare.com
+      query-type: A
+    conditions:
+      - "[DNS_RCODE] == NOERROR"
+    alerts:
+      - type: pushover
+
+storage:
+  type: sqlite
+  path: /config/gatus.db
+
+web:
+  address: 127.0.0.1
+  port: 8080

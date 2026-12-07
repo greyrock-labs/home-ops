@@ -6,6 +6,8 @@ auto_discovery:
   delete: true
 external_secrets:
   CF_DNS_API_TOKEN: op://Docker/Cloudflare - Traefik/password
+  DEXD_TECHNITIUM_PASSWORD: op://Docker/Technitium - dexd/password
+  DEXD_TECHNITIUM_USERNAME: op://Docker/Technitium - dexd/username
   DNS_SYNC_NETBOX_TOKEN: op://Docker/NetBox - dns-sync/netbox token
   DNS_SYNC_TECHNITIUM_PASSWORD: op://Docker/Technitium - dns-sync/password
   DNS_SYNC_WEBHOOK_SECRET: op://Docker/NetBox - dns-sync/password

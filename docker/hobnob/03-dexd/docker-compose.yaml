@@ -1,0 +1,27 @@
+---
+# Creates this host's internal.greyrock.io records in hobnob's Technitium from
+# Traefik Host() rules (dexd.enabled labels), pointing at 10.1.20.23.
+# Each DNS host runs its own dexd with its own TXT_OWNER. The API name is
+# pinned to hobnob because it is one of the records dexd itself creates.
+name: dexd
+services:
+  dexd:
+    container_name: dexd
+    environment:
+      DEFAULT_TARGET: 10.1.20.23
+      METRICS_ADDR: ''
+      TECHNITIUM_BASEURL: https://technitium-hobnob.internal.greyrock.io
+      TECHNITIUM_PASSWORD: ${DEXD_TECHNITIUM_PASSWORD}
+      TECHNITIUM_USERNAME: ${DEXD_TECHNITIUM_USERNAME}
+      TECHNITIUM_ZONE: internal.greyrock.io
+      TXT_OWNER: dexd-hobnob
+    extra_hosts:
+      - technitium-hobnob.internal.greyrock.io:10.1.20.23
+    image: ghcr.io/greyrock-labs/dexd-technitium:2.0.0
+    restart: unless-stopped
+    # Fedora runs SELinux enforcing; without this the container cannot
+    # connect to the Docker socket.
+    security_opt:
+      - label:disable
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro

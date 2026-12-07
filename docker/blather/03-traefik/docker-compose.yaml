@@ -1,15 +1,20 @@
 ---
-# Serves the Technitium console at https://technitium-blather.internal.greyrock.io
-# on the tunnel address only. Host networking so it can reach the console on
-# 127.0.0.1 and so ufw governs it (443 on wg-home from the admin network).
+# Serves the Technitium console (https://technitium-blather.internal.greyrock.io)
+# and Gatus (https://gatus-blather.internal.greyrock.io) on the tunnel address
+# only. Host networking so it can reach both on 127.0.0.1 and so ufw governs
+# it (443 on wg-home from the admin network).
 configs:
+  gatus:
+    content: |
+      http:
+        services:
+          gatus:
+            loadBalancer:
+              servers:
+                - url: http://127.0.0.1:8080
   technitium:
     content: |
       http:
-        routers:
-          technitium:
-            rule: Host(`technitium-blather.internal.greyrock.io`)
-            service: technitium
         services:
           technitium:
             loadBalancer:
@@ -26,17 +31,29 @@ services:
       - --entrypoints.websecure.http.tls=true
       - --entrypoints.websecure.http.tls.certResolver=cf
       - --entrypoints.websecure.http.tls.domains[0].main=*.internal.greyrock.io
+      - --providers.docker=true
+      - --providers.docker.exposedByDefault=false
       - --providers.file.directory=/etc/traefik/dynamic
     configs:
+      - source: gatus
+        target: /etc/traefik/dynamic/gatus.yaml
       - source: technitium
         target: /etc/traefik/dynamic/technitium.yaml
     container_name: traefik
     environment:
       - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}
     image: ghcr.io/traefik/traefik:v3.8.0@sha256:cd3078e07dfe0c551b1df6fca2697c52f35da0a18c7bd81da4d3b1f012405098
+    labels:
+      dexd.enabled: 'true'
+      traefik.enable: 'true'
+      traefik.http.routers.gatus.rule: Host(`gatus-blather.internal.greyrock.io`)
+      traefik.http.routers.gatus.service: gatus@file
+      traefik.http.routers.technitium.rule: Host(`technitium-blather.internal.greyrock.io`)
+      traefik.http.routers.technitium.service: technitium@file
     network_mode: host
     restart: unless-stopped
     volumes:
       - acme:/certs
+      - /var/run/docker.sock:/var/run/docker.sock:ro
 volumes:
   acme:
