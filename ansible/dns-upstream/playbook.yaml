@@ -191,7 +191,7 @@
             proto: "{{ item.1 }}"
           loop: "{{ wg_home_sources | product(['udp', 'tcp']) | list }}"
 
-        - name: firewall | Allow the Technitium console from hobnob's Traefik on wg-home
+        - name: firewall | Remove the old console rule (console is behind local Traefik now)
           community.general.ufw:
             rule: allow
             direction: in
@@ -199,6 +199,17 @@
             from_ip: 10.1.20.23
             port: "5380"
             proto: tcp
+            delete: true
+
+        - name: firewall | Allow Traefik (Technitium console) from the admin network on wg-home
+          community.general.ufw:
+            rule: allow
+            direction: in
+            interface: wg-home
+            from_ip: "{{ item }}"
+            port: "443"
+            proto: tcp
+          loop: "{{ wg_admin_sources }}"
 
         - name: firewall | Enable UFW
           community.general.ufw:
@@ -364,7 +375,8 @@
           changed_when: false
 
     # Settings Technitium has no first-start env var for, applied through its
-    # API on the tunnel address. Re-running applies them again.
+    # API on 127.0.0.1 (the console sits behind the local Traefik). Re-running
+    # applies them again.
     - name: technitium
       tags:
         - technitium
@@ -380,7 +392,7 @@
 
         - name: technitium | Log in
           ansible.builtin.uri:
-            url: "http://{{ wg_address }}:5380/api/user/login"
+            url: "{{ technitium_api | default('http://127.0.0.1:5380') }}/api/user/login"
             method: POST
             body_format: form-urlencoded
             body:
@@ -394,12 +406,13 @@
 
         - name: technitium | Apply settings
           ansible.builtin.uri:
-            url: "http://{{ wg_address }}:5380/api/settings/set"
+            url: "{{ technitium_api | default('http://127.0.0.1:5380') }}/api/settings/set"
             method: POST
             body_format: form-urlencoded
             body:
               token: "{{ technitium_login.json.token }}"
               dnsServerLocalEndPoints: "{{ wg_address }}:53"
+              webServiceLocalAddresses: 127.0.0.1
               recursion: UseSpecifiedNetworkACL
               recursionNetworkACL: "{{ wg_home_sources | join(',') }}"
               dnssecValidation: "true"

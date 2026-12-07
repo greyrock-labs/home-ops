@@ -5,6 +5,7 @@ auto_discovery:
   depth: 1
   delete: true
 external_secrets:
+  CF_DNS_API_TOKEN: op://Docker/Cloudflare - Traefik/password
   CROWDSEC_AGENT_PASSWORD: op://Infrastructure - Automation/CrowdSec/natter_machine_password
   TECHNITIUM_ADMIN_PASSWORD: op://Docker/Technitium - natter/password
 force_recreate: false

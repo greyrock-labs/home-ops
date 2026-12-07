@@ -10,6 +10,9 @@ all:
       - 10.1.20.23
       - 10.1.20.25
       - 10.1.20.10
+    # Internal VLAN: browsers reaching each VPS's Traefik (Technitium console).
+    wg_admin_sources:
+      - 10.1.10.0/24
   hosts:
     natter:
       ansible_host: natter.greyrock.io

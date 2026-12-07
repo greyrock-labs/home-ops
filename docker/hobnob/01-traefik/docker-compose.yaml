@@ -36,30 +36,6 @@ configs:
             loadBalancer:
               servers:
                 - url: http://10.1.20.29:8090
-  technitium-blather:
-    content: |
-      http:
-        routers:
-          technitium-blather:
-            rule: Host(`technitium-blather.internal.greyrock.io`)
-            service: technitium-blather
-        services:
-          technitium-blather:
-            loadBalancer:
-              servers:
-                - url: http://10.254.53.6:5380
-  technitium-natter:
-    content: |
-      http:
-        routers:
-          technitium-natter:
-            rule: Host(`technitium-natter.internal.greyrock.io`)
-            service: technitium-natter
-        services:
-          technitium-natter:
-            loadBalancer:
-              servers:
-                - url: http://10.254.53.2:5380
 networks:
   apps:
     name: apps
@@ -88,10 +64,6 @@ services:
         target: /etc/traefik/dynamic/kea-sync.yaml
       - source: technitium
         target: /etc/traefik/dynamic/technitium.yaml
-      - source: technitium-blather
-        target: /etc/traefik/dynamic/technitium-blather.yaml
-      - source: technitium-natter
-        target: /etc/traefik/dynamic/technitium-natter.yaml
     container_name: traefik
     environment:
       - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}

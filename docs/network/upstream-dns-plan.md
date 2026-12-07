@@ -22,7 +22,7 @@
 | Allowed home sources | hobnob 10.1.20.23, gabble 10.1.20.25, kerfuffle 10.1.20.10 (cluster pods masquerade to the node address; this is the blackbox probe source) |
 | VPS Technitium | DNS on tunnel IP:53 only; console on tunnel IP:5380 only; recursion ACL = the three home sources; DNSSEC validation on; QNAME minimization on; ECS off; query logging off; no blocklists; no DoH/DoT/DoQ; default cache |
 | Home Technitium | forwarders 10.254.53.2, 10.254.53.6, UDP, `concurrentForwarding=true`, `forwarderConcurrency=2`, no recursion fallback, serve-stale on, keep blocklists, local zones, DNSSEC validation (all cluster parameters, synced to gabble) |
-| Consoles | `technitium-natter.internal.greyrock.io`, `technitium-blather.internal.greyrock.io` via hobnob Traefik (`*.internal.greyrock.io` wildcard) |
+| Consoles | `technitium-natter.internal.greyrock.io` → 10.254.53.2, `technitium-blather.internal.greyrock.io` → 10.254.53.6: Traefik on each VPS (host network, tunnel IP:443, `*.internal.greyrock.io` via Cloudflare DNS-01) in front of Technitium on 127.0.0.1:5380; reachable from Internal (10.1.10.0/24) through the tunnel |
 | SSH | public on 22 with keys + CrowdSec, as on hullabaloo |
 | doco-cd polling | `interval: 3600`, same as the other hosts (a restart deploys at once) |
 | Not changing | router DNS capture, HA bypass, VLAN 20 non-capture, Traefik ACME resolvers, wg-public-edge |

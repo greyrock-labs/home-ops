@@ -8,5 +8,5 @@ MTU = 1420
 PrivateKey = {{ wg_private_key }}
 
 [Peer]
-AllowedIPs = {{ ([wg_router_address] + wg_home_sources) | map('regex_replace', '$', '/32') | join(', ') }}
+AllowedIPs = {{ (([wg_router_address] + wg_home_sources) | map('regex_replace', '$', '/32') | list + wg_admin_sources) | join(', ') }}
 PublicKey = {{ wg_server_public_key }}
