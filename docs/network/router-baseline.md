@@ -105,7 +105,7 @@ The upstream DNS tunnels get the same treatment as the public edge: `upstream dn
 new from wg-resolver-01` / `wg-resolver-02` sit right below `accept established,related, untracked`,
 so home's queries out and their replies pass, and nothing the VPSs start gets in. Two
 exceptions sit above them: `dns to dns servers` (any source, so the VPSs' Gatus can query
-hobnob and gabble), and `upstream dns: resolver-01/resolver-02 dexd to hobnob Technitium API`
+dns-01 and dns-02), and `upstream dns: resolver-01/resolver-02 dexd to dns-01 Technitium API`
 (TCP 443 to 10.1.20.23 only).
 
 Newly added rules can show the `I` (invalid) flag briefly while interface lists resolve.
@@ -113,9 +113,9 @@ It clears on its own.
 
 ## DNS
 
-DHCP hands every network except work the Technitium pair, 10.1.20.23 (hobnob) and
-10.1.20.25 (gabble), which resolve and filter;
-see [docker/hobnob/README.md](../../docker/hobnob/README.md). Technitium forwards every
+DHCP hands every network except work the Technitium pair, 10.1.20.23 (dns-01) and
+10.1.20.25 (dns-02), which resolve and filter;
+see [docker/dns-01/README.md](../../docker/dns-01/README.md). Technitium forwards every
 outside lookup to resolver-01 and resolver-02 over WireGuard ([upstream-dns.md](upstream-dns.md)), so
 nothing at home queries the internet's DNS directly. Work gets 1.1.1.1 and 8.8.8.8.
 The router does not answer DNS (`allow-remote-requests=no`, no static entries); it uses
@@ -124,16 +124,16 @@ Quad9 for its own lookups.
 `office-crs309` repeats mDNS between VLANs 10 and 20. It does not answer DNS: a host that
 asks its VLAN 10/20 gateway for DNS gets no answer.
 
-**Every DNS query from `LAN`, cameras and guest goes to Technitium on hobnob, whatever server
-the client asked for, except from the servers VLAN.** `dstnat` rules `dns: force lan to hobnob`,
-`dns: force guest to hobnob` and `dns: force cameras to hobnob` (UDP and TCP 53) send it
+**Every DNS query from `LAN`, cameras and guest goes to Technitium on dns-01, whatever server
+the client asked for, except from the servers VLAN.** `dstnat` rules `dns: force lan to dns-01`,
+`dns: force guest to dns-01` and `dns: force cameras to dns-01` (UDP and TCP 53) send it
 to 10.1.20.23, excluding the `dns` address list (both DNS servers) and `vlan30-container`
 itself, where a redirect would reply off-path. Forward accepts `dns to dns servers` (UDP and
 TCP) let networks outside `LAN` reach that list. A
-redirect has one target, so clients with a hard-coded resolver get no DNS while hobnob is
+redirect has one target, so clients with a hard-coded resolver get no DNS while dns-01 is
 down. VLAN 10 reaches VLAN 20 through `office-crs309`, which would send Technitium's reply
 straight back and skip the router, so `srcnat` rules `dns: masquerade lan redirect to
-hobnob` (UDP and TCP) make those redirected queries come from the router (10.255.0.1, its
+dns-01` (UDP and TCP) make those redirected queries come from the router (10.255.0.1, its
 transit address); Technitium sees them from the router, not the client. DNS-over-TLS (853) is rejected from the same networks
 (guest has its own `guest: reject encrypted dns 853` pair).
 **VLAN 20 (servers, the cluster) is never captured**
@@ -172,8 +172,8 @@ The `netbox-inbound` group is `ssh,read` only.
 
 ## DHCP
 
-The router serves no DHCP. Kea on hobnob and gabble does, for every VLAN (see
-[docker/hobnob/README.md](../../docker/hobnob/README.md) for its subnets and options). The router
+The router serves no DHCP. Kea on dns-01 and dns-02 does, for every VLAN (see
+[docker/dns-01/README.md](../../docker/dns-01/README.md) for its subnets and options). The router
 relays each VLAN it routes to both Kea addresses; office-crs309 relays VLAN 10, and Kea hears
 VLAN 20 directly:
 
@@ -216,7 +216,7 @@ clients by name through reverse lookup. Anything dynamic has no DNS name and sho
 there as a bare address, which is the cue to reserve it. Deliberately dynamic: everything
 on guest and work.
 
-To add a device, find its lease on hobnob:
+To add a device, find its lease on dns-01:
 `sudo docker exec kea grep -i <mac or hostname> /var/lib/kea/kea-leases4.csv`. Add the
 address to NetBox with the `dhcp-reservation` tag, the description, the comment above and a
 `dns_name` (Kea keeps the address the device already has); Kea and DNS follow.

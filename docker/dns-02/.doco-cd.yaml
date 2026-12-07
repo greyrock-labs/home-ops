@@ -1,5 +1,5 @@
 ---
-working_dir: ./docker/gabble
+working_dir: ./docker/dns-02
 auto_discovery:
   enabled: true
   depth: 1

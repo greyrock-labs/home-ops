@@ -5,7 +5,7 @@ services:
     container_name: dexd
     environment:
       DEFAULT_TARGET: 10.1.25.21
-      TECHNITIUM_BASEURL: https://technitium-hobnob.internal.greyrock.io
+      TECHNITIUM_BASEURL: https://dns-01.greyrock.io
       TECHNITIUM_PASSWORD: ${DEXD_TECHNITIUM_PASSWORD}
       TECHNITIUM_USERNAME: ${DEXD_TECHNITIUM_USERNAME}
       TECHNITIUM_ZONE: greyrock.io

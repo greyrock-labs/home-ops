@@ -1,13 +1,13 @@
 # Upstream DNS (resolver-01, resolver-02)
 
-Home Technitium (hobnob 10.1.20.23, gabble 10.1.20.25) resolves nothing on the internet
+Home Technitium (dns-01 10.1.20.23, dns-02 10.1.20.25) resolves nothing on the internet
 itself. Every name it does not hold or have cached goes to two RackNerd VPSs over WireGuard,
 both at once, and the first answer wins. The VPS resolvers recurse from the root with DNSSEC
 validation and QNAME minimization, without EDNS Client Subnet, query logs or blocking.
 Filtering stays at home.
 
 ```
-client ─► hobnob / gabble Technitium (cache, blocking, internal zones)
+client ─► dns-01 / dns-02 Technitium (cache, blocking, internal zones)
             │  forwarders 10.254.53.2, 10.254.53.6 (UDP, concurrent, serve stale)
             ▼
 office-gw wg-resolver-01  10.254.53.1/30 ══ WireGuard ══► resolver-01  10.254.53.2  (New York)
@@ -27,7 +27,7 @@ through their provider (8.8.8.8), not home DNS.
 
 ## Home Technitium
 
-Set once on hobnob (`/api/settings/set`); the cluster copies it to gabble:
+Set once on dns-01 (`/api/settings/set`); the cluster copies it to dns-02:
 
 - `forwarders=10.254.53.2,10.254.53.6`, `forwarderProtocol=Udp`
 - `concurrentForwarding=true`, `forwarderConcurrency=2`: both get every query
@@ -36,7 +36,7 @@ Set once on hobnob (`/api/settings/set`); the cluster copies it to gabble:
 There is no fallback to recursion. With both tunnels down a new name gets SERVFAIL (in
 about 2 s) and cached names still answer (tested 2026-12-07).
 
-Rollback: `forwarders=false` on hobnob; Technitium recurses itself again.
+Rollback: `forwarders=false` on dns-01; Technitium recurses itself again.
 
 ## Tunnels
 
@@ -46,16 +46,16 @@ the router's next packet. Keys are in 1Password `Infrastructure/<Host> - Wiregua
 
 On the router (see [router-baseline.md](router-baseline.md#firewall)), new connections from
 the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver-02`). Above that,
-two rules let each VPS reach hobnob's Technitium API (10.1.20.23 tcp/443, for dexd), and
-`dns to dns servers` lets them query hobnob and gabble on 53 (for Gatus). Replies to home's
+two rules let each VPS reach dns-01's Technitium API (10.1.20.23 tcp/443, for dexd), and
+`dns to dns servers` lets them query dns-01 and dns-02 on 53 (for Gatus). Replies to home's
 queries pass as established.
 
 On each VPS (`ansible/dns-upstream/`):
 
 - `wg-home` (`/etc/wireguard/wg-home.conf`), listening on 51820, MTU 1420. `AllowedIPs` are
-  the router side, hobnob, gabble, kerfuffle (10.1.20.10, the blackbox probe source) and
+  the router side, dns-01, dns-02, kerfuffle (10.1.20.10, the blackbox probe source) and
   Internal (10.1.10.0/24, for the consoles).
-- ufw: public 22/tcp and 51820/udp only. On `wg-home`: 53 udp/tcp from hobnob, gabble and
+- ufw: public 22/tcp and 51820/udp only. On `wg-home`: 53 udp/tcp from dns-01, dns-02 and
   kerfuffle; 443/tcp from Internal.
 - Docker starts after `wg-quick@wg-home` (a drop-in), so the stacks can bind the tunnel address.
 - CrowdSec agent and firewall bouncer report to the cluster LAPI; countries are geo-blocked
@@ -68,7 +68,7 @@ doco-cd polls hourly, like the other hosts.
 | Stack           | Purpose |
 | --------------- | ------- |
 | `01-crowdsec`   | Agent only (sshd from the journal, iptables) |
-| `02-technitium` | Host network. DNS on the tunnel IP only, console on 127.0.0.1:5380. Recursion only for hobnob, gabble and kerfuffle |
+| `02-technitium` | Host network. DNS on the tunnel IP only, console on 127.0.0.1:5380. Recursion only for dns-01, dns-02 and kerfuffle |
 | `03-traefik`    | Host network, tunnel IP:443 only, `*.greyrock.io` via Cloudflare DNS-01. Routes `<host>.greyrock.io` (Technitium) and `status-<host>.greyrock.io` (Gatus) |
 | `04-gatus`      | Watches home DNS over the tunnel; see [alerting.md](../monitoring/alerting.md#resolver-01-and-resolver-02-gatus) |
 | `05-dexd`       | Creates this host's `greyrock.io` service records (home Technitium only) from the Traefik labels |
@@ -91,7 +91,7 @@ A VPS rebuilds from the repo: the Ansible playbook, then doco-cd.
 # home → upstream
 dig @10.1.20.23 example.org            # resolves
 dig @10.1.20.23 dnssec-failed.org      # SERVFAIL (validation)
-# each VPS from kerfuffle's address or hobnob
+# each VPS from kerfuffle's address or dns-01
 dig @10.254.53.2 cloudflare.com +dnssec   # ad flag
 # from outside (public-edge): no answer on 53/udp, 53/tcp, 853/tcp
 dig @192.210.150.84 example.org

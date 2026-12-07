@@ -1,10 +1,10 @@
 ---
-# Upstream resolvers for hobnob and gabble, reached over WireGuard from
+# Upstream resolvers for dns-01 and dns-02, reached over WireGuard from
 # office-gw (see docs/network/upstream-dns-plan.md). Each VPS answers DNS only
 # on its tunnel address.
 all:
   vars:
-    # Home hosts allowed through the tunnel besides the router: hobnob, gabble
+    # Home hosts allowed through the tunnel besides the router: dns-01, dns-02
     # and kerfuffle (blackbox probes; pods leave as the node address).
     wg_home_sources:
       - 10.1.20.23

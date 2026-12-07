@@ -1,10 +1,10 @@
 ---
-# Kea DHCPv4 in hot-standby HA (hobnob is the primary; gabble is the standby). Host networking: Kea
-# binds only hobnob's Kea address 10.1.20.29, where the DHCP relays send, and listens
+# Kea DHCPv4 in hot-standby HA (dns-02 is the standby; dns-01 is the primary). Host networking: Kea
+# binds only dns-02's Kea address 10.1.20.30, where the DHCP relays send, and listens
 # for its HA peer on 8005. kea-sync builds Kea's config from kea-base.json and
 # the NetBox reservations, keeps it in the config volume and reloads Kea when
 # NetBox's webhook arrives (through Traefik at
-# https://kea-sync-hobnob.internal.greyrock.io/hook) or every 15 minutes. Leases
+# https://dns-02-kea-sync.greyrock.io/hook) or every 15 minutes. Leases
 # persist in the leases volume.
 services:
   kea:
@@ -31,9 +31,9 @@ services:
       - /script/kea-sync.py
     container_name: kea-sync
     environment:
-      KEA_INTERFACE: enp0s25/10.1.20.29
-      KEA_SERVER_NAME: hobnob
-      LISTEN: 10.1.20.29:8090
+      KEA_INTERFACE: enp0s25/10.1.20.30
+      KEA_SERVER_NAME: dns-02
+      LISTEN: 10.1.20.30:8090
       NETBOX_TOKEN: ${KEA_SYNC_NETBOX_TOKEN}
       PYTHONDONTWRITEBYTECODE: "1"
       TZ: America/New_York
@@ -43,7 +43,7 @@ services:
         - CMD
         - python3
         - -c
-        - import urllib.request; urllib.request.urlopen("http://10.1.20.29:8090/healthz", timeout=5)
+        - import urllib.request; urllib.request.urlopen("http://10.1.20.30:8090/healthz", timeout=5)
       interval: 30s
       start_period: 60s
     image: docker.io/library/python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd

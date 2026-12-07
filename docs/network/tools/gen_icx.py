@@ -55,7 +55,7 @@ S = {
         "names": {"1/1/1": "time1", "1/1/2": "time2", "1/1/3": "time3", "1/1/4": "time4",
                   "1/1/5": "homeassistant", "1/1/6": "tailscale-exit-01", "1/1/7": "kvm-hass", "1/1/8": "kvm-codswallop",
                   "2/1/1": "kvm-kerfuffle", "2/1/2": "kvm-tailscale-exit-01", "2/1/3": "kvm-mac-mini",
-                  "2/1/4": "hobnob", "2/1/5": "kvm-hobnob", "2/1/6": "gabble", "2/1/7": "kvm-gabble",
+                  "2/1/4": "dns-01", "2/1/5": "kvm-dns-01", "2/1/6": "dns-02", "2/1/7": "kvm-dns-02",
                   "1/2/2": "uplink-office-crs309"},
         "ap": [],
         "access": {"1/1/1": 20, "1/1/2": 20, "1/1/3": 20, "1/1/4": 20, "1/1/5": 10, "1/1/6": 20,

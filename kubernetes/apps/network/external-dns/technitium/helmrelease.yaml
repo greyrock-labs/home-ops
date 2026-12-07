@@ -30,9 +30,9 @@ spec:
           # The webhook requires a verified HTTPS certificate: use the Traefik
           # routes, not Technitium's self-signed cluster port.
           - name: TECHNITIUM_URL
-            value: https://technitium-hobnob.internal.greyrock.io
+            value: https://dns-01.greyrock.io
           - name: TECHNITIUM_FAILOVER_URLS
-            value: https://technitium-gabble.internal.greyrock.io
+            value: https://dns-02.greyrock.io
           - name: TECHNITIUM_USERNAME
             valueFrom:
               secretKeyRef:

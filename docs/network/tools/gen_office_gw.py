@@ -37,7 +37,7 @@ a('add comment="dhcp and dns only, no internet" name=RESTRICTED')
 a('add comment="dhcp and dns only, internet only" name=GUEST')
 a('add comment="internet only" name=WORK')
 a('add comment="dhcp only" include=RESTRICTED,GUEST,WORK name=LOCALSVC')
-# DHCP is Kea on hobnob/gabble (10.1.20.29/.30); the router relays the VLANs it routes.
+# DHCP is Kea on dns-01/dns-02 (10.1.20.29/.30); the router relays the VLANs it routes.
 a("/ip dhcp-relay")
 for k, iface, local in [("vlan50", "vlan50-iot", "10.1.50.1"), ("vlan60", "vlan60-cameras", "10.1.60.1"),
                         ("vlan99", "vlan99-mgmt", "10.1.99.1"), ("vlan4000", "vlan4000-guest", "192.168.23.1"),
@@ -91,8 +91,8 @@ a("add comment=wan interface=ether1 use-peer-dns=no")
 a("/ip dns")
 a("set allow-remote-requests=no mdns-repeat-ifaces=vlan10-internal,vlan20-servers servers=9.9.9.9,149.112.112.112")
 a("/ip firewall address-list")
-a("add address=10.1.20.23 comment=dns-hobnob list=dns")
-a("add address=10.1.20.25 comment=dns-gabble list=dns")
+a("add address=10.1.20.23 comment=dns-dns-01 list=dns")
+a("add address=10.1.20.25 comment=dns-dns-02 list=dns")
 a("/ip firewall filter")
 F = [
     'chain=input comment="accept established,related,untracked" connection-state=established,related,untracked action=accept',
@@ -130,16 +130,16 @@ for f in F:
 a("/ip firewall nat")
 # VLAN 10 reaches VLAN 20 through office-crs309, so a redirected query's reply would skip the router; masquerade sends it back here.
 for proto in ("udp", "tcp"):
-    a(f'add chain=srcnat action=masquerade src-address=10.1.10.0/24 dst-address=10.1.20.23 protocol={proto} dst-port=53 comment="dns: masquerade lan redirect to hobnob {proto}"')
+    a(f'add chain=srcnat action=masquerade src-address=10.1.10.0/24 dst-address=10.1.20.23 protocol={proto} dst-port=53 comment="dns: masquerade lan redirect to dns-01 {proto}"')
 a("add action=masquerade chain=srcnat comment=masquerade ipsec-policy=out,none out-interface-list=WAN")
-# Every DNS query from LAN (except servers, VLAN 20), guest and cameras goes to Technitium on hobnob, whatever server it was sent to;
+# Every DNS query from LAN (except servers, VLAN 20), guest and cameras goes to Technitium on dns-01, whatever server it was sent to;
 # the DNS servers (the dns address list) and vlan30 are exempt.
 for proto in ("udp", "tcp"):
-    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=LAN in-interface=!vlan30-container src-address=!10.1.20.0/24 src-address-list=!dns dst-address-list=!dns comment="dns: force lan to hobnob {proto}"')
+    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=LAN in-interface=!vlan30-container src-address=!10.1.20.0/24 src-address-list=!dns dst-address-list=!dns comment="dns: force lan to dns-01 {proto}"')
 for proto in ("udp", "tcp"):
-    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=GUEST dst-address-list=!dns comment="dns: force guest to hobnob {proto}"')
+    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=GUEST dst-address-list=!dns comment="dns: force guest to dns-01 {proto}"')
 for proto in ("udp", "tcp"):
-    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=RESTRICTED dst-address-list=!dns comment="dns: force cameras to hobnob {proto}"')
+    a(f'add chain=dstnat action=dst-nat to-addresses=10.1.20.23 protocol={proto} dst-port=53 in-interface-list=RESTRICTED dst-address-list=!dns comment="dns: force cameras to dns-01 {proto}"')
 a("/ip service")
 a("set ftp disabled=yes")
 a("set telnet disabled=yes")

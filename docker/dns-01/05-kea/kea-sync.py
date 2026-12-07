@@ -11,7 +11,7 @@ webhook arrives at POST /hook (signed with WEBHOOK_SECRET). A changed config is
 checked with Kea's config-test over its control socket (/run/kea, a volume
 shared with Kea) before it is written, then Kea reloads it. At
 startup, before Kea runs, the config is only written. GET /healthz answers 200
-once a config exists. Kept identical in docker/hobnob and docker/gabble.
+once a config exists. Kept identical in docker/dns-01 and docker/dns-02.
 """
 import hashlib
 import hmac

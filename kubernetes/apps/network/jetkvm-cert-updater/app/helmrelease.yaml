@@ -39,8 +39,8 @@ spec:
               - /script/push-certs.sh
             env:
               JETKVM_HOSTS: >-
-                kvm-gabble.internal.greyrock.io
-                kvm-hobnob.internal.greyrock.io
+                kvm-dns-01.internal.greyrock.io
+                kvm-dns-02.internal.greyrock.io
                 kvm-mac-mini.internal.greyrock.io
             probes:
               liveness:

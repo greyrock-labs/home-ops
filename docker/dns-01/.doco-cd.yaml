@@ -1,5 +1,5 @@
 ---
-working_dir: ./docker/hobnob
+working_dir: ./docker/dns-01
 auto_discovery:
   enabled: true
   depth: 1

@@ -1,5 +1,5 @@
 ---
-# Recursive resolver for hobnob and gabble, reached over wg-home only. The
+# Recursive resolver for dns-01 and dns-02, reached over wg-home only. The
 # console listens on 127.0.0.1 behind 03-traefik.
 # Host networking so ufw is the whole firewall (Docker-published ports would
 # bypass it). The env below applies only on first start; the DNS listen

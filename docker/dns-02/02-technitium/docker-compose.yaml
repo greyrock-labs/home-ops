@@ -2,13 +2,13 @@
 # Host networking: Technitium binds its own address for DNS and the cluster API.
 # The settings below only apply on first start (no config yet). The console
 # listens on Technitium's own address; the firewall keeps 5380 closed, so it
-# is reached through Traefik at https://technitium-gabble.internal.greyrock.io.
+# is reached through Traefik at https://dns-02.greyrock.io.
 services:
   technitium:
     container_name: technitium
     environment:
       DNS_SERVER_ADMIN_PASSWORD: ${TECHNITIUM_ADMIN_PASSWORD}
-      DNS_SERVER_DOMAIN: gabble.internal.greyrock.io
+      DNS_SERVER_DOMAIN: dns-02.internal.greyrock.io
       DNS_SERVER_LOG_USING_LOCAL_TIME: "true"
       DNS_SERVER_RECURSION: AllowOnlyForPrivateNetworks
       DNS_SERVER_WEB_SERVICE_HTTP_PORT: "5380"

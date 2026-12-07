@@ -1,22 +1,22 @@
-# hobnob and gabble
+# dns-01 and dns-02
 
 Two Fedora IoT NUCs in VLAN 20 that replace Control D and the RB5009's DNS and DHCP. Both
-are configured by `ansible/dns/playbook.yaml` and deploy `docker/hobnob` or `docker/gabble`
-with doco-cd. gabble's stacks match hobnob's except for addresses and names.
+are configured by `ansible/dns/playbook.yaml` and deploy `docker/dns-01` or `docker/dns-02`
+with doco-cd. dns-02's stacks match dns-01's except for addresses and names.
 
 | Host   | Address    | Kea address | Role                                      |
 | ------ | ---------- | ----------- | ----------------------------------------- |
-| hobnob | 10.1.20.23 | 10.1.20.29  | Technitium cluster primary, Kea primary   |
-| gabble | 10.1.20.25 | 10.1.20.30  | Technitium cluster secondary, Kea standby |
+| dns-01 | 10.1.20.23 | 10.1.20.29  | Technitium cluster primary, Kea primary   |
+| dns-02 | 10.1.20.25 | 10.1.20.30  | Technitium cluster secondary, Kea standby |
 
 Each host has two addresses: Technitium (DNS, its console and the cluster API) and Traefik
 on the first, and Kea on the second, which the DHCP relays send to.
 
 ## Stacks
 
-- `01-traefik`: `*.internal.greyrock.io` from Let's Encrypt through Cloudflare DNS
+- `01-traefik`: `*.greyrock.io` from Let's Encrypt through Cloudflare DNS
   (`op://Docker/Cloudflare - Traefik`), listening on the host's first address. Routes
-  `technitium-<host>.internal.greyrock.io` to the Technitium console. The routers are labels on
+  `<host>.greyrock.io` to the Technitium console. The routers are labels on
   the Traefik container (services stay in its file configs), so dexd can read them.
 - `02-technitium`: host networking, binding the host's first address. Its DHCP server stays
   off; Kea does DHCP. The stock `Default` scope was deleted on both nodes, so there is no
@@ -25,15 +25,15 @@ on the first, and Kea on the second, which the DHCP relays send to.
   environment settings apply only on the first start. A `dns-sync` container keeps
   `internal.greyrock.io` in step with NetBox; see "DNS from NetBox" below. Filtering is done
   by Technitium's apps; see "Blocking" below.
-  Outside names are forwarded to resolver-01 and resolver-02 over WireGuard (set on hobnob, copied by
+  Outside names are forwarded to resolver-01 and resolver-02 over WireGuard (set on dns-01, copied by
   the cluster); see [docs/network/upstream-dns.md](../../docs/network/upstream-dns.md).
-- `03-dexd`: creates this host's `internal.greyrock.io` records (`technitium-*`, `dns-sync-*`,
-  `kea-sync-*`) from Traefik's `Host()` labels, pointing at the host's first address. Each DNS
+- `03-dexd`: creates this host's `greyrock.io` service records (`<host>`, `<host>-dns-sync`,
+  `<host>-kea-sync`) from Traefik's `Host()` labels, pointing at the host's first address. Each DNS
   host runs its own (`TXT_OWNER=dexd-<host>`, Technitium user `dexd`,
-  `op://Docker/Technitium - dexd`), all against hobnob's API, whose name is pinned in the
+  `op://Docker/Technitium - dexd`), all against dns-01's API, whose name is pinned in the
   container because it is one of the records dexd creates.
-- `05-kea`: Kea DHCPv4, host networking, bound only to the host's Kea address. hobnob is
-  the hot-standby primary and answers every client; gabble takes over if hobnob stops
+- `05-kea`: Kea DHCPv4, host networking, bound only to the host's Kea address. dns-01 is
+  the hot-standby primary and answers every client; dns-02 takes over if dns-01 stops
   answering, and the two keep their leases in sync over 8005. A `kea-sync` container builds
   Kea's config from `kea-base.json` and NetBox; see "Kea DHCP" below.
 - `06-exporters`: node-exporter (host network, 9100) and smartctl-exporter (9633), the same
@@ -59,7 +59,7 @@ through each subnet's `router-dhcp-server` user context.
 `kea-sync.py` (identical on both hosts) writes Kea's full config into the shared `config`
 volume: the base, the host's interface and HA name, and the reservations. Kea starts only
 once that file exists. It syncs at startup, every 15 minutes, and when NetBox's event rule
-calls `https://kea-sync-<host>.internal.greyrock.io/hook` (Traefik, `/hook` only; the body is
+calls `https://<host>-kea-sync.greyrock.io/hook` (Traefik, `/hook` only; the body is
 checked against NetBox's HMAC signature). A changed config goes through Kea's `config-test`
 on its Unix control socket (the shared `control` volume; Kea refuses an HTTP control socket
 without TLS or authentication) and is then reloaded with `config-reload`; a rejected config,
@@ -74,12 +74,12 @@ which dns-sync puts in Technitium (see "DNS from NetBox").
 
 ## DNS from NetBox
 
-NetBox is the record for `internal.greyrock.io`. `02-technitium/dns-sync.py` (hobnob only,
-next to the cluster primary; gabble gets the changes by zone transfer) gives every NetBox IP
+NetBox is the record for `internal.greyrock.io`. `02-technitium/dns-sync.py` (dns-01 only,
+next to the cluster primary; dns-02 gets the changes by zone transfer) gives every NetBox IP
 address with a `dns_name` in that zone an A (or AAAA) record, and a PTR in the most specific
 reverse zone Technitium holds for the address (`1.10.in-addr.arpa` and
 `255.255.10.in-addr.arpa` today; none and a log line if there is no zone). It syncs at startup, every 15 minutes and on NetBox's signed webhook at
-`https://dns-sync-hobnob.internal.greyrock.io/hook`, the same event as kea-sync.
+`https://dns-01-dns-sync.greyrock.io/hook`, the same event as kea-sync.
 
 The records it owns carry the comment `netbox`; it adds, changes and deletes only those. A
 record without that comment is never touched: the `technitium-*`, `kea-sync-*`
@@ -95,15 +95,15 @@ grant; zones it cannot see are left out). Its own read-only NetBox token and web
 ```sh
 DRY_RUN=1 NETBOX_TOKEN="$(op-sa read 'op://Docker/NetBox - dns-sync/netbox token')" \
   TECHNITIUM_PASSWORD="$(op-sa read 'op://Docker/Technitium - dns-sync/password')" \
-  TECHNITIUM_URL=https://technitium-hobnob.internal.greyrock.io \
-  python3 docker/hobnob/02-technitium/dns-sync.py
+  TECHNITIUM_URL=https://dns-01.greyrock.io \
+  python3 docker/dns-01/02-technitium/dns-sync.py
 ```
 
 ## After Technitium first starts
 
 Its DNS service listens on every address by default and cannot be set from the environment.
 In **Settings > General > DNS Server Local End Points**, replace the defaults with the
-host's first address only (`10.1.20.23:53` on hobnob, `10.1.20.25:53` on gabble) and save.
+host's first address only (`10.1.20.23:53` on dns-01, `10.1.20.25:53` on dns-02) and save.
 Otherwise it also binds the Kea address and Docker's bridges.
 
 In the same page, set **DNS Server IPv4 Source Addresses** to the same address. Otherwise
@@ -112,11 +112,11 @@ the secondary shows the primary as Unreachable.
 
 ## Technitium cluster
 
-hobnob is the primary and gabble the secondary, with cluster domain
-`dns.internal.greyrock.io`. Initialise it on hobnob with primary address `10.1.20.23`, then
-join gabble with secondary address `10.1.20.25` and primary URL
-`https://hobnob.dns.internal.greyrock.io:53443/`, ignoring the self-signed certificate. After
-that, settings and zones are made on hobnob only. A zone reaches gabble only if it is a member
+dns-01 is the primary and dns-02 the secondary, with cluster domain
+`dns.internal.greyrock.io`. Initialise it on dns-01 with primary address `10.1.20.23`, then
+join dns-02 with secondary address `10.1.20.25` and primary URL
+`https://dns-01.dns.internal.greyrock.io:53443/`, ignoring the self-signed certificate. After
+that, settings and zones are made on dns-01 only. A zone reaches dns-02 only if it is a member
 of the catalog `cluster-catalog.dns.internal.greyrock.io`.
 
 The nodes check each other's self-signed certificate against the TLSA records in
@@ -137,8 +137,8 @@ webhook reads zone options, which needs section Modify) and View, Modify and Del
 
 Technitium's **Advanced Blocking** app filters, by client subnet; **DNS Rebinding Protection**
 removes private answers from public names; **Query Logs (Sqlite)** keeps 90 days of queries
-on each node (the dashboard's Cluster view aggregates). All three are configured on hobnob and
-reach gabble through the cluster. Both blocking apps start enabled with sample configs that
+on each node (the dashboard's Cluster view aggregates). All three are configured on dns-01 and
+reach dns-02 through the cluster. Both blocking apps start enabled with sample configs that
 block everything, so install them by uploading the store zip with `dnsApp.config` replaced by
 the config below. Settings > Blocking (the built-in blocking) has no lists.
 
@@ -156,7 +156,7 @@ address there, or one with no name, is the cue to reserve it.
 | 192.168.23.0/24                                                  | `guest`      | Adult content only        |
 
 The most specific network wins. VLAN 10 clients with a hard-coded resolver reach Technitium
-from 10.255.0.1, through the router's `dns: masquerade lan redirect to hobnob` rules (see
+from 10.255.0.1, through the router's `dns: masquerade lan redirect to dns-01` rules (see
 `docs/network/router-baseline.md`). Blocked names answer NXDOMAIN with a 120-second TTL; a TXT
 query for a blocked name reports the group and list that blocked it.
 

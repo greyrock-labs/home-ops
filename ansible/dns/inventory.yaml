@@ -4,8 +4,8 @@
 # DHCP on its second; the cluster peers reach each other's API on 53443.
 all:
   hosts:
-    hobnob:
-      ansible_host: hobnob.internal.greyrock.io
+    dns-01:
+      ansible_host: dns-01.internal.greyrock.io
       dns_address: 10.1.20.23/24
       dns_cluster_peers:
         - 10.1.20.25
@@ -14,8 +14,8 @@ all:
         - 10.1.20.25
         - 10.1.20.30
       dns_reboot_calendar: Tue *-*-* 04:00:00
-    gabble:
-      ansible_host: gabble.internal.greyrock.io
+    dns-02:
+      ansible_host: dns-02.internal.greyrock.io
       dns_address: 10.1.20.25/24
       dns_cluster_peers:
         - 10.1.20.23

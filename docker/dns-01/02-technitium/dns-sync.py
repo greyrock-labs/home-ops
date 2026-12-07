@@ -6,7 +6,7 @@ or AAAA (IPv6) record, and a PTR in the most specific reverse zone Technitium
 holds for it; an address with no reverse zone gets none (logged). The Technitium
 user needs rights on each reverse zone; zones it cannot see are left out. The records this owns
 carry the comment "netbox"; a record without it is never changed or deleted
-(the hand-made service names on hobnob and gabble). A record that already
+(the hand-made service names on dns-01 and dns-02). A record that already
 matches NetBox but lacks the comment is adopted: only its comment changes.
 A name or address held by a hand-made record with different data is logged
 and left alone.

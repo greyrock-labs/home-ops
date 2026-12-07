@@ -69,13 +69,13 @@
               "max-unacked-clients": 5,
               "peers": [
                 {
-                  "name": "hobnob",
+                  "name": "dns-01",
                   "url": "http://10.1.20.29:8005/",
                   "role": "primary",
                   "auto-failover": true
                 },
                 {
-                  "name": "gabble",
+                  "name": "dns-02",
                   "url": "http://10.1.20.30:8005/",
                   "role": "standby",
                   "auto-failover": true

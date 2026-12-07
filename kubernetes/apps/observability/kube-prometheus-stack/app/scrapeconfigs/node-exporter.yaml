@@ -8,8 +8,8 @@ spec:
   staticConfigs:
     - targets:
         - codswallop.internal.greyrock.io:9100
-        - gabble.internal.greyrock.io:9100
-        - hobnob.internal.greyrock.io:9100
+        - dns-01.internal.greyrock.io:9100
+        - dns-02.internal.greyrock.io:9100
         - tailscale-exit-01.internal.greyrock.io:9100
   metricsPath: /metrics
   relabelings:

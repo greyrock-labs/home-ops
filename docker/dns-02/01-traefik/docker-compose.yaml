@@ -7,15 +7,7 @@ configs:
           technitium:
             loadBalancer:
               servers:
-                - url: http://10.1.20.23:5380
-  dns-sync:
-    content: |
-      http:
-        services:
-          dns-sync:
-            loadBalancer:
-              servers:
-                - url: http://10.1.20.23:8091
+                - url: http://10.1.20.25:5380
   kea-sync:
     content: |
       http:
@@ -23,7 +15,7 @@ configs:
           kea-sync:
             loadBalancer:
               servers:
-                - url: http://10.1.20.29:8090
+                - url: http://10.1.20.30:8090
 networks:
   apps:
     name: apps
@@ -41,13 +33,11 @@ services:
       - --entryPoints.websecure.address=:443
       - --entrypoints.websecure.http.tls=true
       - --entrypoints.websecure.http.tls.certResolver=cf
-      - --entrypoints.websecure.http.tls.domains[0].main=*.internal.greyrock.io
+      - --entrypoints.websecure.http.tls.domains[0].main=*.greyrock.io
       - --providers.docker=true
       - --providers.docker.exposedByDefault=false
       - --providers.file.directory=/etc/traefik/dynamic
     configs:
-      - source: dns-sync
-        target: /etc/traefik/dynamic/dns-sync.yaml
       - source: kea-sync
         target: /etc/traefik/dynamic/kea-sync.yaml
       - source: technitium
@@ -59,17 +49,15 @@ services:
     labels:
       dexd.enabled: 'true'
       traefik.enable: 'true'
-      traefik.http.routers.dns-sync.rule: Host(`dns-sync-hobnob.internal.greyrock.io`) && Path(`/hook`)
-      traefik.http.routers.dns-sync.service: dns-sync@file
-      traefik.http.routers.kea-sync.rule: Host(`kea-sync-hobnob.internal.greyrock.io`) && Path(`/hook`)
+      traefik.http.routers.kea-sync.rule: Host(`dns-02-kea-sync.greyrock.io`) && Path(`/hook`)
       traefik.http.routers.kea-sync.service: kea-sync@file
-      traefik.http.routers.technitium.rule: Host(`technitium-hobnob.internal.greyrock.io`)
+      traefik.http.routers.technitium.rule: Host(`dns-02.greyrock.io`)
       traefik.http.routers.technitium.service: technitium@file
     networks:
       - apps
     ports:
-      - 10.1.20.23:80:80
-      - 10.1.20.23:443:443
+      - 10.1.20.25:80:80
+      - 10.1.20.25:443:443
     restart: unless-stopped
     # Fedora runs SELinux enforcing; without this the container cannot
     # connect to the Docker socket.

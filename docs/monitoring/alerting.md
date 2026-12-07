@@ -38,13 +38,13 @@ What Prometheus scrapes outside the cluster (all on the LAN):
 
 | What                 | Targets                                                                  | Where it's defined                                  |
 | -------------------- | ------------------------------------------------------------------------ | --------------------------------------------------- |
-| node-exporter        | codswallop, gabble, hobnob, tailscale-exit-01 (and kerfuffle in-cluster)         | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| node-exporter        | codswallop, dns-02, dns-01, tailscale-exit-01 (and kerfuffle in-cluster)         | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | smartctl-exporter    | the same five                                                            | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | CenterClick NTP      | time1–4 metrics                                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | Blackbox ICMP        | codswallop, home (HA), both iotawatts, the Bambu printer                 | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox TCP / TLS   | codswallop NFS (2049); the certificate on `home.internal.greyrock.io`    | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox HTTP        | CenterClick flash status, time1–4                                        | `blackbox-exporter/app/probes.yaml`                 |
-| Blackbox DNS         | hobnob and gabble (`dns_home`, `dns_home_public`); resolver-01 and resolver-02 over the tunnels (`dns_upstream`) | `blackbox-exporter/app/probes.yaml`                 |
+| Blackbox DNS         | dns-01 and dns-02 (`dns_home`, `dns_home_public`); resolver-01 and resolver-02 over the tunnels (`dns_upstream`) | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox ICMP tunnel | resolver-01 and resolver-02 tunnel IPs (`wg_upstream`)                            | `blackbox-exporter/app/probes.yaml`                 |
 
 DNS alerts (`blackbox-exporter/app/helmrelease.yaml`). `dns_home` asks for
@@ -54,9 +54,9 @@ resolver-01/resolver-02. The resolver-01/resolver-02 probes carry a `host` label
 
 | Alert                  | Fires when                                                              | Severity, for |
 | ---------------------- | ----------------------------------------------------------------------- | ------------- |
-| `HomeDnsDown`          | hobnob fails `dns_home` (every captured client depends on it)           | critical, 2m  |
-| `HomeDnsDegraded`      | gabble fails `dns_home`                                                 | warning, 5m   |
-| `HomeDnsPublicFailing` | hobnob or gabble passes `dns_home` but fails `dns_home_public` while an upstream answers | warning, 5m |
+| `HomeDnsDown`          | dns-01 fails `dns_home` (every captured client depends on it)           | critical, 2m  |
+| `HomeDnsDegraded`      | dns-02 fails `dns_home`                                                 | warning, 5m   |
+| `HomeDnsPublicFailing` | dns-01 or dns-02 passes `dns_home` but fails `dns_home_public` while an upstream answers | warning, 5m |
 | `UpstreamDnsDegraded`  | one VPS fails DNS or its tunnel ping                                    | warning, 5m   |
 | `UpstreamDnsDown`      | neither VPS answers DNS                                                 | critical, 2m  |
 
@@ -94,7 +94,7 @@ alerts when every home resolver is down. Status pages: `https://status-resolver-
 
 - `home-dns/tunnel to home`: ping of the router's tunnel end (10.254.53.1 / .5); alerts
   "<host> tunnel to home is down".
-- Four suites, one per check: hobnob and gabble × `dns-probe.internal.greyrock.io` (must be
+- Four suites, one per check: dns-01 and dns-02 × `dns-probe.internal.greyrock.io` (must be
   192.0.2.1) and `cloudflare.com`. Each pings the tunnel first; when that fails the DNS step is
   skipped and sends nothing, so a tunnel loss gives one alert, not four. A real home DNS
   failure alerts from both VPSs.

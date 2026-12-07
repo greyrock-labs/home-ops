@@ -1,8 +1,8 @@
 ---
-# Creates this host's internal.greyrock.io records in hobnob's Technitium from
+# Creates this host's greyrock.io service records in dns-01's Technitium from
 # Traefik Host() rules (dexd.enabled labels), pointing at 10.1.20.23.
 # Each DNS host runs its own dexd with its own TXT_OWNER. The API name is
-# pinned to hobnob because it is one of the records dexd itself creates.
+# pinned to dns-01 because it is one of the records dexd itself creates.
 name: dexd
 services:
   dexd:
@@ -10,13 +10,13 @@ services:
     environment:
       DEFAULT_TARGET: 10.1.20.23
       METRICS_ADDR: ''
-      TECHNITIUM_BASEURL: https://technitium-hobnob.internal.greyrock.io
+      TECHNITIUM_BASEURL: https://dns-01.greyrock.io
       TECHNITIUM_PASSWORD: ${DEXD_TECHNITIUM_PASSWORD}
       TECHNITIUM_USERNAME: ${DEXD_TECHNITIUM_USERNAME}
-      TECHNITIUM_ZONE: internal.greyrock.io
-      TXT_OWNER: dexd-hobnob
+      TECHNITIUM_ZONE: greyrock.io
+      TXT_OWNER: dexd-dns-01
     extra_hosts:
-      - technitium-hobnob.internal.greyrock.io:10.1.20.23
+      - dns-01.greyrock.io:10.1.20.23
     image: ghcr.io/greyrock-labs/dexd-technitium:2.0.0
     restart: unless-stopped
     # Fedora runs SELinux enforcing; without this the container cannot

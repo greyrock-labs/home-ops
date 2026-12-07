@@ -33,16 +33,16 @@ endpoints:
         description: resolver-01 tunnel to home is down
 
 suites:
-  - name: hobnob | local name via tunnel
+  - name: dns-01 | local name via tunnel
     group: home-dns
     interval: 1m
     timeout: 30s
     endpoints:
-      - name: hobnob | local name | tunnel
+      - name: dns-01 | local name | tunnel
         url: icmp://10.254.53.1
         conditions:
           - "[CONNECTED] == true"
-      - name: hobnob | local name
+      - name: dns-01 | local name
         url: "10.1.20.23"
         dns:
           query-name: dns-probe.internal.greyrock.io
@@ -52,16 +52,16 @@ suites:
           - "[BODY] == 192.0.2.1"
         alerts:
           - type: pushover
-  - name: hobnob | public name via tunnel
+  - name: dns-01 | public name via tunnel
     group: home-dns
     interval: 1m
     timeout: 30s
     endpoints:
-      - name: hobnob | public name | tunnel
+      - name: dns-01 | public name | tunnel
         url: icmp://10.254.53.1
         conditions:
           - "[CONNECTED] == true"
-      - name: hobnob | public name
+      - name: dns-01 | public name
         url: "10.1.20.23"
         dns:
           query-name: cloudflare.com
@@ -70,16 +70,16 @@ suites:
           - "[DNS_RCODE] == NOERROR"
         alerts:
           - type: pushover
-  - name: gabble | local name via tunnel
+  - name: dns-02 | local name via tunnel
     group: home-dns
     interval: 1m
     timeout: 30s
     endpoints:
-      - name: gabble | local name | tunnel
+      - name: dns-02 | local name | tunnel
         url: icmp://10.254.53.1
         conditions:
           - "[CONNECTED] == true"
-      - name: gabble | local name
+      - name: dns-02 | local name
         url: "10.1.20.25"
         dns:
           query-name: dns-probe.internal.greyrock.io
@@ -89,16 +89,16 @@ suites:
           - "[BODY] == 192.0.2.1"
         alerts:
           - type: pushover
-  - name: gabble | public name via tunnel
+  - name: dns-02 | public name via tunnel
     group: home-dns
     interval: 1m
     timeout: 30s
     endpoints:
-      - name: gabble | public name | tunnel
+      - name: dns-02 | public name | tunnel
         url: icmp://10.254.53.1
         conditions:
           - "[CONNECTED] == true"
-      - name: gabble | public name
+      - name: dns-02 | public name
         url: "10.1.20.25"
         dns:
           query-name: cloudflare.com
