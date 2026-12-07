@@ -6,6 +6,8 @@ services:
       - --path.procfs=/host/proc
       - --path.sysfs=/host/sys
       - --path.udev.data=/host/root/run/udev/data
+      # 07-backup writes technitium_backup.prom here.
+      - --collector.textfile.directory=/host/root/var/lib/node-exporter
       - --web.listen-address=0.0.0.0:9100
       - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
     container_name: node-exporter

@@ -39,6 +39,8 @@ on the first, and Kea on the second, which the DHCP relays send to.
 - `06-exporters`: node-exporter (host network, 9100) and smartctl-exporter (9633), the same
   as nas's. Prometheus scrapes both hosts through the `node-exporter` and
   `smartctl-exporter` ScrapeConfigs in `kubernetes/apps/observability/kube-prometheus-stack`.
+  On dns-01 node-exporter's textfile collector also reads `/var/lib/node-exporter`.
+- `07-backup` (dns-01 only): nightly encrypted Technitium backup to R2; see "Backups" below.
 
 ## Kea DHCP
 
@@ -189,6 +191,29 @@ DNS Rebinding Protection strips private, loopback and link-local answers for nam
 `home.arpa`, `greyrock.io` (our names and external-dns's answer with private addresses),
 `plex.direct` and `ipv4only.arpa`. It skips 10.1.20.0/24, 10.1.30.0/24, 10.1.99.0/24 and the
 container and loopback networks.
+
+## Backups
+
+dns-02 is a cluster copy, not a backup: a bad change or a broken zone reaches it too. So
+`07-backup` on dns-01 takes a Technitium backup every night at 08:15 UTC: settings, auth
+(users, tokens, permissions), cluster config, web service settings, zones, allowed and
+blocked zones and apps. Logs, stats and block list caches are left out.
+
+- Technitium user `backup` (Settings: View + Delete, which the backup API needs; token in
+  `op://Docker/Technitium - backup`).
+- Encrypted with age to the recipient in `op://Docker/Technitium Backups - age`; the private
+  key is only in 1Password.
+- Uploaded to R2 bucket `home-ops-technitium-backups` as `dns-01-<UTC time>.zip.age`, with a
+  token limited to that bucket (`op://Docker/Cloudflare - R2 - Technitium Backups`).
+- After each upload it writes `technitium_backup_last_success_timestamp_seconds` to
+  `/var/lib/node-exporter`; `TechnitiumBackupMissing` (warning) fires when that is over 26 h
+  old or missing.
+
+Run one now: `sudo docker exec technitium-backup /backup/backup.sh now`.
+
+Restore: download the newest object, `age -d -i <key file> -o backup.zip <object>`, then in
+the console Settings → Backup Settings → Restore (or `/api/settings/restore`), choosing the
+parts to restore.
 
 ## Firewall
 

@@ -14,6 +14,11 @@ external_secrets:
   KEA_SYNC_NETBOX_TOKEN: op://Docker/Kea Sync/netbox token
   KEA_SYNC_WEBHOOK_SECRET: op://Docker/Kea Sync/password
   TECHNITIUM_ADMIN_PASSWORD: op://Docker/Technitium/password
+  TECHNITIUM_BACKUP_AGE_RECIPIENT: op://Docker/Technitium Backups - age/public_key
+  TECHNITIUM_BACKUP_R2_ACCESS_KEY_ID: op://Docker/Cloudflare - R2 - Technitium Backups/access_key_id
+  TECHNITIUM_BACKUP_R2_ENDPOINT: op://Docker/Cloudflare - R2 - Technitium Backups/endpoint
+  TECHNITIUM_BACKUP_R2_SECRET_ACCESS_KEY: op://Docker/Cloudflare - R2 - Technitium Backups/secret_access_key
+  TECHNITIUM_BACKUP_TOKEN: op://Docker/Technitium - backup/token
 force_recreate: false
 reconciliation:
   enabled: true

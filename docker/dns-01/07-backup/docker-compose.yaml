@@ -1,0 +1,30 @@
+---
+# Nightly encrypted Technitium backup to R2 (see backup.sh and the README).
+# curl and age are added at start; rclone is the image itself. rclone reads
+# its R2 remote from the RCLONE_CONFIG_R2_* variables.
+services:
+  backup:
+    command:
+      - sh
+      - -c
+      - apk add --no-cache --quiet age curl && exec /backup/backup.sh
+    container_name: technitium-backup
+    entrypoint: []
+    environment:
+      AGE_RECIPIENT: ${TECHNITIUM_BACKUP_AGE_RECIPIENT}
+      R2_BUCKET: home-ops-technitium-backups
+      RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${TECHNITIUM_BACKUP_R2_ACCESS_KEY_ID}
+      RCLONE_CONFIG_R2_ENDPOINT: ${TECHNITIUM_BACKUP_R2_ENDPOINT}
+      RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+      # R2 answers rclone's HEAD ?versionId= upload check with 501.
+      RCLONE_CONFIG_R2_NO_HEAD: "true"
+      RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+      RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${TECHNITIUM_BACKUP_R2_SECRET_ACCESS_KEY}
+      RCLONE_CONFIG_R2_TYPE: s3
+      TECHNITIUM_TOKEN: ${TECHNITIUM_BACKUP_TOKEN}
+    image: docker.io/rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466
+    restart: unless-stopped
+    volumes:
+      - ./backup.sh:/backup/backup.sh:ro,z
+      # node-exporter reads this folder through its /host/root mount.
+      - /var/lib/node-exporter:/metrics:z
