@@ -2,13 +2,14 @@
 
 Home Technitium (dns-01 10.1.20.23, dns-02 10.1.20.25) resolves nothing on the internet
 itself. Every name it does not hold or have cached goes to two RackNerd VPSs over WireGuard,
-both at once, and the first answer wins. The VPS resolvers recurse from the root with DNSSEC
+both at once, and the first answer wins; Quad9 and Cloudflare are used only when both fail. The VPS resolvers recurse from the root with DNSSEC
 validation and QNAME minimization, without EDNS Client Subnet, query logs or blocking.
 Filtering stays at home.
 
 ```
 client ─► dns-01 / dns-02 Technitium (cache, blocking, internal zones)
-            │  forwarders 10.254.53.2, 10.254.53.6 (UDP, concurrent, serve stale)
+            │  root forwarder zone: 10.254.53.2, 10.254.53.6 (UDP, together, serve stale)
+            │  only if both fail: Quad9 (DoQ), Cloudflare (DoT)
             ▼
 office-gw wg-resolver-01 :51831 10.254.53.1/30 ◄══ WireGuard ══ resolver-01  10.254.53.2  (New York)
 office-gw wg-resolver-02 :51832 10.254.53.5/30 ◄══ WireGuard ══ resolver-02 10.254.53.6  (Chicago)
@@ -33,17 +34,35 @@ Set once on dns-01 (`/api/settings/set`); the cluster copies it to dns-02:
 - `concurrentForwarding=true`, `forwarderConcurrency=2`: both get every query
 - `serveStale=true` (3 days): cached names keep answering when both tunnels are down
 
-There is no fallback to recursion. With both tunnels down a new name gets SERVFAIL (in
-about 2 s) and cached names still answer (tested 2026-12-07).
+Every name outside home's own zones goes through a Conditional Forwarder zone for the root
+(`.`, in the cluster catalog, so dns-02 holds it too). Its FWD records, all with DNSSEC
+validation:
 
-Rollback: `forwarders=false` on dns-01; Technitium recurses itself again.
+| Priority | Forwarder | Protocol |
+| -------- | --------- | -------- |
+| 0 | `10.254.53.2` (resolver-01), `10.254.53.6` (resolver-02) | UDP, asked together |
+| 1 | `dns.quad9.net (9.9.9.9):853` | QUIC (DoQ) |
+| 1 | `cloudflare-dns.com (1.1.1.1):853` | TLS (DoT) |
+
+Technitium asks priority 0 first and moves to priority 1 only when that group gives no usable
+answer: a timeout, or any code other than NOERROR, NXDOMAIN or YXDOMAIN (so a name the
+resolvers SERVFAIL also goes to Quad9 and Cloudflare). With both tunnels down the backups
+answer once the resolvers time out (`forwarderTimeout` 2000 ms × 3 retries), so the first
+lookup of an uncached name gets SERVFAIL after the 2 s client timeout and its retry answers.
+Checked 2026-12-07: with the resolvers up, the router saw no traffic from dns-01 to port 853.
+
+The global forwarders above still apply to the `greyrock.io` Forwarder zone (`this-server`),
+which has no backups.
+
+Rollback: delete the `.` zone on dns-01; the global forwarders take over again.
 
 ## Tunnels
 
 Each VPS starts its tunnel, as public-edge does: its endpoint is `home-wan.greyrock.io` (the
 router's MikroTik cloud name, so it follows a WAN address change) on 51831 (resolver-01) or
 51832 (resolver-02), with a 25 s keepalive. The router's peers have no endpoint, and the input
-rule `wireguard upstream dns` accepts UDP 51831-51832 from `WAN`. The VPSs open no port. Keys are in 1Password `Infrastructure/<Host> - Wireguard - MikroTik`.
+rules `wireguard upstream dns: resolver-01/resolver-02` accept UDP 51831 from 192.210.150.84
+and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys are in 1Password `Infrastructure/<Host> - Wireguard - MikroTik`.
 
 On the router (see [router-baseline.md](router-baseline.md#firewall)), new connections from
 the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver-02`). Above that,

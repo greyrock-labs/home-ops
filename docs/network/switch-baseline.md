@@ -73,9 +73,9 @@ BGP-announced to the RB5009.
   `clock timezone us Eastern` plus a bare `clock summer-time`, which takes the default US
   rules. On the CRS309s it is set explicitly rather than by `time-zone-autodetect`, so a
   switch clock never depends on an external lookup service.
-- **NTP** points at `time1`-`time4.internal.greyrock.io` with `disable serve`, so switches
-  are clients only. Hostnames resolve fine in the `server` command despite the docs only
-  showing IP literals.
+- **NTP** points at `time1`-`time4` by IP (10.1.20.16-19) with `disable serve`, so switches
+  are clients only. Names worked, but every switch then looked them up constantly, which
+  cluttered the DNS query logs.
 - **Jumbo frames on every switch.** Talos hosts run `mtu: 9000` on `bond0`
   (`kubernetes/talos/cluster.yaml.j2`). `jumbo` is global on FastIron and needs a reload.
 - **IGMP/MLD snooping on every VLAN.** Exactly one active querier per VLAN in the L2

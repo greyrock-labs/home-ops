@@ -90,8 +90,7 @@ what it is: the job, plus a number where there is more than one.
      `miroir.home-operations.com/node=kerfuffle`, 2 NVR volumes with `kubernetes.io/hostname`).
      PV node affinity is immutable, so a Talos hostname change means recreating and re-binding
      every volume (full app outage); the MiroirNode name, the etcd member and the old Node object
-     also follow. Talos takes a while to reissue the cluster certificate after a hostname change.
-     A full rename needs its own design and runbook first.
+     also follow. A full rename needs its own design and runbook first.
 
 
 ## Step 1: natter, blather
@@ -126,9 +125,14 @@ Check: both tunnels up, probes and Gatus green, the four new URLs load, and
 
 ## Follow-ups
 
-- [ ] The resolvers' tunnels work the other way round from public-edge's: the router dials each
+- [x] The resolvers' tunnels work the other way round from public-edge's: the router dials each
   VPS. Make them like public-edge (each VPS dials `home-wan.greyrock.io`, the router listens on
   51831/51832 with no endpoint).
-- [ ] Point NTP on the ICX switches at IP addresses instead of names.
+  - Result (2026-12-07): #1256 plus live steps. Both VPSs dial `home-wan.greyrock.io:51831/51832`,
+    UFW 51820 closed, router peers without endpoints; each WAN input rule accepts only its VPS's
+    IP on its own port (public-edge 51822 too). Tunnels handshaking, resolvers answering.
+- [x] Point NTP on the ICX switches at IP addresses instead of names.
+  - Result (2026-12-07): all six ICX switches use 10.1.20.16-19, saved; five synchronized,
+    office-c08zp re-syncing from all four. `gen_icx.py` and switch-baseline updated.
 - [ ] Restart CoreDNS (or wait 30 min) after any rename that creates new `greyrock.io` names the
   cluster looked up before they existed.

@@ -54,7 +54,7 @@ The RB5009 (`office-gw`, 10.1.99.1).
 
 - `wg-public-edge`: listen port 51822, MTU 1420, address `10.254.45.1/24`, a single peer
   `public-edge` with `allowed-address=10.254.45.2/32`.
-- Input: `wireguard public edge` accepts UDP 51822 from `WAN`, above
+- Input: `wireguard public edge` accepts UDP 51822 from `WAN`, only from 104.168.59.58, above
   `drop all not coming from LAN`. The interface is in no interface list, so everything
   else from it to the router hits that drop.
 - Forward: `public edge: public-edge to envoy-external` accepts new TCP to `10.1.25.41`

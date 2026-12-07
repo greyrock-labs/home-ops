@@ -136,8 +136,8 @@ a(f" ip address {c['ip']} 255.255.255.0")
 a("exit")
 a("ntp")
 a(" disable serve")
-for i in range(1, 5):
-    a(f" server time{i}.internal.greyrock.io")
+for i in range(16, 20):  # time1-time4; IPs so the switches never look the names up
+    a(f" server 10.1.20.{i}")
 a("exit")
 a("end")
 a("write memory")
