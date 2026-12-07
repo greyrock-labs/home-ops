@@ -1,12 +1,13 @@
 # The private key and the router's public key are read from 1Password by Ansible.
-# office-gw initiates; this side has no endpoint and learns the router's
-# address from its handshakes.
+# This side dials home, as public-edge does: home-wan.greyrock.io follows the
+# router's WAN address, and office-gw has no endpoint for it.
 [Interface]
 Address = {{ wg_address }}/32
-ListenPort = 51820
 MTU = 1420
 PrivateKey = {{ wg_private_key }}
 
 [Peer]
+Endpoint = home-wan.greyrock.io:{{ wg_router_port }}
+PersistentKeepalive = 25
 AllowedIPs = {{ (([wg_router_address] + wg_home_sources) | map('regex_replace', '$', '/32') | list + wg_admin_sources) | join(', ') }}
 PublicKey = {{ wg_server_public_key }}

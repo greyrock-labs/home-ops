@@ -10,8 +10,8 @@ Filtering stays at home.
 client ─► dns-01 / dns-02 Technitium (cache, blocking, internal zones)
             │  forwarders 10.254.53.2, 10.254.53.6 (UDP, concurrent, serve stale)
             ▼
-office-gw wg-resolver-01  10.254.53.1/30 ══ WireGuard ══► resolver-01  10.254.53.2  (New York)
-office-gw wg-resolver-02 10.254.53.5/30 ══ WireGuard ══► resolver-02 10.254.53.6  (Chicago)
+office-gw wg-resolver-01 :51831 10.254.53.1/30 ◄══ WireGuard ══ resolver-01  10.254.53.2  (New York)
+office-gw wg-resolver-02 :51832 10.254.53.5/30 ◄══ WireGuard ══ resolver-02 10.254.53.6  (Chicago)
                                                        Technitium, recursive
 ```
 
@@ -40,9 +40,10 @@ Rollback: `forwarders=false` on dns-01; Technitium recurses itself again.
 
 ## Tunnels
 
-The router starts both tunnels: each peer's endpoint is `<vps>.greyrock.io:51820` with a
-25 s keepalive. The VPS configs have no `Endpoint`, so after a WAN address change they follow
-the router's next packet. Keys are in 1Password `Infrastructure/<Host> - Wireguard - MikroTik`.
+Each VPS starts its tunnel, as public-edge does: its endpoint is `home-wan.greyrock.io` (the
+router's MikroTik cloud name, so it follows a WAN address change) on 51831 (resolver-01) or
+51832 (resolver-02), with a 25 s keepalive. The router's peers have no endpoint, and the input
+rule `wireguard upstream dns` accepts UDP 51831-51832 from `WAN`. The VPSs open no port. Keys are in 1Password `Infrastructure/<Host> - Wireguard - MikroTik`.
 
 On the router (see [router-baseline.md](router-baseline.md#firewall)), new connections from
 the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver-02`). Above that,
@@ -52,10 +53,10 @@ queries pass as established.
 
 On each VPS (`ansible/dns-upstream/`):
 
-- `wg-home` (`/etc/wireguard/wg-home.conf`), listening on 51820, MTU 1420. `AllowedIPs` are
+- `wg-home` (`/etc/wireguard/wg-home.conf`), dialling `home-wan.greyrock.io`, MTU 1420. `AllowedIPs` are
   the router side, dns-01, dns-02, kerfuffle (10.1.20.10, the blackbox probe source) and
   Internal (10.1.10.0/24, for the consoles).
-- ufw: public 22/tcp and 51820/udp only. On `wg-home`: 53 udp/tcp from dns-01, dns-02 and
+- ufw: public 22/tcp only. On `wg-home`: 53 udp/tcp from dns-01, dns-02 and
   kerfuffle; 443/tcp from Internal.
 - Docker starts after `wg-quick@wg-home` (a drop-in), so the stacks can bind the tunnel address.
 - CrowdSec agent and firewall bouncer report to the cluster LAPI; countries are geo-blocked

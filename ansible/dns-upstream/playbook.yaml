@@ -188,9 +188,13 @@
             - name: SSH
               port: 22
               protocol: tcp
-            - name: WireGuard
-              port: 51820
-              protocol: udp
+
+        - name: firewall | Close the old WireGuard listen port (the VPS dials home now)
+          community.general.ufw:
+            rule: allow
+            port: "51820"
+            proto: udp
+            delete: true
 
         - name: firewall | Allow DNS from home on wg-home
           community.general.ufw:

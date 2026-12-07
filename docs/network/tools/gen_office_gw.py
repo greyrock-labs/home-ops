@@ -101,6 +101,7 @@ F = [
     'chain=input comment="accept to local loopback (for CAPsMAN)" dst-address=127.0.0.1 in-interface=lo src-address=127.0.0.1 action=accept',
     'chain=input comment="dhcp from restricted+guest+work" dst-port=67 in-interface-list=LOCALSVC protocol=udp action=accept',
     'chain=input comment="wireguard public edge" dst-port=51822 in-interface-list=WAN protocol=udp action=accept',
+    'chain=input comment="wireguard upstream dns" dst-port=51831-51832 in-interface-list=WAN protocol=udp action=accept',
     'chain=input comment="drop all not coming from LAN" in-interface-list=!LAN action=drop',
     'chain=forward comment="accept in ipsec policy" ipsec-policy=in,ipsec action=accept',
     'chain=forward comment="accept out ipsec policy" ipsec-policy=out,ipsec action=accept',

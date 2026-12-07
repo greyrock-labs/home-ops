@@ -126,9 +126,9 @@ Check: both tunnels up, probes and Gatus green, the four new URLs load, and
 
 ## Follow-ups
 
-- [ ] public-edge's tunnel works the other way round from the resolvers': the VPS dials
-  `home-wan.greyrock.io:51822` and the router keeps UDP 51822 open on the WAN. Make it like the
-  resolvers (router dials the VPS's fixed address, VPS has no endpoint), then close 51822.
+- [ ] The resolvers' tunnels work the other way round from public-edge's: the router dials each
+  VPS. Make them like public-edge (each VPS dials `home-wan.greyrock.io`, the router listens on
+  51831/51832 with no endpoint).
 - [ ] Point NTP on the ICX switches at IP addresses instead of names.
 - [ ] Restart CoreDNS (or wait 30 min) after any rename that creates new `greyrock.io` names the
   cluster looked up before they existed.
