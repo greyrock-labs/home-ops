@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/externaldns.k8s.io/dnsendpoint_v1alpha1.json
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: dns-upstream
+spec:
+  endpoints:
+    - dnsName: natter.greyrock.io
+      recordType: A
+      targets:
+        - 192.210.150.84
+    - dnsName: blather.greyrock.io
+      recordType: A
+      targets:
+        - 64.188.8.13
