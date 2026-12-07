@@ -1,7 +1,7 @@
 #!/bin/sh
 # Nightly Technitium backup: takes everything that lives only in this server
 # (settings, auth, cluster config, zones, allowed/blocked zones, apps; no logs,
-# stats or block list caches), encrypts it with age and uploads it to R2.
+# query log database, stats or block list caches), encrypts it with age and uploads it to R2.
 # After each upload it writes a timestamp for node-exporter's textfile
 # collector; Prometheus alerts (TechnitiumBackupMissing) when it grows stale.
 set -eu
@@ -15,6 +15,9 @@ run() {
     --resolve dns-01.greyrock.io:443:10.1.20.23 \
     -H "Authorization: Bearer ${TECHNITIUM_TOKEN}" \
     "https://dns-01.greyrock.io/api/settings/backup?authConfig=true&clusterConfig=true&webServiceSettings=true&dnsSettings=true&logSettings=true&zones=true&allowedZones=true&blockedZones=true&apps=true"
+  # apps=true copies each app's whole folder: drop the query log database
+  # (every query on the network) and the block list caches (downloaded again).
+  zip -dq "${work}/backup.zip" 'apps/Query Logs (Sqlite)/querylogs.db*' 'apps/Advanced Blocking/blocklists/*'
   unzip -tq "${work}/backup.zip" >/dev/null
 
   age --encrypt --recipient "${AGE_RECIPIENT}" -o "${work}/${object}" "${work}/backup.zip"

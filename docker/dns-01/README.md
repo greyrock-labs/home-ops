@@ -197,7 +197,8 @@ container and loopback networks.
 dns-02 is a cluster copy, not a backup: a bad change or a broken zone reaches it too. So
 `07-backup` on dns-01 takes a Technitium backup every night at 08:15 UTC: settings, auth
 (users, tokens, permissions), cluster config, web service settings, zones, allowed and
-blocked zones and apps. Logs, stats and block list caches are left out.
+blocked zones and apps (about 35 MB, mostly the apps' own packages). Logs, the Query Logs
+app's database, stats and block list caches are left out.
 
 - Technitium user `backup` (Settings: View + Delete, which the backup API needs; token in
   `op://Docker/Technitium - backup`).
