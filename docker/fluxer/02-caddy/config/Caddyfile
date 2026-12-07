@@ -21,6 +21,10 @@
 # client-sent X-Forwarded-For, passes WebSockets through and sets no body
 # limit, which covers Fluxer's reverse-proxy requirements.
 fluxer.cadshosting.com {
+	tls {
+		protocols tls1.3
+		curves x25519mlkem768 x25519 secp256r1
+	}
 	import access_log
 
 	# Static legal pages linked from Fluxer's instance settings (site/).
@@ -41,6 +45,10 @@ fluxer.cadshosting.com {
 }
 
 fluxer-doco-cd.greyrock.io {
+	tls {
+		protocols tls1.3
+		curves x25519mlkem768 x25519 secp256r1
+	}
 	import access_log
 	reverse_proxy doco-cd:8880
 }

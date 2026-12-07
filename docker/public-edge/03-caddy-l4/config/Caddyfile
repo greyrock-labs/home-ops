@@ -74,9 +74,17 @@
 }
 
 public-edge-doco-cd.greyrock.io {
+	tls {
+		protocols tls1.3
+		curves x25519mlkem768 x25519 secp256r1
+	}
 	reverse_proxy doco-cd:8880
 }
 
 status-public-edge.greyrock.io {
+	tls {
+		protocols tls1.3
+		curves x25519mlkem768 x25519 secp256r1
+	}
 	reverse_proxy gatus:8080
 }
