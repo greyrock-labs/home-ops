@@ -16,7 +16,8 @@ on the first, and Kea on the second, which the DHCP relays send to.
 
 - `01-traefik`: `*.internal.greyrock.io` from Let's Encrypt through Cloudflare DNS
   (`op://Docker/Cloudflare - Traefik`), listening on the host's first address. Routes
-  `technitium-<host>.internal.greyrock.io` to the Technitium console.
+  `technitium-<host>.internal.greyrock.io` to the Technitium console. The routers are labels on
+  the Traefik container (services stay in its file configs), so dexd can read them.
 - `02-technitium`: host networking, binding the host's first address. Its DHCP server stays
   off; Kea does DHCP. The stock `Default` scope was deleted on both nodes, so there is no
   scope to enable by mistake. The console listens on the first address only, and the firewall keeps 5380 closed, so it
@@ -24,6 +25,13 @@ on the first, and Kea on the second, which the DHCP relays send to.
   environment settings apply only on the first start. A `dns-sync` container keeps
   `internal.greyrock.io` in step with NetBox; see "DNS from NetBox" below. Filtering is done
   by Technitium's apps; see "Blocking" below.
+  Outside names are forwarded to natter and blather over WireGuard (set on hobnob, copied by
+  the cluster); see [docs/network/upstream-dns.md](../../docs/network/upstream-dns.md).
+- `03-dexd`: creates this host's `internal.greyrock.io` records (`technitium-*`, `dns-sync-*`,
+  `kea-sync-*`) from Traefik's `Host()` labels, pointing at the host's first address. Each DNS
+  host runs its own (`TXT_OWNER=dexd-<host>`, Technitium user `dexd`,
+  `op://Docker/Technitium - dexd`), all against hobnob's API, whose name is pinned in the
+  container because it is one of the records dexd creates.
 - `05-kea`: Kea DHCPv4, host networking, bound only to the host's Kea address. hobnob is
   the hot-standby primary and answers every client; gabble takes over if hobnob stops
   answering, and the two keep their leases in sync over 8005. A `kea-sync` container builds
@@ -74,9 +82,8 @@ reverse zone Technitium holds for the address (`1.10.in-addr.arpa` and
 `https://dns-sync-hobnob.internal.greyrock.io/hook`, the same event as kea-sync.
 
 The records it owns carry the comment `netbox`; it adds, changes and deletes only those. A
-record without that comment is hand-made and never touched: the `technitium-*`,
-`kea-sync-*` and `dns-sync-*` service names, which point at the hosts' addresses NetBox already
-names. A hand-made record that disagrees with NetBox is logged as a conflict and left alone.
+record without that comment is never touched: the `technitium-*`, `kea-sync-*`,
+`dns-sync-*` and `gatus-*` service names belong to dexd (ownership TXT records). A hand-made record that disagrees with NetBox is logged as a conflict and left alone.
 NetBox unreachable or returning no names changes nothing, and a run that would delete more
 than 20 records skips the deletes and logs why.
 

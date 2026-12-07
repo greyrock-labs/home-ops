@@ -20,7 +20,9 @@ NetBox.
 
 Interface addresses, VLANs and prefixes are in [NetBox](https://netbox.greyrock.io)
 (device `office-gw`). `ether1` is the WAN (Spectrum DHCP) and `wg-public-edge` is the
-WireGuard tunnel to skedaddle; see [public-edge.md](public-edge.md).
+WireGuard tunnel to skedaddle; see [public-edge.md](public-edge.md). `wg-natter`
+(10.254.53.1/30) and `wg-blather` (10.254.53.5/30) are the tunnels to the upstream DNS
+resolvers; see [upstream-dns.md](upstream-dns.md). None of the three is in an interface list.
 
 VLAN 1 carries no addresses; it is only the native VLAN that RSTP runs on.
 
@@ -99,6 +101,13 @@ Work (VLAN 4001) is internet-only: `work: internet only` drops anything from `WO
 bound for `WAN`, and `guest: no work` keeps guest out of it. It exists so a work laptop
 can join Wi-Fi before anyone signs in.
 
+The upstream DNS tunnels get the same treatment as the public edge: `upstream dns: drop
+new from wg-natter` / `wg-blather` sit right below `accept established,related, untracked`,
+so home's queries out and their replies pass, and nothing the VPSs start gets in. Two
+exceptions sit above them: `dns to dns servers` (any source, so the VPSs' Gatus can query
+hobnob and gabble), and `upstream dns: natter/blather dexd to hobnob Technitium API`
+(TCP 443 to 10.1.20.23 only).
+
 Newly added rules can show the `I` (invalid) flag briefly while interface lists resolve.
 It clears on its own.
 
@@ -106,7 +115,9 @@ It clears on its own.
 
 DHCP hands every network except work the Technitium pair, 10.1.20.23 (hobnob) and
 10.1.20.25 (gabble), which resolve and filter;
-see [docker/hobnob/README.md](../../docker/hobnob/README.md). Work gets 1.1.1.1 and 8.8.8.8.
+see [docker/hobnob/README.md](../../docker/hobnob/README.md). Technitium forwards every
+outside lookup to natter and blather over WireGuard ([upstream-dns.md](upstream-dns.md)), so
+nothing at home queries the internet's DNS directly. Work gets 1.1.1.1 and 8.8.8.8.
 The router does not answer DNS (`allow-remote-requests=no`, no static entries); it uses
 Quad9 for its own lookups.
 

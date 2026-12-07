@@ -1,20 +1,21 @@
 # Alerting
 
-Every alert ends up in Pushover. There are three independent senders:
+Every alert ends up in Pushover. There are four independent senders:
 
 | Sender                            | Config                                                                  | Pushover app (1Password)                                   |
 | --------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Alertmanager (cluster)            | `kubernetes/apps/observability/kube-prometheus-stack/app/`              | `Kubernetes/Pushover - Alertmanager`                       |
 | Gatus on skedaddle                | `docker/skedaddle/04-gatus/config/config.yaml`                          | `Docker/Pushover - Gatus`                                  |
+| Gatus on natter and blather       | `docker/{natter,blather}/04-gatus/config/config.yaml`                   | `Docker/Pushover - Gatus`                                  |
 | gatus-cadshosting (cluster)       | `kubernetes/apps/observability/gatus-cadshosting/app/resources/config.yaml` | `Kubernetes/Pushover - Alertmanager` (the cluster store can't read the `Docker` vault) |
 
-The user key for all three is `Infrastructure - Automation/Pushover` (`userkey_todd`).
+The user key for all four is `Infrastructure - Automation/Pushover` (`userkey_todd`).
 
 The cluster Gatus (`status.greyrock.io`, `kubernetes/apps/observability/gatus/`) sends
 nothing. It has no `alerting` block and Prometheus doesn't scrape it, so the
 `GatusEndpointDown` and `GatusEndpointExposed` rules in its `prometheusrule.yaml` never have
 data and never fire. Its checks (connectivity, external, internal, and the vps pings for
-hullabaloo and skedaddle) are a status page only.
+hullabaloo, skedaddle, natter and blather) are a status page only.
 
 ## Cluster: Prometheus and Alertmanager
 
@@ -43,8 +44,27 @@ What Prometheus scrapes outside the cluster (all on the LAN):
 | Blackbox ICMP        | codswallop, home (HA), both iotawatts, the Bambu printer                 | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox TCP / TLS   | codswallop NFS (2049); the certificate on `home.internal.greyrock.io`    | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox HTTP        | CenterClick flash status, time1–4                                        | `blackbox-exporter/app/probes.yaml`                 |
+| Blackbox DNS         | hobnob and gabble (`dns_home`, `dns_home_public`); natter and blather over the tunnels (`dns_upstream`) | `blackbox-exporter/app/probes.yaml`                 |
+| Blackbox ICMP tunnel | natter and blather tunnel IPs (`wg_upstream`)                            | `blackbox-exporter/app/probes.yaml`                 |
 
-Nothing outside the LAN is scraped: no metrics from skedaddle or hullabaloo.
+DNS alerts (`blackbox-exporter/app/helmrelease.yaml`). `dns_home` asks for
+`dns-probe.internal.greyrock.io` (a NetBox record, 192.0.2.1), so it tests only that
+Technitium answers; `dns_home_public` asks for `cloudflare.com`, which goes through
+natter/blather. The natter/blather probes carry a `host` label.
+
+| Alert                  | Fires when                                                              | Severity, for |
+| ---------------------- | ----------------------------------------------------------------------- | ------------- |
+| `HomeDnsDown`          | hobnob fails `dns_home` (every captured client depends on it)           | critical, 2m  |
+| `HomeDnsDegraded`      | gabble fails `dns_home`                                                 | warning, 5m   |
+| `HomeDnsPublicFailing` | hobnob or gabble passes `dns_home` but fails `dns_home_public` while an upstream answers | warning, 5m |
+| `UpstreamDnsDegraded`  | one VPS fails DNS or its tunnel ping                                    | warning, 5m   |
+| `UpstreamDnsDown`      | neither VPS answers DNS                                                 | critical, 2m  |
+
+These jobs are excluded from `BlackboxProbeFailed`. With both home resolvers down the cluster
+cannot resolve Pushover; the natter and blather Gatus alert instead.
+
+Nothing outside the LAN is scraped: no metrics from skedaddle, hullabaloo, natter or
+blather (their DNS is probed over the tunnels).
 
 ## skedaddle Gatus
 
@@ -59,6 +79,27 @@ Two endpoints, both alerting (3 failures to alert, 2 successes to resolve):
 skedaddle itself going down: the Watchdog webhook fails and
 `AlertmanagerClusterFailedToSendAlerts` (critical, 5m) fires to Pushover. The alert names
 Alertmanager, not skedaddle.
+
+### Open-resolver checks
+
+Six more endpoints in group `dns-upstream`, every 5m, alerting: for natter's and blather's
+public IPs, UDP 53 must not return NOERROR, and TCP 53 and 853 must not connect. Healthy
+means no answer.
+
+## natter and blather Gatus
+
+Each VPS watches home DNS over its tunnel and resolves through its provider, so it still
+alerts when every home resolver is down. Status pages: `https://gatus-natter.internal.greyrock.io`,
+`https://gatus-blather.internal.greyrock.io` (Internal only).
+
+- `home-dns/tunnel to home`: ping of the router's tunnel end (10.254.53.1 / .5); alerts
+  "<host> tunnel to home is down".
+- Four suites, one per check: hobnob and gabble × `dns-probe.internal.greyrock.io` (must be
+  192.0.2.1) and `cloudflare.com`. Each pings the tunnel first; when that fails the DNS step is
+  skipped and sends nothing, so a tunnel loss gives one alert, not four. A real home DNS
+  failure alerts from both VPSs.
+
+Default alert: 3 failures at 1m, 2 successes to resolve.
 
 ## gatus-cadshosting (hullabaloo and Fluxer)
 
