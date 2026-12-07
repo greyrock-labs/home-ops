@@ -9,11 +9,11 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: crowdsec-lapi
-  # Only skedaddle and hullabaloo talk to LAPI from outside. skedaddle's host (firewall
-  # bouncer) arrives as its public address, and its containers (agent) as the Docker
-  # bridge gateway. hullabaloo's host and containers both arrive as its public address.
-  # This route-level policy replaces the Gateway's ext_authz, so a ban on
-  # either host cannot cut it off from its own decisions.
+  # Only the VPSs talk to LAPI from outside. skedaddle's host (firewall bouncer)
+  # arrives as its public address, and its containers (agent) as the Docker bridge
+  # gateway. hullabaloo's, natter's and blather's hosts and containers arrive as
+  # their public addresses. This route-level policy replaces the Gateway's ext_authz,
+  # so a ban on any of them cannot cut it off from its own decisions.
   authorization:
     defaultAction: Deny
     rules:
@@ -23,3 +23,5 @@ spec:
             - 104.168.59.58/32
             - 172.18.0.1/32
             - 192.3.55.67/32
+            - 192.210.150.84/32
+            - 64.188.8.13/32

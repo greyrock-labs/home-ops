@@ -77,6 +77,11 @@ spec:
     container_runtime: containerd
     lapi:
       env:
+        - name: BOUNCER_KEY_blather
+          valueFrom:
+            secretKeyRef:
+              name: crowdsec-secret
+              key: BOUNCER_KEY_blather
         - name: BOUNCER_KEY_envoy
           valueFrom:
             secretKeyRef:
@@ -87,6 +92,11 @@ spec:
             secretKeyRef:
               name: crowdsec-secret
               key: BOUNCER_KEY_hullabaloo
+        - name: BOUNCER_KEY_natter
+          valueFrom:
+            secretKeyRef:
+              name: crowdsec-secret
+              key: BOUNCER_KEY_natter
         - name: BOUNCER_KEY_skedaddle
           valueFrom:
             secretKeyRef:
