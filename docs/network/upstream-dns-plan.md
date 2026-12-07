@@ -24,7 +24,7 @@
 | Home Technitium | forwarders 10.254.53.2, 10.254.53.6, UDP, `concurrentForwarding=true`, `forwarderConcurrency=2`, no recursion fallback, serve-stale on, keep blocklists, local zones, DNSSEC validation (all cluster parameters, synced to gabble) |
 | Consoles | `technitium-natter.internal.greyrock.io`, `technitium-blather.internal.greyrock.io` via hobnob Traefik (`*.internal.greyrock.io` wildcard) |
 | SSH | public on 22 with keys + CrowdSec, as on hullabaloo |
-| doco-cd polling | cron `schedule`, not `interval`: natter `5 * * * *`, blather `35 * * * *` |
+| doco-cd polling | `interval: 3600`, same as the other hosts (a restart deploys at once) |
 | Not changing | router DNS capture, HA bypass, VLAN 20 non-capture, Traefik ACME resolvers, wg-public-edge |
 
 ## Global Constraints
@@ -82,7 +82,7 @@
 - Produces: ufw default deny; allow 22/tcp, 51820/udp; on `wg-home` only: 53 udp+tcp from the three home sources, 5380/tcp from 10.1.20.23. Nothing else.
 - Produces: doco-cd with `POLL_CONFIG` using `schedule` (natter `5 * * * *`, blather `35 * * * *`), no public webhook name.
 
-- [x] **Step 1:** Confirm the deployed doco-cd version supports poll `schedule` (doco-cd poll config docs); if not, stop and ask.
+- [x] **Step 1:** (superseded: hourly interval like the other hosts, so a restart deploys) Confirm the deployed doco-cd version supports poll `schedule` (doco-cd poll config docs); if not, stop and ask.
   - 2026-12-07: v0.139.0 `internal/config/poll/poll_config.go` has `schedule`; `interval` must be left unset.
 - [x] **Step 2:** Write the files; CrowdSec items (`bouncer_key_<host>`, `<host>_machine_password`) requested from Todd first, same layout as hullabaloo.
   - 2026-12-07: CrowdSec fields added, LAPI registers both bouncers and allows both IPs (PR #1226), machines added with `cscli machines add`. Files in `ansible/dns-upstream/`, `docker/natter/`, `docker/blather/`.

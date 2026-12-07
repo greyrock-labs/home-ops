@@ -16,12 +16,10 @@ services:
       DEPLOY_CONFIG_BASE_DIR: ./docker/blather/
       HTTP_PORT: 8880
       LOG_LEVEL: info
-      # natter polls at :05 and blather at :35, so one image bump never
-      # restarts both resolvers at once.
       POLL_CONFIG: |-
         - url: https://github.com/greyrock-labs/home-ops.git
           reference: main
-          schedule: "35 * * * *"
+          interval: 3600
       SECRET_PROVIDER: 1password
       SECRET_PROVIDER_ACCESS_TOKEN_FILE: /run/secrets/1pw_token
       TZ: America/New_York
