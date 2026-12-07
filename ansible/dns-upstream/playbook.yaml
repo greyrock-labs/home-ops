@@ -105,6 +105,8 @@
               - wireguard-tools
               # deb822_repository (CrowdSec repo) needs it; fresh images lack it.
               - python3-debian
+              # The geo-block refresh jobs; fresh 26.04 images ship without cron.
+              - cron
             state: present
             update_cache: false
 
