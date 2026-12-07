@@ -91,8 +91,8 @@ a("add comment=wan interface=ether1 use-peer-dns=no")
 a("/ip dns")
 a("set allow-remote-requests=no mdns-repeat-ifaces=vlan10-internal,vlan20-servers servers=9.9.9.9,149.112.112.112")
 a("/ip firewall address-list")
-a("add address=10.1.20.23 comment=dns-dns-01 list=dns")
-a("add address=10.1.20.25 comment=dns-dns-02 list=dns")
+a("add address=10.1.20.23 comment=dns-01 list=dns")
+a("add address=10.1.20.25 comment=dns-02 list=dns")
 a("/ip firewall filter")
 F = [
     'chain=input comment="accept established,related,untracked" connection-state=established,related,untracked action=accept',

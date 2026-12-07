@@ -11,7 +11,7 @@ what it is: the job, plus a number where there is more than one.
 | blather    | `resolver-02.vps.greyrock.io`        | `resolver-02` (Technitium), `status-resolver-02` (Gatus) |
 | gallivant  | `tailscale-exit-01.internal.greyrock.io` |                                             |
 | hullabaloo | `fluxer.vps.greyrock.io`             |                                                 |
-| skedaddle  | `proxy.vps.greyrock.io`              |                                                 |
+| skedaddle  | `public-edge.vps.greyrock.io`        | `status-public-edge` (Gatus), `public-edge-doco-cd` |
 | hobnob     | `dns-01.internal.greyrock.io`        | `dns-01` (Technitium), `kea-sync-01`, `dns-sync` |
 | gabble     | `dns-02.internal.greyrock.io`        | `dns-02` (Technitium), `kea-sync-02`            |
 | codswallop | `nas.internal.greyrock.io`           |                                                 |
@@ -59,10 +59,40 @@ what it is: the job, plus a number where there is more than one.
      `fluxer-doco-cd.greyrock.io` (`fluxer.cadshosting.com` never dropped); CrowdSec fields
      renamed, machine and bouncer `fluxer` checking in, `hullabaloo` entries deleted; playbook
      run (hostname, doco-cd path); `known_hosts` swapped. No `hullabaloo` left outside the plans.
-4. [ ] skedaddle → proxy
-5. [ ] hobnob, gabble → dns-01, dns-02
-6. [ ] codswallop → nas
+4. [x] skedaddle → public-edge (the home WAN name `public-edge.greyrock.io` → `home-wan.greyrock.io`)
+   - Result (2026-12-07): done in #1248 plus live steps. New public names live, old ones gone;
+     1Password items and CrowdSec/Gatus fields renamed (`public_edge_gatus_hostname` =
+     `status-public-edge.greyrock.io`); CrowdSec machine `public-edge` and bouncer `public_edge`
+     checking in, 13 old `skedaddle` entries deleted; playbook run (hostname, tunnel endpoint
+     `home-wan`, doco-cd path); router and NetBox labels renamed; `known_hosts` and SSH config
+     updated. Tunnel up, status page, Fluxer and the heartbeat stayed green throughout.
+5. [x] hobnob, gabble → dns-01, dns-02
+   - Result (2026-12-07): done in #1251 plus live steps. Technitium cluster rebuilt (backups first;
+     gabble left, cluster deleted, server domains set, re-initialised on dns-01 with the same five
+     catalog zones, dns-02 rejoined): nodes `dns-01/dns-02.dns.internal.greyrock.io`. Services
+     moved to `greyrock.io` (`dns-0x`, `dns-0x-dns-sync`, `dns-0x-kea-sync`); old dexd and cluster
+     records deleted; Kea HA peers renamed; NetBox IPs, webhooks and switch ports, office-c08pf
+     port names, router comments, 1Password Technitium URLs, `known_hosts`, Safari renamed.
+     CoreDNS cached the not-yet-created names and had to be restarted (externaldns-technitium
+     crash-looped and the public-edge heartbeat failed for ~25 min until then).
+
+6. [x] codswallop → nas
+   - Result (2026-12-07): done in #1253 plus live steps. NetBox names first, then merge, so the nine
+     NFS apps restarted straight onto `nas.internal.greyrock.io` (all Running). TrueNAS hostname
+     set via `network.configuration.update`; playbook re-pointed doco-cd; switch ports, router BGP
+     connection `frr-nas-transit` (rename kept the session up), 1Password `nas-password`,
+     `known_hosts`/SSH config and Safari renamed. Also moved the three c08zp switches'
+     `known_hosts` entries from short names to FQDNs.
+
 7. [ ] kerfuffle → k8s-01 (Kubernetes node name; its own design before starting)
+   - Deferred (2026-12-07, Todd's call): kerfuffle keeps its name until a rebuild or migration.
+     The node name is pinned into 61 PersistentVolumes (59 `miroir-local` volumes with
+     `miroir.home-operations.com/node=kerfuffle`, 2 NVR volumes with `kubernetes.io/hostname`).
+     PV node affinity is immutable, so a Talos hostname change means recreating and re-binding
+     every volume (full app outage); the MiroirNode name, the etcd member and the old Node object
+     also follow. Talos takes a while to reissue the cluster certificate after a hostname change.
+     A full rename needs its own design and runbook first.
+
 
 ## Step 1: natter, blather
 
@@ -93,3 +123,12 @@ Changes, in one PR plus the live steps:
 
 Check: both tunnels up, probes and Gatus green, the four new URLs load, and
 `grep -rni 'natter\|blather'` returns only this plan.
+
+## Follow-ups
+
+- [ ] public-edge's tunnel works the other way round from the resolvers': the VPS dials
+  `home-wan.greyrock.io:51822` and the router keeps UDP 51822 open on the WAN. Make it like the
+  resolvers (router dials the VPS's fixed address, VPS has no endpoint), then close 51822.
+- [ ] Point NTP on the ICX switches at IP addresses instead of names.
+- [ ] Restart CoreDNS (or wait 30 min) after any rename that creates new `greyrock.io` names the
+  cluster looked up before they existed.
