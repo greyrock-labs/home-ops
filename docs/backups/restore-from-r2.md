@@ -1,13 +1,13 @@
 # Restoring from the Cloudflare R2 offsite copy
 
-Use this when TrueNAS (`codswallop`) and its S3 data are gone, with or without the
+Use this when TrueNAS (`nas`) and its S3 data are gone, with or without the
 cluster. If only the cluster is lost and TrueNAS S3 is intact, skip to
 [Bootstrap the cluster](#3-bootstrap-the-cluster).
 
 ## What is where
 
 Everything that matters is backed up to TrueNAS S3 (`https://s3.greyrock.io`,
-Traefik on `codswallop` → `10.1.20.12:9000`) and mirrored nightly to R2:
+Traefik on `nas` → `10.1.20.12:9000`) and mirrored nightly to R2:
 
 | TrueNAS bucket | R2 bucket                 | Contents                                                      | Mirrored by                                             |
 | -------------- | ------------------------- | ------------------------------------------------------------- | ------------------------------------------------------- |
@@ -61,8 +61,8 @@ step 2 is verified.
 
 ## 1. Rebuild TrueNAS S3
 
-1. Bring the S3 service back on `codswallop` so `https://s3.greyrock.io` answers
-   (Traefik route: `docker/codswallop/02-traefik/docker-compose.yaml`).
+1. Bring the S3 service back on `nas` so `https://s3.greyrock.io` answers
+   (Traefik route: `docker/nas/02-traefik/docker-compose.yaml`).
 2. Create the buckets `kopiur`, `cnpg` and `kanidm`.
 3. Create one access key per bucket and store them in the three
    `TrueNAS S3 - *` items (`username` = access key, `password` = secret key),

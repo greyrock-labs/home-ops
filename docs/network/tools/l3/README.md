@@ -80,17 +80,17 @@ Want: one binding `<spectrum /56 base>::/59`, the client `bound`, pool `office-p
 
 ### BGP over transit
 
-Merge the BGP PR (Cilium and codswallop FRR peer with 10.1.20.1/AS 64516 and
+Merge the BGP PR (Cilium and nas FRR peer with 10.1.20.1/AS 64516 and
 10.255.0.1/AS 64513). The old sessions drop and the transit ones come up; the service
 /32s can blip for a few seconds. FRR reads its config only at start:
 
 ```sh
-ssh codswallop 'docker exec frr vtysh -c "show bgp summary"'   # restart frr if it still shows 10.1.20.1 as 64513
+ssh nas 'docker exec frr vtysh -c "show bgp summary"'   # restart frr if it still shows 10.1.20.1 as 64513
 ssh $GW '/routing bgp session print; /ip route print where bgp'
-ssh $GW '/routing bgp connection disable cilium-kerfuffle,frr-codswallop'
+ssh $GW '/routing bgp connection disable cilium-kerfuffle,frr-nas'
 ```
 
-Want: `cilium-kerfuffle-transit` and `frr-codswallop-transit` established, all /32s via
+Want: `cilium-kerfuffle-transit` and `frr-nas-transit` established, all /32s via
 10.1.20.10 / 10.1.20.12. Disabling the 10.1.20.1-sourced connections is required: that
 address leaves the RB5009 in step 2.
 
@@ -145,7 +145,7 @@ To roll back early instead: `ssh $GW '/import file-name=3-rollback-gw.rsc'` and
   (`office-gw (RB5009) backup` / `export`, Infrastructure vault).
 - After a quiet week, on office-gw: remove `vlan10-internal`, `vlan20-servers`, their
   disabled addresses, the `l3:` ND entries, the disabled `cilium-kerfuffle` and
-  `frr-codswallop` connections, the VLAN 10/20 entries from the bridge VLAN table, and the
+  `frr-nas` connections, the VLAN 10/20 entries from the bridge VLAN table, and the
   step files on both devices. Keep everything else.
 
 ## Notes

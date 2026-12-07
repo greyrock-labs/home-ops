@@ -27,7 +27,7 @@ Alertmanager routing (`alertmanagerconfig.yaml`):
   `alertname` and `namespace`. Repeats every 12h.
 
 Silences are managed by silence-operator (`kubernetes/apps/observability/silence-operator/silences/`):
-`KubeHpaMaxedOut`, and `NodeMemoryHighUtilization` on codswallop.
+`KubeHpaMaxedOut`, and `NodeMemoryHighUtilization` on nas.
 
 Rules: all kube-prometheus-stack default rules are on (including `TargetDown`, warning after
 10m, for any scrape target), plus the PrometheusRules shipped next to each app. Prometheus
@@ -38,11 +38,11 @@ What Prometheus scrapes outside the cluster (all on the LAN):
 
 | What                 | Targets                                                                  | Where it's defined                                  |
 | -------------------- | ------------------------------------------------------------------------ | --------------------------------------------------- |
-| node-exporter        | codswallop, dns-02, dns-01, tailscale-exit-01 (and kerfuffle in-cluster)         | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| node-exporter        | nas, dns-02, dns-01, tailscale-exit-01 (and kerfuffle in-cluster)         | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | smartctl-exporter    | the same five                                                            | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | CenterClick NTP      | time1–4 metrics                                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
-| Blackbox ICMP        | codswallop, home (HA), both iotawatts, the Bambu printer                 | `blackbox-exporter/app/probes.yaml`                 |
-| Blackbox TCP / TLS   | codswallop NFS (2049); the certificate on `home.internal.greyrock.io`    | `blackbox-exporter/app/probes.yaml`                 |
+| Blackbox ICMP        | nas, home (HA), both iotawatts, the Bambu printer                 | `blackbox-exporter/app/probes.yaml`                 |
+| Blackbox TCP / TLS   | nas NFS (2049); the certificate on `home.internal.greyrock.io`    | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox HTTP        | CenterClick flash status, time1–4                                        | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox DNS         | dns-01 and dns-02 (`dns_home`, `dns_home_public`); resolver-01 and resolver-02 over the tunnels (`dns_upstream`) | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox ICMP tunnel | resolver-01 and resolver-02 tunnel IPs (`wg_upstream`)                            | `blackbox-exporter/app/probes.yaml`                 |

@@ -54,7 +54,7 @@
 
         - name: doco-cd | Copy docker-compose app file
           ansible.builtin.copy:
-            src: ../../docker/codswallop/.doco-cd/docker-compose.app.yaml
+            src: ../../docker/nas/.doco-cd/docker-compose.app.yaml
             dest: "{{ dococd_config_dir }}/docker-compose.yaml"
             owner: truenas_admin
             group: truenas_admin

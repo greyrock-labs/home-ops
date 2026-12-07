@@ -188,7 +188,7 @@ Per-port names and VLANs are in NetBox.
 
 `kerfuffle` is the Talos node. Its `bond0` is `active-backup` over a single link,
 **not** LACP, so it takes a plain port with no LAG, with VLANs 10 and 60 tagged for
-Multus. `codswallop` is the TrueNAS host, on a plain VLAN 20 port (`enp36s0f0`, no bond).
+Multus. `nas` is the TrueNAS host, on a plain VLAN 20 port (`enp36s0f0`, no bond).
 
 **Office C08PF** is a two-unit stack; unit 1 (priority 128, holding the uplink) is active.
 The stack link is `1/2/1`-`2/2/1`; those are the only stack ports, so `1/2/2` and `2/2/2`
@@ -333,7 +333,7 @@ clear Module 2 first.
 
 C08PF supports 10-Gbps stacking only, which is moot here - the ports are 10G.
 
-Note when searching: `garage` in `docker/codswallop/04-garage/` and the kanidm
+Note when searching: `garage` in `docker/nas/04-garage/` and the kanidm
 `oauth2-garage-ui` refer to the Garage S3 software, not the room.
 
 

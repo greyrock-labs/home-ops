@@ -89,7 +89,7 @@ spec:
               # Configure redis integration
               PAPERLESS_REDIS: redis://paperless-valkey:6379
               # Configure user permissions
-              # Only affects local storage; NFS access is mapall'd to k8s:users (1000:100) on codswallop
+              # Only affects local storage; NFS access is mapall'd to k8s:users (1000:100) on nas
               USERMAP_GID: "100"
               # Configure admin user
               PAPERLESS_ADMIN_USER:
@@ -128,7 +128,7 @@ spec:
       nas:
         type: nfs
         path: /mnt/tank/apps/paperless
-        server: codswallop.internal.greyrock.io
+        server: nas.internal.greyrock.io
         advancedMounts:
           paperless:
             app:

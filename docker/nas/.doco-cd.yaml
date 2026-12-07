@@ -1,5 +1,5 @@
 ---
-working_dir: ./docker/codswallop
+working_dir: ./docker/nas
 auto_discovery:
   enabled: true
   depth: 1

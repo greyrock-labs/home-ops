@@ -8,7 +8,7 @@ set -eu
 
 CERT_FILE="${CERT_FILE:-/certs/tls.crt}"
 KEY_FILE="${KEY_FILE:-/certs/tls.key}"
-TARGETS="codswallop|kvm-codswallop.internal.greyrock.io kerfuffle|kvm-kerfuffle.internal.greyrock.io"
+TARGETS="nas|kvm-nas.internal.greyrock.io kerfuffle|kvm-kerfuffle.internal.greyrock.io"
 
 # shellcheck disable=SC2086
 CURL="curl -k -sS --connect-timeout 10 --max-time 60"
@@ -20,7 +20,7 @@ CURL_RETRY="$CURL --retry 4 --retry-delay 5 --retry-connrefused --retry-all-erro
 
 password_for() {
     case "${1:?no bmc name}" in
-        codswallop) printf '%s' "${CODSWALLOP_PASSWORD:?CODSWALLOP_PASSWORD not set}" ;;
+        nas) printf '%s' "${NAS_PASSWORD:?NAS_PASSWORD not set}" ;;
         kerfuffle) printf '%s' "${KERFUFFLE_PASSWORD:?KERFUFFLE_PASSWORD not set}" ;;
         *) return 1 ;;
     esac

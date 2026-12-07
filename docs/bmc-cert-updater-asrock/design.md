@@ -17,7 +17,7 @@ schedule, uploading only when the certificate changes.
 
 | Board (host)                        | BMC URL                                       | BMC IP     |
 | ----------------------------------- | --------------------------------------------- | ---------- |
-| codswallop (TrueNAS NAS)            | `https://kvm-codswallop.internal.greyrock.io` | 10.1.20.13 |
+| nas (TrueNAS NAS)            | `https://kvm-nas.internal.greyrock.io` | 10.1.20.13 |
 | kerfuffle (Talos controlplane host) | `https://kvm-kerfuffle.internal.greyrock.io`  | 10.1.20.11 |
 
 The hostnames already resolve to the BMC IPs and are covered by the
@@ -74,7 +74,7 @@ of the ClusterSecretStore vaults: Kubernetes / Automation / Services):
 | secretKey (env var name) | 1Password item | property (field)      |
 | ------------------------ | -------------- | --------------------- |
 | `UPDATER_USERNAME`       | Cert Updater   | `updater-username`    |
-| `CODSWALLOP_PASSWORD`    | Cert Updater   | `codswallop-password` |
+| `NAS_PASSWORD`    | Cert Updater   | `nas-password` |
 | `KERFUFFLE_PASSWORD`     | Cert Updater   | `kerfuffle-password`  |
 
 Note: the 1Password field names keep their hyphens; the Secret keys use underscores
@@ -125,7 +125,7 @@ is never imported at all — leaving `block-all-egress` denying everything for t
 
 ## Push script behavior
 
-Runs per BMC (codswallop, then kerfuffle; a failure on the first does not stop the
+Runs per BMC (nas, then kerfuffle; a failure on the first does not stop the
 second — both are attempted, and the job exits non-zero if either failed). Mechanism is
 the community-verified ASRock Rack web API for X570D4U-2L2T (AST2500):
 
@@ -160,7 +160,7 @@ first successful push). No openssl/jq dependency — string handling only.
 
 | Failure                                                    | Detection                       | Recovery                                                                                                                                                             |
 | ---------------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Upload wedges BMC web UI (known X570D4U-2L2T firmware bug) | Web UI unreachable after a push | `ipmitool mc reset cold` — local on codswallop (fan duty reverts until CoolerControl re-applies it; expect a brief fan ramp), over-LAN from codswallop for kerfuffle |
+| Upload wedges BMC web UI (known X570D4U-2L2T firmware bug) | Web UI unreachable after a push | `ipmitool mc reset cold` — local on nas (fan duty reverts until CoolerControl re-applies it; expect a brief fan ramp), over-LAN from nas for kerfuffle |
 | Login failure (locked account / password drift)            | Job fails at login step         | Fix the account or the `Cert Updater` item; ExternalSecret refreshes within 12h                                                                                      |
 | Cert Secret missing / not yet issued                       | Pod mount or file check fails   | `dependsOn` ordering makes this a first-rollout edge only; next run self-heals                                                                                       |
 | BMC unreachable                                            | curl timeout, job fails         | Investigate BMC/network manually                                                                                                                                     |

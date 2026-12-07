@@ -209,7 +209,7 @@ depend on anything at home.
 Reservations live only in NetBox: each is an IP address tagged `dhcp-reservation`, with the
 device name as its description and `MAC <mac>; DHCP server <dhcp-vlanNN>` in its comments.
 The `dhcp-vlanNN` name only picks the Kea subnet now. Reservations for hosts with static
-addresses (Scrypted, Bambuddy, Codswallop) only hold the address and name. kea-sync puts
+addresses (Scrypted, Bambuddy, nas) only hold the address and name. kea-sync puts
 every change into Kea within seconds, and dns-sync puts the address's `dns_name` into
 Technitium's `internal.greyrock.io` (A and PTR). DHCP itself registers nothing; Technitium's Top Clients shows
 clients by name through reverse lookup. Anything dynamic has no DNS name and shows in
@@ -258,11 +258,11 @@ multihop 2). `office-crs309` (AS 64516) peers with the same hosts on 10.1.20.1 a
 only the service /32s. Next hops resolve through the static VLAN 20 route, which is
 `scope=10` for that reason.
 
-The peers are kerfuffle (Cilium, `CiliumBGPClusterConfig`) and codswallop (FRR,
-`docker/codswallop/00-frr/config/frr.conf`); their addresses and ASNs are in NetBox.
+The peers are kerfuffle (Cilium, `CiliumBGPClusterConfig`) and nas (FRR,
+`docker/nas/00-frr/config/frr.conf`); their addresses and ASNs are in NetBox.
 
 The Cilium config selects all linux nodes with one `localASN` and both peers,
-so any k8s node peers the same way. codswallop advertises `10.1.25.21/32`; Cilium
+so any k8s node peers the same way. nas advertises `10.1.25.21/32`; Cilium
 advertises the load-balancer /32s.
 
 RouterOS 7 specifics: an `instance` is mandatory and carries the AS - `as=` on a

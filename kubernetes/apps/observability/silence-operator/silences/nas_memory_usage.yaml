@@ -3,10 +3,10 @@
 apiVersion: observability.giantswarm.io/v1alpha2
 kind: Silence
 metadata:
-  name: codswallop-memory-usage
+  name: nas-memory-usage
 spec:
   matchers:
     - name: alertname
       value: NodeMemoryHighUtilization
     - name: instance
-      value: codswallop.internal.greyrock.io:9100
+      value: nas.internal.greyrock.io:9100

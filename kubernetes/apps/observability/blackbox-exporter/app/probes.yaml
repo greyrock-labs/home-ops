@@ -13,9 +13,9 @@ spec:
       static:
         - bambu-a1-printer.internal.greyrock.io
         - basement-iotawatt.internal.greyrock.io
-        - codswallop.internal.greyrock.io
         - garage-iotawatt.internal.greyrock.io
         - home.internal.greyrock.io
+        - nas.internal.greyrock.io
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/probe_v1.json
 apiVersion: monitoring.coreos.com/v1
@@ -50,7 +50,7 @@ spec:
   targets:
     staticConfig:
       static:
-        - codswallop.internal.greyrock.io:2049
+        - nas.internal.greyrock.io:2049
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/probe_v1.json
 apiVersion: monitoring.coreos.com/v1

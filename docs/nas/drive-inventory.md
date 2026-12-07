@@ -1,6 +1,6 @@
-# codswallop drive inventory — `tank`
+# nas drive inventory — `tank`
 
-Host: `codswallop` (TrueNAS SCALE), Supermicro SC846 chassis, 24 front hot-swap
+Host: `nas` (TrueNAS SCALE), Supermicro SC846 chassis, 24 front hot-swap
 bays wired 6 rows x 4 columns. Physical position was read off each drive by
 pulling it and reading the serial; the OS only auto-resolved 16 of 24 bays
 via sysfs (`sesutil` isn't installed on this box), so the rest were confirmed

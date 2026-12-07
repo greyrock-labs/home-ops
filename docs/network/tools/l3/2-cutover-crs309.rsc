@@ -11,7 +11,7 @@
 /ipv6 nd add advertise-dns=no interface=vlan20-servers ra-interval=30s-1m
 /ip route set [find dst-address="0.0.0.0/0" gateway="10.1.99.1"] gateway=10.255.0.1
 /ip dhcp-relay enable relay-vlan10,relay-vlan20
-/routing bgp connection enable l3-cilium-kerfuffle,l3-frr-codswallop
+/routing bgp connection enable l3-cilium-kerfuffle,l3-frr-nas
 /ip dns set mdns-repeat-ifaces=vlan10-internal,vlan20-servers
 /interface ethernet switch set switch1 l3-hw-offloading=yes
 /interface ethernet switch l3hw-settings set ipv6-hw=yes

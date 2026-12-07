@@ -21,14 +21,14 @@ spec:
             remoteRef:
               key: Cert Updater
               property: updater-username
-          - secretKey: CODSWALLOP_PASSWORD
-            remoteRef:
-              key: Cert Updater
-              property: codswallop-password
           - secretKey: KERFUFFLE_PASSWORD
             remoteRef:
               key: Cert Updater
               property: kerfuffle-password
+          - secretKey: NAS_PASSWORD
+            remoteRef:
+              key: Cert Updater
+              property: nas-password
     networkpolicies:
       bmc-cert-updater-asrock:
         type: cilium

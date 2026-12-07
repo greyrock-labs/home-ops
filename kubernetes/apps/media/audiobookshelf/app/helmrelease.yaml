@@ -96,7 +96,7 @@ spec:
                 subPath: tmp
       nfs-nas-media:
         type: nfs
-        server: codswallop.internal.greyrock.io
+        server: nas.internal.greyrock.io
         path: /mnt/tank/media
         advancedMounts:
           audiobookshelf:

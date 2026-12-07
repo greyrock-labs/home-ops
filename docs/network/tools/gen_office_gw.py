@@ -184,7 +184,7 @@ for f in F6:
     a("add " + f)
 a("/routing bgp connection")
 a('add afi=ip comment="cilium lb pool" instance=greyrock local.address=10.1.20.1 .role=ebgp name=cilium-kerfuffle remote.address=10.1.20.10 .as=64514')
-a('add afi=ip comment="nas service ip" instance=greyrock local.address=10.1.20.1 .role=ebgp name=frr-codswallop remote.address=10.1.20.12 .as=64515')
+a('add afi=ip comment="nas service ip" instance=greyrock local.address=10.1.20.1 .role=ebgp name=frr-nas remote.address=10.1.20.12 .as=64515')
 a("/system clock")
 a("set time-zone-autodetect=no time-zone-name=America/New_York")
 a("/system identity")

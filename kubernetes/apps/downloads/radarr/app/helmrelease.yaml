@@ -158,7 +158,7 @@ spec:
       media:
         type: nfs
         path: /mnt/tank/media
-        server: codswallop.internal.greyrock.io
+        server: nas.internal.greyrock.io
         globalMounts:
           - path: /data/nas-media
       tmpfs:
