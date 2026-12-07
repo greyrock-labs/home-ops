@@ -117,6 +117,15 @@ spec:
       static:
         - 10.254.53.2:53
         - 10.254.53.6:53
+      relabelingConfigs:
+        - sourceLabels: [__param_target]
+          regex: 10\.254\.53\.2(:.*)?
+          targetLabel: host
+          replacement: natter
+        - sourceLabels: [__param_target]
+          regex: 10\.254\.53\.6(:.*)?
+          targetLabel: host
+          replacement: blather
 ---
 # The WireGuard tunnels to natter and blather.
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/probe_v1.json
@@ -134,3 +143,12 @@ spec:
       static:
         - 10.254.53.2
         - 10.254.53.6
+      relabelingConfigs:
+        - sourceLabels: [__param_target]
+          regex: 10\.254\.53\.2(:.*)?
+          targetLabel: host
+          replacement: natter
+        - sourceLabels: [__param_target]
+          regex: 10\.254\.53\.6(:.*)?
+          targetLabel: host
+          replacement: blather

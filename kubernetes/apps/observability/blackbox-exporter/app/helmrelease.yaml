@@ -148,7 +148,7 @@ spec:
             severity: warning
           annotations:
             summary: |-
-              Upstream resolver or tunnel {{ $labels.instance }} ({{ $labels.job }}) is failing; the other one is carrying home DNS
+              {{ if eq $labels.job "wg_upstream" }}The tunnel to {{ $labels.host }} ({{ $labels.instance }}) is not answering ping{{ else }}{{ $labels.host }} ({{ $labels.instance }}) is not answering DNS over its tunnel{{ end }}
         - alert: UpstreamDnsDown
           expr: sum(probe_success{job="dns_upstream"}) == 0
           for: 2m
@@ -156,7 +156,7 @@ spec:
             severity: critical
           annotations:
             summary: |-
-              Neither natter nor blather answers DNS; home resolvers can only serve cached names
+              Neither natter nor blather is answering DNS over its tunnel
     securityContext:
       readOnlyRootFilesystem: true
       allowPrivilegeEscalation: false
