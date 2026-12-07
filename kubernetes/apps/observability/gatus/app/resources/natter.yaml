@@ -1,0 +1,11 @@
+---
+endpoints:
+  - name: natter | ping
+    group: vps
+    url: icmp://192.210.150.84
+    interval: 1m
+    ui:
+      hide-url: true
+      hide-hostname: true
+    conditions:
+      - "[CONNECTED] == true"

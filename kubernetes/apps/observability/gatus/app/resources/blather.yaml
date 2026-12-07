@@ -1,0 +1,11 @@
+---
+endpoints:
+  - name: blather | ping
+    group: vps
+    url: icmp://64.188.8.13
+    interval: 1m
+    ui:
+      hide-url: true
+      hide-hostname: true
+    conditions:
+      - "[CONNECTED] == true"

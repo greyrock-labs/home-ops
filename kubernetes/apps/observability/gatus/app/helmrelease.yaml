@@ -84,8 +84,12 @@ spec:
             subPath: config.yaml
           - path: /config/config-skedaddle.yaml
             subPath: skedaddle.yaml
+          - path: /config/config-blather.yaml
+            subPath: blather.yaml
           - path: /config/config-hullabaloo.yaml
             subPath: hullabaloo.yaml
+          - path: /config/config-natter.yaml
+            subPath: natter.yaml
     rbac:
       roles:
         gatus:
