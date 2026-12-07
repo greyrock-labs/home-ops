@@ -124,9 +124,10 @@ spec:
               The host {{ $labels.instance }} is currently unreachable
         # Capture sends every client to hobnob alone, so hobnob not answering
         # is a house-wide outage. If both home resolvers are down the cluster
-        # can't resolve Pushover either; skedaddle's home/heartbeat is the backstop.
+        # can't resolve Pushover either; Gatus on natter and blather (which
+        # resolve through their provider) alerts instead.
         - alert: HomeDnsDown
-          expr: max by (instance) (1 - probe_success{job=~"dns_home|dns_home_public", instance=~"10.1.20.23:.*"}) == 1
+          expr: max by (instance) (1 - probe_success{job="dns_home", instance=~"10.1.20.23:.*"}) == 1
           for: 2m
           labels:
             severity: critical
@@ -134,13 +135,24 @@ spec:
             summary: |-
               hobnob ({{ $labels.instance }}) is not answering DNS; every captured client is without DNS
         - alert: HomeDnsDegraded
-          expr: max by (instance) (1 - probe_success{job=~"dns_home|dns_home_public", instance=~"10.1.20.25:.*"}) == 1
+          expr: max by (instance) (1 - probe_success{job="dns_home", instance=~"10.1.20.25:.*"}) == 1
           for: 5m
           labels:
             severity: warning
           annotations:
             summary: |-
               gabble ({{ $labels.instance }}) is not answering DNS
+        # Home Technitium answers (dns_home passes) but cannot resolve public
+        # names while at least one upstream is answering. With both upstreams
+        # down, UpstreamDnsDown covers it instead.
+        - alert: HomeDnsPublicFailing
+          expr: (1 - probe_success{job="dns_home_public"}) == 1 and on(instance) probe_success{job="dns_home"} == 1 and on() sum(probe_success{job="dns_upstream"}) > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: |-
+              {{ if eq $labels.instance "10.1.20.23:53" }}hobnob{{ else }}gabble{{ end }} ({{ $labels.instance }}) answers but cannot resolve public names through natter/blather
         - alert: UpstreamDnsDegraded
           expr: (1 - probe_success{job="dns_upstream"}) == 1 or (1 - probe_success{job="wg_upstream"}) == 1
           for: 5m
