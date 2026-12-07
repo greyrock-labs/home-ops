@@ -38,7 +38,7 @@ What Prometheus scrapes outside the cluster (all on the LAN):
 
 | What                 | Targets                                                                  | Where it's defined                                  |
 | -------------------- | ------------------------------------------------------------------------ | --------------------------------------------------- |
-| node-exporter        | codswallop, gabble, hobnob, gallivant (and kerfuffle in-cluster)         | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| node-exporter        | codswallop, gabble, hobnob, tailscale-exit-01 (and kerfuffle in-cluster)         | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | smartctl-exporter    | the same five                                                            | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | CenterClick NTP      | time1–4 metrics                                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | Blackbox ICMP        | codswallop, home (HA), both iotawatts, the Bambu printer                 | `blackbox-exporter/app/probes.yaml`                 |

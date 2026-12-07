@@ -41,7 +41,13 @@ what it is: the job, plus a number where there is more than one.
 
 ## Order
 
-1. [ ] natter, blather → resolver-01, resolver-02
+1. [x] natter, blather → resolver-01, resolver-02
+   - Result (2026-12-07): done in #1245 plus live steps. Router interfaces, comments and peer
+     endpoints renamed (tunnels never dropped); playbook run; CrowdSec machines `resolver-01/02`
+     and bouncers `resolver_01/02` registered, old ones deleted; old dexd records removed, new
+     ones in `greyrock.io`; NetBox, 1Password, `known_hosts` and Safari updated. All DNS probes
+     and both resolvers' Gatus green, no alerts, no `natter`/`blather` left outside the plans.
+     Technitium's server name and the apt timers wait for the next playbook run (#1246).
 2. [ ] gallivant → tailscale-exit-01
 3. [ ] hullabaloo → fluxer
 4. [ ] skedaddle → proxy

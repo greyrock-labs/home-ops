@@ -1,5 +1,5 @@
 ---
-working_dir: ./docker/gallivant
+working_dir: ./docker/tailscale-exit-01
 auto_discovery:
   enabled: true
   depth: 1

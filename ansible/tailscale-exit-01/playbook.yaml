@@ -1,5 +1,5 @@
 ---
-- name: Configure Gallivant Tailscale router and Docker host
+- name: Configure tailscale-exit-01 Tailscale router and Docker host
   hosts: all
   become: true
   gather_facts: false
@@ -7,9 +7,9 @@
     ansible_user: todd
     ansible_python_interpreter: auto_silent
     ansible_ssh_use_tty: false
-    gallivant_lan_interface: eno1
+    lan_interface: eno1
     dococd_config_dir: /opt/doco-cd
-    gallivant_lan_connection: Wired connection 1
+    lan_connection: Wired connection 1
 
   tasks:
     - name: Check host connectivity
@@ -60,13 +60,13 @@
         # Keep the hostname stable rather than taking DHCP's transient one.
         - name: system | Set the static hostname
           ansible.builtin.hostname:
-            name: gallivant
+            name: tailscale-exit-01
 
     - name: packages
       tags:
         - packages
       block:
-        # Tailscale runs in Docker (docker/gallivant/02-tailscale); the
+        # Tailscale runs in Docker (docker/tailscale-exit-01/02-tailscale); the
         # layered package and its repository are removed.
         - name: packages | Remove the Tailscale repository
           ansible.builtin.file:
@@ -113,7 +113,7 @@
 
         - name: packages | Reboot into the staged rpm-ostree deployment
           ansible.builtin.reboot:
-            msg: Rebooting Gallivant into the deployment containing the required packages
+            msg: Rebooting tailscale-exit-01 into the deployment containing the required packages
             reboot_timeout: 1800
             test_command: rpm-ostree status --booted
           when: >-
@@ -180,8 +180,8 @@
 
         - name: network | Preserve DHCP on the LAN interface
           community.general.nmcli:
-            conn_name: "{{ gallivant_lan_connection }}"
-            ifname: "{{ gallivant_lan_interface }}"
+            conn_name: "{{ lan_connection }}"
+            ifname: "{{ lan_interface }}"
             type: ethernet
             autoconnect: true
             method4: auto
@@ -218,7 +218,7 @@
         - name: firewall | Bind the LAN interface to public
           ansible.posix.firewalld:
             zone: public
-            interface: "{{ gallivant_lan_interface }}"
+            interface: "{{ lan_interface }}"
             permanent: true
             immediate: true
             state: enabled
@@ -288,7 +288,7 @@
       tags:
         - docker
       block:
-        # Gallivant routes Tailscale subnet traffic; Docker must not set the
+        # tailscale-exit-01 routes Tailscale subnet traffic; Docker must not set the
         # FORWARD policy to DROP.
         - name: docker | Create the config directory
           ansible.builtin.file:
@@ -328,7 +328,7 @@
 
         - name: doco-cd | Copy docker-compose app file
           ansible.builtin.copy:
-            src: ../../docker/gallivant/.doco-cd/docker-compose.app.yaml
+            src: ../../docker/tailscale-exit-01/.doco-cd/docker-compose.app.yaml
             dest: "{{ dococd_config_dir }}/docker-compose.yaml"
             owner: todd
             group: todd

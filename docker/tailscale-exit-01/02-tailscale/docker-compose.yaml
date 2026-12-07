@@ -18,7 +18,7 @@ services:
       TS_AUTH_ONCE: "true"
       TS_DEBUG_FIREWALL_MODE: nftables
       TS_EXTRA_ARGS: --snat-subnet-routes=true --stateful-filtering=false --netfilter-mode=on --ssh=false
-      TS_HOSTNAME: gallivant
+      TS_HOSTNAME: tailscale-exit-01
       TS_ROUTES: 0.0.0.0/0,::/0,10.1.10.0/24,10.1.20.0/24,10.1.25.0/24,10.1.30.0/24,10.1.50.0/24,10.1.60.0/24,10.1.99.0/24
       TS_STATE_DIR: /var/lib/tailscale
       TS_USERSPACE: "false"

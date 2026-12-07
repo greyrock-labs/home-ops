@@ -53,8 +53,8 @@ S = {
     "office-c08pf": {
         "ip": "10.1.99.12", "querier": False,
         "names": {"1/1/1": "time1", "1/1/2": "time2", "1/1/3": "time3", "1/1/4": "time4",
-                  "1/1/5": "homeassistant", "1/1/6": "gallivant", "1/1/7": "kvm-hass", "1/1/8": "kvm-codswallop",
-                  "2/1/1": "kvm-kerfuffle", "2/1/2": "kvm-gallivant", "2/1/3": "kvm-mac-mini",
+                  "1/1/5": "homeassistant", "1/1/6": "tailscale-exit-01", "1/1/7": "kvm-hass", "1/1/8": "kvm-codswallop",
+                  "2/1/1": "kvm-kerfuffle", "2/1/2": "kvm-tailscale-exit-01", "2/1/3": "kvm-mac-mini",
                   "2/1/4": "hobnob", "2/1/5": "kvm-hobnob", "2/1/6": "gabble", "2/1/7": "kvm-gabble",
                   "1/2/2": "uplink-office-crs309"},
         "ap": [],

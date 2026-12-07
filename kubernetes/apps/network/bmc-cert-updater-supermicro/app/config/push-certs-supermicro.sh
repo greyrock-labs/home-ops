@@ -1,6 +1,6 @@
 #!/bin/sh
 # Pushes the *.internal.greyrock.io certificate to the SuperMicro IPMI BMCs
-# at kvm-homeassistant and kvm-gallivant via the BMC web API:
+# at kvm-homeassistant and kvm-tailscale-exit-01 via the BMC web API:
 # login (raw name/pwd) -> mandatory lang cookies -> cert page -> extract CSRF
 # (SmcCsrfInsert("CSRF_TOKEN", "...")) -> upload cert+key -> trigger
 # main_bmcreset (BMC web server doesn't auto-restart on cert load) ->
@@ -11,14 +11,14 @@ set -eu
 
 CERT_FILE="${CERT_FILE:-/certs/tls.crt}"
 KEY_FILE="${KEY_FILE:-/certs/tls.key}"
-TARGETS="homeassistant|kvm-homeassistant.internal.greyrock.io gallivant|kvm-gallivant.internal.greyrock.io"
+TARGETS="homeassistant|kvm-homeassistant.internal.greyrock.io tailscale-exit-01|kvm-tailscale-exit-01.internal.greyrock.io"
 
 CURL="curl -k -sS --connect-timeout 15 --max-time 60"
 
 password_for() {
     case "$1" in
         homeassistant) printf '%s' "${HOMEASSISTANT_PASSWORD:?HOMEASSISTANT_PASSWORD not set}" ;;
-        gallivant) printf '%s' "${GALLIVANT_PASSWORD:?GALLIVANT_PASSWORD not set}" ;;
+        tailscale-exit-01) printf '%s' "${TAILSCALE_EXIT_01_PASSWORD:?TAILSCALE_EXIT_01_PASSWORD not set}" ;;
         *) echo "no password configured for $1" >&2; return 1 ;;
     esac
 }

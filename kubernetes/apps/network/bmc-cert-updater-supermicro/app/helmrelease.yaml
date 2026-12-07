@@ -25,10 +25,10 @@ spec:
             remoteRef:
               key: Cert Updater
               property: homeassistant-password
-          - secretKey: GALLIVANT_PASSWORD
+          - secretKey: TAILSCALE_EXIT_01_PASSWORD
             remoteRef:
               key: Cert Updater
-              property: gallivant-password
+              property: tailscale-exit-01-password
     networkpolicies:
       bmc-cert-updater-supermicro:
         type: cilium
