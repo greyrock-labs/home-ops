@@ -190,8 +190,10 @@ Today nothing checks the DNS service on hobnob or gabble: node-exporter `TargetD
 
 natter and blather rebuild from the repo (compose + Ansible `technitium` tag). hobnob and gabble hold state that lives only in Technitium (settings, blocking setup, cluster, users and zone permissions, reverse zones, hand-made PTRs); gabble is a cluster copy, not a backup.
 
-- [ ] **Step 1:** Inventory what exists only in hobnob's Technitium, checked against the live server.
-- [ ] **Step 2:** Propose a backup (e.g. scheduled Technitium backup copied off the box) and a restore test.
+- [x] **Step 1:** Inventory what exists only in hobnob's Technitium, checked against the live server.
+  - Result (2026-12-07): zones, apps and their config, users/tokens/permissions, settings, cluster config. The cluster copies all but cluster, web service and log settings to dns-02 (`ClusterManager.TransferConfigAsync`), so dns-01 alone is backed up.
+- [x] **Step 2:** Propose a backup (e.g. scheduled Technitium backup copied off the box) and a restore test.
+  - Result (2026-12-07): `docker/dns-01/07-backup` (#1258, #1259): nightly, age-encrypted, R2 `home-ops-technitium-backups`, `TechnitiumBackupMissing` alert; 35 MB without query logs and block list caches. Restore test: the first backup restored into an isolated throwaway Technitium matched dns-01 on zones, every zone's records, users, permissions, blocking config and settings.
 
 ### Task 11 (later): Grafana dashboard for DNS
 
