@@ -10,7 +10,7 @@ services:
     environment:
       # Agent only: alerts go to the cluster LAPI, which holds every decision.
       AGENT_PASSWORD: ${CROWDSEC_AGENT_PASSWORD}
-      AGENT_USERNAME: hullabaloo
+      AGENT_USERNAME: fluxer
       COLLECTIONS: "crowdsecurity/linux crowdsecurity/sshd crowdsecurity/iptables crowdsecurity/caddy"
       DISABLE_LOCAL_API: "true"
       LOCAL_API_URL: https://crowdsec-lapi.greyrock.io

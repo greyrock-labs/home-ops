@@ -3,18 +3,18 @@
 apiVersion: externaldns.k8s.io/v1alpha1
 kind: DNSEndpoint
 metadata:
-  name: hullabaloo
+  name: fluxer
 spec:
   endpoints:
-    - dnsName: hullabaloo.greyrock.io
+    - dnsName: fluxer.vps.greyrock.io
       recordType: A
       targets:
-        - &hullabaloo_ip 192.3.55.67
-    - dnsName: hullabaloo-doco-cd.greyrock.io
+        - &fluxer_ip 192.3.55.67
+    - dnsName: fluxer-doco-cd.greyrock.io
       recordType: A
       targets:
-        - *hullabaloo_ip
+        - *fluxer_ip
     - dnsName: fluxer.cadshosting.com
       recordType: A
       targets:
-        - *hullabaloo_ip
+        - *fluxer_ip

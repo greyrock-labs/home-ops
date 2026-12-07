@@ -1,5 +1,5 @@
 ---
-- name: Bootstrap hullabaloo
+- name: Bootstrap fluxer
   hosts: all
   become: true
   gather_facts: false
@@ -21,7 +21,7 @@
       tags:
         - bootstrap
       ansible.builtin.hostname:
-        name: hullabaloo
+        name: fluxer
 
     # Without this every sudo pays a failed lookup and warns about being
     # unable to resolve the host.
@@ -31,7 +31,7 @@
       ansible.builtin.lineinfile:
         path: /etc/hosts
         regexp: '^127\.0\.1\.1\s'
-        line: "127.0.1.1 hullabaloo"
+        line: "127.0.1.1 fluxer"
         owner: root
         group: root
         mode: "0644"
@@ -49,7 +49,7 @@
           var: doco_api_key
         - key: Infrastructure/Doco-CD/webhook_secret
           var: doco_webhook_secret
-        - key: Infrastructure - Automation/CrowdSec/bouncer_key_hullabaloo
+        - key: Infrastructure - Automation/CrowdSec/bouncer_key_fluxer
           var: crowdsec_api_key
         - key: Developer/Personal SSH Key/public key
           var: todd_ssh_public_key
@@ -230,7 +230,7 @@
 
         - name: doco-cd | Copy docker-compose app file
           ansible.builtin.copy:
-            src: ../../docker/hullabaloo/.doco-cd/docker-compose.app.yaml
+            src: ../../docker/fluxer/.doco-cd/docker-compose.app.yaml
             dest: "{{ dococd_config_dir }}/docker-compose.yaml"
             owner: todd
             group: todd
@@ -289,7 +289,7 @@
         - crowdsec
       block:
         # The bouncer key is registered on the cluster LAPI through its
-        # BOUNCER_KEY_hullabaloo env var, not here.
+        # BOUNCER_KEY_fluxer env var, not here.
         - name: crowdsec | Ensure /etc/apt/keyrings exists
           ansible.builtin.file:
             path: /etc/apt/keyrings

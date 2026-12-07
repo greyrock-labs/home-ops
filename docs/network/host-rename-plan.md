@@ -48,7 +48,12 @@ what it is: the job, plus a number where there is more than one.
      ones in `greyrock.io`; NetBox, 1Password, `known_hosts` and Safari updated. All DNS probes
      and both resolvers' Gatus green, no alerts, no `natter`/`blather` left outside the plans.
      Technitium's server name and the apt timers wait for the next playbook run (#1246).
-2. [ ] gallivant → tailscale-exit-01
+2. [x] gallivant → tailscale-exit-01
+   - Result (2026-12-07): done in #1246 plus live steps. NetBox dns_names (dns-sync swapped the
+     records), 1Password `tailscale-exit-01-password`, playbook run (hostname, doco-cd path),
+     Tailscale machine `tailscale-exit-01` online with its 7 routes, Prometheus scraping both
+     exporters under the new name, office-c08pf port names saved, `known_hosts` and Safari
+     updated. No `gallivant` left outside this plan.
 3. [ ] hullabaloo → fluxer
 4. [ ] skedaddle → proxy
 5. [ ] hobnob, gabble → dns-01, dns-02

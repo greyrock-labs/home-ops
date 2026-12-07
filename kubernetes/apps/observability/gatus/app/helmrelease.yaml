@@ -84,8 +84,8 @@ spec:
             subPath: config.yaml
           - path: /config/config-skedaddle.yaml
             subPath: skedaddle.yaml
-          - path: /config/config-hullabaloo.yaml
-            subPath: hullabaloo.yaml
+          - path: /config/config-fluxer.yaml
+            subPath: fluxer.yaml
           - path: /config/config-resolver-01.yaml
             subPath: resolver-01.yaml
           - path: /config/config-resolver-02.yaml

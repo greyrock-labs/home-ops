@@ -42,7 +42,7 @@ endpoints:
     conditions:
       - "[STATUS] == 200"
 
-# hullabaloo's fluxer-backup-sweep pushes here after each upload to R2, and
+# fluxer's fluxer-backup-sweep pushes here after each upload to R2, and
 # reports success=false if a step fails. No push for 25h fails the endpoint.
 # Either one alerts on the first failure.
 external-endpoints:

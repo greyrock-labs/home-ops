@@ -164,16 +164,16 @@ certificate.
 
 CrowdSec bans and filters at the point where TLS ends and the real client address is known:
 `envoy-external`. One LAPI in the cluster holds every decision, and Envoy and the
-skedaddle, hullabaloo, resolver-01 and resolver-02 firewalls enforce them.
+skedaddle, fluxer, resolver-01 and resolver-02 firewalls enforce them.
 
 ```
 envoy-external access log ─────► agent (DaemonSet) ──┐
 skedaddle sshd (journald) ─────► skedaddle agent ────┤
-hullabaloo sshd + Caddy logs ──► hullabaloo agent ───┼─► LAPI (crowdsec/crowdsec) ◄── CAPI + Console blocklists
+fluxer sshd + Caddy logs ──► fluxer agent ───────────┼─► LAPI (crowdsec/crowdsec) ◄── CAPI + Console blocklists
 AppSec (WAF) alerts ─────────────────────────────────┘        │
                                                               ├─► envoy bouncer ─► ext_authz on envoy-external
                                                               ├─► skedaddle firewall bouncer ─► iptables/ipset
-                                                              └─► hullabaloo firewall bouncer ─► iptables/ipset
+                                                              └─► fluxer firewall bouncer ─► iptables/ipset
 ```
 
 ### Cluster (`kubernetes/apps/crowdsec/crowdsec/`)
@@ -210,15 +210,15 @@ subscribed in the Console.
   when it starts. While running, it keeps its current rules through LAPI outages.
 - Both reach LAPI at `crowdsec-lapi.greyrock.io`, an HTTPRoute on `envoy-external`. Its own
   SecurityPolicy, `crowdsec-lapi`, allows only `104.168.59.58`, `172.18.0.1` and
-  hullabaloo's `192.3.55.67`, and replaces the Gateway's ext_authz for that route, so a ban
-  on skedaddle or hullabaloo cannot cut either off from LAPI.
+  fluxer's `192.3.55.67`, and replaces the Gateway's ext_authz for that route, so a ban
+  on skedaddle or fluxer cannot cut either off from LAPI.
 
-### hullabaloo
+### fluxer
 
-- The Fluxer VPS (`docker/hullabaloo/`, `ansible/hullabaloo/`). Its agent-only CrowdSec
+- The Fluxer VPS (`docker/fluxer/`, `ansible/fluxer/`). Its agent-only CrowdSec
   container (`01-crowdsec`) parses host sshd from journald and Caddy's access logs from
   `/var/log/caddy`, applies the `greyrock/home-wan` whitelist, and sends alerts to the
-  cluster LAPI as machine `hullabaloo`.
+  cluster LAPI as machine `fluxer`.
 - Its host firewall bouncer works like skedaddle's (Ansible tag `crowdsec`), including the
   `DOCKER-USER` chain that covers Caddy's and Fluxer's published ports.
 - It reaches `crowdsec-lapi.greyrock.io` through skedaddle like any other client, and arrives
@@ -235,20 +235,20 @@ All in the 1Password item `Infrastructure - Automation/CrowdSec`:
 | `bouncer_key_envoy`           | envoy bouncer; registered on LAPI by `BOUNCER_KEY_envoy`            |
 | `bouncer_key_skedaddle`       | skedaddle firewall bouncer; registered by `BOUNCER_KEY_skedaddle`   |
 | `skedaddle_machine_password`  | skedaddle agent (`AGENT_PASSWORD` via doco-cd)                      |
-| `bouncer_key_hullabaloo`      | hullabaloo firewall bouncer; registered by `BOUNCER_KEY_hullabaloo` |
-| `hullabaloo_machine_password` | hullabaloo agent (`AGENT_PASSWORD` via doco-cd)                     |
+| `bouncer_key_fluxer`      | fluxer firewall bouncer; registered by `BOUNCER_KEY_fluxer` |
+| `fluxer_machine_password` | fluxer agent (`AGENT_PASSWORD` via doco-cd)                     |
 | `bouncer_key_resolver_01`          | resolver-01 firewall bouncer; registered by `BOUNCER_KEY_resolver_01`         |
 | `resolver_01_machine_password`     | resolver-01 agent (`AGENT_PASSWORD` via doco-cd)                         |
 | `bouncer_key_resolver_02`         | resolver-02 firewall bouncer; registered by `BOUNCER_KEY_resolver_02`       |
 | `resolver_02_machine_password`    | resolver-02 agent (`AGENT_PASSWORD` via doco-cd)                        |
 
 Bouncer keys are re-registered from the env vars on every LAPI start. The `skedaddle`,
-`hullabaloo`, `resolver-01` and `resolver-02` machines are not: they live in the LAPI database. To add one for the first time,
+`fluxer`, `resolver-01` and `resolver-02` machines are not: they live in the LAPI database. To add one for the first time,
 or again if that PVC is lost:
 
 ```
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add skedaddle --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.SKEDADDLE_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
-kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add hullabaloo --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.HULLABALOO_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
+kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add fluxer --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.FLUXER_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add resolver-01 --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.RESOLVER_01_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add resolver-02 --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.RESOLVER_02_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 ```

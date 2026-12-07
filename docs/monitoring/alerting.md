@@ -15,7 +15,7 @@ The cluster Gatus (`status.greyrock.io`, `kubernetes/apps/observability/gatus/`)
 nothing. It has no `alerting` block and Prometheus doesn't scrape it, so the
 `GatusEndpointDown` and `GatusEndpointExposed` rules in its `prometheusrule.yaml` never have
 data and never fire. Its checks (connectivity, external, internal, and the vps pings for
-hullabaloo, skedaddle, resolver-01 and resolver-02) are a status page only.
+fluxer, skedaddle, resolver-01 and resolver-02) are a status page only.
 
 ## Cluster: Prometheus and Alertmanager
 
@@ -63,7 +63,7 @@ resolver-01/resolver-02. The resolver-01/resolver-02 probes carry a `host` label
 These jobs are excluded from `BlackboxProbeFailed`. With both home resolvers down the cluster
 cannot resolve Pushover; the resolver-01 and resolver-02 Gatus alert instead.
 
-Nothing outside the LAN is scraped: no metrics from skedaddle, hullabaloo, resolver-01 or
+Nothing outside the LAN is scraped: no metrics from skedaddle, fluxer, resolver-01 or
 resolver-02 (their DNS is probed over the tunnels).
 
 ## skedaddle Gatus
@@ -101,7 +101,7 @@ alerts when every home resolver is down. Status pages: `https://status-resolver-
 
 Default alert: 3 failures at 1m, 2 successes to resolve.
 
-## gatus-cadshosting (hullabaloo and Fluxer)
+## gatus-cadshosting (fluxer)
 
 | Endpoint                         | Alert                                                                    |
 | -------------------------------- | ------------------------------------------------------------------------ |
@@ -110,8 +110,8 @@ Default alert: 3 failures at 1m, 2 successes to resolve.
 | `fluxer backup`                  | heartbeat from `fluxer-backup-sweep`, 25h; alerts on the first `success=false` or missed push, resolves on one success |
 | `trusttracker.cadshosting.com`   | none                                                                     |
 
-hullabaloo going down shows up as both Fluxer checks failing. There is no host monitoring
-(disk, memory) on hullabaloo.
+The fluxer VPS going down shows up as both Fluxer checks failing. There is no host monitoring
+(disk, memory) on fluxer.
 
 ## Adding an alert
 
@@ -138,4 +138,4 @@ hullabaloo going down shows up as both Fluxer checks failing. There is no host m
 - Gatus state: `https://status.cadshosting.com/api/v1/endpoints/statuses`. For skedaddle's
   Gatus, curl it from skedaddle itself.
 - Public DNS: DNS from the LAN is captured, including DoH and `@1.1.1.1`. Resolve public names
-  from skedaddle or hullabaloo (`getent hosts <name>`).
+  from skedaddle or fluxer (`getent hosts <name>`).

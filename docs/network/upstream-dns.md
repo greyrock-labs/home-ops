@@ -59,7 +59,7 @@ On each VPS (`ansible/dns-upstream/`):
   kerfuffle; 443/tcp from Internal.
 - Docker starts after `wg-quick@wg-home` (a drop-in), so the stacks can bind the tunnel address.
 - CrowdSec agent and firewall bouncer report to the cluster LAPI; countries are geo-blocked
-  as on hullabaloo.
+  as on fluxer.
 
 ## Stacks (`docker/resolver-01`, `docker/resolver-02`)
 

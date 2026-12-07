@@ -1,6 +1,6 @@
 ---
 endpoints:
-  - name: hullabaloo | ping
+  - name: fluxer | ping
     group: vps
     url: icmp://192.3.55.67
     interval: 1m

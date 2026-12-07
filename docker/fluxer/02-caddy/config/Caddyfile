@@ -40,7 +40,7 @@ fluxer.cadshosting.com {
 	}
 }
 
-hullabaloo-doco-cd.greyrock.io {
+fluxer-doco-cd.greyrock.io {
 	import access_log
 	reverse_proxy doco-cd:8880
 }
