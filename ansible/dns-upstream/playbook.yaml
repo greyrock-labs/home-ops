@@ -101,7 +101,10 @@
 
         - name: packages | Install WireGuard
           ansible.builtin.apt:
-            name: wireguard-tools
+            name:
+              - wireguard-tools
+              # deb822_repository (CrowdSec repo) needs it; fresh images lack it.
+              - python3-debian
             state: present
             update_cache: false
 
