@@ -6,6 +6,7 @@ auto_discovery:
   delete: true
 external_secrets:
   CROWDSEC_AGENT_PASSWORD: op://Infrastructure - Automation/CrowdSec/blather_machine_password
+  TECHNITIUM_ADMIN_PASSWORD: op://Docker/Technitium - blather/password
 force_recreate: false
 reconciliation:
   enabled: true

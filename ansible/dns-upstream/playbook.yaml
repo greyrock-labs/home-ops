@@ -363,6 +363,59 @@
           ansible.builtin.command: systemctl is-active crowdsec-firewall-bouncer
           changed_when: false
 
+    # Settings Technitium has no first-start env var for, applied through its
+    # API on the tunnel address. Re-running applies them again.
+    - name: technitium
+      tags:
+        - technitium
+      block:
+        - name: technitium | Read admin password from 1Password
+          ansible.builtin.shell: "op read 'op://Docker/Technitium - {{ inventory_hostname }}/password' < /dev/null"
+          delegate_to: localhost
+          become: false
+          check_mode: false
+          changed_when: false
+          no_log: true
+          register: technitium_password
+
+        - name: technitium | Log in
+          ansible.builtin.uri:
+            url: "http://{{ wg_address }}:5380/api/user/login"
+            method: POST
+            body_format: form-urlencoded
+            body:
+              user: admin
+              pass: "{{ technitium_password.stdout }}"
+          no_log: true
+          register: technitium_login
+          until: technitium_login.status == 200 and technitium_login.json.status == "ok"
+          retries: 12
+          delay: 5
+
+        - name: technitium | Apply settings
+          ansible.builtin.uri:
+            url: "http://{{ wg_address }}:5380/api/settings/set"
+            method: POST
+            body_format: form-urlencoded
+            body:
+              token: "{{ technitium_login.json.token }}"
+              dnsServerLocalEndPoints: "{{ wg_address }}:53"
+              recursion: UseSpecifiedNetworkACL
+              recursionNetworkACL: "{{ wg_home_sources | join(',') }}"
+              dnssecValidation: "true"
+              qnameMinimization: "true"
+              eDnsClientSubnet: "false"
+              logQueries: "false"
+              enableBlocking: "false"
+              enableDnsOverHttps: "false"
+              enableDnsOverTls: "false"
+              enableDnsOverQuic: "false"
+              forwarders: "false"
+          no_log: true
+          register: technitium_settings
+          failed_when: technitium_settings.json.status != "ok"
+          changed_when: false
+
     - name: geo-block
       tags:
         - geo-block
