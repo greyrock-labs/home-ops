@@ -4,7 +4,7 @@
   become: true
   gather_facts: false
   vars:
-    ansible_user: todd
+    ansible_user: "{{ bootstrap_user | default('todd') }}"
     ansible_python_interpreter: auto_silent
     ansible_ssh_use_tty: false
     lan_interface: eno1
@@ -26,6 +26,7 @@
         - Infrastructure/1Password - Doco-CD/password
         - Infrastructure/Doco-CD/api_secret
         - Infrastructure/Doco-CD/webhook_secret
+        - Developer/Personal SSH Key/public key
       check_mode: false
       changed_when: false
       no_log: true
@@ -38,12 +39,23 @@
         doco_1pw_sa_token: "{{ secrets_raw.results[0].stdout }}"
         doco_api_key: "{{ secrets_raw.results[1].stdout }}"
         doco_webhook_secret: "{{ secrets_raw.results[2].stdout }}"
+        todd_ssh_public_key: "{{ secrets_raw.results[3].stdout }}"
       no_log: true
 
+    # A fresh install may have only root, so the first run goes in as root
+    # (-e bootstrap_user=root -k) and creates todd before sshd is hardened.
     - name: users
       tags:
         - users
       block:
+        - name: users | Create todd user
+          ansible.builtin.user:
+            name: todd
+            groups: wheel
+            append: true
+            shell: /bin/bash
+            state: present
+
         - name: users | Grant passwordless sudo
           ansible.builtin.copy:
             dest: /etc/sudoers.d/todd
@@ -52,6 +64,15 @@
             group: root
             mode: "0440"
             validate: visudo -cf %s
+
+    - name: ssh | Authorize SSH key for todd user
+      tags:
+        - ssh
+        - users
+      ansible.posix.authorized_key:
+        user: todd
+        state: present
+        key: "{{ todd_ssh_public_key }}"
 
     - name: system
       tags:
@@ -349,3 +370,27 @@
           retries: 30
           delay: 10
           when: not ansible_check_mode
+
+    # Last, so a root first run survives the rpm-ostree reboot above.
+    - name: ssh
+      tags:
+        - ssh
+      block:
+        - name: ssh | Harden sshd_config
+          ansible.builtin.copy:
+            dest: /etc/ssh/sshd_config.d/01-hardening.conf
+            content: |
+              PermitRootLogin no
+              PasswordAuthentication no
+              MaxAuthTries 3
+              LoginGraceTime 20
+            owner: root
+            group: root
+            mode: "0644"
+          notify: Restart sshd
+
+  handlers:
+    - name: Restart sshd
+      ansible.builtin.service:
+        name: sshd
+        state: restarted

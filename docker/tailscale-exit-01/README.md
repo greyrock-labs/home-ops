@@ -24,3 +24,10 @@ forwarding for the subnet routes), Docker and doco-cd.
 ```sh
 ansible-playbook -i tailscale-exit-01.internal.greyrock.io, ansible/tailscale-exit-01/playbook.yaml
 ```
+
+It creates `todd` (passwordless sudo, key from 1Password) and disables root and password SSH
+logins. On a fresh install with only root, run it the first time as root with the password:
+
+```sh
+ansible-playbook -i tailscale-exit-01.internal.greyrock.io, ansible/tailscale-exit-01/playbook.yaml -e bootstrap_user=root -k
+```
