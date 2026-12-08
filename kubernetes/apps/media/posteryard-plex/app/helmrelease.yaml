@@ -35,6 +35,9 @@ spec:
               LIBRARIES: Movies,TV Shows
               LISTEN_PORT: &httpPort 8000
               PLEX_URL: http://plex.media.svc.cluster.local:32400
+              QUALITY_MIN_AUDIO: "off"
+              QUALITY_MIN_HDR: "off"
+              QUALITY_MIN_VIDEO: "off"
               STATUS_LABELS: "false"
             envFrom:
               - secretRef:

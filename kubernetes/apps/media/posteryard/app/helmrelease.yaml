@@ -35,6 +35,9 @@ spec:
               JELLYFIN_URL: http://jellyfin.media.svc.cluster.local:8096
               LIBRARIES: Movies,Shows
               LISTEN_PORT: &httpPort 8000
+              QUALITY_MIN_AUDIO: "off"
+              QUALITY_MIN_HDR: "off"
+              QUALITY_MIN_VIDEO: "off"
               STATUS_LABELS: "false"
             envFrom:
               - secretRef:
