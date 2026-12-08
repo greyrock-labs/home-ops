@@ -10,7 +10,7 @@ This file is the canonical, agent-independent source of repository policy. Essen
 - `kubernetes/talos/`: Talos templates, node overrides, version declarations, and operational recipes.
 - `kubernetes/bootstrap/`: cluster bootstrap configuration and recipes.
 - `docker/` and `ansible/`: Docker-host applications and host provisioning.
-- `.forgejo/workflows/`: CI (lint, labels); AI PR review is done by kritika (`kubernetes/apps/dev/kritika/`); `.renovate/`: dependency-update presets.
+- `.forgejo/workflows/`: CI (lint, labels); AI PR review is done by kritika (`kubernetes/apps/dev/kritika/`, repository settings in `.kritika.yaml`); `.renovate/`: dependency-update presets.
 - `.mise.toml`: tool versions and environment; `.justfile` and `mod.just` files: operational commands.
 
 ## Project conventions

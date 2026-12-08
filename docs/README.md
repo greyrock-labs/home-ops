@@ -81,7 +81,7 @@ How traffic from the internet reaches the house, and how devices get trusted cer
 ## 10. Runbooks
 
 [Runbooks](runbooks.md): rebuilding from the offsite copy or a bare cluster, Talos and
-Kubernetes upgrades, unsticking Flux, snapshots and new databases, and rebuilding a Docker host
+Kubernetes upgrades, unsticking Flux, snapshots, restoring one app's volume, new databases, and rebuilding a Docker host
 or upgrading doco-cd.
 
 ## 11. Working in this repository

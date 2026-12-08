@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://kritika.home-operations.com/kritika.schema.json
+# Repository settings for kritika's pull request reviews. Rule files in .agents/rules/ and
+# skills in .agents/skills/ are discovered without being listed here.
+context:
+  - path: AGENTS.md
+    description: Repository policy and conventions; authoritative for reviews
+  - path: .agents/instructions/sorting.instructions.md
+    description: Key ordering conventions for Kubernetes and app-template YAML
+    paths: ["**/*.yaml", "**/*.yml"]
+rules:
+  - id: pr-review
+    file: .agents/instructions/pr-review.instructions.md

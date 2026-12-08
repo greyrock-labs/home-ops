@@ -27,8 +27,10 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
      through the hook in `.claude/settings.json`.
    - **konflate** (`kubernetes/apps/flux-system/konflate/`) renders the Flux tree for the PR,
      posts a status check and a comment with the rendered diff, and verifies images.
-   - **kritika** (`kubernetes/apps/dev/kritika/`) posts an AI code review. Its repository rules
-     are the files in `.agents/rules/`; it does not read `AGENTS.md`.
+   - **kritika** (`kubernetes/apps/dev/kritika/`) posts an AI code review. `.kritika.yaml` gives
+     it `AGENTS.md` as context and `.agents/instructions/pr-review.instructions.md` as a rule; it
+     also picks up the rule files in `.agents/rules/` and the skills in `.agents/skills/`. It reads
+     these from `main`, so a change to them applies from the next pull request on.
 4. **Merge.** Squash merge, branch deleted. Merging is deploying: there is no separate release
    step.
 5. **Deploy.** Depends on what changed; see below.

@@ -17,9 +17,10 @@ Deployed by doco-cd from this directory (see [How things operate](../../docs/ope
 | `05-coolercontrol`| Fan control, at `coolercontrol.greyrock.io`.                                                     |
 | `06-zot`          | Container registry at `registry.greyrock.io`.                                                    |
 
-S3 (`s3.greyrock.io`) is a service on the host's port 9000, published through Traefik's file
-provider. It holds the
-`kopiur`, `cnpg` and `kanidm` backup buckets; see [Storage and backups](../../docs/backups/README.md).
+S3 (`s3.greyrock.io`) is TrueNAS's built-in S3 service (systemd unit `truenas_s3`, binary
+`s3d`, configured in the TrueNAS UI), listening on `10.1.20.12:9000` and published through
+Traefik's file provider. Its `kopiur`, `cnpg` and `kanidm` backup buckets live on the `drone`
+pool under `/mnt/drone/s3/`; see [Storage and backups](../../docs/backups/README.md).
 
 ## Host configuration
 

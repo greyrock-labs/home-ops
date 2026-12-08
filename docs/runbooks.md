@@ -73,6 +73,59 @@ Before a risky change to an app's data:
 just k8s snapshot-kopiur <namespace> <app>
 ```
 
+## Restore one app's volume
+
+The usual case needs nothing: put the app back in the repository with the same name and
+namespace (so the same `APP` and kopiur policy) and merge. Its new PVC is filled from the
+latest snapshot before the app starts.
+
+The steps below are for when the app is still running and its data is wrong (a bad upgrade,
+deleted files) and an earlier snapshot should replace it. Snapshots are hourly for the last 24 hours and daily
+for 7 days. This uses the `kubectl kopiur` plugin (installed with krew on the workstation).
+
+1. Pick the snapshot:
+
+   ```sh
+   kubectl kopiur snapshots list -n <namespace>
+   ```
+
+2. Stop the app and keep Flux from starting it again:
+
+   ```sh
+   flux suspend helmrelease <app> -n <namespace>
+   kubectl -n <namespace> scale deployment/<app> --replicas 0
+   ```
+
+   (Some apps are a `statefulset`.)
+3. Restore into the existing volume, choosing the snapshot by name (`--from-snapshot`), by
+   count back from the latest (`--offset 1` is the one before the latest) or by time
+   (`--as-of 2026-12-08T10:00:00Z`). `--enable-file-deletion` makes the volume an exact copy
+   of the snapshot by deleting files the snapshot doesn't have; leave it out to only add and
+   overwrite.
+
+   ```sh
+   kubectl kopiur restore -n <namespace> --from-policy <app> --to-pvc <claim> --offset 1 --enable-file-deletion
+   ```
+
+   The claim is the app's PVC, named after the app unless its `ks.yaml` sets `KOPIUR_CLAIM`.
+   Follow it with `kubectl -n <namespace> get restores.kopiur.home-operations.com -w` until
+   its phase is `Completed`; `kubectl kopiur logs` streams the mover's log.
+4. Start the app again; resuming the HelmRelease puts the replicas back:
+
+   ```sh
+   flux resume helmrelease <app> -n <namespace>
+   ```
+
+   Apps on NFS that use the zeroscaler component keep their autoscaler disabled after a
+   manual scale to zero: after resuming, also run
+   `kubectl -n <namespace> scale deployment/<app> --replicas 1`.
+5. Delete the Restore the command created. Leave the Restore named after the app alone: it
+   belongs to Flux and fills the volume when the PVC is recreated.
+
+To restore the latest snapshot instead, it is simpler to let the app recreate its volume:
+with the app scaled down as above, delete the PVC and resume. Flux recreates the PVC (at the
+app's Kustomization's next reconcile) and the populator fills it from the latest snapshot.
+
 ## Add a database
 
 For a new app with a CloudNativePG cluster, seed its backup prefix once, from a working tree

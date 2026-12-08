@@ -10,7 +10,7 @@ see [Restoring from the Cloudflare R2 offsite copy](restore-from-r2.md).
 | App volumes (config, state)            | miroir volumes on `kerfuffle` (`miroir-local` storage class)            |
 | Media and documents                    | `nas` pool `tank` over NFS (`/mnt/tank/media`, `/mnt/tank/apps/paperless`) |
 | PostgreSQL databases                   | CloudNativePG clusters on miroir volumes                                |
-| Backups                                | S3 on `nas` (`https://s3.greyrock.io`), mirrored to Cloudflare R2 |
+| Backups                                | TrueNAS's S3 service on `nas` (`https://s3.greyrock.io`, pool `drone`), mirrored to Cloudflare R2 |
 
 The NAS hardware and drive layout are in the
 [NAS drive inventory](../nas/drive-inventory.md).
@@ -32,6 +32,9 @@ adjust size, claim name and the user the mover runs as.
 
 The Kopia web UI at `https://kopia.greyrock.io` (`kubernetes/apps/system/kopia/`) browses the
 repository.
+
+To put an older snapshot back into a running app's volume, see
+[Restore one app's volume](../runbooks.md#restore-one-apps-volume).
 
 ## Databases: CloudNativePG
 

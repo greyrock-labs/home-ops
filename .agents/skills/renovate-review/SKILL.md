@@ -5,7 +5,7 @@ description: Review Renovate dependency updates in this Flux/GitOps home-ops rep
 
 # Review a Renovate PR in home-ops
 
-Determine **what changes on deployment and whether this repository relies on the old behavior**. Flux can reconcile `kubernetes/` changes soon after merge. This skill is loaded by the AI PR Review workflow for `renovate/*` branches alongside `.agents/instructions/pr-review.instructions.md`; it supplements the general review procedure and bundled reviewer. The repository's **trusted `AGENTS.md` standards remain authoritative**.
+Determine **what changes on deployment and whether this repository relies on the old behavior**. Flux can reconcile `kubernetes/` changes soon after merge. kritika offers this skill to its reviews (it discovers `.agents/skills/`) alongside the `pr-review` rule (`.agents/instructions/pr-review.instructions.md`); it supplements that general review procedure. The repository's **trusted `AGENTS.md` standards remain authoritative**.
 
 ## 1. Establish the update and deployment footprint
 
