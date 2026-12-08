@@ -131,6 +131,10 @@ spec:
         existingClaim: jellyfin
         globalMounts:
           - path: /config
+          # jellyfin.db stores absolute /metadata/... image paths, so the metadata
+          # folder on the backed-up volume is mounted where those paths point.
+          - path: /metadata
+            subPath: metadata
       # Only extracted subtitles, which Jellyfin re-extracts when a cached file is
       # missing. Images and the Intro Skipper database live on the backed-up config
       # volume: jellyfin.db references the image files and never re-fetches them
