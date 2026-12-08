@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Docs check
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
+
+concurrency:
+  group: ${{ forgejo.ref }}-${{ forgejo.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  docs-check:
+    name: Docs updated
+    # Renovate's dependency bumps change versions, not documented behaviour.
+    if: ${{ !startsWith(forgejo.event.pull_request.head.ref, 'renovate/') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that infrastructure changes update documentation
+        env:
+          BASE_SHA: ${{ forgejo.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ forgejo.event.pull_request.head.sha }}
+          PR_BODY: ${{ forgejo.event.pull_request.body }}
+        run: |
+          body=$(mktemp)
+          printf '%s\n' "$PR_BODY" > "$body"
+          python3 .forgejo/scripts/docs_check.py --base "$BASE_SHA" --head "$HEAD_SHA" --body-file "$body"

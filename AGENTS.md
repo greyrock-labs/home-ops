@@ -23,6 +23,7 @@ This file is the canonical, agent-independent source of repository policy. Essen
 - When editing YAML, read `.agents/instructions/sorting.instructions.md` and preserve its Kubernetes and app-template ordering conventions. Avoid unrelated sorting churn, and do not reorder configuration embedded in string fields.
 - Application workloads normally use Flux HelmReleases with `spec.chartRef` pointing to a per-app `OCIRepository` in `ocirepository.yaml`. Follow the add-app skill for scaffolding; existing raw manifests and operator-managed resources are not automatically violations.
 - Keep component-specific documentation alongside its configuration. Do not copy another home-ops repository's paths, architecture, or operational commands without checking this tree.
+- Every change updates the documentation it makes stale (`docs/`, the README next to the configuration, host READMEs, this file, skills) in the same pull request. A change to `kubernetes/`, `docker/`, `ansible/` or the `just` recipes that touches no Markdown is blocked unless a commit message or the PR description has a line `Docs: none - <reason>`, used only when nothing documented changed. `.forgejo/scripts/docs_check.py` enforces this as a Claude Code hook on `git push` and PR creation (`.claude/settings.json`) and as the `Docs check` CI job (Renovate branches exempt); kritika reviews for stale statements with `.agents/rules/docs-current.md`.
 
 ## Secrets and operational safety
 
@@ -61,6 +62,6 @@ Detailed task guidance does not grant tool permissions or override repository po
 
 ## Instruction ownership
 
-- Keep shared policy in this file, task workflows in `.agents/skills/`, and detailed conditional guidance in `.agents/instructions/`. Do not duplicate policy in task files.
+- Keep shared policy in this file, task workflows in `.agents/skills/`, detailed conditional guidance in `.agents/instructions/`, and kritika review rules in `.agents/rules/`. Do not duplicate policy in task files.
 - `CLAUDE.md` and `.claude/skills` are compatibility symlinks to the canonical instructions and skills. Keep agent-specific directories limited to adapters and configuration, not alternative copies of shared guidance.
 - Keep personal model preferences, credentials, permissions, and MCP configuration in user-level configuration, synchronized through dotfiles or another user-configuration mechanism when needed across machines. The existing `.codex/config.toml` is a legacy exception pending migration to that mechanism.
