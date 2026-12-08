@@ -32,7 +32,7 @@ spec:
           app:
             image:
               repository: docker.io/library/python
-              tag: 3.15.2-trixie@sha256:9cc0e46d7d90c646f7bf5083c955ca4d7f844ce747aee9fa1784f9d99b8881b4
+              tag: 3.15.3-trixie@sha256:bf1790018a1e904806f82031ac24158b540ccbafd06f1912f4d9595cc3097861
             command:
               - python3
               - /script/netbox-inbound.py
