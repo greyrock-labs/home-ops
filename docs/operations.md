@@ -1,0 +1,107 @@
+# How things operate
+
+How a change moves from a branch to running infrastructure, what checks it on the way, and what
+happens around it. What is expected of the person or agent making the change is policy, and
+lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
+
+## The life of a change
+
+1. **Branch and commit.** Work happens on a branch of
+   `git.greyrock.io/greyrock-labs/home-ops` (Forgejo). Commit subjects follow Conventional
+   Commits with a scope, for example `feat(kea): …`, `fix(container): …`, `docs(network): …`.
+2. **Validate locally.** Use the mise-managed tools. For Kubernetes changes, render the impact
+   with `flate`:
+
+   ```sh
+   flate test all --path ./kubernetes/flux/cluster
+   flate diff all --path ./kubernetes/flux/cluster --base origin/main
+   ```
+
+   `flate` reads the working tree, so commit every new file before trusting a clean render.
+3. **Open a pull request** against `main`. These run on it:
+   - **Lint** (`.forgejo/workflows/lint.yaml`) and **Labeler** (`.forgejo/workflows/labeler.yaml`).
+   - **Docs check** (`.forgejo/workflows/docs-check.yaml`) fails a change to `kubernetes/`,
+     `docker/`, `ansible/` or the `just` recipes that touches no Markdown, unless a commit or the
+     description has `Docs: none - <reason>`. Renovate branches are exempt. The same script
+     (`.forgejo/scripts/docs_check.py`) blocks `git push` and PR creation in Claude Code sessions
+     through the hook in `.claude/settings.json`.
+   - **konflate** (`kubernetes/apps/flux-system/konflate/`) renders the Flux tree for the PR,
+     posts a status check and a comment with the rendered diff, and verifies images.
+   - **kritika** (`kubernetes/apps/dev/kritika/`) posts an AI code review. Its repository rules
+     are the files in `.agents/rules/`; it does not read `AGENTS.md`.
+4. **Merge.** Squash merge, branch deleted. Merging is deploying: there is no separate release
+   step.
+5. **Deploy.** Depends on what changed; see below.
+6. **Watch.** Flux reports failures to Alertmanager (`kubernetes/components/flux-alerts/`), and
+   from there to Pushover.
+
+## How each part is deployed
+
+### Kubernetes (`kubernetes/`)
+
+Flux does not read Forgejo directly. Forgejo push-mirrors the repository to
+`github.com/greyrock-labs/home-ops` on every commit, and the `FluxInstance`
+(`kubernetes/apps/flux-system/flux-instance/`) syncs from the mirror. A GitHub webhook calls the
+Flux `Receiver`, which refreshes the `flux-system` GitRepository; every Kustomization then
+reconciles on the new revision. The 1-hour interval on the GitRepository and Kustomizations is
+only a fallback for a missed webhook.
+
+The entry point is `kubernetes/flux/cluster/ks.yaml` (`cluster-apps`). It applies
+`kubernetes/apps/` and patches every HelmRelease with shared install and upgrade defaults: CRDs
+created and replaced, retry on install failure, remediation with two retries on upgrade.
+
+After a merge, check the Flux object's conditions once its last applied revision equals the
+merge commit. A Kustomization or HelmRelease that stays failed after its cause is cleared (for
+example after a node reboot) is suspended and resumed. Changes made with `kubectl` to
+Flux-managed objects are reverted at the next reconcile.
+
+### Docker hosts (`docker/<host>/`)
+
+Each host runs doco-cd (`docker/<host>/.doco-cd/`, configured by `docker/<host>/.doco-cd.yaml`).
+It polls `main` every hour and deploys each stack directory one level deep. Stack directories are
+numbered for order (`01-traefik`, `02-technitium`, …). Deletion is on: removing or renaming a
+stack directory removes the running stack.
+
+doco-cd itself is installed and upgraded by Ansible, not by doco-cd.
+
+### Hosts (`ansible/`)
+
+Playbooks are run by hand from a workstation, as written; there is no automation that applies
+them. Each host has its own directory (`ansible/nas/`, `ansible/dns/` for dns-01 and
+dns-02, `ansible/tailscale-exit-01/`, `ansible/public-edge/`, `ansible/fluxer/`, `ansible/dns-upstream/` for resolver-01
+and resolver-02).
+
+### Talos (`kubernetes/talos/`)
+
+Templates are rendered with `minijinja-cli` and `op inject`, and applied by hand with the
+`just talos` recipes (`apply-node`, `upgrade-node`, `upgrade-k8s`, …), each of which asks for
+confirmation. Versions are pinned in `kubernetes/talos/version.yaml` and updated by Renovate.
+Rendered output contains real credentials: never paste or commit it.
+
+### Network gear
+
+Routers, switches and access points are configured on the devices (the MikroTik MCP tools
+first, SSH when no tool exists), then recorded in NetBox in the same task. NetBox also drives
+two automatic syncs: DHCP reservations to Kea, and DNS names to Technitium.
+
+## Dependency updates
+
+- **Renovate** runs in the cluster (`kubernetes/apps/renovate/renovate-operator/`) every hour
+  against Forgejo. Repository settings are in `.renovaterc.json5`, which extends the shared
+  `greyrock-labs/renovate-config` presets and the local presets in `.renovate/`.
+- **Renovate automerges** a few safe classes itself (`.renovate/autoMerge.json5`): digest
+  updates for trusted image publishers, weekly minor and patch updates for a few high-cadence
+  packages, Grafana dashboards and Renovate presets.
+- **renovate-steward** (a Hermes cron job; design in
+  [renovate-steward-design.md](../kubernetes/apps/ai/hermes/renovate-steward-design.md)) tiers
+  every other open Renovate PR: tier 1 it merges, tier 2 it migrates on the PR branch and leaves
+  for review, tier 3 it comments on and leaves for the owner. Core components (Talos,
+  Kubernetes, Flux, Cilium, CloudNativePG, doco-cd) are always tier 3.
+- PRs the steward leaves are worked through with the owner, following the
+  [renovate-review skill](../.agents/skills/renovate-review/SKILL.md).
+
+## Housekeeping
+
+- **Workaround check** (`.forgejo/workflows/workaround-check.yaml`, Mondays): finds comments that
+  say "remove once" or "drop once" followed by an upstream issue or PR link, and opens a Forgejo
+  issue when that upstream fix lands. Mark every temporary workaround that way.

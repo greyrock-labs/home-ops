@@ -169,11 +169,13 @@ public-edge, fluxer, resolver-01 and resolver-02 firewalls enforce them.
 ```
 envoy-external access log ─────► agent (DaemonSet) ──┐
 public-edge sshd (journald) ───► public-edge agent ──┤
-fluxer sshd + Caddy logs ──► fluxer agent ───────────┼─► LAPI (crowdsec/crowdsec) ◄── CAPI + Console blocklists
+fluxer sshd + Caddy logs ──► fluxer agent ───────────┤
+resolver-01, -02 sshd (journald) ► their agents ─────┼─► LAPI (crowdsec/crowdsec) ◄── CAPI + Console blocklists
 AppSec (WAF) alerts ─────────────────────────────────┘        │
                                                               ├─► envoy bouncer ─► ext_authz on envoy-external
                                                               ├─► public-edge firewall bouncer ─► iptables/ipset
-                                                              └─► fluxer firewall bouncer ─► iptables/ipset
+                                                              ├─► fluxer firewall bouncer ─► iptables/ipset
+                                                              └─► resolver-01, -02 firewall bouncers ─► iptables/ipset
 ```
 
 ### Cluster (`kubernetes/apps/crowdsec/crowdsec/`)
@@ -252,6 +254,35 @@ kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add resolver-01 --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.RESOLVER_01_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add resolver-02 --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.RESOLVER_02_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 ```
+
+### Adding a host
+
+A new VPS reports to LAPI as a machine (its agent) and pulls decisions as a bouncer (its
+firewall bouncer). #1226, which added resolver-01 and resolver-02 under their old names natter
+and blather, is a complete example. `<host>` is the host's inventory name (`resolver-01`); in
+1Password fields and secret keys its hyphens become underscores (`<host_>`, `resolver_01`).
+
+1. In the 1Password item `Infrastructure - Automation/CrowdSec`, add `bouncer_key_<host_>` and
+   `<host_>_machine_password` (random strings). The host side and the cluster side both read
+   them from here.
+2. `kubernetes/apps/crowdsec/crowdsec/app/externalsecret.yaml`: map them into
+   `crowdsec-secret` as `BOUNCER_KEY_<host_>` and `<HOST_>_MACHINE_PASSWORD`.
+3. `kubernetes/apps/crowdsec/crowdsec/app/helmrelease.yaml`: add `BOUNCER_KEY_<host_>` to
+   the LAPI environment from `crowdsec-secret`. LAPI registers every `BOUNCER_KEY_*` at
+   start, and the new variable rolls the pod.
+4. `kubernetes/apps/crowdsec/crowdsec/app/securitypolicy.yaml`: add the host's public
+   address (`/32`) to `clientCIDRs` of the `crowdsec-lapi` policy. Any other address gets
+   403 from `crowdsec-lapi.greyrock.io`.
+5. On the host: an agent-only `01-crowdsec` stack in `docker/<host>/`, copied from a
+   neighbour, with `AGENT_USERNAME: <host>` and `CROWDSEC_AGENT_PASSWORD` from
+   `<host_>_machine_password` in the host's `.doco-cd.yaml` `external_secrets`. The firewall
+   bouncer is the host playbook's `crowdsec` tag; it reads `bouncer_key_<host_>` (see
+   `ansible/dns-upstream/playbook.yaml`).
+6. After the cluster change is deployed, add the machine with the `cscli machines add`
+   command above, using the host's name and password field. Machines are not registered from
+   the environment.
+7. Add the host to the tables and the diagram in this section, then check it with the
+   commands below: the bouncer and the machine both show a recent pull or heartbeat.
 
 ### Checking CrowdSec
 

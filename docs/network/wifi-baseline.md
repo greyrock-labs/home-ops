@@ -136,8 +136,8 @@ router rather than to a wireless client.
 ## Client names
 
 Unleashed shows whatever a device calls itself, which for IoT gear means many clients
-sharing one model name. Clients are renamed to descriptive names kept in the 1Password
-document "Network Device MAC Addresses" (Private vault), outside this repo. A rename
+sharing one model name. Clients are renamed to the description of their NetBox
+reservation (the IP address with that MAC in its comments). A rename
 sticks after the client disconnects, and the controller holds up to 520 of them.
 
 Renaming in bulk through the UI is slow; the same call the Save button makes can be

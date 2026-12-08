@@ -1,0 +1,161 @@
+# Kubernetes platform
+
+The layers under every application in the cluster, from the node up. Application-specific
+notes live with each application under `kubernetes/apps/`.
+
+## Node and operating system
+
+- One node, `kerfuffle` (`10.1.20.10`), running Talos as a control plane that also runs
+  workloads. The cluster is `home-ops`; the API is `https://k8s.internal.greyrock.io:6443`.
+- Versions are pinned in [`kubernetes/talos/version.yaml`](../kubernetes/talos/version.yaml)
+  (Talos and the kubelet, both updated by Renovate). Check the specific Talos release's
+  support matrix before changing the Kubernetes version.
+- Configuration is templated: `kubernetes/talos/cluster.yaml.j2` and `controlplane.yaml.j2` for
+  everything shared, `kubernetes/talos/nodes/controlplane/<node>.yaml.j2` per node, and
+  `schematic.yaml` for the Talos image. Templates hold `op://` references resolved by
+  `op inject` when rendered.
+- Networking on the node: an active-backup bond with jumbo frames, VLAN interfaces for Internal
+  (10) and Cameras (60), and dns-01 and dns-02 as resolvers.
+- Recipes: `just talos …` (render, apply, upgrade Talos, upgrade Kubernetes, reset, shutdown).
+  Each asks for confirmation.
+
+## Bootstrap
+
+`just k8s-bootstrap cluster` (`kubernetes/bootstrap/mod.just`) builds the cluster from bare
+Talos nodes, in this order:
+
+1. Apply Talos configuration and bootstrap etcd.
+2. Fetch a kubeconfig.
+3. Apply the base manifests (`kubernetes/bootstrap/kustomize/`, the 1Password Connect secret)
+   and the CRDs the apps need before Flux exists (`helmfile/crds.yaml`: Envoy Gateway, Grafana
+   Operator, kopiur, kube-prometheus-stack, snapshot-controller).
+4. Install the minimum to run Flux (`helmfile/apps.yaml`): Cilium, CoreDNS, cert-manager,
+   External Secrets, 1Password Connect, Flux Operator and the Flux instance.
+
+From there Flux installs everything else from Git. Restoring data afterwards is covered in
+[Restoring from R2](backups/restore-from-r2.md).
+
+## Flux
+
+- The Flux Operator (`kubernetes/apps/flux-system/flux-operator/`) runs a `FluxInstance`
+  (`flux-instance/`) that syncs `kubernetes/flux/cluster` from the GitHub mirror. See
+  [How things operate](operations.md) for how a merge reaches it.
+- `kubernetes/flux/cluster/ks.yaml` applies `kubernetes/apps/` and gives every HelmRelease the
+  same install, upgrade and remediation defaults. A separate Kustomization applies the
+  pod security baseline (`kubernetes/flux/cluster/pod-security-baseline/`).
+- Layout: `kubernetes/apps/<namespace>/kustomization.yaml` lists the namespace's apps and sets
+  the namespace of their Flux Kustomizations. Each app has a `ks.yaml` (its Flux
+  Kustomization, which sets `targetNamespace`) and an `app/` directory with the HelmRelease and
+  its `ocirepository.yaml`. Most apps use the app-template chart. New apps follow the
+  [add-app skill](../.agents/skills/add-app/SKILL.md).
+- konflate (`flux-system/konflate/`) renders the tree for every PR; see
+  [How things operate](operations.md).
+- Flux errors go to Alertmanager through `kubernetes/components/flux-alerts/`.
+
+## Networking
+
+- **Cilium** (`kube-system/cilium/`) is the CNI with kube-proxy replacement, native routing
+  (pod CIDR `10.244.0.0/16`, masqueraded to the node address), the bandwidth manager and
+  Hubble.
+- **Load balancer addresses** come from `10.1.25.0/24` (`cilium/config/pool.yaml`). Cilium
+  announces them over BGP (`cilium/config/l3.yaml`, local ASN 64514) to `office-crs309`
+  (`10.1.20.1`) and `office-gw` (`10.255.0.1`). The pool is not a VLAN.
+- **Egress policy** (`cilium/netpols/`): by default a pod may reach anything. A pod that carries
+  one of the `egress.policy.home.arpa/…` labels opts into a restricted mode: only DNS, plus
+  `internet: "true"` for the internet, `kube-api: "true"` for the API server, and
+  `block-all: "true"` for nothing else. Apps add their own `CiliumNetworkPolicy` for anything
+  more specific.
+- **Multus** (`network/multus/`) attaches a second interface on the Internal or Cameras VLAN
+  (`multus/networks/`) for apps that must sit on it directly: Scrypted and Bambuddy.
+- **CoreDNS** (`kube-system/coredns/`) serves cluster DNS.
+
+## Gateways and routes
+
+Envoy Gateway (`network/envoy-gateway/`) runs two Gateways:
+
+| Gateway          | Address      | Serves                                                         |
+| ---------------- | ------------ | -------------------------------------------------------------- |
+| `envoy-internal` | `10.1.25.42` | LAN-only routes. The Guest network gets 403 on everything except the Wi-Fi voucher portal. |
+| `envoy-external` | `10.1.25.41` | Public routes, reached through `public-edge` ([Public edge](network/public-edge.md)). Checked by the CrowdSec bouncer; public sites stay up if the bouncer is down. `*.cadshosting.com` attaches to its own ListenerSet. |
+
+Apps publish an `HTTPRoute` against one of them. external-dns (`network/external-dns/`) has two
+instances: one writes every route's name to Technitium, the other writes `envoy-external` routes
+and a few `DNSEndpoint`s to Cloudflare.
+
+## Certificates
+
+cert-manager (`cert-manager/`) issues Let's Encrypt certificates with DNS-01 on Cloudflare
+(`ClusterIssuer`s `letsencrypt-production`, `letsencrypt-production-classic`,
+`letsencrypt-staging`). The gateways use wildcard certificates for `greyrock.io` and
+`cadshosting.com`. `*.internal.greyrock.io` is issued in the cluster
+(`network/internal-greyrock-io-cert/`) and pushed to hardware that can't do ACME itself by the
+certificate-updater CronJobs listed in the [docs index](README.md#3-public-edge-and-certificates).
+
+TLS policy: every proxy we run accepts TLS 1.3 only and prefers the X25519MLKEM768 hybrid
+post-quantum key exchange, falling back to X25519 and P-256. That covers the Envoy Gateway
+ClientTrafficPolicies, the `pq-tls13` option on each Docker host's Traefik, and the `tls` block
+on each Caddy site. The gateway and Kanidm certificates use ECDSA P-384 keys, and Traefik's
+ACME resolvers request EC384. `*.internal.greyrock.io` stays RSA 2048 on the classic issuer,
+because the devices the updater jobs push it to can't use anything newer.
+
+## Secrets
+
+External Secrets (`external-secrets/`) reads 1Password through 1Password Connect, via the
+`ClusterSecretStore` `onepassword-connect`. Every app secret is an `ExternalSecret`; values
+never appear in Helm values or in Git.
+
+## Storage
+
+- **Volumes:** miroir (`miroir-system/miroir/`) provides the storage classes `miroir-local`
+  (the default for app volumes) and `miroir-replicated`.
+- **NFS:** media and documents live on `nas` (`/mnt/tank/media`,
+  `/mnt/tank/apps/paperless`) and are mounted over NFS by the media, download and paperless
+  apps. The zeroscaler component scales such apps to zero while the NFS probe fails, and back
+  to one when it recovers.
+- **Snapshots:** snapshot-controller (`kube-system/snapshot-controller/`) for CSI snapshots.
+- **Backups:** kopiur snapshots every app volume to S3 on `nas`; see
+  [Storage and backups](README.md#5-storage-and-backups).
+
+## Databases
+
+CloudNativePG (`database/cloudnative-pg/`) runs one PostgreSQL cluster per app that needs one:
+Forgejo, kritika, NetBox, Unimus and Miniflux at the time of writing. Apps include the
+`kubernetes/components/cnpg/pgNN` component for their PostgreSQL major (`pg18` today; `pg19`
+is ready but unused), which brings the cluster, its object store, a nightly base backup and a
+pod monitor. A major upgrade means pointing the app's `ks.yaml` at the next `pgNN` directory,
+which also gives it a new `-pgNN` archive prefix; the directory comments explain why. Read the existing configuration and the
+`just k8s seed-cnpg` recipe before changing how a cluster bootstraps or recovers.
+
+## Shared components
+
+Kustomize components in `kubernetes/components/`, included from an app's `ks.yaml`:
+
+| Component     | Adds                                                                 |
+| ------------- | -------------------------------------------------------------------- |
+| `namespace`   | The namespace itself, used by every namespace directory              |
+| `cnpg`        | A PostgreSQL cluster with backups (`pg18`, `pg19`)                   |
+| `kopiur`      | Volume backup and restore for the app's PVC                          |
+| `valkey`      | A Valkey instance for the app                                        |
+| `anubis`      | An Anubis proof-of-work proxy in front of the app                    |
+| `gpu`         | A claim on the Intel GPU (dynamic resource allocation)               |
+| `zeroscaler`  | Scale to zero while a dependency (by default NFS) is unavailable     |
+| `flux-alerts` | Flux error alerts to Alertmanager                                    |
+
+## Workload security
+
+- **Pod security:** a `MutatingAdmissionPolicy` labels every namespace except the Kubernetes
+  system ones to enforce the `baseline` Pod Security Standard. A namespace labelled
+  `pss.policy.greyrock.io/baseline: audit` gets audit mode instead.
+- **gVisor** (`kube-system/gvisor/`) is available as a runtime class for untrusted workloads,
+  such as kritika's review runners.
+- **CrowdSec** (`crowdsec/`) runs the local API and the bouncer for `envoy-external`; the VPSs
+  (`public-edge`, `fluxer`, `resolver-01`, `resolver-02`) report to it and pull its decisions. See
+  [CrowdSec](network/public-edge.md#crowdsec).
+- **Kanidm** (`security/kanidm-operator/`) provides single sign-on at `idm.greyrock.io`.
+- **kguardian** (`kguardian/`) profiles workloads (network traffic, syscalls, images).
+
+## Other cluster services
+
+`kube-system` also runs metrics-server, the Intel GPU resource driver and k8tz (time zone
+injection). `system` runs the descheduler, Reloader (restarts workloads when their secrets or
+config maps change), kopia, kopiur and offsite-sync.

@@ -1,0 +1,126 @@
+# Runbooks
+
+Procedures for the operations that don't happen through a normal pull request. Every one of
+them changes live infrastructure: run them only when that operation has been asked for, and see
+[AGENTS.md](../AGENTS.md) for what needs approval.
+
+Recipes are listed with `just --list` (and `just --list k8s`, `just --list talos`,
+`just --list k8s-bootstrap`). Recipes that change things ask for confirmation.
+
+## Rebuild everything from the offsite copy
+
+When `nas`, its S3 data or the cluster are gone:
+[Restoring from the Cloudflare R2 offsite copy](backups/restore-from-r2.md). It covers rebuilding
+TrueNAS S3, copying R2 back, bootstrapping the cluster, restoring Kanidm and resuming the
+mirrors, in that order. Read its warning about the mirrors before starting.
+
+## Rebuild the cluster (NAS intact)
+
+```sh
+just k8s-bootstrap cluster
+```
+
+What it does is described in [Kubernetes platform](platform.md#bootstrap). App volumes and
+databases restore themselves as Flux recreates each app (see
+[Storage and backups](backups/README.md)). Then check for anything that came up empty:
+
+```sh
+kubectl get restores.kopiur.home-operations.com -A
+kubectl get clusters.postgresql.cnpg.io -A
+```
+
+## Upgrade Talos
+
+Renovate updates `talos_version` in `kubernetes/talos/version.yaml`. After that merges, upgrade
+the node:
+
+```sh
+just talos upgrade-node kerfuffle
+```
+
+The node power-cycles into the new image (10-minute timeout). With a single node, the whole
+cluster is down until it is back. Afterwards, a Kustomization or HelmRelease that stays failed
+although its cause is gone is suspended and resumed (see below).
+
+## Upgrade Kubernetes
+
+Before merging a `k8s_version` change, check the target version against the support matrix
+of the installed Talos release. Then:
+
+```sh
+just talos upgrade-k8s v1.x.y
+```
+
+## Unstick a Flux object
+
+A Kustomization or HelmRelease that stays failed after its cause has been fixed (typically after
+a node reboot) is suspended and resumed. This is the one Flux operation agents do without
+asking:
+
+```sh
+flux suspend kustomization <name> -n <namespace>
+flux resume kustomization <name> -n <namespace>
+```
+
+Use `helmrelease` in place of `kustomization` for a HelmRelease. Don't use `flux reconcile`
+or the `just k8s sync-*` recipes to push a merge through: merging already triggers Flux.
+
+## Take a manual snapshot of an app volume
+
+Before a risky change to an app's data:
+
+```sh
+just k8s snapshot-kopiur <namespace> <app>
+```
+
+## Add a database
+
+For a new app with a CloudNativePG cluster, seed its backup prefix once, from a working tree
+where the app is committed but not yet pushed:
+
+```sh
+just k8s seed-cnpg <namespace> <app>
+```
+
+Never use this, or `initdb`, to recover an existing database: existing clusters recover from
+their backups on their own.
+
+## Rebuild a Docker host
+
+1. Reinstall the operating system: TrueNAS SCALE on `nas`, an rpm-ostree Fedora on
+   `dns-01`, `dns-02` and `tailscale-exit-01`, and the RackNerd image on `public-edge`, `fluxer`,
+   `resolver-01` and `resolver-02` (Ubuntu 24.04 on `fluxer`, 26.04 on `resolver-01` and `resolver-02`).
+2. Run the host's playbook: `ansible/<host>/playbook.yaml`, or `ansible/dns/playbook.yaml`
+   (with its `inventory.yaml`) for dns-01 and dns-02, `ansible/dns-upstream/playbook.yaml` for
+   resolver-01 and resolver-02 (then its `technitium` tag once Technitium is up). Host-specific first steps are in each
+   host's README ([nas](../docker/nas/README.md),
+   [public-edge](../docker/public-edge/README.md), [dns-01 and dns-02](../docker/dns-01/README.md),
+   [tailscale-exit-01](../docker/tailscale-exit-01/README.md), [fluxer](../docker/fluxer/README.md),
+   [resolver-01 and resolver-02](network/upstream-dns.md)).
+3. doco-cd, installed by the playbook, deploys the host's stacks from `main` within the hour.
+
+## Upgrade doco-cd
+
+doco-cd is not deployed by doco-cd. After a doco-cd bump merges, run each host's playbook with
+the `doco-cd` tag: `nas`, `public-edge`, `tailscale-exit-01`, `fluxer`, and `dns-01` and
+`dns-02` (`ansible/dns/`), and `resolver-01` and `resolver-02` (`ansible/dns-upstream/`). For example:
+
+```sh
+ansible-playbook -i nas.internal.greyrock.io, ansible/nas/playbook.yaml --tags doco-cd
+```
+
+## A new name doesn't resolve inside the cluster
+
+Service names in `greyrock.io` (for example a new `<host>-<app>.greyrock.io` created by dexd)
+exist only in home Technitium. If a pod looks the name up before it exists, CoreDNS caches the
+NXDOMAIN: its `cache` plugin keeps negative answers up to 30 minutes, and the `greyrock.io`
+SOA minimum (Cloudflare's, 1800 s) allows that long. Either wait, or, once approved, restart CoreDNS:
+
+```sh
+kubectl -n kube-system rollout restart deployment coredns
+```
+
+## Add a host to CrowdSec
+
+A new VPS that should report to, and be protected by, the cluster's CrowdSec: follow
+[Adding a host](network/public-edge.md#adding-a-host).

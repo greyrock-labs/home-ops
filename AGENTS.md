@@ -10,7 +10,7 @@ This file is the canonical, agent-independent source of repository policy. Essen
 - `kubernetes/talos/`: Talos templates, node overrides, version declarations, and operational recipes.
 - `kubernetes/bootstrap/`: cluster bootstrap configuration and recipes.
 - `docker/` and `ansible/`: Docker-host applications and host provisioning.
-- `.forgejo/workflows/`: CI and AI PR review; `.renovate/`: dependency-update presets.
+- `.forgejo/workflows/`: CI (lint, labels); AI PR review is done by kritika (`kubernetes/apps/dev/kritika/`); `.renovate/`: dependency-update presets.
 - `.mise.toml`: tool versions and environment; `.justfile` and `mod.just` files: operational commands.
 
 ## Project conventions
@@ -18,7 +18,7 @@ This file is the canonical, agent-independent source of repository policy. Essen
 - This repository manages live infrastructure through GitOps. Flux can reconcile changes under `kubernetes/` soon after merge. Consider rendered resources and deployment impact, not only the source diff.
 - Kubernetes applications live under `kubernetes/apps/<namespace>/<app>/`. Follow existing neighboring applications rather than assuming a shared-base or multi-cluster overlay layout.
 - `metadata.namespace` is intentionally omitted on application HelmReleases and Flux Kustomizations. Namespace kustomizations at `kubernetes/apps/<namespace>/kustomization.yaml` set the namespace of the Flux Kustomizations; each application's Flux Kustomization sets `spec.targetNamespace` for its deployed resources. Do not add redundant namespaces or flag their absence without checking that chain.
-- Prefer immutable `@sha256:` digests for container images. OCI Helm chart sources use `OCIRepository.spec.ref.tag` or a version selector; do not apply the container-image digest convention to chart references.
+- Prefer immutable `@sha256:` digests for container images; Renovate maintains them. A hand-made version bump uses the plain version tag: do not add a digest or hold the PR as a draft waiting for one, and leave other images' digests alone. OCI Helm chart sources use `OCIRepository.spec.ref.tag` or a version selector; do not apply the container-image digest convention to chart references.
 - For dependency reviews, verify upstream changes using available read-only release notes, changelogs, source comparisons, or image metadata. Helm chart and container-image reviews require upstream evidence, not only Renovate's description. Report unavailable evidence as unverified; never invent tool results or compatibility claims.
 - When editing YAML, read `.agents/instructions/sorting.instructions.md` and preserve its Kubernetes and app-template ordering conventions. Avoid unrelated sorting churn, and do not reorder configuration embedded in string fields.
 - Application workloads normally use Flux HelmReleases with `spec.chartRef` pointing to a per-app `OCIRepository` in `ocirepository.yaml`. Follow the add-app skill for scaffolding; existing raw manifests and operator-managed resources are not automatically violations.
@@ -32,7 +32,66 @@ This file is the canonical, agent-independent source of repository policy. Essen
 - Local template rendering can resolve real credentials. Do not include resolved output in logs, responses, or committed files.
 - Treat persistent-volume changes, CloudNativePG bootstrap/recovery and object-store settings, backup policies, resource renames, and Flux `prune`/`suspend` changes as potential data-loss or availability risks. Inspect affected consumers and rendered changes before recommending them.
 - CloudNativePG components live under `kubernetes/components/cnpg/`. Read the existing cluster configuration and `just k8s seed-cnpg` recipe before changing bootstrap behavior; do not replace recovery with `initdb` as a generic fix.
-- Repository edits do not authorize live infrastructure changes. Do not apply, reconcile, upgrade, delete, reset, or seed infrastructure unless the user explicitly requests that operation.
+- Repository edits do not authorize live infrastructure changes. Do not apply, reconcile, upgrade, delete, reset, or seed infrastructure unless the user explicitly requests that operation. The one standing exception is suspending and resuming a stuck Flux object, described under Deployment and Flux.
+
+## How work is expected to happen
+
+These apply to every agent working in this repository or on the infrastructure it describes.
+
+### Scope and approval
+
+- Do what was asked and stop. A stated purpose is context, not a list of extra tasks. A question ("can you X?") gets an answer, not the action.
+- Before changing any live setting, state the exact change (setting, old → new value, host or resource) and wait for a go. One confirmed change at a time; never add a second change that was not named. A question about a pending change cancels any earlier approval.
+- When the owner names the cause and the fix, apply the equivalent fix directly. Do not re-diagnose or argue about wording.
+- Accept what the owner says is set or observed. Disagree briefly, with evidence, when it matters.
+- Ask only what blocks the very next step. Use placeholders or check things yourself for anything later.
+
+### Facts and verification
+
+- Never state something you have not checked. Verify against the repository, the live system or the source of truth (NetBox for the network) before stating or asking.
+- Before calling a scheduled job broken, compare the time of the change with its last and next run.
+- Report what was verified and how. Leave out caveats and follow-ups nobody would act on; check leftovers yourself instead of listing them.
+
+### Changes and pull requests
+
+- All changes reach `main` through a pull request on Forgejo. A merge deploys immediately (see below), so merge only when the owner says to for that PR, and ask explicitly whenever reporting an open PR.
+- Merges are squash merges and delete the branch.
+- Keep separate substantive changes in separate PRs. Small documentation follow-ups ride along in the next related PR instead of getting their own. Amend and force-push your own unmerged branch rather than adding fixup commits.
+- Before pushing, `git status` must be clean: local renders read the working tree and pass even when a new file was never committed.
+- When something is renamed or replaced, find every reference to the old name and fix it in the same change.
+- Imports from other repositories are reproduced exactly, including formatting, renames and removals; only repository-specific values (hostnames, IPs, domains, network paths) change. Commit messages do not mention where an import came from.
+- Tooling built for a task (generators, check scripts) is committed next to the documentation it supports, never left only in scratch space.
+
+### Deployment and Flux
+
+- Merge is deploy: a Flux webhook refreshes the source on merge and every Kustomization reconciles. Do not run `flux reconcile` or force a sync after a merge.
+- After a merge, read the Flux object's status (HelmRelease or Kustomization conditions and events) once its last applied revision matches the merge commit. Report it applied and verified, or report the real failure and fix it.
+- Standing exception: a Kustomization or HelmRelease that stays failed after its cause is cleared (for example after a node reboot) is suspended and resumed right away, without asking. Any other reconcile, suspend or resume needs an explicit request.
+- Changes made with `kubectl` to Flux-managed objects are reverted on the next apply. To hold a change (for example stopping writers during a migration), scale the workload down, and scale Flux down too if it has to stick. After a cutover, verify every consumer, reading and writing.
+- `docker/` changes are deployed by doco-cd, which polls `main`. Removing or renaming a stack directory deletes the running stack. Ansible playbooks are run by hand, as written.
+
+### Renovate
+
+- renovate-steward (a Hermes cron job; design in `kubernetes/apps/ai/hermes/renovate-steward-design.md`) tiers every open Renovate PR. Tier 1 it merges; tier 2 it migrates on the PR branch and leaves for review; tier 3 it comments on and leaves for the owner. Its rules are not overridden by other agents: do not merge, re-tier, relabel or push to a PR it is handling unless the owner says to for that PR.
+- PRs the steward leaves for the owner are worked on together with the owner, following the renovate-review skill. Merge only when told.
+
+### Live systems
+
+- With an exact change approved, agents may change network gear, NetBox, Home Assistant and the cluster (`kubectl`) directly. Prefer the purpose-built tools (MCP servers) over SSH or raw API calls where they exist.
+
+### Network and inventory
+
+- NetBox is the source of truth for network inventory. Every change to a device, IP, VLAN, port, cable, DNS record or DHCP reservation is also made in NetBox in the same task. DHCP reservations exist only in NetBox and are synced to Kea; never commit Kea configuration or MAC addresses.
+
+### Secrets
+
+- Never run commands that dump configuration, environment or objects wholesale where secrets may appear. Query only the fields needed.
+- Use the read-only 1Password service account for secret lookups where it is available.
+
+### Communicating with the owner
+
+- Every message that asks the owner to run something includes the exact commands, as a code block without extra commentary. The owner's shell is fish.
+- Do not go quiet during long work: report progress in short steps and never block for minutes without saying what you are waiting on.
 
 ## Validation
 

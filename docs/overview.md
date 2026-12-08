@@ -1,0 +1,89 @@
+# Overview
+
+What runs where, how the pieces connect, and how a change in this repository reaches each of
+them. Every other page goes deeper into one part of this picture.
+
+## The pieces
+
+| Piece                        | What it is                                                                         | Configured from                                                       |
+| ---------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Network                      | MikroTik router and switches, Ruckus ICX switches and Unleashed Wi-Fi              | By hand (and generators), recorded in NetBox                          |
+| `kerfuffle`                  | The Kubernetes cluster: a single Talos control-plane node, `10.1.20.10`            | `kubernetes/` through Flux                                            |
+| `nas`                        | TrueNAS SCALE NAS: storage, S3 for backups, a container registry                   | `docker/nas/` through doco-cd; `ansible/nas/`                         |
+| `dns-01`, `dns-02`           | Two Fedora IoT NUCs: DNS (Technitium) and DHCP (Kea), as a pair                    | `docker/dns-01/`, `docker/dns-02/`; `ansible/dns/`                    |
+| `tailscale-exit-01`          | Tailscale subnet router and exit node for remote access to the LAN                 | `docker/tailscale-exit-01/`; `ansible/tailscale-exit-01/`             |
+| `public-edge`                | RackNerd VPS: the public edge for `*.greyrock.io` and `*.cadshosting.com`          | `docker/public-edge/`; `ansible/public-edge/`                         |
+| `fluxer`                     | RackNerd VPS: Fluxer at `fluxer.cadshosting.com`, independent of home              | `docker/fluxer/`; `ansible/fluxer/`                                   |
+| `resolver-01`, `resolver-02` | RackNerd VPSs: recursive resolvers that home Technitium forwards to over WireGuard | `docker/resolver-01/`, `docker/resolver-02/`; `ansible/dns-upstream/` |
+| Home Assistant               | Home automation, at `10.1.10.3`, outside the cluster                               | Home Assistant itself; snapshots in `docs/homeassistant/`             |
+| Cloudflare                   | DNS for the public zones (DNS-only, never proxied) and R2 for offsite backups      | external-dns from the cluster; by hand                                |
+
+## Network in one paragraph
+
+`office-gw` (RB5009) is the only gateway to the internet. `office-crs309` routes the Internal
+(VLAN 10, `10.1.10.0/24`) and Servers (VLAN 20, `10.1.20.0/24`) networks; every other VLAN is
+routed on `office-gw`. The cluster's load-balancer addresses come from `10.1.25.0/24`, which is
+not a VLAN: Cilium announces each address as a /32 over BGP. dns-01 (`10.1.20.23`) and dns-02
+(`10.1.20.25`) answer DNS for everything, including the Talos node. NetBox is the source of
+truth for addresses, VLANs, devices and DHCP reservations. Details: [Network](README.md#2-network) and [NetBox](network/netbox.md).
+
+| VLAN | Name      | Prefix             | Notes                                     |
+| ---- | --------- | ------------------ | ----------------------------------------- |
+| 10   | Internal  | `10.1.10.0/24`     | Gateway on `office-crs309`                |
+| 20   | Servers   | `10.1.20.0/24`     | Gateway on `office-crs309`                |
+| 30   | Container | `10.1.30.0/24`     | Containers on `office-gw`                 |
+| 50   | IoT       | `10.1.50.0/24`     |                                           |
+| 60   | Cameras   | `10.1.60.0/24`     |                                           |
+| 99   | Mgmt      | `10.1.99.0/24`     | Switch and AP management                  |
+| 4000 | Guest     | `192.168.23.0/24`  |                                           |
+| 4001 | Work      | `192.168.24.0/24`  | Internet only                             |
+| 4090 | Transit   | `10.255.0.0/30`    | `office-gw` ↔ `office-crs309`             |
+
+## How traffic gets in
+
+- **From the LAN:** names under `*.greyrock.io` resolve to `envoy-internal` (`10.1.25.42`), the
+  Envoy Gateway for internal routes. external-dns publishes each route's name to Technitium,
+  and routes on `envoy-external` to Cloudflare as well.
+- **From the internet:** public names resolve to `public-edge`. It forwards over a dedicated
+  WireGuard tunnel to `office-gw`, which delivers to `envoy-external` (`10.1.25.41`). Nothing
+  at home is exposed directly. Details: [Public edge](network/public-edge.md).
+- **Remote access:** Tailscale through `tailscale-exit-01`, which advertises the home prefixes and acts
+  as an exit node.
+
+Some services have their own load-balancer address instead of a route: the Kubernetes API
+(`10.1.25.50`), Plex (`10.1.25.63`), Jellyfin (`10.1.25.62`) and syslog into VictoriaLogs
+(`10.1.25.44`).
+
+## How a change reaches each piece
+
+The repository lives on Forgejo at `git.greyrock.io/greyrock-labs/home-ops`. Every change goes
+through a pull request; merging to `main` is deploying.
+
+| What changed       | How it is deployed                                                                                                                                              |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kubernetes/`      | Forgejo push-mirrors `main` to GitHub on every commit. A GitHub webhook calls the Flux `Receiver`, Flux fetches the new revision and every Kustomization reconciles. The 1-hour interval is only a fallback. |
+| `docker/<host>/`   | doco-cd on each host polls `main` and deploys the stacks one directory deep. Removing or renaming a stack directory removes the running stack.                  |
+| `ansible/`         | Playbooks are run by hand from a workstation.                                                                                                                   |
+| `kubernetes/talos/`| Rendered with `op inject` and applied by hand with the `just talos` recipes.                                                                                    |
+| Network gear       | Changed by hand on the devices, then recorded in NetBox. DHCP reservations and DNS names flow the other way: from NetBox to Kea and Technitium.                 |
+
+Renovate opens dependency PRs; renovate-steward (in Hermes) sorts them into tiers and merges the
+safe ones. kritika posts AI reviews on pull requests. Details:
+[How things operate](operations.md).
+
+## Where data lives
+
+- **Application volumes** use the miroir storage classes (`miroir-local`, `miroir-replicated`)
+  on `kerfuffle`.
+- **Backups** go to S3 on `nas` (`s3.greyrock.io`): kopiur snapshots every app volume, and
+  CloudNativePG streams base backups and WAL. Both are mirrored nightly to Cloudflare R2.
+  Details: [Restoring from R2](backups/restore-from-r2.md).
+- **Secrets** live in 1Password. In the cluster, External Secrets reads them through
+  1Password Connect; Talos templates, Ansible and the Docker hosts read them with the
+  1Password CLI.
+
+## Where to look when something is wrong
+
+Alerts from the cluster (Alertmanager and gatus-cadshosting) and from Gatus on `public-edge`,
+`resolver-01` and `resolver-02` all end up in Pushover. Metrics are in Prometheus and Grafana, logs (including syslog from the network gear) in VictoriaLogs.
+Details: [Monitoring](monitoring/README.md) and [Alerting](monitoring/alerting.md).

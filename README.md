@@ -29,6 +29,12 @@ Kubernetes cluster stats:
 
 ---
 
+### 📚 Documentation
+
+Start at the [documentation index](docs/README.md): an overview of what runs where, how changes are deployed, the platform, monitoring, applications and runbooks.
+
+---
+
 ### :handshake: Thanks
 
 Thanks to all the people who donate their time to the [Home Operations](https://discord.gg/home-operations) Discord community. A lot of inspiration for my cluster comes from the people that have shared their clusters using the [k8s-at-home](https://github.com/topics/k8s-at-home) GitHub topic. Be sure to check out the awesome [Kubesearch](http://kubesearch.dev) tool for ideas on how to deploy applications or get ideas on what you can deploy.
