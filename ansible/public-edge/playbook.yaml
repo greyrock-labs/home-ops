@@ -32,7 +32,7 @@
         - bootstrap
       ansible.builtin.lineinfile:
         path: /etc/hosts
-        regexp: '^127\.0\.1\.1\s'
+        regexp: "^127\\.0\\.1\\.1\\s"
         line: "127.0.1.1 public-edge"
         owner: root
         group: root
@@ -75,6 +75,27 @@
       tags:
         - packages
       block:
+        # Debian images can ship with empty package lists and without sudo or curl.
+        # The community.docker modules need python3-requests and
+        # deb822_repository needs python3-debian on the host.
+        - name: packages | Install base packages
+          ansible.builtin.apt:
+            name:
+              # The geo-block refresh job; fresh images can ship without cron.
+              - cron
+              - curl
+              - python3-debian
+              - python3-requests
+              - sudo
+              - unattended-upgrades
+            state: present
+            update_cache: true
+
+        - name: packages | Upgrade installed packages
+          ansible.builtin.apt:
+            upgrade: dist
+            update_cache: false
+
         - name: packages | Install Docker
           ansible.builtin.shell: curl -fsSL https://get.docker.com | sh
           args:
@@ -99,8 +120,21 @@
             state: present
             update_cache: false
 
-        # RackNerd's 26.04 image ships both apt timers disabled, so
-        # unattended-upgrades never runs.
+        # Debian's default allows only security updates.
+        - name: packages | Allow all stable updates
+          ansible.builtin.copy:
+            dest: /etc/apt/apt.conf.d/52unattended-upgrades-local
+            content: |
+              Unattended-Upgrade::Origins-Pattern {
+                      "origin=Debian,codename=${distro_codename},label=Debian";
+                      "origin=Debian,codename=${distro_codename}-updates";
+                      "origin=Debian,codename=${distro_codename},label=Debian-Security";
+                      "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+              };
+            owner: root
+            group: root
+            mode: "0644"
+
         - name: packages | Enable automatic updates
           ansible.builtin.systemd_service:
             name: "{{ item }}"
@@ -147,32 +181,11 @@
       tags:
         - ssh
       block:
-        - name: ssh | Create ssh.socket drop-in directory
-          ansible.builtin.file:
-            path: /etc/systemd/system/ssh.socket.d
-            state: directory
-            owner: root
-            group: root
-            mode: "0755"
-
-        - name: ssh | Override ssh.socket listen port
-          ansible.builtin.copy:
-            dest: /etc/systemd/system/ssh.socket.d/override.conf
-            content: |
-              [Socket]
-              ListenStream=
-              ListenStream=0.0.0.0:{{ host_ssh_port }}
-            owner: root
-            group: root
-            mode: "0644"
-          notify:
-            - Reload systemd daemon
-            - Restart ssh.socket
-
         - name: ssh | Harden sshd_config
           ansible.builtin.copy:
             dest: /etc/ssh/sshd_config.d/01-hardening.conf
             content: |
+              Port {{ host_ssh_port }}
               PermitRootLogin no
               PasswordAuthentication no
               MaxAuthTries 3
@@ -180,7 +193,7 @@
             owner: root
             group: root
             mode: "0644"
-          notify: Restart ssh.socket
+          notify: Restart ssh
 
     - name: firewall
       tags:
@@ -376,13 +389,6 @@
             dest: /etc/apt/keyrings/crowdsec.asc
             mode: "0644"
 
-        # deb822_repository writes crowdsec.sources, so the one-line file from
-        # the old apt_repository task has to go or apt sees the repo twice.
-        - name: crowdsec | Remove the legacy one-line repository file
-          ansible.builtin.file:
-            path: /etc/apt/sources.list.d/crowdsec.list
-            state: absent
-
         - name: crowdsec | Add apt repository
           ansible.builtin.deb822_repository:
             name: crowdsec
@@ -480,9 +486,9 @@
       ansible.builtin.systemd:
         daemon_reload: true
 
-    - name: Restart ssh.socket
+    - name: Restart ssh
       ansible.builtin.service:
-        name: ssh.socket
+        name: ssh
         state: restarted
 
     - name: Restart Docker

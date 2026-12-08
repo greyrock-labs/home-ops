@@ -30,7 +30,7 @@
         - bootstrap
       ansible.builtin.lineinfile:
         path: /etc/hosts
-        regexp: '^127\.0\.1\.1\s'
+        regexp: "^127\\.0\\.1\\.1\\s"
         line: "127.0.1.1 fluxer"
         owner: root
         group: root
@@ -73,6 +73,27 @@
       tags:
         - packages
       block:
+        # Debian images can ship with empty package lists and without sudo or curl.
+        # The community.docker modules need python3-requests and
+        # deb822_repository needs python3-debian on the host.
+        - name: packages | Install base packages
+          ansible.builtin.apt:
+            name:
+              # The geo-block refresh jobs; fresh images can ship without cron.
+              - cron
+              - curl
+              - python3-debian
+              - python3-requests
+              - sudo
+              - unattended-upgrades
+            state: present
+            update_cache: true
+
+        - name: packages | Upgrade installed packages
+          ansible.builtin.apt:
+            upgrade: dist
+            update_cache: false
+
         - name: packages | Install Docker
           ansible.builtin.shell: curl -fsSL https://get.docker.com | sh
           args:
@@ -91,8 +112,21 @@
             state: present
             update_cache: false
 
-        # RackNerd's 26.04 image ships both apt timers disabled, so
-        # unattended-upgrades never runs.
+        # Debian's default allows only security updates.
+        - name: packages | Allow all stable updates
+          ansible.builtin.copy:
+            dest: /etc/apt/apt.conf.d/52unattended-upgrades-local
+            content: |
+              Unattended-Upgrade::Origins-Pattern {
+                      "origin=Debian,codename=${distro_codename},label=Debian";
+                      "origin=Debian,codename=${distro_codename}-updates";
+                      "origin=Debian,codename=${distro_codename},label=Debian-Security";
+                      "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+              };
+            owner: root
+            group: root
+            mode: "0644"
+
         - name: packages | Enable automatic updates
           ansible.builtin.systemd_service:
             name: "{{ item }}"
@@ -150,7 +184,7 @@
             owner: root
             group: root
             mode: "0644"
-          notify: Restart ssh.socket
+          notify: Restart ssh
 
     # Docker publishes its ports around ufw; these rules document what the
     # host is meant to expose and cover anything run outside Docker.
@@ -409,23 +443,6 @@
             mode: "0600"
           no_log: true
 
-        - name: backup | Stop the old streaming backup timer
-          ansible.builtin.systemd:
-            name: fluxer-backup.timer
-            enabled: false
-            state: stopped
-          failed_when: false
-          when: not ansible_check_mode
-
-        - name: backup | Remove the old streaming backup
-          ansible.builtin.file:
-            path: "{{ item }}"
-            state: absent
-          loop:
-            - /etc/systemd/system/fluxer-backup.service
-            - /etc/systemd/system/fluxer-backup.timer
-            - /usr/local/bin/fluxer-backup
-
         - name: backup | Install sweep script
           ansible.builtin.template:
             src: fluxer-backup-sweep.sh.j2
@@ -510,9 +527,9 @@
             state: present
 
   handlers:
-    - name: Restart ssh.socket
+    - name: Restart ssh
       ansible.builtin.service:
-        name: ssh.socket
+        name: ssh
         state: restarted
 
     - name: Restart Docker

@@ -66,25 +66,6 @@
       tags:
         - packages
       block:
-        # Tailscale runs in Docker (docker/tailscale-exit-01/02-tailscale); the
-        # layered package and its repository are removed.
-        - name: packages | Remove the Tailscale repository
-          ansible.builtin.file:
-            path: /etc/yum.repos.d/tailscale.repo
-            state: absent
-
-        - name: packages | Check for the layered Tailscale package
-          ansible.builtin.command: rpm -q tailscale
-          register: tailscale_package_installed
-          check_mode: false
-          failed_when: false
-          changed_when: false
-
-        - name: packages | Remove Tailscale from the next rpm-ostree deployment
-          ansible.builtin.command: rpm-ostree uninstall tailscale
-          register: tailscale_package_removal
-          when: not ansible_check_mode and tailscale_package_installed.rc == 0
-
         - name: packages | Check required packages
           ansible.builtin.command: rpm -q firewalld NetworkManager moby-engine docker-compose python3-requests
           register: network_packages_installed
@@ -116,9 +97,7 @@
             msg: Rebooting tailscale-exit-01 into the deployment containing the required packages
             reboot_timeout: 1800
             test_command: rpm-ostree status --booted
-          when: >-
-            not ansible_check_mode and
-            (network_packages_layering is changed or tailscale_package_removal is changed)
+          when: not ansible_check_mode and network_packages_layering is changed
 
         - name: packages | Verify required packages after reboot
           ansible.builtin.command: rpm -q firewalld NetworkManager moby-engine docker-compose python3-requests

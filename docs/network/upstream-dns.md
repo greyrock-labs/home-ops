@@ -21,7 +21,7 @@ office-gw wg-resolver-02 :51832 10.254.53.5/30 ◄══ WireGuard ══ resolv
 | resolver-01  | 192.210.150.84 | 10.254.53.2 | `wg-resolver-01` 10.254.53.1 |
 | resolver-02 | 64.188.8.13    | 10.254.53.6 | `wg-resolver-02` 10.254.53.5 |
 
-Both are 2 GB / 2 vCPU, Ubuntu 26.04, each in a different data center. `resolver-01.vps.greyrock.io`
+Both are 2 GB / 2 vCPU, Debian 13, each in a different data center. `resolver-01.vps.greyrock.io`
 and `resolver-02.vps.greyrock.io` are DNS-only A records in the `dns-upstream` DNSEndpoint
 (`kubernetes/apps/network/external-dns/cloudflare/`). The VPSs resolve their own names
 through their provider (8.8.8.8), not home DNS.

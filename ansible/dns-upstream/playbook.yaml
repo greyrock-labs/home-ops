@@ -30,7 +30,7 @@
         - bootstrap
       ansible.builtin.lineinfile:
         path: /etc/hosts
-        regexp: '^127\.0\.1\.1\s'
+        regexp: "^127\\.0\\.1\\.1\\s"
         line: "127.0.1.1 {{ inventory_hostname }}"
         owner: root
         group: root
@@ -79,19 +79,38 @@
       tags:
         - packages
       block:
+        # Debian images can ship with empty package lists and without sudo or curl.
+        # The community.docker modules need python3-requests and
+        # deb822_repository needs python3-debian on the host.
+        - name: packages | Install base packages
+          ansible.builtin.apt:
+            name:
+              # The geo-block refresh jobs; fresh images can ship without cron.
+              - cron
+              - curl
+              - python3-debian
+              - python3-requests
+              - sudo
+              - unattended-upgrades
+            state: present
+            update_cache: true
+
+        - name: packages | Upgrade installed packages
+          ansible.builtin.apt:
+            upgrade: dist
+            update_cache: false
+
         - name: packages | Install Docker
           ansible.builtin.shell: curl -fsSL https://get.docker.com | sh
           args:
             executable: /bin/bash
             creates: /usr/bin/docker
 
-        # Fresh RackNerd images have empty package lists.
         - name: packages | Install ufw
           ansible.builtin.apt:
             name: ufw
             state: present
-            update_cache: true
-            cache_valid_time: 3600
+            update_cache: false
 
         - name: packages | Install ipset
           ansible.builtin.apt:
@@ -101,17 +120,25 @@
 
         - name: packages | Install WireGuard
           ansible.builtin.apt:
-            name:
-              - wireguard-tools
-              # deb822_repository (CrowdSec repo) needs it; fresh images lack it.
-              - python3-debian
-              # The geo-block refresh jobs; fresh 26.04 images ship without cron.
-              - cron
+            name: wireguard-tools
             state: present
             update_cache: false
 
-        # RackNerd's 26.04 image ships both apt timers disabled, so
-        # unattended-upgrades never runs.
+        # Debian's default allows only security updates.
+        - name: packages | Allow all stable updates
+          ansible.builtin.copy:
+            dest: /etc/apt/apt.conf.d/52unattended-upgrades-local
+            content: |
+              Unattended-Upgrade::Origins-Pattern {
+                      "origin=Debian,codename=${distro_codename},label=Debian";
+                      "origin=Debian,codename=${distro_codename}-updates";
+                      "origin=Debian,codename=${distro_codename},label=Debian-Security";
+                      "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+              };
+            owner: root
+            group: root
+            mode: "0644"
+
         - name: packages | Enable automatic updates
           ansible.builtin.systemd_service:
             name: "{{ item }}"
@@ -169,7 +196,7 @@
             owner: root
             group: root
             mode: "0644"
-          notify: Restart ssh.socket
+          notify: Restart ssh
 
     # Nothing is published through Docker here: Technitium uses host
     # networking, so ufw is the whole policy. DNS and the console are open on
@@ -189,13 +216,6 @@
               port: 22
               protocol: tcp
 
-        - name: firewall | Close the old WireGuard listen port (the VPS dials home now)
-          community.general.ufw:
-            rule: allow
-            port: "51820"
-            proto: udp
-            delete: true
-
         - name: firewall | Allow DNS from home on wg-home
           community.general.ufw:
             rule: allow
@@ -205,16 +225,6 @@
             port: "53"
             proto: "{{ item.1 }}"
           loop: "{{ wg_home_sources | product(['udp', 'tcp']) | list }}"
-
-        - name: firewall | Remove the old console rule (console is behind local Traefik now)
-          community.general.ufw:
-            rule: allow
-            direction: in
-            interface: wg-home
-            from_ip: 10.1.20.23
-            port: "5380"
-            proto: tcp
-            delete: true
 
         - name: firewall | Allow Traefik (Technitium console) from the admin network on wg-home
           community.general.ufw:
@@ -503,9 +513,9 @@
       ansible.builtin.systemd:
         daemon_reload: true
 
-    - name: Restart ssh.socket
+    - name: Restart ssh
       ansible.builtin.service:
-        name: ssh.socket
+        name: ssh
         state: restarted
 
     - name: Restart Docker

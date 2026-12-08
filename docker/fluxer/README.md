@@ -1,6 +1,6 @@
 # fluxer
 
-RackNerd VPS (Dallas, Ubuntu 24.04, 192.3.55.67) that runs Fluxer for `fluxer.cadshosting.com`.
+RackNerd VPS (Dallas, Debian 13, 192.3.55.67) that runs Fluxer for `fluxer.cadshosting.com`.
 It is independent of home: nothing here goes through the public-edge tunnel.
 
 | Stack         | Purpose                                                                                       |
@@ -20,22 +20,17 @@ Fluxer keeps its database, uploads and keys in the `fluxer-data` volume. Email g
 
 ## Bootstrap
 
-The image ships root only. Before the first run, log in as root with the password and create
-`todd` with passwordless sudo:
+The image ships root only, with password logins. The playbook creates `todd` (passwordless
+sudo, key from 1Password), so the first run goes in as root with the password. From the Mac
+and the repo root:
 
-```sh
-adduser --gecos "" todd
-usermod -aG sudo todd
-echo 'todd ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/todd
-chmod 440 /etc/sudoers.d/todd
+```fish
+ssh-keygen -R fluxer.vps.greyrock.io
+ssh root@fluxer.vps.greyrock.io exit
+ansible-playbook -i fluxer.vps.greyrock.io, ansible/fluxer/playbook.yaml -e bootstrap_user=root -k
 ```
 
-Then, from the Mac and the repo root:
-
-```sh
-ssh-copy-id fluxer.vps.greyrock.io
-ansible-playbook -i fluxer.vps.greyrock.io, ansible/fluxer/playbook.yaml
-```
+Later runs drop the two overrides.
 
 The playbook disables root and password logins. CrowdSec registration (bouncer key and machine)
 is described in `docs/network/public-edge.md`. Uptime is checked by `gatus-cadshosting`

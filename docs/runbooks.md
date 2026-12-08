@@ -89,7 +89,9 @@ their backups on their own.
 
 1. Reinstall the operating system: TrueNAS SCALE on `nas`, an rpm-ostree Fedora on
    `dns-01`, `dns-02` and `tailscale-exit-01`, and the RackNerd image on `public-edge`, `fluxer`,
-   `resolver-01` and `resolver-02` (Ubuntu 24.04 on `fluxer`, 26.04 on `resolver-01` and `resolver-02`).
+   `resolver-01` and `resolver-02` (Debian 13). The VPS images ship root only with password
+   logins; the first playbook run goes in as root with `-e bootstrap_user=root -k` (add
+   `-e ansible_port=22` on public-edge) and creates `todd`.
 2. Run the host's playbook: `ansible/<host>/playbook.yaml`, or `ansible/dns/playbook.yaml`
    (with its `inventory.yaml`) for dns-01 and dns-02, `ansible/dns-upstream/playbook.yaml` for
    resolver-01 and resolver-02 (then its `technitium` tag once Technitium is up). Host-specific first steps are in each
