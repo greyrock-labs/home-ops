@@ -55,7 +55,8 @@ These apply to every agent working in this repository or on the infrastructure i
 
 ### Changes and pull requests
 
-- All changes reach `main` through a pull request on Forgejo. A merge deploys immediately (see below), so merge only when the owner says to for that PR, and ask explicitly whenever reporting an open PR.
+- All changes reach `main` through a pull request on Forgejo. A merge deploys immediately (see below).
+- When the owner approved the change, merge its PR once CI passes and report the merge; do not ask again. Ask before merging when the PR goes beyond what was approved, CI or review flags a problem, the change carries a data-loss or availability risk listed under Secrets and operational safety, or the PR is a dependency update the owner did not request (Renovate PRs are merged only when the owner picks them).
 - Merges are squash merges and delete the branch.
 - Keep separate substantive changes in separate PRs. Small documentation follow-ups ride along in the next related PR instead of getting their own. Amend and force-push your own unmerged branch rather than adding fixup commits.
 - Before pushing, `git status` must be clean: local renders read the working tree and pass even when a new file was never committed.
