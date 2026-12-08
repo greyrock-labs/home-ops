@@ -27,15 +27,6 @@ Cut down the Renovate PR noise across every Forgejo repo. Safe updates merge on 
 - Repeated comments: a PR that has already been evaluated at its current commit is never commented on again.
 - Merging anything that fails a hard rule, whatever the model says.
 
-## Approaches considered
-
-- **A. A script drives the run and the model only judges (picked).** A `--no-agent` Hermes cron job runs a Python script. The script owns the loop, the rules, the actions and the logging. For each PR, the model is asked once for a tier. Tier-2 migration work goes to a Hermes kanban task, which is Hermes' supported way to hand agent work off from a script.
-  - Every PR gets a recorded outcome, and the output is the script's stdout, shown verbatim.
-  - This is cheap, because there's one model call per new PR commit.
-- **Rejected for tier 2:** the cron script starting `hermes chat` itself, which isn't a supported pattern.
-- **B. An agent cron job with a tool (yesterday's design).** Rejected. The model ran the loop and skipped PRs, replied `[SILENT]`, and produced unreliable logs.
-- **C. A Forgejo Actions workflow per repo.** Rejected. The logs would be in Forgejo rather than Hermes, and every new repo would need the workflow added.
-
 ## Hermes facts this relies on (checked 2026-11-25)
 
 - `hermes cron create --no-agent --script X`: the script is the job, and its stdout is delivered verbatim as the run output. No model runs, so there's no `[SILENT]` and no monitor gating. Hermes cron output is stored under the profile's `cron/output/`.
@@ -46,11 +37,6 @@ Cut down the Renovate PR noise across every Forgejo repo. Safe updates merge on 
   - Workers hand off to the profile's gateway. That handoff was broken until PR #1011 fixed the PVC root ownership, and it was verified working on 2026-11-25.
 - Scripts must live in `$HERMES_HOME/scripts/`, and writes are only allowed under `/opt/data`.
 - Scheduled runs fire from the gateway. Manual tests use the UI button.
-- **Still to confirm in the first build step, before anything else is built on them:**
-  - The script's environment has `AGENTGATEWAY_API_KEY` and the `agent-smith` Forgejo token.
-  - The token can push to PR branches.
-  - The script can read a task's status and summary in machine-readable form (`kanban show`/`list` output, or the kanban DB read-only).
-  - A `renovate-steward` worker can run with only file and terminal tools.
 
 ## Layout (code on the Hermes PVC only)
 
@@ -151,35 +137,15 @@ Any exception while handling one PR is logged with its traceback and recorded as
 
 The PR also gets an error notice: a comment with the error and a hidden `<!-- renovate-steward-error sha=<head> -->` marker, plus a review request for `todd`. The notice isn't an evaluation, so the next run retries the PR and the tier floor ignores it. While the same head keeps failing, the notice is edited in place with the latest error and no new review is requested; a new commit that fails again gets a new notice and a new request. If the notice can't be posted, the review is still requested. Dry runs only log `would post an error notice and request review`.
 
-## Testing and rollout
-
-1. **Platform checks first** (the "still to confirm" list above). If one fails, the design is revisited before any building.
-2. **Unit tests** with a fake Forgejo cover:
-   - Each hard rule.
-   - Marker parsing and the not-touched cases.
-   - The checks-pending wait.
-   - Classifier schema failures.
-   - The rule that the higher tier always wins.
-   - Comment-only repos.
-   - The summary always being non-empty.
-3. **My own dry run against the live PRs, before handing anything to Todd.** This is read-only, with no comments, labels or merges. The current open PRs make good test data:
-   - **home-ops #985/#986 (Talos):** expected tier 3.
-   - **#1010 (blackbox v12, major):** tier 2 or 3.
-   - **#1003 (kaniop, breaking):** tier 2 or 3.
-   - **#1004, #1005, #1006, #1009:** tier 1 candidates.
-   - **#1001 (doco-cd):** a judgment call.
-4. **Todd reads the dry-run output.** Once he's happy with it, I create the job in live mode (paused), Todd triggers the first live run from the UI, and he resumes the schedule.
-
-## Calls I made (Todd can override)
+## Defaults
 
 - `small-4` for classifying, `gpt-6-luna` for tier-2 migrations.
 - If unsure (low confidence, an unparseable answer, or a failed migration), the PR goes to tier 3.
 - PRs with CI still running aren't evaluated until it finishes.
-- One tier-2 migration at a time (Todd: they could overlap).
+- One tier-2 migration at a time.
 - A tier-2 PR normally gets its commit and one comment in the same run; only a migration that can't finish in that run is completed by a later run.
 - The core-component list above.
 - The tier label names are `tier-1`, `tier-2` and `tier-3`.
-- The first live run happens only after Todd has reviewed a dry run.
 
 ## Access
 

@@ -32,7 +32,7 @@ How traffic from the internet reaches the house, and how devices get trusted cer
 - [Router certificates](network/router-acme.md): acme.sh on the RB5009
 - Device certificate updaters, which push the `*.internal.greyrock.io` certificate to hardware:
   [ASRock BMC](bmc-cert-updater-asrock/design.md),
-  [SuperMicro BMC](bmc-cert-updater-supermicro/design.md) ([recon](bmc-cert-updater-supermicro/recon.md)),
+  [SuperMicro BMC](bmc-cert-updater-supermicro/design.md),
   [Hikvision cameras](camera-cert-updater-hikvision/design.md),
   [Brother printer](printer-cert-updater-brother/design.md),
   [Ruckus Wi-Fi](wifi-cert-updater-ruckus/design.md)

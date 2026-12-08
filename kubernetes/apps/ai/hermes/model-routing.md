@@ -92,16 +92,3 @@ got NoneType`) were about 8% of calls through LiteLLM, including every parallel
 tool-call batch. Whether that persists through Agent Gateway and CLIProxyAPI has
 not been measured yet; count `messages.tool_calls` entries with empty
 `arguments` to check.
-
-## Open questions
-
-- Hermes reaches ChatGPT models with chat-completions through Agent Gateway and
-  CLIProxyAPI. Codex uses the Responses format, which carries earlier reasoning
-  between turns. Whether a Responses route works end to end through this chain is
-  untested.
-
-## Backups
-
-The pre-change profile configs, the `homelab-operator` memory file, the default
-`SOUL.md`, the `forge-repos` skill and the removed default-profile port skill are
-in `/opt/data/backups/2026-11-13-model-routing/` on the PVC.

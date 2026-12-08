@@ -1,6 +1,6 @@
 ---
 # Upstream resolvers for dns-01 and dns-02, reached over WireGuard from
-# office-gw (see docs/network/upstream-dns-plan.md). Each VPS answers DNS only
+# office-gw (see docs/network/upstream-dns.md). Each VPS answers DNS only
 # on its tunnel address.
 all:
   vars:
