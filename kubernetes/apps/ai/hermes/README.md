@@ -88,7 +88,7 @@ descriptions of the shared skills. Hermes reads the value from the active profil
 
 The `simple-english` skill from
 [AminBlg/SimpleEnglish](https://github.com/AminBlg/SimpleEnglish) is installed on
-the PVC at `/opt/data/shared/skills/simple-english`, pinned to tag `v2.1.2`. A
+the PVC at `/opt/data/shared/skills/simple-english`, copied from an upstream release tag. A
 skill loads only on demand, so the always-on style is a Hermes personality (a named
 prompt overlay). The `homelab-operator` and `home-assistant-helper` profiles define it in their
 own `config.yaml`:
@@ -99,7 +99,7 @@ agent:
     simple-english:
       description: Plain English in the spirit of ASD-STE100
       system_prompt: |
-        <body of output-styles/simple-english.md from the pinned tag>
+        <body of output-styles/simple-english.md from the same tag>
 
 display:
   personality: simple-english
