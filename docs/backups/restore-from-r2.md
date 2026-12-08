@@ -21,7 +21,8 @@ day.
 
 Not backed up anywhere: `kritika-postgres` (deliberately), and the regenerable
 cache volumes (`plex-cache`, `jellyfin-metadata`, `radarr-cache`,
-`sabnzbd-cache`), which rebuild themselves.
+`sabnzbd-cache`), which rebuild themselves. `jellyfin-metadata` holds only
+extracted subtitles; Jellyfin's images are on the backed-up `jellyfin` volume.
 
 ### Secrets you need (1Password, `Kubernetes` vault)
 

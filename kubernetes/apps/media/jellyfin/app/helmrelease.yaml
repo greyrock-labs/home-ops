@@ -131,16 +131,16 @@ spec:
         existingClaim: jellyfin
         globalMounts:
           - path: /config
+      # Only extracted subtitles, which Jellyfin re-extracts when a cached file is
+      # missing. Images and the Intro Skipper database live on the backed-up config
+      # volume: jellyfin.db references the image files and never re-fetches them
+      # when they disappear.
       metadata:
         size: 25Gi
         accessMode: ReadWriteOnce
         storageClass: miroir-local
         suffix: "metadata"
         globalMounts:
-          - path: /metadata
-            subPath: metadata
-          - path: /config/data/introskipper
-            subPath: introskipper
           - path: /config/data/subtitles
             subPath: subtitles
       nfs-nas-media:
