@@ -84,7 +84,7 @@ for pair in "Kopiur:kopiur:home-ops-kopiur-backups" "CNPG:cnpg:home-ops-cnpg-bac
   RCLONE_CONFIG_T_TYPE=s3 RCLONE_CONFIG_T_PROVIDER=Other RCLONE_CONFIG_T_ENDPOINT=https://s3.greyrock.io RCLONE_CONFIG_T_FORCE_PATH_STYLE=true \
   RCLONE_CONFIG_T_ACCESS_KEY_ID="$(op-sa read "op://Kubernetes/$item/username")" \
   RCLONE_CONFIG_T_SECRET_ACCESS_KEY="$(op-sa read "op://Kubernetes/$item/password")" \
-    mise x rclone@1.76.0 -- rclone copy "r2:$r2" "t:$bucket" --fast-list --transfers 8 --progress
+    mise x rclone -- rclone copy "r2:$r2" "t:$bucket" --fast-list --transfers 8 --progress
 done
 ```
 
@@ -142,7 +142,8 @@ again:
    (`sso/v1/.../backups/<id>/manifest.json`) of the newest backup, taken from
    the bucket listing.
 
-2. Restore the newest backup into the running instance:
+2. Restore the newest backup into the running instance. `restoreImage` must exactly
+   equal the image the `sso` instance runs, or kaniop refuses the restore:
 
    ```yaml
    apiVersion: kaniop.rs/v1beta1
@@ -151,7 +152,7 @@ again:
      name: sso-restore
      namespace: security
    spec:
-     restoreImage: kanidm/server:1.12.1 # same version as Kanidm/sso spec.image
+     restoreImage: <kubectl -n security get kanidm sso -o jsonpath='{.spec.image}'>
      source:
        backupRef:
          name: <newest KanidmBackup name>

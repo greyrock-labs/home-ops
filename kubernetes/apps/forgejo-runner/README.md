@@ -35,8 +35,8 @@ sandbox for hostile code or a move to dedicated compute.
   admission provenance labels in Git. Namespace audit-only behavior applies to
   the controller too, and is not container-specific. Verify the admitted labels
   at rollout; source rendering alone cannot exercise admission.
-- **Actual job namespace:** Runner 13.2.1 uses `plugins.k8s.options.namespace`.
-  The old top-level `kubernetes` block is not a Runner 13.2.1 config field and
+- **Actual job namespace:** The runner uses `plugins.k8s.options.namespace`.
+  The old top-level `kubernetes` block is not a runner config field and
   was ignored. It has been removed rather than preserved with another value.
   Existing jobs ran in `dev`, not the obsolete block's `forgejo` value.
 - **Job egress:** the moved policy explicitly selects Forgejo in `dev` on TCP
@@ -58,7 +58,7 @@ sandbox for hostile code or a move to dedicated compute.
   name, and cache state is process-local. No new Service, route, DNS entry,
   certificate, Gateway grant, or storage is needed.
 - **Ingress:** the job policy retains its existing `enableDefaultDeny.ingress`
-  setting but contains no ingress rules. Cilium 1.20.4 only creates internal
+  setting but contains no ingress rules. Cilium only creates internal
   ingress policy entries from actual ingress rules; the clusterwide policy here
   contributes egress entries only. Therefore these policies do not establish
   ingress isolation for runner jobs. This migration does not add a new ingress
@@ -158,14 +158,11 @@ No runner credential rotation or Forgejo database restore is part of rollback.
 
 ## Implementation references
 
-Reviewed versions: Forgejo 17.0.1, Runner 13.2.1, runner-k8s-plugin 13.2.1,
-app-template 5.3.0, Cilium 1.20.4, Kubernetes 1.37.1.
-
-- [Runner configuration](https://code.forgejo.org/forgejo/runner/src/tag/v13.2.1/internal/pkg/config/config.go)
-- [Plugin namespace and labels](https://git.erwanleboucher.dev/eleboucher/runner-k8s-plugin/src/tag/v13.2.1/server.go)
-- [Plugin Job creation and exec](https://git.erwanleboucher.dev/eleboucher/runner-k8s-plugin/src/tag/v13.2.1/k8s_pod.go)
+- [Runner configuration](https://code.forgejo.org/forgejo/runner/src/branch/main/internal/pkg/config/config.go)
+- [Plugin namespace and labels](https://git.erwanleboucher.dev/eleboucher/runner-k8s-plugin/src/branch/main/server.go)
+- [Plugin Job creation and exec](https://git.erwanleboucher.dev/eleboucher/runner-k8s-plugin/src/branch/main/k8s_pod.go)
 - [Cilium namespace selectors](https://docs.cilium.io/en/stable/security/policy/kubernetes.html#specifying-namespace-in-endpointselector-fromendpoints-toendpoints)
-- [Cilium policy conversion](https://github.com/cilium/cilium/blob/v1.20.4/pkg/policy/utils/parserules.go)
-- [Cilium internal peer-selector semantics](https://github.com/cilium/cilium/blob/v1.20.4/pkg/policy/types/policyentry.go)
+- [Cilium policy conversion](https://github.com/cilium/cilium/blob/main/pkg/policy/utils/parserules.go)
+- [Cilium internal peer-selector semantics](https://github.com/cilium/cilium/blob/main/pkg/policy/types/policyentry.go)
 - [Kubernetes RBAC escalation considerations](https://kubernetes.io/docs/concepts/security/rbac-good-practices/#workload-creation)
 - [Flux Helm namespace changes](https://fluxcd.io/flux/components/helm/helmreleases/#target-namespace)

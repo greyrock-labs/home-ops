@@ -19,7 +19,7 @@ jobs:
   docs-check:
     name: Docs updated
     # Renovate's dependency bumps change versions, not documented behaviour.
-    if: ${{ !startsWith(forgejo.event.pull_request.head.ref, 'renovate/') }}
+    if: ${{ !startsWith(forgejo.event.pull_request.head.ref, 'renovate-') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

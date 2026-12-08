@@ -93,7 +93,7 @@ def hook():
     cwd = command_dir(command, event.get("cwd") or ".")
     try:
         branch = git(cwd, "rev-parse", "--abbrev-ref", "HEAD").strip()
-        if branch.startswith("renovate/"):
+        if branch.startswith("renovate-"):
             return 0
         base = next(
             b for b in BASES

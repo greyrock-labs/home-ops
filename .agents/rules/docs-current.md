@@ -16,5 +16,6 @@ A pull request that touches documentation is not automatically compliant: check 
 right documents changed. A `Docs: none - <reason>` line is acceptable only when no
 documentation describes what changed; if one does, report it.
 
-Renovate's version, digest and chart bumps need no documentation change unless the docs
-state the version.
+Documentation states a version number only when the version is part of the fact ("X fails
+before 1.1.0", "removed in 1.1.0"). Report any other version number in documentation as a
+finding. Renovate's version, digest and chart bumps therefore need no documentation change.

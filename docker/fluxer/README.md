@@ -79,14 +79,14 @@ Pick the object from `sudo rclone --config /etc/fluxer-backup/rclone.conf lsl r2
 Check a backup without changing anything:
 
 ```fish
-ssh fluxer.vps.greyrock.io 'sudo rclone --config /etc/fluxer-backup/rclone.conf cat r2:bonk-squad-fluxer/<object>' | mise exec age@1.1.1 -- age -d -i (op read "op://Docker/Fluxer Backups - age/password" | psub) | ssh fluxer.vps.greyrock.io 'sudo docker exec -i fluxer fluxerd restore --check -'
+ssh fluxer.vps.greyrock.io 'sudo rclone --config /etc/fluxer-backup/rclone.conf cat r2:bonk-squad-fluxer/<object>' | mise exec age -- age -d -i (op read "op://Docker/Fluxer Backups - age/password" | psub) | ssh fluxer.vps.greyrock.io 'sudo docker exec -i fluxer fluxerd restore --check -'
 ```
 
 Restore it. This replaces everything in `fluxer-data`, so stop Fluxer first
 (`sudo docker stop fluxer`), then:
 
 ```fish
-ssh fluxer.vps.greyrock.io 'sudo rclone --config /etc/fluxer-backup/rclone.conf cat r2:bonk-squad-fluxer/<object>' | mise exec age@1.1.1 -- age -d -i (op read "op://Docker/Fluxer Backups - age/password" | psub) | ssh fluxer.vps.greyrock.io 'sudo docker run --rm -i -v fluxer-data:/var/lib/fluxer -e FLUXER_DOMAIN=fluxer.cadshosting.com -e FLUXER_INSTALL_METHOD=compose $(sudo docker inspect -f "{{.Config.Image}}" fluxer) restore -'
+ssh fluxer.vps.greyrock.io 'sudo rclone --config /etc/fluxer-backup/rclone.conf cat r2:bonk-squad-fluxer/<object>' | mise exec age -- age -d -i (op read "op://Docker/Fluxer Backups - age/password" | psub) | ssh fluxer.vps.greyrock.io 'sudo docker run --rm -i -v fluxer-data:/var/lib/fluxer -e FLUXER_DOMAIN=fluxer.cadshosting.com -e FLUXER_INSTALL_METHOD=compose $(sudo docker inspect -f "{{.Config.Image}}" fluxer) restore -'
 ```
 
 Then `sudo docker start fluxer`. The restore stages the decrypted archive in the volume's
