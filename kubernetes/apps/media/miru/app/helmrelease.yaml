@@ -47,6 +47,9 @@ spec:
               MIRU_TRUST_PROXY_HEADERS: "true"
               OIDC_ADMIN_GROUPS: admin
               OIDC_DISPLAY_NAME: Kanidm
+              # 2.1.0 refuses to start without this despite AUTH_MODE=oidc, although its
+              # docs say it defaults to true there.
+              OIDC_ENABLED: "true"
               OIDC_GROUPS_CLAIM: miru_groups
               OIDC_ISSUER_URL: https://idm.greyrock.io/oauth2/openid/miru
               OIDC_POST_LOGOUT_REDIRECT_URI: https://miru.greyrock.io/login
