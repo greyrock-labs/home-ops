@@ -1,0 +1,42 @@
+---
+# Issuer: https://idm.greyrock.io/oauth2/openid/miru
+# kaniop writes credentials to miru-kanidm-oauth2-credentials.
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmOAuth2Client
+metadata:
+  name: miru
+spec:
+  kanidmRef:
+    name: sso
+    namespace: security
+  displayname: Miru
+  origin: https://miru.greyrock.io/
+  redirectUrl:
+    - https://miru.greyrock.io/api/v1/auth/oidc/callback
+  # The group is managed in kanidm-provision. Miru refuses users in none of its
+  # OIDC_*_GROUPS, so membership is the access list.
+  scopeMap:
+    - group: miru_admins@idm.greyrock.io
+      scopes:
+        - openid
+        - profile
+        - email
+  # Miru reads roles from OIDC_GROUPS_CLAIM; a custom claim gives it a plain value
+  # instead of Kanidm's group SPNs.
+  claimMap:
+    - name: miru_groups
+      valuesMap:
+        - group: miru_admins@idm.greyrock.io
+          values:
+            - admin
+      joinStrategy: array
+  preferShortUsername: true
+  strictRedirectUrl: true
+  disableConsentPrompt: true
+  # Adds OIDC_* keys alongside the canonical CLIENT_ID/CLIENT_SECRET, so the
+  # generated secret can be consumed with a plain envFrom.
+  secretKeyAliases:
+    clientId:
+      - OIDC_CLIENT_ID
+    clientSecret:
+      - OIDC_CLIENT_SECRET

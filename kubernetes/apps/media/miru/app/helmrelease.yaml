@@ -1,0 +1,125 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: miru
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: miru
+  interval: 30m
+  values:
+    controllers:
+      miru:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          securityContext:
+            fsGroup: 10001
+            fsGroupChangePolicy: OnRootMismatch
+            runAsGroup: 10001
+            runAsNonRoot: true
+            runAsUser: 10001
+        containers:
+          app:
+            image:
+              repository: ghcr.io/hononeko/miru
+              tag: 2.1.0
+            env:
+              AUTH_MODE: oidc
+              DATABASE_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: miru-postgres-app
+                    key: password
+              DATABASE_URL: jdbc:postgresql://miru-postgres-rw:5432/miru
+              DATABASE_USER:
+                valueFrom:
+                  secretKeyRef:
+                    name: miru-postgres-app
+                    key: username
+              DB_ENGINE: postgres
+              # Lets the new pod pass /readyz as a standby during a rolling update while
+              # only the advisory-lock holder runs watchers and scheduled syncs.
+              LEADER_ELECTION_ENABLED: "true"
+              MIRU_PORT: &port 8080
+              MIRU_TRUST_PROXY_HEADERS: "true"
+              OIDC_ADMIN_GROUPS: admin
+              OIDC_DISPLAY_NAME: Kanidm
+              OIDC_GROUPS_CLAIM: miru_groups
+              OIDC_ISSUER_URL: https://idm.greyrock.io/oauth2/openid/miru
+              OIDC_POST_LOGOUT_REDIRECT_URI: https://miru.greyrock.io/login
+              OIDC_REDIRECT_URI: https://miru.greyrock.io/api/v1/auth/oidc/callback
+              # Kanidm refuses scopes the client is not granted; the role comes from the
+              # miru_groups claim map, so the default `groups` scope is not requested.
+              OIDC_SCOPES: openid,profile,email
+            envFrom:
+              - secretRef:
+                  name: miru-kanidm-oauth2-credentials
+              - secretRef:
+                  name: miru-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  periodSeconds: 5
+                  failureThreshold: 60
+            resources:
+              requests:
+                cpu: 25m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    persistence:
+      # Artwork disk cache only; the database is in Postgres.
+      cache:
+        type: emptyDir
+        globalMounts:
+          - path: /data
+      tmpfs:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+    route:
+      app:
+        hostnames:
+          - miru.greyrock.io
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+    service:
+      app:
+        ports:
+          http:
+            port: *port
