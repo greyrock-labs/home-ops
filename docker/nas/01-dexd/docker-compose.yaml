@@ -9,7 +9,7 @@ services:
       TECHNITIUM_PASSWORD: ${DEXD_TECHNITIUM_PASSWORD}
       TECHNITIUM_USERNAME: ${DEXD_TECHNITIUM_USERNAME}
       TECHNITIUM_ZONE: greyrock.io
-    image: ghcr.io/greyrock-labs/dexd-technitium:2.0.0
+    image: ghcr.io/greyrock-labs/dexd-technitium:2.0.1
     restart: unless-stopped
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
