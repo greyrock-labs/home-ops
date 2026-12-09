@@ -97,7 +97,8 @@ public-edge and fluxer (`acme_ca`/`acme_eab`), all from Google Trust Services
 (`https://dv.acme-v02.api.pki.goog/directory`). Let's Encrypt allows only five certificates a
 week for the same set of names, and five hosts each requesting `*.greyrock.io` used that up
 after one key change and two rebuilds; GTS publishes only per-project hourly quotas. GTS
-requires an external account binding: each host has its own key, the `<host> kid` and `<host>
+requires a contact address (`acme@greyrock.io` on Traefik, the `public-edge - ACME` username on
+Caddy) and an external account binding: each host has its own key, the `<host> kid` and `<host>
 hmac` fields of 1Password `Docker/Google Trust Services - EAB`. A key binds one ACME account
 once and expires 7 days after it is created unused, so a rebuilt host whose account is lost
 needs a new key (`gcloud publicca external-account-keys create`). Neither Traefik nor Caddy can

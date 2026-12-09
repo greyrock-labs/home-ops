@@ -46,6 +46,7 @@ services:
       - --certificatesresolvers.gts.acme.dnsChallenge.resolvers=1.1.1.1:53,8.8.8.8:53
       - --certificatesresolvers.gts.acme.eab.hmacEncoded=${GTS_EAB_HMAC}
       - --certificatesresolvers.gts.acme.eab.kid=${GTS_EAB_KID}
+      - --certificatesresolvers.gts.acme.email=acme@greyrock.io
       - --certificatesresolvers.gts.acme.keyType=EC384
       - --certificatesresolvers.gts.acme.storage=/certs/acme.json
       - --entryPoints.web.address=:80
