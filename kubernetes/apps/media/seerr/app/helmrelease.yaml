@@ -105,7 +105,7 @@ spec:
     route:
       app:
         hostnames:
-          - seerr.greyrock.io
+          - requests.greyrock.io
         parentRefs:
           - name: envoy-external
             namespace: network

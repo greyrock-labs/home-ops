@@ -62,7 +62,7 @@ Media and downloads are on NFS from `nas`; these apps scale to zero while NFS is
 | -------------------- | ------------------------------------------------------------------ | ------------------------------------ |
 | `plex`               | Media server; also on its own load balancer `10.1.25.63`           | `plex`, public                       |
 | `jellyfin`           | Media server; also on its own load balancer `10.1.25.62`           | `jellyfin`, internal                 |
-| `seerr`              | Media requests                                                     | `seerr`, public                      |
+| `seerr`              | Media requests                                                     | `requests`, public                   |
 | `audiobookshelf`     | Audiobooks and podcasts                                            | `audiobookshelf`, internal           |
 | `bookboss`           | E-book library with import folder and Hardcover metadata           | `bookboss`, internal                 |
 | `maintainerr`        | Rules to clean up unwatched media                                  | `maintainerr`, internal              |
