@@ -1,0 +1,77 @@
+---
+# Single endpoint for Claude Code: every MCP server, multiplexed. Tools are
+# prefixed with the target name; a target that is down is skipped instead of
+# failing the whole session.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-claude-code
+spec:
+  mcp:
+    failureMode: FailOpen
+    prefixMode: Always
+    targets:
+      - name: context7
+        static:
+          host: mcp.context7.com
+          path: /mcp
+          policies:
+            auth:
+              secretRef:
+                name: agentgateway-context7
+            tls:
+              sni: mcp.context7.com
+          port: 443
+          protocol: StreamableHTTP
+      - name: flux
+        static:
+          host: flux-mcp.ai.svc.cluster.local
+          path: /mcp
+          port: 8000
+          protocol: StreamableHTTP
+      - name: grafana
+        static:
+          host: grafana-mcp.observability.svc.cluster.local
+          path: /mcp
+          port: 8000
+          protocol: StreamableHTTP
+      - name: home-assistant
+        static:
+          host: home-assistant-mcp.ai.svc.cluster.local
+          path: /mcp
+          port: 8086
+          protocol: StreamableHTTP
+      - name: kguardian
+        static:
+          host: kguardian-llm-bridge.kguardian.svc.cluster.local
+          path: /mcp
+          port: 8080
+          protocol: StreamableHTTP
+      - name: kubectl
+        static:
+          host: kubectl-mcp.ai.svc.cluster.local
+          path: /mcp
+          port: 8000
+          protocol: StreamableHTTP
+      - name: kubesearch
+        static:
+          host: kubesearch-mcp.ai.svc.cluster.local
+          path: /mcp
+          port: 3000
+          protocol: StreamableHTTP
+      - name: mikrotik
+        static:
+          host: mikrotik-mcp.ai.svc.cluster.local
+          path: /mcp
+          port: 8000
+          protocol: StreamableHTTP
+      - name: netbox
+        static:
+          host: netbox-mcp.ai.svc.cluster.local
+          path: /mcp
+          policies:
+            auth:
+              secretRef:
+                name: agentgateway-netbox
+          port: 8000
+          protocol: StreamableHTTP

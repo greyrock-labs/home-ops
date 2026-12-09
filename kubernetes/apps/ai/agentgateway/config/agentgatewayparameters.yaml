@@ -1,0 +1,25 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayParameters
+metadata:
+  name: agentgateway
+spec:
+  deployment:
+    spec:
+      replicas: 1
+  # Drop idle upstream connections well before the 1m30s default. A Mistral
+  # connection reset after 37s idle made reused pooled connections fail with
+  # an immediate 503 UpstreamFailure; v1.7.0 has no retry for llm.models.
+  rawConfig:
+    config:
+      backend:
+        poolIdleTimeout: 15s
+  resources:
+    requests:
+      cpu: 10m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  service:
+    spec:
+      type: ClusterIP

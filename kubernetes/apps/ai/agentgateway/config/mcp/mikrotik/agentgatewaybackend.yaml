@@ -1,0 +1,14 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-mikrotik
+spec:
+  mcp:
+    targets:
+      - name: mikrotik
+        static:
+          host: mikrotik-mcp.ai.svc.cluster.local
+          path: /mcp
+          port: 8000
+          protocol: StreamableHTTP

@@ -1,0 +1,25 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: agentgateway-mcp-claude-code
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-mcp-claude-code
+  traffic:
+    # Only Claude Code can use this endpoint.
+    apiKeyAuthentication:
+      mode: Strict
+      secretRef:
+        name: agentgateway-client-claude-code
+    rateLimit:
+      conditional:
+        # Tool calls per client per tool, to stop repeated tool-call loops.
+        - condition: mcp.methodName == "tools/call"
+          policy:
+            local:
+              - key: apiKey.client + "/" + mcp.tool.name
+                requests: 30
+                unit: Minutes

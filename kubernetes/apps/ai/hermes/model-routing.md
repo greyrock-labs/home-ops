@@ -27,8 +27,8 @@ main model", so those follow whatever model the session runs on.
 
 All routes go through Agent Gateway using the profile's `agentgateway` provider
 entry, so each value is `provider: agentgateway` plus a gateway model name. The
-models Hermes may use are the `allowedModels` of the Hermes key in
-`kubernetes/apps/ai/agentgateway/app/helmrelease.yaml`.
+gateway model names are the `AgentgatewayModel` resources in
+`kubernetes/apps/ai/agentgateway/config/models/`.
 
 ## Why
 
