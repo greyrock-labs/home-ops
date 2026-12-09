@@ -42,6 +42,12 @@ The node power-cycles into the new image (10-minute timeout). With a single node
 cluster is down until it is back. Afterwards, a Kustomization or HelmRelease that stays failed
 although its cause is gone is suspended and resumed (see below).
 
+If `upgrade-node` exits with an error while waiting for the node to become Ready, the node can
+come back on the new version but still cordoned (`kubectl get node` shows `SchedulingDisabled`),
+and every pod stays Pending. Check the version with `talosctl -n kerfuffle version`, then run
+`kubectl uncordon kerfuffle`. Kustomizations that failed meanwhile are then suspended and resumed
+as below.
+
 ## Upgrade Kubernetes
 
 Before merging a `k8s_version` change, check the target version against the support matrix
