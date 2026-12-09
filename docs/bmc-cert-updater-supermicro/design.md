@@ -30,7 +30,7 @@ A Flux app `kubernetes/apps/network/bmc-cert-updater-supermicro/` parallel to `b
 - `app/helmrelease.yaml` — app-template:
   - `externalSecrets` from ClusterSecretStore `onepassword-connect`, item `Cert Updater`: `UPDATER_USERNAME` ← `updater-username`, `HOMEASSISTANT_PASSWORD` ← `homeassistant-password`, `TAILSCALE_EXIT_01_PASSWORD` ← `tailscale-exit-01-password`
   - Cilium `networkpolicies` egress to `10.1.20.14/32` and `10.1.20.21/32` TCP 443 only (DNS cluster-wide via `allow-dns-egress`); pod carries `egress.policy.home.arpa/block-all: "true"`
-  - cronjob `@daily`, `backoffLimit: 0`, `concurrencyPolicy: Forbid`, image `docker.io/curlimages/curl`, persistence: `internal-greyrock-io-tls` at `/certs`, script, `/tmp`
+  - cronjob `0 12 * * *` (Eastern; at midday, because an update can leave the fans at full speed for a while), `backoffLimit: 0`, `concurrencyPolicy: Forbid`, image `docker.io/curlimages/curl`, persistence: `internal-greyrock-io-tls` at `/certs`, script, `/tmp`
 - `app/config/push-certs-supermicro.sh` — POSIX sh, iterates `TARGETS` (`name|host` pairs), `--self-test` mode
 
 ## Script flow (per BMC, firmware 04.07)

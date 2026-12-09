@@ -103,7 +103,8 @@ app/ocirepository.yaml      # oci://ghcr.io/bjw-s-labs/helm/app-template (tag pe
 
 HelmRelease values:
 
-- Controller `type: cronjob`, `schedule: "@daily"`, `backoffLimit: 0`,
+- Controller `type: cronjob`, `schedule: "0 12 * * *"` (Eastern; at midday, because an
+  update can leave the fans at full speed for a while), `backoffLimit: 0`,
   `concurrencyPolicy: Forbid`, `failedJobsHistory: 1`, `successfulJobsHistory: 1`,
   `ttlSecondsAfterFinished: 86400`
 - Container image `curlimages/curl` pinned `tag@sha256` (repo image-pinning convention;

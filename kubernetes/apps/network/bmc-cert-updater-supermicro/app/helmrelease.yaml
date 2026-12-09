@@ -48,7 +48,7 @@ spec:
       bmc-cert-updater-supermicro:
         type: cronjob
         cronjob:
-          schedule: "@daily"
+          schedule: "0 12 * * *"
           backoffLimit: 0
           concurrencyPolicy: Forbid
           failedJobsHistory: 1
