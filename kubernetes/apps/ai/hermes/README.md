@@ -28,8 +28,8 @@ agent access.
 
 `app/resources/config.yaml` is a read-only managed overlay mounted at
 `/etc/hermes/config.yaml` (Hermes' supported path). It pins Webapp and Dashboard
-addresses, Kanidm OIDC, the gateway topology, secret redaction, and the local
-terminal backend. Managed values take
+addresses, Kanidm OIDC, the gateway topology, secret redaction, access to private
+(cluster and LAN) URLs, and the local terminal backend. Managed values take
 precedence over each profile's settings.
 
 Profile configuration, `.env`, and `SOUL.md` live on the PVC. The deployment
