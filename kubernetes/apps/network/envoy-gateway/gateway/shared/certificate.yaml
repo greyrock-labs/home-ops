@@ -8,9 +8,10 @@ spec:
   dnsNames:
     - "greyrock.io"
     - "*.greyrock.io"
+  duration: 144h
   issuerRef:
     kind: ClusterIssuer
-    name: letsencrypt-production
+    name: gts
   privateKey:
     algorithm: ECDSA
     size: 384

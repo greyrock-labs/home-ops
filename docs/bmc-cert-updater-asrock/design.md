@@ -3,7 +3,11 @@
 - **Date:** 2026-09-15
 - **Status:** Implemented and verified in cluster — LE certificate pushed to both BMCs (served sha256-prefix `9773f88ba8ad`), daily CronJob will skip until the cert actually changes
 - **Since implementation:** the app was renamed `bmc-cert-updater` → `bmc-cert-updater-asrock` when a second vendor was added, and the shared Certificate moved out to its own Kustomization (#215). Both are reflected below.
-- **Scope:** Flux-managed automation that keeps a valid Let's Encrypt certificate on the
+- **Since implementation (issuer):** every cluster certificate moved from Let's Encrypt to
+  Google Trust Services. The `letsencrypt-production-classic` issuer described below is gone:
+  `internal-greyrock-io` now uses the single `gts` ClusterIssuer and asks for 90 days with
+  `duration: 2160h`, so the RSA 2048 key and the monthly upload cadence are unchanged.
+- **Scope:** Flux-managed automation that keeps a valid publicly trusted certificate on the
   BMC web UIs of both ASRock Rack X570D4U-2L2T boards
 
 ## Goal
@@ -60,7 +64,8 @@ infrastructure in its own Flux Kustomization, mounted by all three cert-updater 
 (both BMCs and the Brother printer):
 
 - `dnsNames: ["*.internal.greyrock.io"]`
-- `issuerRef: ClusterIssuer/letsencrypt-production-classic`
+- `issuerRef: ClusterIssuer/gts` with `duration: 2160h` (originally
+  `letsencrypt-production-classic`)
 - `privateKey: algorithm RSA, size 2048, rotationPolicy: Always`
 - `secretName: internal-greyrock-io-tls` (in the `network` namespace)
 
@@ -174,7 +179,7 @@ receives automatic rapid retries.
 1. Rollout via Flux (commit triggers webhook reconcile; no manual `flux reconcile`)
 2. Manual first-run gate: `kubectl create job -n network bmc-cert-updater-manual
    --from=cronjob/bmc-cert-updater-asrock` (a one-off Job creation, not a Flux reconcile)
-3. In a browser: both BMC UIs show a valid Let's Encrypt cert, SAN
+3. In a browser: both BMC UIs show a valid publicly trusted cert, SAN
    `*.internal.greyrock.io`, correct dates, no warnings
 4. Trigger a second manual run — both BMCs log "unchanged, skipping" (proves the
    compare logic works)

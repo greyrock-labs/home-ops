@@ -84,9 +84,12 @@ and a few `DNSEndpoint`s to Cloudflare.
 
 ## Certificates
 
-cert-manager (`cert-manager/`) issues Let's Encrypt certificates with DNS-01 on Cloudflare
-(`ClusterIssuer`s `letsencrypt-production`, `letsencrypt-production-classic`,
-`letsencrypt-staging`). The gateways use wildcard certificates for `greyrock.io` and
+cert-manager (`cert-manager/`) issues Google Trust Services certificates with DNS-01 on
+Cloudflare through one `ClusterIssuer`, `gts`. Its external account binding key is in 1Password
+`Kubernetes/Google Trust Services - EAB` (`hmac` in the `cert-manager-gts-secret` Secret; the
+key ID is in the issuer). `enableDurationFeature` sends each Certificate's `duration` to GTS as
+the lifetime: 6 days (`144h`) for the gateway and Kanidm certificates, 90 days for
+`*.internal.greyrock.io`. The gateways use wildcard certificates for `greyrock.io` and
 `cadshosting.com`. `*.internal.greyrock.io` is issued in the cluster
 (`network/internal-greyrock-io-cert/`) and pushed to hardware that can't do ACME itself by the
 certificate-updater CronJobs listed in the [docs index](README.md#3-public-edge-and-certificates).
@@ -108,7 +111,7 @@ TLS policy: every proxy we run accepts TLS 1.3 only and prefers the X25519MLKEM7
 post-quantum key exchange, falling back to X25519 and P-256. That covers the Envoy Gateway
 ClientTrafficPolicies, the `pq-tls13` option on each Docker host's Traefik, and the `tls` block
 on each Caddy site. The gateway and Kanidm certificates use ECDSA P-384 keys, and Traefik's
-ACME resolvers request EC384. `*.internal.greyrock.io` stays RSA 2048 on the classic issuer,
+ACME resolvers request EC384. `*.internal.greyrock.io` stays RSA 2048 with a 90-day lifetime,
 because the devices the updater jobs push it to can't use anything newer.
 
 ## Secrets

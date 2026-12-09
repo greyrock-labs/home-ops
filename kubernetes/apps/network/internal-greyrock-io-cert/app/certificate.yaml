@@ -7,9 +7,10 @@ metadata:
 spec:
   dnsNames:
     - "*.internal.greyrock.io"
+  duration: 2160h
   issuerRef:
     kind: ClusterIssuer
-    name: letsencrypt-production-classic
+    name: gts
   privateKey:
     algorithm: RSA
     rotationPolicy: Always

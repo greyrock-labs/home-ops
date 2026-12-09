@@ -3,51 +3,21 @@
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
-  name: letsencrypt-production
+  name: gts
 spec:
   acme:
-    server: https://acme-v02.api.letsencrypt.org/directory
+    server: https://dv.acme-v02.api.pki.goog/directory
     email: acme@greyrock.io
-    profile: shortlived
+    # Sends each Certificate's spec.duration to GTS as the requested
+    # lifetime (1 to 90 days).
+    enableDurationFeature: true
+    externalAccountBinding:
+      keyID: 041807f3823ec650856a81d5a6d515ac
+      keySecretRef:
+        name: cert-manager-gts-secret
+        key: hmac
     privateKeySecretRef:
-      name: letsencrypt-production
-    solvers:
-      - dns01:
-          cloudflare:
-            apiTokenSecretRef:
-              name: cert-manager-cloudflare-secret
-              key: api_token
----
-# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cert-manager.io/clusterissuer_v1.json
-apiVersion: cert-manager.io/v1
-kind: ClusterIssuer
-metadata:
-  name: letsencrypt-staging
-spec:
-  acme:
-    server: https://acme-staging-v02.api.letsencrypt.org/directory
-    email: acme@greyrock.io
-    profile: shortlived
-    privateKeySecretRef:
-      name: letsencrypt-staging
-    solvers:
-      - dns01:
-          cloudflare:
-            apiTokenSecretRef:
-              name: cert-manager-cloudflare-secret
-              key: api_token
----
-# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cert-manager.io/clusterissuer_v1.json
-apiVersion: cert-manager.io/v1
-kind: ClusterIssuer
-metadata:
-  name: letsencrypt-production-classic
-spec:
-  acme:
-    server: https://acme-v02.api.letsencrypt.org/directory
-    email: acme@greyrock.io
-    privateKeySecretRef:
-      name: letsencrypt-production-classic
+      name: gts
     solvers:
       - dns01:
           cloudflare:

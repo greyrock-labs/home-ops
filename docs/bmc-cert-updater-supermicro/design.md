@@ -1,7 +1,7 @@
 # BMC Certificate Updater — SuperMicro — Design
 
-- **Status:** Implemented and verified on both BMCs (subject `CN=*.internal.greyrock.io`, issuer Let's Encrypt); the daily CronJob keeps them current.
-- **Scope:** Flux-managed CronJob that pushes the `*.internal.greyrock.io` Let's Encrypt certificate to the SuperMicro IPMI BMCs:
+- **Status:** Implemented and verified on both BMCs (subject `CN=*.internal.greyrock.io`); the daily CronJob keeps them current.
+- **Scope:** Flux-managed CronJob that pushes the `*.internal.greyrock.io` certificate to the SuperMicro IPMI BMCs:
 
 | Name            | Host                                     | Address    | Board           | BMC firmware |
 | --------------- | ---------------------------------------- | ---------- | --------------- | ------------ |
@@ -10,7 +10,7 @@
 
 ## Goal
 
-Replace each BMC's self-signed cert with the cluster's existing `*.internal.greyrock.io` LE cert, on rotation, with no manual touch and no risk of bricking.
+Replace each BMC's self-signed cert with the cluster's existing `*.internal.greyrock.io` cert, on rotation, with no manual touch and no risk of bricking.
 
 ## Non-goals
 

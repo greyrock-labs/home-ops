@@ -108,7 +108,7 @@ is the only thing the two share.
 
 - `cadshosting-com` (`shared/certificate-cadshosting-com.yaml`) covers `cadshosting.com`
   and `*.cadshosting.com` in the secret `cadshosting-com-tls`, from the same
-  `letsencrypt-production` DNS-01 issuer. The Cloudflare tokens in 1Password
+  `gts` DNS-01 issuer. The Cloudflare tokens in 1Password
   `Cloudflare - Cert Manager` and `Cloudflare - External DNS` have DNS edit on the
   cadshosting.com zone.
 - `envoy-external-cadshosting` (`external/listenerset-cadshosting.yaml`) is a ListenerSet

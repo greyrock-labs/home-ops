@@ -2,8 +2,8 @@
 
 - **Date:** 2026-09-16
 - **Status:** Implemented and verified — the printer serves `CN=*.internal.greyrock.io`
-  (issuer Let's Encrypt YR2) on its web admin, assigned to the HTTPS server by the job
-  itself; a second run reports "already serves the current certificate, nothing to do"
+  (publicly trusted, from the cluster's `gts` issuer) on its web admin, assigned to the
+  HTTPS server by the job itself; a second run reports "already serves the current certificate, nothing to do"
 - **Scope:** Flux-managed CronJob that pushes the `*.internal.greyrock.io` certificate to
   one Brother MFC-L8900CDW (`brother-printer.internal.greyrock.io`, 10.1.10.218)
 
