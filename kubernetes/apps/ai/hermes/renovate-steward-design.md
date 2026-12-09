@@ -80,7 +80,8 @@ Every printed line starts with a UTC timestamp. Lines about a PR also carry `own
    - Kritika and Konflate review comments, if any.
 8. **Hard rules (code).** These are applied before the model is asked, and its answer can only raise the tier floor they set:
    - **Floor 3:** core components. The list is in code: Talos, talosctl, Kubernetes, Flux, Cilium, CloudNativePG/Postgres images, doco-cd (applied via Ansible, always needs human action), and the `renovate-config` repo.
-   - **Floor 2:** major updates, updates Renovate marks breaking (`!` in the title, e.g. 0.x minor bumps), release notes with a breaking-change marker for any version in the update's range (`BREAKING` or `**breaking**`; plain prose is left to the model), and failed CI.
+   - **Floor 3:** failed CI. The reason names each failed job with the first error line of its log, so the comment says what broke. A failing check needs Todd, not a migration worker: as floor 2 it sent PRs with nothing to migrate to the migration queue (uvm #47).
+   - **Floor 2:** major updates, updates Renovate marks breaking (`!` in the title, e.g. 0.x minor bumps), release notes with a breaking-change marker for any version in the update's range (`BREAKING` or `**breaking**`; plain prose is left to the model).
    - **No downgrade:** a re-evaluation can't go below the tier of the latest evaluation of an older commit when that tier was 2 or 3. A PR held once is never auto-merged later (kritika #1066 and mise #1072 were, after a Renovate rebase).
    - **Comment-only:** repos where `agent-smith` lacks write access. No merge and no push happen there, so a tier 1 or tier 2 there is logged and commented as `would merge` or `would migrate, no write access`.
 9. **Classify (model).** One OpenAI-compatible call to Agent Gateway, `mistral/small-4`, with JSON output:
@@ -142,6 +143,7 @@ The PR also gets an error notice: a comment with the error and a hidden `<!-- re
 - `small-4` for classifying, `gpt-6-luna` for tier-2 migrations.
 - If unsure (low confidence, an unparseable answer, or a failed migration), the PR goes to tier 3.
 - PRs with CI still running aren't evaluated until it finishes.
+- A PR whose only CI failures are upstream images that aren't published yet (`failed to solve: <image>: not found`, `manifest unknown`) isn't evaluated: no tier, no comment, no model call. Each run re-runs the failed job and the log says `waiting for upstream image <ref>`. After 12 attempts of a job the PR is evaluated, and the failed CI makes it tier 3.
 - One tier-2 migration at a time.
 - A tier-2 PR normally gets its commit and one comment in the same run; only a migration that can't finish in that run is completed by a later run.
 - The core-component list above.
