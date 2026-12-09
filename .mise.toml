@@ -15,7 +15,7 @@ pipx.uvx = true
 actionlint = "latest"
 ansible-core = "latest"
 helmfile = "latest"
-talosctl = "1.14.7"
+talosctl = "1.14.8"
 uv = "latest"
 yamlfmt = "latest"
 
