@@ -107,6 +107,10 @@ once and expires 7 days after it is created unused, so a rebuilt host whose acco
 needs a new key (`gcloud publicca external-account-keys create`). Neither Traefik nor Caddy can
 request a lifetime, so these certificates get GTS's default.
 
+CAA records on `greyrock.io` and `cadshosting.com` (added in Cloudflare by hand) allow
+`letsencrypt.org` (still used by the Home Assistant Let's Encrypt app) and `pki.goog`.
+Cloudflare adds its own CAs to the answer, with matching `issuewild` records.
+
 TLS policy: every proxy we run accepts TLS 1.3 only and prefers the X25519MLKEM768 hybrid
 post-quantum key exchange, falling back to X25519 and P-256. That covers the Envoy Gateway
 ClientTrafficPolicies, the `pq-tls13` option on each Docker host's Traefik, and the `tls` block
