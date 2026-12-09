@@ -14,8 +14,9 @@ on the first, and Kea on the second, which the DHCP relays send to.
 
 ## Stacks
 
-- `01-traefik`: `*.greyrock.io` from Let's Encrypt through Cloudflare DNS
-  (`op://Docker/Cloudflare - Traefik`), listening on the host's first address. Routes
+- `01-traefik`: `*.greyrock.io` from Google Trust Services through Cloudflare DNS
+  (`op://Docker/Cloudflare - Traefik`; the host's EAB key in
+  `op://Docker/Google Trust Services - EAB`), listening on the host's first address. Routes
   `<host>.greyrock.io` to the Technitium console. The routers are labels on
   the Traefik container (services stay in its file configs), so dexd can read them.
 - `02-technitium`: host networking, binding the host's first address. Its DHCP server stays

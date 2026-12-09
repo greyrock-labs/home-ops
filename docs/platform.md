@@ -91,6 +91,18 @@ cert-manager (`cert-manager/`) issues Let's Encrypt certificates with DNS-01 on 
 (`network/internal-greyrock-io-cert/`) and pushed to hardware that can't do ACME itself by the
 certificate-updater CronJobs listed in the [docs index](README.md#3-public-edge-and-certificates).
 
+The Docker hosts get their certificates themselves: Traefik on dns-01, dns-02, nas, resolver-01
+and resolver-02 (resolver `gts`, DNS-01 on Cloudflare, `*.greyrock.io`) and Caddy on
+public-edge and fluxer (`acme_ca`/`acme_eab`), all from Google Trust Services
+(`https://dv.acme-v02.api.pki.goog/directory`). Let's Encrypt allows only five certificates a
+week for the same set of names, and five hosts each requesting `*.greyrock.io` used that up
+after one key change and two rebuilds; GTS publishes only per-project hourly quotas. GTS
+requires an external account binding: each host has its own key, the `<host> kid` and `<host>
+hmac` fields of 1Password `Docker/Google Trust Services - EAB`. A key binds one ACME account
+once and expires 7 days after it is created unused, so a rebuilt host whose account is lost
+needs a new key (`gcloud publicca external-account-keys create`). Neither Traefik nor Caddy can
+request a lifetime, so these certificates get GTS's default.
+
 TLS policy: every proxy we run accepts TLS 1.3 only and prefers the X25519MLKEM768 hybrid
 post-quantum key exchange, falling back to X25519 and P-256. That covers the Envoy Gateway
 ClientTrafficPolicies, the `pq-tls13` option on each Docker host's Traefik, and the `tls` block

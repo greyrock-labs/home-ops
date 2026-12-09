@@ -8,6 +8,8 @@ external_secrets:
   CADDY_ACME_EMAIL: op://Docker/public-edge - ACME/username
   CROWDSEC_AGENT_PASSWORD: op://Infrastructure - Automation/CrowdSec/fluxer_machine_password
   FLUXER_EMAIL_SMTP_PASSWORD: op://Docker/Cloudflare - Email - Fluxer/credential
+  GTS_EAB_HMAC: op://Docker/Google Trust Services - EAB/fluxer hmac
+  GTS_EAB_KID: op://Docker/Google Trust Services - EAB/fluxer kid
 force_recreate: false
 reconciliation:
   enabled: true

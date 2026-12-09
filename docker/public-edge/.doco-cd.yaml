@@ -11,6 +11,8 @@ external_secrets:
   GATUS_REMOTE_HEARTBEAT_TOKEN: op://Infrastructure - Automation/Gatus/public_edge_home_heartbeat_token
   CADDY_ACME_EMAIL: op://Docker/public-edge - ACME/username
   CROWDSEC_AGENT_PASSWORD: op://Infrastructure - Automation/CrowdSec/public_edge_machine_password
+  GTS_EAB_HMAC: op://Docker/Google Trust Services - EAB/public-edge hmac
+  GTS_EAB_KID: op://Docker/Google Trust Services - EAB/public-edge kid
 force_recreate: false
 reconciliation:
   enabled: true

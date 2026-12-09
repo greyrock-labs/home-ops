@@ -8,6 +8,8 @@ services:
     restart: unless-stopped
     environment:
       CADDY_ACME_EMAIL: ${CADDY_ACME_EMAIL}
+      GTS_EAB_HMAC: ${GTS_EAB_HMAC}
+      GTS_EAB_KID: ${GTS_EAB_KID}
       VPS_LOCAL_HOSTS: >-
         public-edge-doco-cd.greyrock.io
         status-public-edge.greyrock.io

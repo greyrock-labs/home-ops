@@ -8,6 +8,8 @@ services:
     restart: unless-stopped
     environment:
       CADDY_ACME_EMAIL: ${CADDY_ACME_EMAIL}
+      GTS_EAB_HMAC: ${GTS_EAB_HMAC}
+      GTS_EAB_KID: ${GTS_EAB_KID}
     ports:
       - 80:80
       - 443:443
