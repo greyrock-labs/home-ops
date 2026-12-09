@@ -1,6 +1,6 @@
 # Router certificates (acme.sh on the RB5009)
 
-`office-gw` gets a real Let's Encrypt certificate from a RouterOS container running
+`office-gw` gets a real Google Trust Services certificate from a RouterOS container running
 acme.sh, validated over DNS-01 against Cloudflare and installed by acme.sh's `routeros`
 deploy hook. Renewal is unattended.
 
@@ -30,9 +30,18 @@ Issued for `greyrock.io` and `*.internal.greyrock.io`, EC P-256.
   name=...]` expressions, and a `/system script` name. A leading `*` in those breaks.
   A non-wildcard first name with the wildcard as a SAN covers the same names safely.
 - The router therefore holds a certificate for `greyrock.io` in parallel with the
-  cluster's. Two independent certs for one name is fine with Let's Encrypt.
+  cluster's. GTS has no per-name weekly limit, so independent certificates for one name
+  are fine.
+- **7 days.** Issued with `--valid-to +7d` and `--days -2`: acme.sh renews two days before
+  expiry, or earlier when GTS's renewal window (ARI) says so. Both are saved in the domain
+  config as `Le_Valid_To` and `Le_RenewalDays`.
 
 ## Credentials
+
+GTS requires an external account binding and a contact address. The router's EAB key is
+the `router kid` / `router hmac` fields of 1Password `Docker/Google Trust Services - EAB`; it
+binds the account once, at `--register-account`, and is not needed again. The contact is
+`acme@greyrock.io`.
 
 Cloudflare, with the same API token cert-manager uses, kept in 1Password. acme.sh's
 `dns_cf` reads it from `CF_Token`. With no account or zone ID set, it looks the zone up
@@ -118,10 +127,14 @@ takes a path.
 Issue and deploy, inside the container shell:
 
 ```
-acme.sh --set-default-ca --server letsencrypt
-acme.sh --issue --dns dns_cf --dnssleep 120 --keylength ec-256 -d greyrock.io -d "*.internal.greyrock.io"
+acme.sh --set-default-ca --server google
+acme.sh --register-account --server google -m acme@greyrock.io --eab-kid <router kid> --eab-hmac-key <router hmac>
+acme.sh --issue --server google --dns dns_cf --dnssleep 120 --keylength ec-256 -d greyrock.io -d "*.internal.greyrock.io" --valid-to +7d --days -2
 acme.sh --deploy -d greyrock.io --ecc --deploy-hook routeros
 ```
+
+A new EAB key (`gcloud publicca external-account-keys create`) is needed only if the
+account under `/acme.sh/ca/dv.acme-v02.api.pki.goog/` is lost.
 
 `--dnssleep 120` replaces acme.sh's DNS propagation check, which does not complete in
 this environment. The flag is saved into the domain config, so renewals inherit it and
@@ -140,11 +153,11 @@ Finally:
 ## Verifying
 
 Before issuing, from the container shell — this catches a bad key, no route out, or
-a stale Cloudflare token before burning a Let's Encrypt attempt:
+a stale Cloudflare token before a failed attempt:
 
 ```
 ssh -i /acme.sh/.ssh/routeros -o UserKnownHostsFile=/acme.sh/.ssh/known_hosts -o StrictHostKeyChecking=accept-new acme@10.1.30.1 "/system identity print"
-curl -sI https://acme-v02.api.letsencrypt.org/directory | head -1
+curl -sI https://dv.acme-v02.api.pki.goog/directory | head -1
 curl -s -H "Authorization: Bearer $CF_Token" https://api.cloudflare.com/client/v4/user/tokens/verify
 ```
 
@@ -159,25 +172,30 @@ After deploying:
 ```
 
 Want `K` (private key present) and `T` (trusted) on `greyrock.io.cer_0`, both SANs, and
-the service enabled and bound to it. The full chain imports as four certificates; the
-intermediates land as `greyrock.io.cer_1` through `_3` and the hook removes them itself
-on the next renewal.
+the service enabled and bound to it. The GTS chain imports as three certificates: the
+leaf as `greyrock.io.cer_0`, then `WR1` and `GTS Root R1` as `greyrock.io.cer_1` and `_2`,
+which the hook removes itself on the next renewal.
 
 Renewal settings persist in the domain config and are what cron replays:
 
 ```
-grep -E "Le_DeployHook|Le_DNSSleep|Le_API|Le_Keylength" /acme.sh/greyrock.io_ecc/greyrock.io.conf
+grep -E "Le_DeployHook|Le_DNSSleep|Le_API|Le_Keylength|Le_Valid_To|Le_RenewalDays" /acme.sh/greyrock.io_ecc/greyrock.io.conf
 cat /acme.sh/crontab
 ```
 
 ## Verified
 
-Renewal has been exercised with `acme.sh --renew -d greyrock.io --ecc --force`: a new
+The move to GTS (register, issue with `--valid-to +7d --days -2`, deploy) left
+`greyrock.io.cer_0` from `WR1` with both SANs and `KLT`, bound to `www-ssl`, and a request
+from the container to `https://office-gw.internal.greyrock.io` verified.
+
+With Let's Encrypt, renewal was exercised with `acme.sh --renew -d greyrock.io --ecc --force`: a new
 certificate issued, the saved `Le_DeployHook` fired without a TTY, four certificates and
 one key imported, and the `www-ssl` binding survived the hook's remove-and-reimport.
 
-acme.sh picks the next renewal from Let's Encrypt's ARI window rather than a fixed 60
-days, so the scheduled date comes from the CA and moves between runs.
+acme.sh picks the next renewal from the CA's ARI window when that is earlier than the
+pinned two days before expiry, so the scheduled date comes from the CA and moves between
+runs.
 
 `external-dns` reaches the router at `https://office-gw.internal.greyrock.io` with no
 `MIKROTIK_SKIP_TLS_VERIFY`. Verified from inside the cluster: the name resolves through

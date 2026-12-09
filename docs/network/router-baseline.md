@@ -237,7 +237,7 @@ One, on `vlan30-container` via veth, with layers and tmpdir on `usb1/pull`.
 
 | Container | veth           | Address   | Purpose                             |
 | --------- | -------------- | --------- | ----------------------------------- |
-| `acme`    | `veth-acme`    | 10.1.30.3 | Let's Encrypt, see `router-acme.md` |
+| `acme`    | `veth-acme`    | 10.1.30.3 | Google Trust Services, see `router-acme.md` |
 
 VLAN 30 is in the `LAN` interface list, so containers reach the router without a
 dedicated firewall rule. Bridge membership comes from `pvid=30` on the bridge port alone.
