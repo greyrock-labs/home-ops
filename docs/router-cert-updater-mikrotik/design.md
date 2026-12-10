@@ -45,10 +45,12 @@ and a pinned `known_hosts` in a ConfigMap.
 3. Unless the leaf is already in the store with its private key (a re-run after a partial
    failure), upload `<name>.crt` and `<name>.key` with `scp` and `/certificate import` both.
 4. Bind `www-ssl` to the leaf.
-5. Remove certificates earlier runs imported (`cert-updater-*` under another hash): every
-   old leaf, and an old CA certificate only when the same fingerprint is also stored under
-   another name, so the served chain keeps one copy of the intermediate. Remove leftover
-   `cert-updater-*` files.
+5. Remove the leaves earlier runs imported (`cert-updater-*.crt_0` under another hash) and
+   leftover `cert-updater-*` files, then count to confirm: RouterOS reports a script error
+   on stdout and `ssh` still exits 0. CA certificates are never removed. RouterOS skips
+   importing a certificate that is already in the store, so the first run imported only
+   the leaf; WR1 stayed under the name acme.sh gave it, and `www-ssl` serves the chain from
+   the store.
 6. Poll the HTTPS endpoint until it validates.
 
 Certificates not named `cert-updater-*` are never touched.

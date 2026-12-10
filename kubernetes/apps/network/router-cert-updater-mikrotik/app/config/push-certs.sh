@@ -66,17 +66,16 @@ fi
 
 ros "/ip service set [find name=\"www-ssl\"] certificate=\"${LEAF}\""
 
-# Remove what earlier runs of this job imported, and any upload the import left
-# behind. Certificates other jobs or people installed are not touched. An old
-# CA certificate is removed only when the same certificate is also in the store
-# under another name: RouterOS may skip importing a duplicate intermediate, and
-# the served chain needs one copy of it.
-ros ":foreach c in=[/certificate find where name~\"^cert-updater-\" and !(name~\"^${BASE}\\\\.\")] do={
-    :local n [/certificate get \$c name]
-    :local fp [/certificate get \$c fingerprint]
-    :if (\$n~\"_0\\\$\" or [:len [/certificate find where fingerprint=\$fp]] > 1) do={ /certificate remove \$c }
-}
-/file remove [find where name~\"^cert-updater-\"]"
+# Remove the leaves earlier runs of this job imported, and any upload the
+# import left behind. CA certificates are never removed: RouterOS skips
+# importing a certificate already in the store, so the intermediate this leaf
+# chains through may sit under another name, and www-ssl serves the chain from
+# the store. RouterOS reports script errors but ssh still exits 0, so the
+# result is checked by counting afterwards.
+OLD_LEAVES="name~\"^cert-updater-.*\\\\.crt_0\\\$\" and name!=\"${LEAF}\""
+ros "/certificate remove [find where ${OLD_LEAVES}]; /file remove [find where name~\"^cert-updater-\"]"
+left=$(ros ":put [:len [/certificate find where ${OLD_LEAVES}]]" | tr -d '\r')
+[ "$left" = "0" ] || { echo "ERROR: ${left} old certificate(s) could not be removed" >&2; exit 1; }
 
 attempt=1
 while [ "$attempt" -le 6 ]; do
