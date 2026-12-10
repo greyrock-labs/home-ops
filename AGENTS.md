@@ -71,6 +71,7 @@ These apply to every agent working in this repository or on the infrastructure i
 - Standing exception: a Kustomization or HelmRelease that stays failed after its cause is cleared (for example after a node reboot) is suspended and resumed right away, without asking. Any other reconcile, suspend or resume needs an explicit request.
 - Changes made with `kubectl` to Flux-managed objects are reverted on the next apply. To hold a change (for example stopping writers during a migration), scale the workload down, and scale Flux down too if it has to stick. After a cutover, verify every consumer, reading and writing.
 - `docker/` changes are deployed by doco-cd, which polls `main`. Removing or renaming a stack directory deletes the running stack. Ansible playbooks are run by hand, as written.
+- One-time cleanup (files, containers or config an earlier version left on a host) is done manually, never as a playbook task. Playbooks describe only the desired state.
 
 ### Renovate
 

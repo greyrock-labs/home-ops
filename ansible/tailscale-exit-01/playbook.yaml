@@ -349,13 +349,6 @@
             - name: webhook_secret
               content: "{{ doco_webhook_secret }}"
 
-        # No stack here reads a secret, so doco-cd runs without a 1Password
-        # token; remove the one earlier runs wrote.
-        - name: doco-cd | Remove 1Password token
-          ansible.builtin.file:
-            path: "{{ dococd_config_dir }}/1pw_token"
-            state: absent
-
         - name: doco-cd | Run docker-compose
           community.docker.docker_compose_v2:
             project_src: "{{ dococd_config_dir }}"
