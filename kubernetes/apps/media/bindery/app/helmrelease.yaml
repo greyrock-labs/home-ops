@@ -33,7 +33,7 @@ spec:
               BINDERY_DATA_DIR: /config
               BINDERY_DB_PATH: /config/bindery.db
               BINDERY_LIBRARY_DIR: /library/books
-              BINDERY_DOWNLOAD_DIR: /library/downloads
+              BINDERY_DOWNLOAD_DIR: /data/nas-media/usenet/complete/books
               BINDERY_TELEMETRY_DISABLED: "true"
             probes:
               liveness:
@@ -91,6 +91,16 @@ spec:
               - ports:
                   - port: "9696"
                     protocol: TCP
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  k8s:app.kubernetes.io/controller: sabnzbd
+                  k8s:app.kubernetes.io/instance: sabnzbd
+                  k8s:app.kubernetes.io/name: sabnzbd
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
         ingress:
           - fromEndpoints:
               - matchLabels:
@@ -118,8 +128,8 @@ spec:
                 subPath: Library/Main/Books/bookorbit/books
               - path: /library/dock
                 subPath: Library/Main/Books/bookorbit/dock
-              - path: /library/downloads
-                subPath: Downloads/bindery
+              - path: /data/nas-media/usenet
+                subPath: usenet
       tmp:
         type: emptyDir
         globalMounts:
