@@ -29,8 +29,6 @@ How traffic from the internet reaches the house, and how devices get trusted cer
 - [Public edge](network/public-edge.md): `public-edge` VPS, WireGuard tunnel, `envoy-external`,
   [CrowdSec](network/public-edge.md#crowdsec) (including [adding a host](network/public-edge.md#adding-a-host))
 - [Upstream DNS](network/upstream-dns.md): `resolver-01` and `resolver-02` VPS resolvers behind home Technitium, over WireGuard
-- [Router certificates](network/router-acme.md): acme.sh on the RB5009, being replaced by the
-  [MikroTik router updater](router-cert-updater-mikrotik/design.md)
 - Device certificate updaters, which push the `*.internal.greyrock.io` certificate to hardware:
   [ASRock BMC](bmc-cert-updater-asrock/design.md),
   [SuperMicro BMC](bmc-cert-updater-supermicro/design.md),

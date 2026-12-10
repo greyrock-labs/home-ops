@@ -8,7 +8,8 @@
 
 A trusted certificate on the router's `www-ssl`, which serves the REST API `external-dns`
 uses, with no certificate tooling and no Cloudflare token on the router itself. It
-replaces the acme.sh container described in [router-acme.md](../network/router-acme.md).
+replaced an acme.sh container on the router, which kept its own certificate for `greyrock.io`
+and `*.internal.greyrock.io` and a Cloudflare API token in its environment.
 
 ## Non-goals
 
@@ -49,8 +50,8 @@ and a pinned `known_hosts` in a ConfigMap.
    leftover `cert-updater-*` files, then count to confirm: RouterOS reports a script error
    on stdout and `ssh` still exits 0. CA certificates are never removed. RouterOS skips
    importing a certificate that is already in the store, so the first run imported only
-   the leaf; WR1 stayed under the name acme.sh gave it, and `www-ssl` serves the chain from
-   the store.
+   the leaf; WR1 and GTS Root R1 were already there from acme.sh and are kept as `GTS WR1`
+   and `GTS Root R1 (GlobalSign cross-sign)`. `www-ssl` serves the chain from the store.
 6. Poll the HTTPS endpoint until it validates.
 
 Certificates not named `cert-updater-*` are never touched.

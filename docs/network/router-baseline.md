@@ -160,7 +160,6 @@ deprecated.
 
 | User             | Group            | Used by                                   | 1Password                   |
 | ---------------- | ---------------- | ----------------------------------------- | --------------------------- |
-| `acme`           | `acme`           | acme.sh deploy hook, see `router-acme.md` | -                           |
 | `cert-updater`   | `cert-updater`   | router-cert-updater-mikrotik (`network`)  | `MikroTik - cert-updater`   |
 | `mcp`            | `mcp`            | mikrotik-mcp (`ai` namespace), over SSH   | `MikroTik MCP`              |
 | `netbox-inbound` | `netbox-inbound` | netbox-inbound CronJob (`network`), SSH   | `MikroTik - netbox-inbound` |
@@ -227,32 +226,21 @@ address to NetBox with the `dhcp-reservation` tag, the description, the comment 
 
 ### Network boot
 
-The router's built-in TFTP server hands out netboot.xyz on VLANs 10 and 20; the menus
-and installers load from `boot.netboot.xyz` over HTTPS. The boot files live in
-`usb1/tftp`, and each has an `/ip tftp` entry limited to those two subnets. Kea's VLAN 10
-and 20 subnets set `next-server` to 10.255.0.1 (the router's transit address) and `boot-file-name` to
-`netboot.xyz-snponly.efi`, which uses the firmware's network driver rather than iPXE's
-own. `netboot.xyz.efi` (iPXE drivers) and `netboot.xyz.kpxe` (BIOS) are served too, if a
-machine needs them.
+The router serves no TFTP: it has no `/ip tftp` entries, and the `tftp` firewall
+service-port (conntrack helper) is disabled. Kea's VLAN 10 and 20 subnets still set `next-server` to
+10.255.0.1 (the router's transit address) and `boot-file-name` to
+`netboot.xyz-snponly.efi`, left from when the router served netboot.xyz from a USB stick;
+netboot.xyz is moving to dns-01, and those options move with it.
 
 ## Containers
 
-One, on `vlan30-container` via veth, with layers and tmpdir on `usb1/pull`.
-
-| Container | veth           | Address   | Purpose                             |
-| --------- | -------------- | --------- | ----------------------------------- |
-| `acme`    | `veth-acme`    | 10.1.30.3 | Google Trust Services, see `router-acme.md` |
-
-VLAN 30 is in the `LAN` interface list, so containers reach the router without a
-dedicated firewall rule. Bridge membership comes from `pvid=30` on the bridge port alone.
+None, and no USB storage. The `container` device mode is still enabled and VLAN 30
+(`vlan30-container`, in the `LAN` interface list) is still configured; acme.sh, the only
+container, was replaced by
+[router-cert-updater-mikrotik](../router-cert-updater-mikrotik/design.md).
 
 `/container envs` takes `key=`, and `/container mounts` takes `list=`, with
 `mountlists=` on `/container add`. Every published guide uses `name=`/`mounts=`.
-
-### Image updates
-
-Container images are updated by hand: set `remote-image` to the new tag and RouterOS
-stops, repulls and starts the container on its own.
 
 ## BGP
 
