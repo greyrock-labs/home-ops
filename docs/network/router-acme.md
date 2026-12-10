@@ -1,5 +1,9 @@
 # Router certificates (acme.sh on the RB5009)
 
+> **Superseded.** `www-ssl` is served by the cluster's `*.internal.greyrock.io` certificate,
+> installed by [router-cert-updater-mikrotik](../router-cert-updater-mikrotik/design.md).
+> The acme.sh container below is still on the router until it is removed.
+
 `office-gw` gets a real Google Trust Services certificate from a RouterOS container running
 acme.sh, validated over DNS-01 against Cloudflare and installed by acme.sh's `routeros`
 deploy hook. Renewal is unattended.

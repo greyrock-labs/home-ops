@@ -5,7 +5,8 @@
 those two in hardware (see [tools/l3/README.md](tools/l3/README.md)). Its management
 endpoint is `office-gw.internal.greyrock.io` (10.1.99.1). See
 [switch-baseline.md](switch-baseline.md) for the switch side and
-[router-acme.md](router-acme.md) for certificates.
+[router-cert-updater-mikrotik](../router-cert-updater-mikrotik/design.md) for the `www-ssl`
+certificate.
 
 Configs are not stored here. This documents the _decisions_ and the conventions that the
 running config cannot explain about itself.
@@ -160,6 +161,7 @@ deprecated.
 | User             | Group            | Used by                                   | 1Password                   |
 | ---------------- | ---------------- | ----------------------------------------- | --------------------------- |
 | `acme`           | `acme`           | acme.sh deploy hook, see `router-acme.md` | -                           |
+| `cert-updater`   | `cert-updater`   | router-cert-updater-mikrotik (`network`)  | `MikroTik - cert-updater`   |
 | `mcp`            | `mcp`            | mikrotik-mcp (`ai` namespace), over SSH   | `MikroTik MCP`              |
 | `netbox-inbound` | `netbox-inbound` | netbox-inbound CronJob (`network`), SSH   | `MikroTik - netbox-inbound` |
 
@@ -168,7 +170,9 @@ The `mcp` group is `ssh,ftp,read,write,test` and nothing else (no `policy`, `sen
 tools. The same user and group exist on all three CRS309s. The user is limited to
 `address=10.1.20.0/24`: the cluster reaches the routers as its node address.
 
-The `netbox-inbound` group is `ssh,read` only.
+The `netbox-inbound` group is `ssh,read` only. The `cert-updater` group is
+`ssh,ftp,read,write` (`ftp` for its SFTP uploads), limited to `address=10.1.20.0/24` and
+key-only.
 
 ## DHCP
 
