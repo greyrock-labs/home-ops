@@ -30,9 +30,9 @@ on the first, and Kea on the second, which the DHCP relays send to.
   the cluster); see [docs/network/upstream-dns.md](../../docs/network/upstream-dns.md).
 - `03-dexd`: creates this host's `greyrock.io` service records (`<host>`, `<host>-dns-sync`,
   `<host>-kea-sync`) from Traefik's `Host()` labels, pointing at the host's first address. Each DNS
-  host runs its own (`TXT_OWNER=dexd-<host>`, Technitium user `dexd`,
-  `op://Docker/Technitium - dexd`), all against dns-01's API, whose name is pinned in the
-  container because it is one of the records dexd creates.
+  host runs its own (`TXT_OWNER=dexd-<host>`), all with one API token of the Technitium user
+  `dexd` (`op://Docker/Technitium - dexd`, field `token`) against dns-01's API, whose name is
+  pinned in the container because it is one of the records dexd creates.
 - `05-kea`: Kea DHCPv4, host networking, bound only to the host's Kea address. dns-01 is
   the hot-standby primary and answers every client; dns-02 takes over if dns-01 stops
   answering, and the two keep their leases in sync over 8005. A `kea-sync` container builds
@@ -90,14 +90,15 @@ and `dns-sync-*` service names belong to dexd (ownership TXT records). A hand-ma
 NetBox unreachable or returning no names changes nothing, and a run that would delete more
 than 20 records skips the deletes and logs why.
 
-It logs in as the Technitium user `dns-sync` (`op://Docker/Technitium - dns-sync`), which can
+It uses an API token of the Technitium user `dns-sync` (`op://Docker/Technitium - dns-sync`,
+field `token`), which can
 modify only `internal.greyrock.io` and the reverse zones (a new reverse zone needs the same
 grant; zones it cannot see are left out). Its own read-only NetBox token and webhook secret are
 `op://Docker/NetBox - dns-sync` (`netbox token`, `password`). Its log: `docker logs dns-sync`. A dry run by hand:
 
 ```sh
 DRY_RUN=1 NETBOX_TOKEN="$(op-sa read 'op://Docker/NetBox - dns-sync/netbox token')" \
-  TECHNITIUM_PASSWORD="$(op-sa read 'op://Docker/Technitium - dns-sync/password')" \
+  TECHNITIUM_TOKEN="$(op-sa read 'op://Docker/Technitium - dns-sync/token')" \
   TECHNITIUM_URL=https://dns-01.greyrock.io \
   python3 docker/dns-01/02-technitium/dns-sync.py
 ```

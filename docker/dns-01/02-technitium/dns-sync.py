@@ -41,9 +41,10 @@ NETBOX_URL = os.environ.get("NETBOX_URL", "https://netbox.greyrock.io")
 # NetBox's copy button includes the header word ("Bearer nbt_..."); accept it either way.
 NETBOX_TOKEN = re.sub(r"^(Bearer|Token)\s+", "", os.environ["NETBOX_TOKEN"].strip())
 SYNC_INTERVAL = int(os.environ.get("SYNC_INTERVAL", "900"))
-TECHNITIUM_PASSWORD = os.environ["TECHNITIUM_PASSWORD"]
+# A non-expiring API token of the Technitium user dns-sync. Logging in on
+# every run would save Technitium's auth config and push it to dns-02 each time.
+TECHNITIUM_TOKEN = os.environ["TECHNITIUM_TOKEN"]
 TECHNITIUM_URL = os.environ.get("TECHNITIUM_URL", "http://10.1.20.23:5380")
-TECHNITIUM_USER = os.environ.get("TECHNITIUM_USER", "dns-sync")
 TTL = int(os.environ.get("TTL", "3600"))
 WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "").encode()
 
@@ -89,28 +90,20 @@ def reverse_zone(addr, zones):
 
 
 class Technitium:
-    def __init__(self):
-        self.token = None
-
     def call(self, path, **params):
-        if self.token:
-            params["token"] = self.token
+        params["token"] = TECHNITIUM_TOKEN
         data = urllib.parse.urlencode(params).encode()
         with urllib.request.urlopen(f"{TECHNITIUM_URL}/api/{path}", data=data, timeout=30) as r:
             body = json.load(r)
         if body.get("status") != "ok":
             raise RuntimeError(f"{path} {params.get('domain', '')}: {body.get('errorMessage')}")
-        return body.get("response", body)  # login answers with the token at the top level
+        return body.get("response", body)
 
     def __enter__(self):
-        self.token = self.call("user/login", user=TECHNITIUM_USER, **{"pass": TECHNITIUM_PASSWORD})["token"]
         return self
 
     def __exit__(self, *exc):
-        try:
-            self.call("user/logout")
-        except Exception:
-            pass
+        pass
 
     def reverse_zones(self):
         return [z["name"].lower() for z in self.call("zones/list")["zones"]
