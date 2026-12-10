@@ -30,8 +30,8 @@ on the first, and Kea on the second, which the DHCP relays send to.
   the cluster); see [docs/network/upstream-dns.md](../../docs/network/upstream-dns.md).
 - `03-dexd`: creates this host's `greyrock.io` service records (`<host>`, `<host>-dns-sync`,
   `<host>-kea-sync`) from Traefik's `Host()` labels, pointing at the host's first address. Each DNS
-  host runs its own (`TXT_OWNER=dexd-<host>`), all with one API token of the Technitium user
-  `dexd` (`op://Docker/Technitium - dexd`, field `token`) against dns-01's API, whose name is
+  host runs its own (`TXT_OWNER=dexd-<host>`), each with its own API token `dexd-<host>` of the
+  Technitium user `dexd` (`op://Docker/Technitium - dexd - <host>`, field `token`) against dns-01's API, whose name is
   pinned in the container because it is one of the records dexd creates.
 - `05-kea`: Kea DHCPv4, host networking, bound only to the host's Kea address. dns-01 is
   the hot-standby primary and answers every client; dns-02 takes over if dns-01 stops

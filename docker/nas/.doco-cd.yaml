@@ -6,7 +6,7 @@ auto_discovery:
   delete: true
 external_secrets:
   CF_DNS_API_TOKEN: op://Docker/Cloudflare - Traefik - nas/password
-  DEXD_TECHNITIUM_TOKEN: op://Docker/Technitium - dexd/token
+  DEXD_TECHNITIUM_TOKEN: op://Docker/Technitium - dexd - nas/token
   GTS_EAB_HMAC: op://Docker/Google Trust Services - EAB/nas hmac
   GTS_EAB_KID: op://Docker/Google Trust Services - EAB/nas kid
   ZOT_HTPASSWD: op://Docker/Zot/htpasswd
