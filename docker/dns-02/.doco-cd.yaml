@@ -9,8 +9,8 @@ external_secrets:
   DEXD_TECHNITIUM_TOKEN: op://Docker/Technitium - dexd - dns-02/token
   GTS_EAB_HMAC: op://Docker/Google Trust Services - EAB/dns-02 hmac
   GTS_EAB_KID: op://Docker/Google Trust Services - EAB/dns-02 kid
-  KEA_SYNC_NETBOX_TOKEN: op://Docker/Kea Sync/netbox token
-  KEA_SYNC_WEBHOOK_SECRET: op://Docker/Kea Sync/password
+  KEA_SYNC_NETBOX_TOKEN: op://Docker/Kea Sync/netbox_token_dns_02
+  KEA_SYNC_WEBHOOK_SECRET: op://Docker/Kea Sync/webhook_secret_dns_02
   TECHNITIUM_ADMIN_PASSWORD: op://Docker/Technitium/password
 force_recreate: false
 reconciliation:

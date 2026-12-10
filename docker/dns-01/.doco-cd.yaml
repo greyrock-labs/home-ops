@@ -12,8 +12,8 @@ external_secrets:
   DNS_SYNC_WEBHOOK_SECRET: op://Docker/NetBox - dns-sync/password
   GTS_EAB_HMAC: op://Docker/Google Trust Services - EAB/dns-01 hmac
   GTS_EAB_KID: op://Docker/Google Trust Services - EAB/dns-01 kid
-  KEA_SYNC_NETBOX_TOKEN: op://Docker/Kea Sync/netbox token
-  KEA_SYNC_WEBHOOK_SECRET: op://Docker/Kea Sync/password
+  KEA_SYNC_NETBOX_TOKEN: op://Docker/Kea Sync/netbox_token_dns_01
+  KEA_SYNC_WEBHOOK_SECRET: op://Docker/Kea Sync/webhook_secret_dns_01
   TECHNITIUM_ADMIN_PASSWORD: op://Docker/Technitium/password
   TECHNITIUM_BACKUP_AGE_RECIPIENT: op://Docker/Technitium Backups - age/public_key
   TECHNITIUM_BACKUP_R2_ACCESS_KEY_ID: op://Docker/Cloudflare - R2 - Technitium Backups/access_key_id

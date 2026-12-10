@@ -68,8 +68,9 @@ checked against NetBox's HMAC signature). A changed config goes through Kea's `c
 on its Unix control socket (the shared `control` volume; Kea refuses an HTTP control socket
 without TLS or authentication) and is then reloaded with `config-reload`; a rejected config,
 or NetBox being unreachable, leaves the running config alone. Secrets come from
-`op://Docker/Kea Sync`: `netbox token` (read-only) and `password` (the webhook secret, also
-set on both NetBox webhooks). Its log: `docker logs kea-sync`.
+`op://Docker/Kea Sync`, one pair per host: `netbox_token_<host_>` (read-only NetBox token
+`kea-sync <host>`) and `webhook_secret_<host_>` (also set on that host's NetBox webhook,
+`kea-sync <host>`). Its log: `docker logs kea-sync`.
 
 Edit a reservation in NetBox and both hosts have it within seconds; nothing is committed.
 
