@@ -64,7 +64,11 @@ It polls `main` every hour and deploys each stack directory one level deep. Stac
 numbered for order (`01-traefik`, `02-technitium`, …). Deletion is on: removing or renaming a
 stack directory removes the running stack.
 
-doco-cd itself is installed and upgraded by Ansible, not by doco-cd.
+doco-cd itself is installed and upgraded by Ansible, not by doco-cd. Each host has its own
+doco-cd credentials: a 1Password service account `1Password - Doco-CD - <host>` (in
+`Infrastructure`) with read access to only the vaults its `.doco-cd.yaml` uses, and its own API
+key and webhook secret (`api_secret_<host_>` and `webhook_secret_<host_>` in the `Doco-CD`
+item). tailscale-exit-01's stacks read no secrets, so its doco-cd runs without a 1Password token.
 
 ### Hosts (`ansible/`)
 

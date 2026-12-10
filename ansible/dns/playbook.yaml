@@ -21,11 +21,10 @@
       ansible.builtin.shell: "op read 'op://{{ item }}' < /dev/null"
       delegate_to: localhost
       become: false
-      run_once: true
       loop:
-        - Infrastructure/1Password - Doco-CD/password
-        - Infrastructure/Doco-CD/api_secret
-        - Infrastructure/Doco-CD/webhook_secret
+        - Infrastructure/1Password - Doco-CD - {{ inventory_hostname }}/password
+        - Infrastructure/Doco-CD/api_secret_{{ inventory_hostname | replace('-', '_') }}
+        - Infrastructure/Doco-CD/webhook_secret_{{ inventory_hostname | replace('-', '_') }}
       check_mode: false
       changed_when: false
       no_log: true

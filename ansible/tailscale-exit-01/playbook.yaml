@@ -23,9 +23,8 @@
       become: false
       run_once: true
       loop:
-        - Infrastructure/1Password - Doco-CD/password
-        - Infrastructure/Doco-CD/api_secret
-        - Infrastructure/Doco-CD/webhook_secret
+        - Infrastructure/Doco-CD/api_secret_tailscale_exit_01
+        - Infrastructure/Doco-CD/webhook_secret_tailscale_exit_01
         - Developer/Personal SSH Key/public key
       check_mode: false
       changed_when: false
@@ -36,10 +35,9 @@
       tags:
         - always
       ansible.builtin.set_fact:
-        doco_1pw_sa_token: "{{ secrets_raw.results[0].stdout }}"
-        doco_api_key: "{{ secrets_raw.results[1].stdout }}"
-        doco_webhook_secret: "{{ secrets_raw.results[2].stdout }}"
-        todd_ssh_public_key: "{{ secrets_raw.results[3].stdout }}"
+        doco_api_key: "{{ secrets_raw.results[0].stdout }}"
+        doco_webhook_secret: "{{ secrets_raw.results[1].stdout }}"
+        todd_ssh_public_key: "{{ secrets_raw.results[2].stdout }}"
       no_log: true
 
     # A fresh install may have only root, so the first run goes in as root
@@ -344,14 +342,19 @@
             mode: "0600"
           no_log: true
           loop:
-            - name: 1pw_token
-              content: "{{ doco_1pw_sa_token }}"
             - name: api_keys
               content: |
                 - key: {{ doco_api_key }}
                   role: full
             - name: webhook_secret
               content: "{{ doco_webhook_secret }}"
+
+        # No stack here reads a secret, so doco-cd runs without a 1Password
+        # token; remove the one earlier runs wrote.
+        - name: doco-cd | Remove 1Password token
+          ansible.builtin.file:
+            path: "{{ dococd_config_dir }}/1pw_token"
+            state: absent
 
         - name: doco-cd | Run docker-compose
           community.docker.docker_compose_v2:

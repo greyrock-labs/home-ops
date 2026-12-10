@@ -18,11 +18,11 @@
       delegate_to: localhost
       become: false
       loop:
-        - key: Infrastructure/1Password - Doco-CD/password
+        - key: Infrastructure/1Password - Doco-CD - nas/password
           var: doco_1pw_sa_token
-        - key: Infrastructure/Doco-CD/api_secret
+        - key: Infrastructure/Doco-CD/api_secret_nas
           var: doco_api_key
-        - key: Infrastructure/Doco-CD/webhook_secret
+        - key: Infrastructure/Doco-CD/webhook_secret_nas
           var: doco_webhook_secret
       check_mode: false
       changed_when: false
