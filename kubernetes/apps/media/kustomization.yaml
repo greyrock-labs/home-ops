@@ -20,7 +20,9 @@ patches:
           resource.kubernetes.io/admin-access: "true"
 resources:
   - ./audiobookshelf/ks.yaml
+  - ./bindery/ks.yaml
   - ./bookboss/ks.yaml
+  - ./bookorbit/ks.yaml
   - ./jellyfin/ks.yaml
   - ./maintainerr/ks.yaml
   - ./miru/ks.yaml
