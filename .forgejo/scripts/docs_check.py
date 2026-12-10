@@ -17,7 +17,7 @@ Two ways to run it:
       CI. Exits 1 when the check fails.
 
   docs_check.py --hook
-      Claude Code PreToolUse hook. Reads the Bash tool call from stdin and,
+      Claude Code / Codex PreToolUse hook. Reads the Bash tool call from stdin and,
       for `git push` and `fjo`/`tea` pull request creation, denies the call
       when the check fails. Everything else passes untouched.
 """

@@ -23,8 +23,10 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
    - **Docs check** (`.forgejo/workflows/docs-check.yaml`) fails a change to `kubernetes/`,
      `docker/`, `ansible/` or the `just` recipes that touches no Markdown, unless a commit or the
      description has `Docs: none - <reason>`. Renovate branches are exempt. The same script
-     (`.forgejo/scripts/docs_check.py`) blocks `git push` and PR creation in Claude Code sessions
-     through the hook in `.claude/settings.json`.
+     (`.forgejo/scripts/docs_check.py`) blocks `git push` and PR creation in Claude Code and
+     Codex sessions through `.claude/settings.json` and `.codex/hooks.json`, respectively.
+     In Codex, review and trust the hook using `/hooks` before it can run; new or changed hooks
+     are skipped until trusted.
    - **konflate** (`kubernetes/apps/flux-system/konflate/`) renders the Flux tree for the PR,
      posts a status check and a comment with the rendered diff, and verifies images.
    - **kritika** (`kubernetes/apps/dev/kritika/`) posts an AI code review. `.kritika.yaml` gives
