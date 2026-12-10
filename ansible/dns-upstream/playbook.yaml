@@ -436,6 +436,9 @@
             body_format: form-urlencoded
             body:
               token: "{{ technitium_login.json.token }}"
+              # The default 10,000 fills up: the resolvers cache every zone's
+              # NS, DS and DNSKEY records too.
+              cacheMaximumEntries: "100000"
               # DNS_SERVER_DOMAIN in the compose file only applies on first start.
               dnsServerDomain: "{{ ansible_host }}"
               dnsServerLocalEndPoints: "{{ wg_address }}:53"

@@ -95,9 +95,9 @@ doco-cd polls hourly, like the other hosts.
 
 Technitium's environment applies on first start only. The settings it has no variable for
 (listen address, console address, recursion ACL, DNSSEC, QNAME minimization, ECS, logging,
-blocking, DoH/DoT/DoQ off) are applied through its API by the Ansible `technitium` tag; run
-it again after rebuilding a VPS. Admin passwords: `Docker/Technitium - resolver-01` and
-`Docker/Technitium - resolver-02`.
+blocking, DoH/DoT/DoQ off, a 100,000-entry cache) are applied through its API by the Ansible
+`technitium` tag; run it again after rebuilding a VPS. Admin passwords:
+`Docker/Technitium - resolver-01` and `Docker/Technitium - resolver-02`.
 
 The consoles and Gatus pages are reachable from Internal only, through the tunnel:
 `https://resolver-01.greyrock.io`, `https://status-resolver-01.greyrock.io`,
