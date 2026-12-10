@@ -53,8 +53,7 @@ main() {
         exit 0
     fi
 
-    # kroniak/ssh-client deliberately ships ssh but not scp. Stream each file
-    # to a temporary path over the same pinned SSH connection instead.
+    # Stream each file to a temporary path over the same pinned SSH connection.
     # shellcheck disable=SC2086
     $SSH "root@${HOST}" 'umask 077; cat > /userdata/jetkvm/tls/user-defined.crt.new' < "$CERT_FILE"
     # shellcheck disable=SC2086
