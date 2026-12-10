@@ -24,6 +24,14 @@ configs:
             loadBalancer:
               servers:
                 - url: http://10.1.20.29:8090
+  netbootxyz:
+    content: |
+      http:
+        services:
+          netbootxyz:
+            loadBalancer:
+              servers:
+                - url: http://netbootxyz:3000
   pq-tls13:
     content: |
       tls:
@@ -65,6 +73,8 @@ services:
         target: /etc/traefik/dynamic/dns-sync.yaml
       - source: kea-sync
         target: /etc/traefik/dynamic/kea-sync.yaml
+      - source: netbootxyz
+        target: /etc/traefik/dynamic/netbootxyz.yaml
       - source: technitium
         target: /etc/traefik/dynamic/technitium.yaml
       - source: pq-tls13
@@ -80,6 +90,8 @@ services:
       traefik.http.routers.dns-sync.service: dns-sync@file
       traefik.http.routers.kea-sync.rule: Host(`dns-01-kea-sync.greyrock.io`) && Path(`/hook`)
       traefik.http.routers.kea-sync.service: kea-sync@file
+      traefik.http.routers.netbootxyz.rule: Host(`dns-01-netboot.greyrock.io`)
+      traefik.http.routers.netbootxyz.service: netbootxyz@file
       traefik.http.routers.technitium.rule: Host(`dns-01.greyrock.io`)
       traefik.http.routers.technitium.service: technitium@file
     networks:

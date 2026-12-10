@@ -227,10 +227,10 @@ address to NetBox with the `dhcp-reservation` tag, the description, the comment 
 ### Network boot
 
 The router serves no TFTP: it has no `/ip tftp` entries, and the `tftp` firewall
-service-port (conntrack helper) is disabled. Kea's VLAN 10 and 20 subnets still set `next-server` to
-10.255.0.1 (the router's transit address) and `boot-file-name` to
-`netboot.xyz-snponly.efi`, left from when the router served netboot.xyz from a USB stick;
-netboot.xyz is moving to dns-01, and those options move with it.
+service-port (conntrack helper) is disabled. netboot.xyz runs on dns-01
+(`docker/dns-01/08-netbootxyz`): Kea's VLAN 10 and 20 subnets set `next-server` to
+10.1.20.23 and `boot-file-name` to `netboot.xyz-snponly.efi`. Both VLANs are routed by
+office-crs309, so PXE traffic does not cross the router.
 
 ## Containers
 
