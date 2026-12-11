@@ -34,14 +34,13 @@ servers.
 
 ## dev
 
-| App       | What it is                                                                                    | Hostname / gateway                   |
-| --------- | --------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `forgejo` | Suspended; Forgejo runs on `forge` (nix-config). CloudNativePG and Valkey kept as fallback   | none (`git` is on `forge`)           |
-| `kritika` | AI code review for Forgejo pull requests; review runners in gVisor                            | `kritika`, internal                  |
+| App              | What it is                                                         | Hostname / gateway  |
+| ---------------- | ------------------------------------------------------------------ | ------------------- |
+| `forgejo-oauth2` | Kanidm's OAuth2 client for Forgejo on `forge` (see below)          | none                |
+| `kritika`        | AI code review for Forgejo pull requests; review runners in gVisor | `kritika`, internal |
 
 Forgejo and its Actions runner have moved to NixOS hosts managed in `greyrock-labs/nix-config`:
-Forgejo on `forge`, the runner on `builder`. The `forgejo` app here is suspended and scaled to 0,
-kept as the fallback until it is removed. `forgejo-oauth2` holds Kanidm's OAuth2 client for
+Forgejo on `forge`, the runner on `builder`. `forgejo-oauth2` holds Kanidm's OAuth2 client for
 Forgejo on `forge`, which keeps the client ID and secret in its own database; it must not be
 recreated, so Flux never prunes it.
 

@@ -140,7 +140,7 @@ never appear in Helm values or in Git.
 ## Databases
 
 CloudNativePG (`database/cloudnative-pg/`) runs one PostgreSQL cluster per app that needs one:
-Forgejo, kritika, NetBox, Unimus and Miniflux at the time of writing. Apps include the
+kritika, NetBox, Unimus and Miniflux at the time of writing. Apps include the
 `kubernetes/components/cnpg/pgNN` component for their PostgreSQL major (`pg18` today; `pg19`
 is ready but unused), which brings the cluster, its object store, a nightly base backup and a
 pod monitor. A major upgrade means pointing the app's `ks.yaml` at the next `pgNN` directory,
