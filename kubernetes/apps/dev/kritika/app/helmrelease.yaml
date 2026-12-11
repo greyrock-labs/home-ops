@@ -57,8 +57,8 @@ spec:
       egress:
         allow:
           - "*"
-          # git.greyrock.io resolves to the envoy-external gateway in-cluster.
-          - 10.1.25.41
+          # git.greyrock.io: Forgejo on the NixOS host forge.
+          - 10.1.20.32
         deny:
           - 10.244.0.0/16
     env:
