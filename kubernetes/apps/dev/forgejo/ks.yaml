@@ -34,6 +34,9 @@ spec:
       ANUBIS_TARGET: http://forgejo-http.dev.svc.cluster.local:3000
       ANUBIS_MEM_LIMIT: 384Mi
   prune: true
+  # Forgejo runs on the NixOS host forge (greyrock-labs/nix-config). Suspended, with its
+  # HelmRelease suspended and scaled to 0, so the data stays as the fallback until removal.
+  suspend: true
   sourceRef:
     kind: GitRepository
     name: flux-system
