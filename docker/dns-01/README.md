@@ -88,13 +88,22 @@ by zone transfer) gives every NetBox IP address with a `dns_name` in either zone
 AAAA) record in the most specific of the two, and a PTR in the most specific
 reverse zone Technitium holds for the address (`1.10.in-addr.arpa` and
 `255.255.10.in-addr.arpa` today; none and a log line if there is no zone). It syncs at startup, every 15 minutes and on NetBox's signed webhook at
-`https://dns-01-dns-sync.greyrock.io/hook`, the same event as kea-sync.
+`https://dns-01-dns-sync.greyrock.io/hook`, sent on changes to IP addresses and services.
+
+Names that share a host's address are NetBox services (Application Services, `ipam.service`):
+nix-config's CI writes one per virtual host, named for it (`docs.greyrock.io`) and attached to
+the address it is served on. Each service named in either zone gets a CNAME to the `dns_name` of
+its first IP address (`docs.greyrock.io` → `forge.internal.greyrock.io`), and no PTR. A service
+whose address has no such name, or whose name is also an address's `dns_name` (the address wins),
+gets none and a log line; so does a name that already holds another record, since a CNAME
+cannot share its name. A name that moves from a service to an address gets its A record on the
+next run, once the CNAME is gone.
 
 The records it owns carry the comment `netbox`; it adds, changes and deletes only those. A
 record without that comment is never touched: the `technitium-*`, `kea-sync-*`
 and `dns-sync-*` service names belong to dexd (ownership TXT records), and in `greyrock.io`
 the cluster's external-dns and dexd own the rest. A hand-made record that disagrees with
-NetBox, or a name that is a CNAME (external-dns's records), is logged as a conflict and left
+NetBox, or a name that is a CNAME it does not own (external-dns's records), is logged as a conflict and left
 alone, with no PTR: a name moving off the cluster is published once external-dns has removed
 its CNAME.
 NetBox unreachable or returning no names changes nothing, and a run that would delete more

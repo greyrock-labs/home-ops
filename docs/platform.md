@@ -157,7 +157,6 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
 | `cnpg`        | A PostgreSQL cluster with backups (`pg18`, `pg19`)                   |
 | `kopiur`      | Volume backup and restore for the app's PVC                          |
 | `valkey`      | A Valkey instance for the app                                        |
-| `anubis`      | An Anubis proof-of-work proxy in front of the app                    |
 | `gpu`         | A claim on the Intel GPU (dynamic resource allocation)               |
 | `zeroscaler`  | Scale to zero while a dependency (by default NFS) is unavailable     |
 | `flux-alerts` | Flux error alerts to Alertmanager                                    |
