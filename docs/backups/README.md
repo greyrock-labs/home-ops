@@ -70,7 +70,7 @@ The R2 copy can lag TrueNAS by up to a day.
 
 | Data                            | Backup                                                                                                                                                |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Technitium on `dns-01`/`dns-02` | dns-01's state, restic from its nightly ZFS snapshot to the NAS and R2, from `greyrock-labs/nix-config` (`hosts/dns-01/README.md`) |
+| Technitium on `dns-01`/`dns-02` | each host's state, restic from its nightly ZFS snapshot to the NAS and R2, from `greyrock-labs/nix-config` (`docs/dns-dhcp.md`) |
 | Fluxer on the `fluxer` VPS      | Fluxer's own backups, age-encrypted, to R2; see [fluxer README](../../docker/fluxer/README.md#backups)                                                |
 
 ## Not backed up

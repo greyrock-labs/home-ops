@@ -10,7 +10,7 @@ them. Every other page goes deeper into one part of this picture.
 | Network                      | MikroTik router and switches, Ruckus ICX switches and Unleashed Wi-Fi              | By hand (and generators), recorded in NetBox                          |
 | `kerfuffle`                  | The Kubernetes cluster: a single Talos control-plane node, `10.1.20.10`            | `kubernetes/` through Flux                                            |
 | `nas`                        | TrueNAS SCALE NAS: storage, S3 for backups, a container registry                   | `docker/nas/` through doco-cd; `ansible/nas/`                         |
-| `dns-01`, `dns-02`           | Two NUCs: DNS (Technitium) and DHCP (Kea), as a pair; dns-01 on NixOS              | dns-01: `greyrock-labs/nix-config`; dns-02: `docker/dns-02/`, `ansible/dns/` |
+| `dns-01`, `dns-02`           | Two NUCs: DNS (Technitium) and DHCP (Kea), as a pair, on NixOS                     | `greyrock-labs/nix-config` (`hosts/dns-01/`, `hosts/dns-02/`)         |
 | `tailscale-exit-01`          | Tailscale subnet router and exit node for remote access to the LAN                 | NixOS, from `greyrock-labs/nix-config` (`hosts/tailscale-exit-01/`)   |
 | `public-edge`                | RackNerd VPS: the public edge for `*.greyrock.io` and `*.cadshosting.com`          | `docker/public-edge/`; `ansible/public-edge/`                         |
 | `fluxer`                     | RackNerd VPS: Fluxer at `fluxer.cadshosting.com`, independent of home              | `docker/fluxer/`; `ansible/fluxer/`                                   |
