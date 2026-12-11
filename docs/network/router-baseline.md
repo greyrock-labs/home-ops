@@ -193,7 +193,7 @@ Every relay sends to 10.1.20.29,10.1.20.30. RouterOS creates a relay disabled an
 comment on one. `LOCALSVC` still lets cameras, guest and work reach the router on 67/udp for
 their relays. The router has no DHCP servers.
 
-Kea copies the old router settings: 8h leases (guest 4h); pools from `.6` (`.100` on VLAN 99,
+Kea copies the old router settings: 8h leases (guest 4h); pools from `.6` (`.100` on VLANs 20 and 99,
 `.2` on guest and work); the two Technitium servers for DNS everywhere except work (guest lands in
 Advanced Blocking's `guest` group); the four time servers (10.1.20.16-.19) except on guest and
 work; the domain `internal.greyrock.io` except on VLAN 20, guest and work.

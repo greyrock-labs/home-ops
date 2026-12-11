@@ -58,7 +58,9 @@ repo. Its `MSFT` client class matches Windows clients (vendor class `MSFT 5.0`) 
 Microsoft's vendor option 43, sub-option 1 = 2, which turns off NetBIOS over TCP/IP on
 adapters left at "Default". Reservations live only in NetBox: the IP addresses tagged `dhcp-reservation`, whose
 comments hold `MAC <mac>; DHCP server <dhcp-vlanNN>`; the server name picks the subnet
-through each subnet's `router-dhcp-server` user context.
+through each subnet's `router-dhcp-server` user context. On VLAN 20 the pool starts at
+`.100`: everything below is for reservations and static service addresses, which Kea hands
+only to the client they are reserved for.
 
 `kea-sync.py` (identical on both hosts) writes Kea's full config into the shared `config`
 volume: the base, the host's interface and HA name, and the reservations. Kea starts only
