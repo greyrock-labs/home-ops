@@ -36,11 +36,12 @@ servers.
 
 | App       | What it is                                                                                    | Hostname / gateway                   |
 | --------- | --------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `forgejo` | Git forge hosting this repository; CloudNativePG and Valkey                                   | `git`, public                        |
+| `forgejo` | Suspended; Forgejo runs on `forge` (nix-config). CloudNativePG and Valkey kept as fallback   | none (`git` is on `forge`)           |
 | `kritika` | AI code review for Forgejo pull requests; review runners in gVisor                            | `kritika`, internal                  |
 
-The Forgejo Actions runner lives in its own namespace, `forgejo-runner`
-([README](../kubernetes/apps/forgejo-runner/README.md)).
+Forgejo and its Actions runner have moved to NixOS hosts managed in `greyrock-labs/nix-config`:
+Forgejo on `forge`, the runner on `builder`. The `forgejo` app here is suspended and scaled to 0,
+kept as the fallback until it is removed.
 
 ## downloads
 
