@@ -81,23 +81,29 @@ which dns-sync puts in Technitium (see "DNS from NetBox").
 
 ## DNS from NetBox
 
-NetBox is the record for `internal.greyrock.io`. `02-technitium/dns-sync.py` (dns-01 only,
-next to the cluster primary; dns-02 gets the changes by zone transfer) gives every NetBox IP
-address with a `dns_name` in that zone an A (or AAAA) record, and a PTR in the most specific
+NetBox is the record for `internal.greyrock.io`, and for the `greyrock.io` service names of
+hosts managed from `greyrock-labs/nix-config` (`git.greyrock.io` on forge first).
+`02-technitium/dns-sync.py` (dns-01 only, next to the cluster primary; dns-02 gets the changes
+by zone transfer) gives every NetBox IP address with a `dns_name` in either zone an A (or
+AAAA) record in the most specific of the two, and a PTR in the most specific
 reverse zone Technitium holds for the address (`1.10.in-addr.arpa` and
 `255.255.10.in-addr.arpa` today; none and a log line if there is no zone). It syncs at startup, every 15 minutes and on NetBox's signed webhook at
 `https://dns-01-dns-sync.greyrock.io/hook`, the same event as kea-sync.
 
 The records it owns carry the comment `netbox`; it adds, changes and deletes only those. A
 record without that comment is never touched: the `technitium-*`, `kea-sync-*`
-and `dns-sync-*` service names belong to dexd (ownership TXT records). A hand-made record that disagrees with NetBox is logged as a conflict and left alone.
+and `dns-sync-*` service names belong to dexd (ownership TXT records), and in `greyrock.io`
+the cluster's external-dns and dexd own the rest. A hand-made record that disagrees with
+NetBox, or a name that is a CNAME (external-dns's records), is logged as a conflict and left
+alone: a name moving off the cluster is published once external-dns has removed its CNAME.
 NetBox unreachable or returning no names changes nothing, and a run that would delete more
 than 20 records skips the deletes and logs why.
 
 It uses an API token of the Technitium user `dns-sync` (`op://Docker/Technitium - dns-sync`,
 field `token`), which can
-modify only `internal.greyrock.io` and the reverse zones (a new reverse zone needs the same
-grant; zones it cannot see are left out). Its own read-only NetBox token and webhook secret are
+modify only `internal.greyrock.io`, `greyrock.io` and the reverse zones (a new zone needs the
+same grant, set by hand in Technitium's zone permissions; zones it cannot see are left out and
+logged). Its own read-only NetBox token and webhook secret are
 `op://Docker/NetBox - dns-sync` (`netbox token`, `password`). Its log: `docker logs dns-sync`. A dry run by hand:
 
 ```sh

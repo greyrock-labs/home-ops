@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Keep Technitium's internal.greyrock.io in step with NetBox.
+"""Keep Technitium's internal.greyrock.io and greyrock.io in step with NetBox.
 
-Every NetBox IP address with a dns_name in internal.greyrock.io gets an A (IPv4)
-or AAAA (IPv6) record, and a PTR in the most specific reverse zone Technitium
+Every NetBox IP address with a dns_name in one of ZONES gets an A (IPv4) or AAAA
+(IPv6) record in the most specific of them, and a PTR in the most specific reverse zone Technitium
 holds for it; an address with no reverse zone gets none (logged). The Technitium
 user needs rights on each reverse zone; zones it cannot see are left out. The records this owns
 carry the comment "netbox"; a record without it is never changed or deleted
-(the hand-made service names on dns-01 and dns-02). A record that already
-matches NetBox but lacks the comment is adopted: only its comment changes.
-A name or address held by a hand-made record with different data is logged
-and left alone.
+(the hand-made service names on dns-01 and dns-02, dexd's and external-dns's
+records). A record that already matches NetBox but lacks the comment is adopted:
+only its comment changes. A name or address held by a hand-made record with
+different data, or a name that is a CNAME, is logged and left alone. A forward
+zone the Technitium user cannot see is left out, logged.
 
 Syncs at startup, every SYNC_INTERVAL seconds, and whenever NetBox's webhook
 arrives at POST /hook (signed with WEBHOOK_SECRET). NetBox unreachable or
@@ -31,7 +32,8 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-ZONE = "internal.greyrock.io"
+# Most specific first: a name goes into the first zone it ends with.
+ZONES = ("internal.greyrock.io", "greyrock.io")
 MARK = "netbox"
 
 DRY_RUN = os.environ.get("DRY_RUN", "") not in ("", "0")
@@ -55,29 +57,37 @@ def log(msg):
     print(time.strftime("%Y-%m-%dT%H:%M:%S"), msg, flush=True)
 
 
+def zone_of(name):
+    """The most specific of ZONES that holds name, or None."""
+    return next((z for z in ZONES if name.endswith("." + z)), None)
+
+
 def netbox_names():
-    """[(fqdn, address)] for every NetBox IP address named in ZONE."""
+    """[(fqdn, address)] for every NetBox IP address named in one of ZONES."""
     auth = "Bearer" if NETBOX_TOKEN.startswith("nbt_") else "Token"  # v2 tokens, else legacy v1
-    req = urllib.request.Request(
-        f"{NETBOX_URL}/api/ipam/ip-addresses/?dns_name__iew=.{ZONE}&limit=1000",
-        headers={"Authorization": f"{auth} {NETBOX_TOKEN}", "Accept": "application/json"},
-    )
-    with urllib.request.urlopen(req, timeout=30) as r:
-        rows = json.load(r)["results"]
     out = []
-    for r in rows:
-        name = r["dns_name"].strip(".").lower()
-        if name.endswith("." + ZONE):
-            out.append((name, r["address"].split("/")[0]))
-    return out
+    for zone in ZONES:
+        req = urllib.request.Request(
+            f"{NETBOX_URL}/api/ipam/ip-addresses/?dns_name__iew=.{zone}&limit=1000",
+            headers={"Authorization": f"{auth} {NETBOX_TOKEN}", "Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=30) as r:
+            rows = json.load(r)["results"]
+        for r in rows:
+            name = r["dns_name"].strip(".").lower()
+            if zone_of(name):
+                out.append((name, r["address"].split("/")[0]))
+    return sorted(set(out))
 
 
 def desired(names):
     """Wanted records per (zone, type): {name: value}, plus conflicts within NetBox."""
-    want, conflicts = {(ZONE, "A"): {}, (ZONE, "AAAA"): {}}, []
+    want, conflicts = {}, []
+    for zone in ZONES:
+        want[(zone, "A")], want[(zone, "AAAA")] = {}, {}
     for name, addr in sorted(names):
         rtype = "A" if ipaddress.ip_address(addr).version == 4 else "AAAA"
-        have = want[(ZONE, rtype)].setdefault(name, addr)
+        have = want[(zone_of(name), rtype)].setdefault(name, addr)
         if have != addr:
             conflicts.append(f"NetBox names {name} on both {have} and {addr}; using {have}")
     return want, conflicts
@@ -105,9 +115,16 @@ class Technitium:
     def __exit__(self, *exc):
         pass
 
+    def zones(self):
+        return [z["name"].lower() for z in self.call("zones/list")["zones"]]
+
     def reverse_zones(self):
-        return [z["name"].lower() for z in self.call("zones/list")["zones"]
-                if z["name"].lower().endswith((".in-addr.arpa", ".ip6.arpa"))]
+        return [z for z in self.zones() if z.endswith((".in-addr.arpa", ".ip6.arpa"))]
+
+    def cnames(self, zone):
+        """Names in a zone that are CNAMEs: no A or AAAA can be added beside them."""
+        return {r["name"].lower() for r in self.call("zones/records/get", domain=zone, zone=zone, listZone="true")["records"]
+                if r["type"] == "CNAME"}
 
     def records(self, zone, rtype, field):
         """{name: [(value, ttl, comments)]} for one record type in a zone."""
@@ -119,14 +136,18 @@ class Technitium:
         return out
 
 
-def plan(want, have):
+def plan(want, have, cnames=frozenset()):
     """Steps that make `have` match `want` for the records this owns.
 
-    want: {name: value}; have: {name: [(value, ttl, comments)]}.
+    want: {name: value}; have: {name: [(value, ttl, comments)]}; cnames: names
+    that are CNAMEs, which are left alone.
     Returns (steps, conflicts); a step is (action, name, old, new, ttl).
     """
     steps, conflicts = [], []
     for name, value in sorted(want.items()):
+        if name in cnames:
+            conflicts.append(f"{name} is a CNAME, NetBox says {value}; left alone")
+            continue
         recs = have.get(name, [])
         owned = [r for r in recs if r[2] == MARK]
         match = [r for r in recs if r[0] == value]
@@ -173,6 +194,10 @@ def sync(reason):
         want, conflicts = desired(names)
         try:
             with Technitium() as t:
+                visible = set(t.zones())
+                for key in [k for k in want if k[0] not in visible]:
+                    for name in want.pop(key):
+                        conflicts.append(f"{name}: zone {key[0]} not visible to this user; left out")
                 rzones = t.reverse_zones()
                 for zone in rzones:
                     want[(zone, "PTR")] = {}
@@ -193,7 +218,8 @@ def sync(reason):
                     plans = {}
                     for (zone, rtype), recs in want.items():
                         if rtype in phase:
-                            steps, conf = plan(recs, t.records(zone, rtype, field[rtype]))
+                            cnames = t.cnames(zone) if rtype != "PTR" else frozenset()
+                            steps, conf = plan(recs, t.records(zone, rtype, field[rtype]), cnames)
                             plans[(zone, rtype)] = steps
                             conflicts += conf
                     deletes = sum(1 for steps in plans.values() for s in steps if s[0] == "delete")
