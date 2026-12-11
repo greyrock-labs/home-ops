@@ -69,7 +69,7 @@ spec:
           main:
             image:
               repository: ghcr.io/searxng/searxng
-              tag: 2026.12.6-d777993e0@sha256:fd62247b67ab2fc0285911683481aa274a1708bcaf240fff443cb8965a6da67c
+              tag: 2026.12.11-810901eb5@sha256:67af0a37a3c4e391971a4926940070a1716b28100922ca4275e759d650391c9e
             env:
               SEARXNG_BASE_URL: https://search.greyrock.io
               SEARXNG_PORT: &httpPort 8080
