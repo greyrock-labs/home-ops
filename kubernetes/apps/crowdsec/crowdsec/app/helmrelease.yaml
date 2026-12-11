@@ -87,6 +87,11 @@ spec:
             secretKeyRef:
               name: crowdsec-secret
               key: BOUNCER_KEY_fluxer
+        - name: BOUNCER_KEY_forge
+          valueFrom:
+            secretKeyRef:
+              name: crowdsec-secret
+              key: BOUNCER_KEY_forge
         - name: BOUNCER_KEY_public_edge
           valueFrom:
             secretKeyRef:

@@ -34,6 +34,8 @@ spec:
             gateway.networking.k8s.io/gateway-name: envoy-external
       toPorts:
         - ports:
+            - port: "7422"
+              protocol: TCP
             - port: "8080"
               protocol: TCP
     - fromEndpoints:

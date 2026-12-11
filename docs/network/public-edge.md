@@ -164,18 +164,21 @@ certificate.
 ## CrowdSec
 
 CrowdSec bans and filters at the point where TLS ends and the real client address is known:
-`envoy-external`. One LAPI in the cluster holds every decision, and Envoy and the
-public-edge, fluxer, resolver-01 and resolver-02 firewalls enforce them.
+`envoy-external`, and Caddy on the NixOS host `forge`. One LAPI in the cluster holds every
+decision, and Envoy, `forge`'s Caddy and the public-edge, fluxer, resolver-01 and resolver-02
+firewalls enforce them.
 
 ```
 envoy-external access log ─────► agent (DaemonSet) ──┐
 public-edge sshd (journald) ───► public-edge agent ──┤
 fluxer sshd + Caddy logs ──► fluxer agent ───────────┤
+forge Caddy logs ──► forge agent (NixOS) ───────────┤
 resolver-01, -02 sshd (journald) ► their agents ─────┼─► LAPI (crowdsec/crowdsec) ◄── CAPI + Console blocklists
 AppSec (WAF) alerts ─────────────────────────────────┘        │
                                                               ├─► envoy bouncer ─► ext_authz on envoy-external
                                                               ├─► public-edge firewall bouncer ─► iptables/ipset
                                                               ├─► fluxer firewall bouncer ─► iptables/ipset
+                                                              ├─► forge Caddy bouncer (+ AppSec) ─► public sites
                                                               └─► resolver-01, -02 firewall bouncers ─► iptables/ipset
 ```
 
@@ -212,9 +215,21 @@ subscribed in the Console.
   `retry_initial_connect` keeps it retrying, with its rules in place, if LAPI is unreachable
   when it starts. While running, it keeps its current rules through LAPI outages.
 - Both reach LAPI at `crowdsec-lapi.greyrock.io`, an HTTPRoute on `envoy-external`. Its own
-  SecurityPolicy, `crowdsec-lapi`, allows only `104.168.59.58`, `172.18.0.1` and
-  fluxer's `192.3.55.67`, and replaces the Gateway's ext_authz for that route, so a ban
-  on public-edge or fluxer cannot cut either off from LAPI.
+  SecurityPolicy, `crowdsec-lapi`, allows only `104.168.59.58`, `172.18.0.1`, fluxer's
+  `192.3.55.67`, the resolvers' public addresses and `forge`'s `10.1.20.31`, and replaces the
+  Gateway's ext_authz for that route, so a ban on any of them cannot cut it off from LAPI.
+
+### forge
+
+- The NixOS host `forge` (greyrock-labs/nix-config, `docs/ingress.md#crowdsec`) serves
+  `git.greyrock.io` and `docs.greyrock.io` publicly. Its agent-only CrowdSec reads Caddy's access
+  logs and reports as machine `forge`; Caddy's CrowdSec plugin is the bouncer `forge` and asks
+  AppSec about each request.
+- It reaches LAPI and AppSec from the LAN as `10.1.20.31`. AppSec is otherwise only reachable
+  inside the cluster, so `crowdsec-appsec.greyrock.io` is an HTTPRoute on `envoy-external` to
+  `crowdsec-appsec-service:7422`, with its own SecurityPolicy, `crowdsec-appsec`, allowing only
+  `forge`.
+- Its keys are copies, in 1Password's `NixOS/CrowdSec - forge`, of the fields below.
 
 ### fluxer
 
@@ -240,18 +255,21 @@ All in the 1Password item `Infrastructure - Automation/CrowdSec`:
 | `public_edge_machine_password`  | public-edge agent (`AGENT_PASSWORD` via doco-cd)                      |
 | `bouncer_key_fluxer`      | fluxer firewall bouncer; registered by `BOUNCER_KEY_fluxer` |
 | `fluxer_machine_password` | fluxer agent (`AGENT_PASSWORD` via doco-cd)                     |
+| `bouncer_key_forge` | forge's Caddy bouncer; registered by `BOUNCER_KEY_forge` |
+| `forge_machine_password` | forge agent (NixOS; copy in `NixOS/CrowdSec - forge`) |
 | `bouncer_key_resolver_01`          | resolver-01 firewall bouncer; registered by `BOUNCER_KEY_resolver_01`         |
 | `resolver_01_machine_password`     | resolver-01 agent (`AGENT_PASSWORD` via doco-cd)                         |
 | `bouncer_key_resolver_02`         | resolver-02 firewall bouncer; registered by `BOUNCER_KEY_resolver_02`       |
 | `resolver_02_machine_password`    | resolver-02 agent (`AGENT_PASSWORD` via doco-cd)                        |
 
 Bouncer keys are re-registered from the env vars on every LAPI start. The `public-edge`,
-`fluxer`, `resolver-01` and `resolver-02` machines are not: they live in the LAPI database. To add one for the first time,
+`fluxer`, `forge`, `resolver-01` and `resolver-02` machines are not: they live in the LAPI database. To add one for the first time,
 or again if that PVC is lost:
 
 ```
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add public-edge --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.PUBLIC_EDGE_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add fluxer --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.FLUXER_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
+kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add forge --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.FORGE_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add resolver-01 --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.RESOLVER_01_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add resolver-02 --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.RESOLVER_02_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 ```

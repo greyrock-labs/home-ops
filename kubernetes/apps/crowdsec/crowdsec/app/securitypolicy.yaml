@@ -12,8 +12,9 @@ spec:
   # Only the VPSs talk to LAPI from outside. public-edge's host (firewall bouncer)
   # arrives as its public address, and its containers (agent) as the Docker bridge
   # gateway. fluxer's, resolver-01's and resolver-02's hosts and containers arrive as
-  # their public addresses. This route-level policy replaces the Gateway's ext_authz,
-  # so a ban on any of them cannot cut it off from its own decisions.
+  # their public addresses. forge (NixOS, greyrock-labs/nix-config) arrives from the LAN
+  # as its own address. This route-level policy replaces the Gateway's ext_authz, so a
+  # ban on any of them cannot cut it off from its own decisions.
   authorization:
     defaultAction: Deny
     rules:
@@ -25,3 +26,24 @@ spec:
             - 192.3.55.67/32
             - 192.210.150.84/32
             - 64.188.8.13/32
+            - 10.1.20.31/32
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: crowdsec-appsec
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: crowdsec-appsec
+  # Only forge's Caddy bouncer, which cannot reach AppSec inside the cluster as the
+  # Envoy bouncer does. Replaces the Gateway's ext_authz, as on crowdsec-lapi.
+  authorization:
+    defaultAction: Deny
+    rules:
+      - action: Allow
+        principal:
+          clientCIDRs:
+            - 10.1.20.31/32
