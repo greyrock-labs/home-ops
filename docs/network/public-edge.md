@@ -1,8 +1,10 @@
 # Public edge
 
 Public traffic for `*.greyrock.io` and `*.cadshosting.com` enters at `public-edge`, the RackNerd VPS, and reaches
-`envoy-external` (10.1.25.41) over a dedicated WireGuard tunnel to `office-gw`. Nothing at
-home is exposed to the internet except the tunnel's UDP port.
+`envoy-external` (10.1.25.41) over a dedicated WireGuard tunnel to `office-gw`; the public
+names of the NixOS host `forge` (`git.greyrock.io`, `docs.greyrock.io`) go to its Caddy at
+`10.1.20.32:443` the same way. Nothing at home is exposed to the internet except the tunnel's UDP
+port.
 
 ```
 client ─► public-edge caddy-l4 :443 / :80
@@ -12,6 +14,7 @@ client ─► public-edge caddy-l4 :443 / :80
                                                       │  forward, no NAT
                                                       ▼
                                    envoy-external 10.1.25.41 :8443 / :8080
+                                   forge 10.1.20.32 :443 (git, docs)
 ```
 
 `ingress-ext.greyrock.io` and the `public-edge-*` names point at the VPS through the
@@ -23,11 +26,11 @@ For cadshosting.com, see [cadshosting.com](#cadshostingcom).
 `ansible/public-edge/playbook.yaml`, tag `public-edge`:
 
 - `/etc/wireguard/public-edge.conf`: address `10.254.45.2/32`, MTU 1420, `Table = off`,
-  one peer (`office-gw`) with `AllowedIPs = 10.1.25.41/32`. The endpoint is
+  one peer (`office-gw`) with `AllowedIPs = 10.1.25.41/32, 10.1.20.32/32`. The endpoint is
   `home-wan.greyrock.io:51822`, a CNAME (the `public-edge` DNSEndpoint) to the router's
   MikroTik cloud DDNS name, `hmm0bddpjam.sn.mynetname.net`, which follows the DHCP WAN address.
-- `public-edge-route.service` adds the only route through the tunnel,
-  `10.1.25.41/32 dev public-edge src 10.254.45.2`. With `Table = off`, wg-quick installs
+- `public-edge-route.service` adds the only routes through the tunnel,
+  `10.1.25.41/32` and `10.1.20.32/32` `dev public-edge src 10.254.45.2`. With `Table = off`, wg-quick installs
   no routes itself, so the VPS reaches nothing else at home.
 - `public_edge_start=false` stops and disables both units.
 
@@ -37,11 +40,13 @@ The router's `public-edge` peer must carry the same `public_key`; public-edge's 
 on 2026-11-20.
 
 Caddy (`docker/public-edge/03-caddy-l4/`) answers the names in `VPS_LOCAL_HOSTS` itself.
-It forwards every other TLS connection on 443 to `10.1.25.41:8443`, every other HTTP
-request on 80 to `:8080`. Anything on 443 that is not TLS is closed at the VPS and never
-crosses the tunnel. Every hop carries PROXY v2, so Envoy sees the real client address. Host SSH
-is on 22222. Git SSH is not public: Forgejo runs on `forge` and `git.greyrock.io` is internal
-only (see `greyrock-labs/nix-config`).
+TLS for `git.greyrock.io` and `docs.greyrock.io` (by SNI) goes to `forge`'s Caddy at
+`10.1.20.32:443`; their public names are CNAMEs to `ingress-ext.greyrock.io` written by
+nix-config's DNS registration job, and a name is listed here when nix-config marks it
+`public = true`. It forwards every other TLS connection on 443 to `10.1.25.41:8443`, every other
+HTTP request on 80 to `:8080`. Anything on 443 that is not TLS is closed at the VPS and never
+crosses the tunnel. Every hop carries PROXY v2, so Envoy and `forge`'s Caddy see the real client
+address. Host SSH is on 22222. Git SSH is not public: only HTTPS reaches `forge`.
 
 Requests public-edge makes to the public names arrive at Envoy as `104.168.59.58` from the
 host and as `172.18.0.1` (the Docker bridge gateway) from containers.
@@ -59,8 +64,8 @@ The RB5009 (`office-gw`, 10.1.99.1).
   `drop all not coming from LAN`. The interface is in no interface list, so everything
   else from it to the router hits that drop.
 - Forward: `public edge: public-edge to envoy-external` accepts new TCP to `10.1.25.41`
-  ports 8080 and 8443. `public edge: drop everything else` drops the rest from the
-  tunnel.
+  ports 8080 and 8443, `public edge: public-edge to forge` new TCP to `10.1.20.32` port 443.
+  `public edge: drop everything else` drops the rest from the tunnel.
 - No srcnat. Envoy's policy matches on `10.254.45.2`, so the source must arrive unchanged.
 
 **The drop rule must sit below `accept established,related, untracked`.** The accept

@@ -121,6 +121,7 @@ F = [
     'chain=forward comment="internal: reject encrypted dns 853" dst-port=853 in-interface=!vlan30-container in-interface-list=LAN src-address=!10.1.20.0/24 out-interface-list=WAN protocol=tcp action=reject reject-with=icmp-network-unreachable',
     'chain=forward comment="internal: reject encrypted dns 853 udp" dst-port=853 in-interface=!vlan30-container in-interface-list=LAN src-address=!10.1.20.0/24 out-interface-list=WAN protocol=udp action=reject reject-with=icmp-network-unreachable',
     'chain=forward comment="public edge: public-edge to envoy-external" connection-state=new dst-address=10.1.25.41 dst-port=8080,8443 in-interface=wg-public-edge protocol=tcp action=accept',
+    'chain=forward comment="public edge: public-edge to forge" connection-state=new dst-address=10.1.20.32 dst-port=443 in-interface=wg-public-edge protocol=tcp action=accept',
     'chain=forward comment=fasttrack connection-state=established,related action=fasttrack-connection',
     'chain=forward comment="accept established,related, untracked" connection-state=established,related,untracked action=accept',
     'chain=forward comment="public edge: drop everything else" in-interface=wg-public-edge action=drop',
