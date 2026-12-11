@@ -70,13 +70,13 @@ doco-cd itself is installed and upgraded by Ansible, not by doco-cd. Each host h
 doco-cd credentials: a 1Password service account `1Password - Doco-CD - <host>` (in
 `Infrastructure`) with read access to only the vaults its `.doco-cd.yaml` uses, and its own API
 key and webhook secret (`api_secret_<host_>` and `webhook_secret_<host_>` in the `Doco-CD`
-item). tailscale-exit-01's stacks read no secrets, so its doco-cd runs without a 1Password token.
+item).
 
 ### Hosts (`ansible/`)
 
 Playbooks are run by hand from a workstation, as written; there is no automation that applies
 them. Each host has its own directory (`ansible/nas/`, `ansible/dns/` for dns-01 and
-dns-02, `ansible/tailscale-exit-01/`, `ansible/public-edge/`, `ansible/fluxer/`, `ansible/dns-upstream/` for resolver-01
+dns-02, `ansible/public-edge/`, `ansible/fluxer/`, `ansible/dns-upstream/` for resolver-01
 and resolver-02).
 
 ### Talos (`kubernetes/talos/`)
