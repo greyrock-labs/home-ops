@@ -1,9 +1,10 @@
 # Forgejo runner isolation and namespace cutover
 
 The runner controller, Kubernetes plugin, and transient workflow Jobs live in
-`forgejo-runner`. Forgejo, its Valkey instance, signing/OAuth credentials, and
-persistent data remain in `dev`. This is a namespace/RBAC separation, not a
-sandbox for hostile code or a move to dedicated compute.
+`forgejo-runner`. Forgejo itself runs on the NixOS host `forge` (`git.greyrock.io`,
+`10.1.20.32`, managed in `greyrock-labs/nix-config`); the runner registers against
+`https://git.greyrock.io`. This is a namespace/RBAC separation, not a sandbox for
+hostile code or a move to dedicated compute.
 
 ## Security and compatibility review
 
@@ -39,20 +40,19 @@ sandbox for hostile code or a move to dedicated compute.
   The old top-level `kubernetes` block is not a runner config field and
   was ignored. It has been removed rather than preserved with another value.
   Existing jobs ran in `dev`, not the obsolete block's `forgejo` value.
-- **Job egress:** the moved policy explicitly selects Forgejo in `dev` on TCP
-  3000. Controller/cache endpoint selectors remain namespace-local because both
+- **Job egress:** the policy allows Forgejo on `forge` (`10.1.20.32/32`, TCP 443);
+  the `internet` CIDR group excludes private ranges, so it needs its own rule. Controller/cache endpoint selectors remain namespace-local because both
   sides move together. Model egress targets Agent Gateway (`ai`, TCP 8080); Konflate
   (`flux-system`, TCP 8080), external Envoy (`network`), and Internet HTTP/HTTPS
   remain allowed. Clusterwide DNS egress still applies. The job's `block-all`
   label excludes the broad default-egress policy; Cilium's clusterwide policy
   repository implements policies additively, so the empty egress rule contributes
   no allow and the endpoint remains default-denied except for matching allow
-  rules. No job Kubernetes-API egress is added. Forgejo's existing ingress
-  permits TCP 3000 from all sources. LiteLLM and Konflate ingress effects were
+  rules. No job Kubernetes-API egress is added. LiteLLM and Konflate ingress effects were
   not confirmed from authoritative complete policy sources; verify those
   endpoints during the smoke test.
 - **Controller traffic:** the existing broad default-egress policy still covers
-  the controller, including API access and Forgejo. Its cache/proxy remains
+  the controller, including API access and Forgejo on `forge` (`world`). Its cache/proxy remains
   reachable from jobs. Moving namespaces does not itself restrict controller
   egress or ingress. Cache URLs advertise the runner pod IP, not a `dev` DNS
   name, and cache state is process-local. No new Service, route, DNS entry,

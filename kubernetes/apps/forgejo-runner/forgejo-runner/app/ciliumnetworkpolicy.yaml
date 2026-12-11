@@ -11,15 +11,13 @@ spec:
   enableDefaultDeny:
     ingress: true
   egress:
-    - # Forgejo server
-      toEndpoints:
-        - matchLabels:
-            app.kubernetes.io/name: forgejo
-            k8s:io.kubernetes.pod.namespace: dev
+    - # Forgejo server (git.greyrock.io on forge)
+      toCIDR:
+        - 10.1.20.32/32
       toPorts:
         - ports:
             - protocol: TCP
-              port: "3000"
+              port: "443"
     - # Forgejo runner cache & proxy
       toEndpoints:
         - matchLabels:
