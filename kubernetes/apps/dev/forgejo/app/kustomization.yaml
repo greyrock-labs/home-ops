@@ -17,5 +17,3 @@ resources:
   - ./ocirepository.yaml
   - ./helmrelease.yaml
   - ./externalsecret.yaml
-  - ./kanidmoauth2client.yaml
-  - ./httproute.yaml

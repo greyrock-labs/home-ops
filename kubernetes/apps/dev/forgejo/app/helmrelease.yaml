@@ -9,6 +9,9 @@ spec:
     kind: OCIRepository
     name: forgejo
   interval: 30m
+  # Forgejo runs on the NixOS host forge (greyrock-labs/nix-config); this release stays at 0
+  # until the app is removed.
+  suspend: true
   values:
     gitea:
       additionalConfigFromEnvs:

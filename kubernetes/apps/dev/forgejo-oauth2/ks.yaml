@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: forgejo-oauth2
+spec:
+  # Kanidm's OAuth2 client for Forgejo on the NixOS host forge (greyrock-labs/nix-config),
+  # which keeps the client ID and secret in its own database. Kept under this name and
+  # namespace so kaniop never recreates the client (a new secret would break sign-in).
+  dependsOn:
+    - name: kanidm-instance
+      namespace: security
+  interval: 1h
+  path: "./kubernetes/apps/dev/forgejo-oauth2/app"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: dev

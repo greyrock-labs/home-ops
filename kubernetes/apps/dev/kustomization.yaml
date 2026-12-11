@@ -9,4 +9,5 @@ components:
   - ../../components/namespace
 resources:
   - ./forgejo/ks.yaml
+  - ./forgejo-oauth2/ks.yaml
   - ./kritika/ks.yaml

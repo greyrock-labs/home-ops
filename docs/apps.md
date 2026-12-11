@@ -41,7 +41,9 @@ servers.
 
 Forgejo and its Actions runner have moved to NixOS hosts managed in `greyrock-labs/nix-config`:
 Forgejo on `forge`, the runner on `builder`. The `forgejo` app here is suspended and scaled to 0,
-kept as the fallback until it is removed.
+kept as the fallback until it is removed. `forgejo-oauth2` holds Kanidm's OAuth2 client for
+Forgejo on `forge`, which keeps the client ID and secret in its own database; it must not be
+recreated, so Flux never prunes it.
 
 ## downloads
 
