@@ -9,5 +9,5 @@ PrivateKey = {{ wg_private_key }}
 [Peer]
 Endpoint = home-wan.greyrock.io:{{ wg_router_port }}
 PersistentKeepalive = 25
-AllowedIPs = {{ (([wg_router_address] + wg_home_sources) | map('regex_replace', '$', '/32') | list + wg_admin_sources) | join(', ') }}
+AllowedIPs = {{ (([wg_router_address] + wg_home_sources + wg_home_targets) | map('regex_replace', '$', '/32') | list + wg_admin_sources) | join(', ') }}
 PublicKey = {{ wg_server_public_key }}

@@ -73,8 +73,9 @@ queries pass as established.
 On each VPS (`ansible/dns-upstream/`):
 
 - `wg-home` (`/etc/wireguard/wg-home.conf`), dialling `home-wan.greyrock.io`, MTU 1420. `AllowedIPs` are
-  the router side, dns-01, dns-02, kerfuffle (10.1.20.10, the blackbox probe source) and
-  Internal (10.1.10.0/24, for the consoles).
+  the router side, dns-01, dns-02, kerfuffle (10.1.20.10, the blackbox probe source),
+  dns-01's Caddy (10.1.20.33, the Technitium API for dexd) and Internal (10.1.10.0/24, for the
+  consoles).
 - ufw: public 22/tcp only. On `wg-home`: 53 udp/tcp from dns-01, dns-02 and
   kerfuffle; 443/tcp from Internal.
 - Docker starts after `wg-quick@wg-home` (a drop-in), so the stacks can bind the tunnel address.

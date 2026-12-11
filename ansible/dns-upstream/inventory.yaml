@@ -13,6 +13,10 @@ all:
     # Internal VLAN: browsers reaching each VPS's Traefik (Technitium console).
     wg_admin_sources:
       - 10.1.10.0/24
+    # Home addresses this side only connects to: dns-01's Caddy, which serves
+    # its Technitium API to dexd.
+    wg_home_targets:
+      - 10.1.20.33
   hosts:
     resolver-01:
       ansible_host: resolver-01.vps.greyrock.io
