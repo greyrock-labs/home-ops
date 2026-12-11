@@ -5,13 +5,13 @@ Public traffic for `*.greyrock.io` and `*.cadshosting.com` enters at `public-edg
 home is exposed to the internet except the tunnel's UDP port.
 
 ```
-client ─► public-edge caddy-l4 :443 / :80 / :22
+client ─► public-edge caddy-l4 :443 / :80
             │  PROXY v2, raw TCP
             ▼
           public-edge (10.254.45.2) ══ WireGuard ══► office-gw wg-public-edge :51822
                                                       │  forward, no NAT
                                                       ▼
-                                   envoy-external 10.1.25.41 :8443 / :8080 / :8022
+                                   envoy-external 10.1.25.41 :8443 / :8080
 ```
 
 `ingress-ext.greyrock.io` and the `public-edge-*` names point at the VPS through the
@@ -38,9 +38,10 @@ on 2026-11-20.
 
 Caddy (`docker/public-edge/03-caddy-l4/`) answers the names in `VPS_LOCAL_HOSTS` itself.
 It forwards every other TLS connection on 443 to `10.1.25.41:8443`, every other HTTP
-request on 80 to `:8080`, and SSH on 22 to `:8022`. Anything on 443 that is not TLS, and
-anything on 22 that is not SSH, is closed at the VPS and never crosses the tunnel. Every hop
-carries PROXY v2, so Envoy and Forgejo see the real client address. Host SSH is on 22222.
+request on 80 to `:8080`. Anything on 443 that is not TLS is closed at the VPS and never
+crosses the tunnel. Every hop carries PROXY v2, so Envoy sees the real client address. Host SSH
+is on 22222. Git SSH is not public: Forgejo runs on `forge` and `git.greyrock.io` is internal
+only (see `greyrock-labs/nix-config`).
 
 Requests public-edge makes to the public names arrive at Envoy as `104.168.59.58` from the
 host and as `172.18.0.1` (the Docker bridge gateway) from containers.
@@ -58,7 +59,7 @@ The RB5009 (`office-gw`, 10.1.99.1).
   `drop all not coming from LAN`. The interface is in no interface list, so everything
   else from it to the router hits that drop.
 - Forward: `public edge: public-edge to envoy-external` accepts new TCP to `10.1.25.41`
-  ports 8022, 8080 and 8443. `public edge: drop everything else` drops the rest from the
+  ports 8080 and 8443. `public edge: drop everything else` drops the rest from the
   tunnel.
 - No srcnat. Envoy's policy matches on `10.254.45.2`, so the source must arrive unchanged.
 
@@ -79,8 +80,8 @@ VLAN 20 with no NAT.
 
 | Listener                                   | Port               | PROXY protocol | Used by                          |
 | ------------------------------------------ | ------------------ | -------------- | -------------------------------- |
-| `http` / `https` / `ssh`                   | 80 / 443 / 22      | not accepted   | direct connections to 10.1.25.41 |
-| `http-proxy` / `https-proxy` / `ssh-proxy` | 8080 / 8443 / 8022 | required       | public-edge                        |
+| `http` / `https`             | 80 / 443    | not accepted   | direct connections to 10.1.25.41 |
+| `http-proxy` / `https-proxy` | 8080 / 8443 | required       | public-edge                      |
 
 Each proxy listener has its own ClientTrafficPolicy with `proxyProtocol.optional: false`.
 The http-proxy and https-proxy policies strip any incoming `x-forwarded-for`, so the client
@@ -88,17 +89,12 @@ address comes only from the PROXY header. `https-redirect` covers `http-proxy` t
 redirects to port 443.
 
 `envoy-external-ingress` (CiliumNetworkPolicy) allows the direct listener, health and
-metrics ports from anywhere, and the three proxy ports only from `10.254.45.2/32`. That is
+metrics ports from anywhere, and the two proxy ports only from `10.254.45.2/32`. That is
 what keeps other hosts from sending forged PROXY headers.
 
 `envoy-external-crowdsec` (SecurityPolicy) sends every HTTP request on `envoy-external`
 to the CrowdSec bouncer over ext_authz; see [CrowdSec](#crowdsec). `envoy-internal` has no
 such policy.
-
-Forgejo runs `SSH_SERVER_USE_PROXY_PROTOCOL: true`. Its TCPRoute attaches to both `ssh`
-and `ssh-proxy`, and the `forgejo-ssh-proxy` BackendTrafficPolicy sends PROXY v2 to the pod.
-`forgejo-ingress` allows port 2222 only from `envoy-external` pods, and port 3000 from
-anywhere.
 
 ## cadshosting.com
 
@@ -321,7 +317,7 @@ The latest handshake should be under two minutes old, and the route should leave
 From outside, forcing the VPS address:
 
 ```
-curl -sS -o /dev/null -w '%{http_code}\n' --resolve git.greyrock.io:443:104.168.59.58 https://git.greyrock.io/; ssh -T git@104.168.59.58
+curl -sS -o /dev/null -w '%{http_code}\n' --resolve status.greyrock.io:443:104.168.59.58 https://status.greyrock.io/
 ```
 
 If connections open and then hang, watch Hubble on the node running `envoy-external`:

@@ -205,8 +205,6 @@
             port: "{{ item.port }}"
             proto: "{{ item.protocol | default('tcp') }}"
           loop:
-            - name: SSH
-              port: 22
             - name: Host SSH
               port: "{{ host_ssh_port }}"
             - name: HTTP

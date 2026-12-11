@@ -14,7 +14,6 @@ services:
         public-edge-doco-cd.greyrock.io
         status-public-edge.greyrock.io
     ports:
-      - 22:22
       - 80:80
       - 443:443
     volumes:

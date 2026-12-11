@@ -12,7 +12,7 @@ Deployed by doco-cd from this directory (see [How things operate](../../docs/ope
 | Stack         | What it does                                                                                       |
 | ------------- | -------------------------------------------------------------------------------------------------- |
 | `01-crowdsec` | CrowdSec agent. Sends alerts to the cluster's CrowdSec local API, which holds every decision.      |
-| `03-caddy-l4` | Layer-4 Caddy: passes public HTTPS, HTTP and SSH through to the tunnel, and answers a few names itself. |
+| `03-caddy-l4` | Layer-4 Caddy: passes public HTTPS and HTTP through to the tunnel, and answers a few names itself. |
 | `04-gatus`    | Gatus checks of home from outside, with Pushover alerts. See [Alerting](../../docs/monitoring/alerting.md#public-edge-gatus). |
 
 ## Host configuration
