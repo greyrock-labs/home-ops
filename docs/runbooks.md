@@ -147,18 +147,20 @@ their backups on their own.
 ## Rebuild a Docker host
 
 1. Reinstall the operating system: TrueNAS SCALE on `nas`, an rpm-ostree Fedora on
-   `dns-01` and `dns-02`, and the RackNerd image on `public-edge`, `fluxer`,
+   `dns-02`, and the RackNerd image on `public-edge`, `fluxer`,
    `resolver-01` and `resolver-02` (Debian 13). The VPS images ship root only with password
    logins; the first playbook run goes in as root with `-e bootstrap_user=root -k` (add
    `-e ansible_port=22` on public-edge) and creates `todd`.
 2. Run the host's playbook: `ansible/<host>/playbook.yaml`, or `ansible/dns/playbook.yaml`
-   (with its `inventory.yaml`) for dns-01 and dns-02, `ansible/dns-upstream/playbook.yaml` for
+   (with its `inventory.yaml`) for dns-02, `ansible/dns-upstream/playbook.yaml` for
    resolver-01 and resolver-02 (then its `technitium` tag once Technitium is up). Host-specific first steps are in each
    host's README ([nas](../docker/nas/README.md),
-   [public-edge](../docker/public-edge/README.md), [dns-01 and dns-02](../docker/dns-01/README.md),
+   [public-edge](../docker/public-edge/README.md), [dns-02](../docker/dns-02/README.md),
    [fluxer](../docker/fluxer/README.md),
    [resolver-01 and resolver-02](network/upstream-dns.md)).
 3. doco-cd, installed by the playbook, deploys the host's stacks from `main` within the hour.
+
+dns-01 runs NixOS: rebuild it from `greyrock-labs/nix-config` (`hosts/dns-01/README.md`, Reinstall in place).
 
 ## Upgrade doco-cd
 

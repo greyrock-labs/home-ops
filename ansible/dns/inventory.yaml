@@ -1,19 +1,9 @@
 ---
-# The two DNS hosts reboot into staged updates on different days so one is
-# always answering. Technitium listens on each host's first address and Kea
+# dns-02 (dns-01 runs NixOS from greyrock-labs/nix-config) reboots into staged
+# updates on Thursdays, away from dns-01. Technitium listens on each host's first address and Kea
 # DHCP on its second; the cluster peers reach each other's API on 53443.
 all:
   hosts:
-    dns-01:
-      ansible_host: dns-01.internal.greyrock.io
-      dns_address: 10.1.20.23/24
-      dns_cluster_peers:
-        - 10.1.20.25
-      dns_kea_address: 10.1.20.29/24
-      dns_kea_peers:
-        - 10.1.20.25
-        - 10.1.20.30
-      dns_reboot_calendar: Tue *-*-* 04:00:00
     dns-02:
       ansible_host: dns-02.internal.greyrock.io
       dns_address: 10.1.20.25/24

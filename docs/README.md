@@ -19,7 +19,7 @@ The physical and logical network everything else sits on.
 - [Switch baseline](network/switch-baseline.md): Ruckus ICX8200 and MikroTik CRS309
 - [Wi-Fi baseline](network/wifi-baseline.md): Ruckus Unleashed
 - [Network build generators](network/tools/README.md) and the [office L3 cutover](network/tools/l3/README.md)
-- DNS and DHCP: [dns-01 and dns-02](../docker/dns-01/README.md) (Technitium and Kea)
+- DNS and DHCP: [dns-01 and dns-02](../docker/dns-02/README.md) (Technitium and Kea)
 - [NetBox](network/netbox.md): the source of truth, and the syncs to Kea, Technitium and back from the devices
 
 ## 3. Public edge and certificates
@@ -66,7 +66,7 @@ How traffic from the internet reaches the house, and how devices get trusted cer
 
 - [nas](../docker/nas/README.md): TrueNAS NAS, S3, registry
 - [public-edge](../docker/public-edge/README.md): public edge VPS
-- [dns-01 and dns-02](../docker/dns-01/README.md): DNS and DHCP
+- [dns-01 and dns-02](../docker/dns-02/README.md): DNS and DHCP
 - [fluxer](../docker/fluxer/README.md): VPS running Fluxer
 
 ## 9. Home Assistant

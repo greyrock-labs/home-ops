@@ -20,8 +20,8 @@ NetBox ────────┤
 
 | Sync             | Direction             | Owns                                                                  | Details                                              |
 | ---------------- | --------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
-| kea-sync         | NetBox → Kea          | DHCP reservations: IP addresses tagged `dhcp-reservation`             | [dns-01 README](../../docker/dns-01/README.md#kea-dhcp) |
-| dns-sync         | NetBox → Technitium   | Records in `internal.greyrock.io`, `greyrock.io` and the reverse zones carrying the comment `netbox`: addresses' `dns_name`s and services' CNAMEs | [dns-01 README](../../docker/dns-01/README.md#dns-from-netbox) |
+| kea-sync         | NetBox → Kea          | DHCP reservations: IP addresses tagged `dhcp-reservation`             | [dns-01 README](../../docker/dns-02/README.md#kea-dhcp) |
+| dns-sync         | NetBox → Technitium   | Records in `internal.greyrock.io`, `greyrock.io` and the reverse zones carrying the comment `netbox`: addresses' `dns_name`s and services' CNAMEs | [dns-01 README](../../docker/dns-02/README.md#dns-from-netbox) |
 | netbox-inbound   | Devices → NetBox      | Serials, firmware, interfaces and their VLANs, static addresses, wireless LANs; objects tagged `netbox-inbound` | `kubernetes/apps/network/netbox-inbound/` |
 
 kea-sync and dns-sync run at startup, every 15 minutes, and on NetBox's signed webhook, so an

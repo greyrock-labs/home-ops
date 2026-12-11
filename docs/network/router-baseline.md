@@ -116,7 +116,7 @@ It clears on its own.
 
 DHCP hands every network except work the Technitium pair, 10.1.20.23 (dns-01) and
 10.1.20.25 (dns-02), which resolve and filter;
-see [docker/dns-01/README.md](../../docker/dns-01/README.md). Technitium forwards every
+see [docker/dns-02/README.md](../../docker/dns-02/README.md). Technitium forwards every
 outside lookup to resolver-01 and resolver-02 over WireGuard ([upstream-dns.md](upstream-dns.md)), so
 nothing at home queries the internet's DNS directly. Work gets 1.1.1.1 and 8.8.8.8.
 The router does not answer DNS (`allow-remote-requests=no`, no static entries); it uses
@@ -176,7 +176,7 @@ key-only.
 ## DHCP
 
 The router serves no DHCP. Kea on dns-01 and dns-02 does, for every VLAN (see
-[docker/dns-01/README.md](../../docker/dns-01/README.md) for its subnets and options). The router
+[docker/dns-02/README.md](../../docker/dns-02/README.md) for its subnets and options). The router
 relays each VLAN it routes to both Kea addresses; office-crs309 relays VLAN 10, and Kea hears
 VLAN 20 directly:
 
@@ -228,7 +228,7 @@ address to NetBox with the `dhcp-reservation` tag, the description, the comment 
 
 The router serves no TFTP: it has no `/ip tftp` entries, and the `tftp` firewall
 service-port (conntrack helper) is disabled. netboot.xyz runs on dns-01
-(`docker/dns-01/08-netbootxyz`): Kea's VLAN 10 and 20 subnets set `next-server` to
+(dns-01, nix-config's `modules/services/netbootxyz.nix`): Kea's VLAN 10 and 20 subnets set `next-server` to
 10.1.20.23 and `boot-file-name` to `netboot.xyz-snponly.efi`. Both VLANs are routed by
 office-crs309, so PXE traffic does not cross the router.
 
