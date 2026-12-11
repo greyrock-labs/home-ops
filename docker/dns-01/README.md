@@ -95,15 +95,15 @@ record without that comment is never touched: the `technitium-*`, `kea-sync-*`
 and `dns-sync-*` service names belong to dexd (ownership TXT records), and in `greyrock.io`
 the cluster's external-dns and dexd own the rest. A hand-made record that disagrees with
 NetBox, or a name that is a CNAME (external-dns's records), is logged as a conflict and left
-alone: a name moving off the cluster is published once external-dns has removed its CNAME.
+alone, with no PTR: a name moving off the cluster is published once external-dns has removed
+its CNAME.
 NetBox unreachable or returning no names changes nothing, and a run that would delete more
 than 20 records skips the deletes and logs why.
 
 It uses an API token of the Technitium user `dns-sync` (`op://Docker/Technitium - dns-sync`,
-field `token`), which can
-modify only `internal.greyrock.io`, `greyrock.io` and the reverse zones (a new zone needs the
-same grant, set by hand in Technitium's zone permissions; zones it cannot see are left out and
-logged). Its own read-only NetBox token and webhook secret are
+field `token`), which has View, Modify and Delete on `internal.greyrock.io`, `greyrock.io` and the reverse
+zones only (Technitium needs Delete to remove a record; a new zone needs the same grant, set by
+hand in its zone permissions; zones it cannot see are left out and logged). Its own read-only NetBox token and webhook secret are
 `op://Docker/NetBox - dns-sync` (`netbox token`, `password`). Its log: `docker logs dns-sync`. A dry run by hand:
 
 ```sh

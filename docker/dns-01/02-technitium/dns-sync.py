@@ -201,10 +201,15 @@ def sync(reason):
                 rzones = t.reverse_zones()
                 for zone in rzones:
                     want[(zone, "PTR")] = {}
+                cnames = {}
                 for (zone, rtype), recs in list(want.items()):
                     if rtype == "PTR":
                         continue
+                    if zone not in cnames:
+                        cnames[zone] = t.cnames(zone)
                     for name, addr in recs.items():
+                        if name in cnames[zone]:
+                            continue  # left alone as a conflict below; no PTR either
                         rzone, rev = reverse_zone(addr, rzones)
                         if rzone:
                             want[(rzone, "PTR")][rev] = name
@@ -218,8 +223,7 @@ def sync(reason):
                     plans = {}
                     for (zone, rtype), recs in want.items():
                         if rtype in phase:
-                            cnames = t.cnames(zone) if rtype != "PTR" else frozenset()
-                            steps, conf = plan(recs, t.records(zone, rtype, field[rtype]), cnames)
+                            steps, conf = plan(recs, t.records(zone, rtype, field[rtype]), cnames.get(zone, frozenset()))
                             plans[(zone, rtype)] = steps
                             conflicts += conf
                     deletes = sum(1 for steps in plans.values() for s in steps if s[0] == "delete")
