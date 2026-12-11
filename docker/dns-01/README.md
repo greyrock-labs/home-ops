@@ -31,8 +31,9 @@ on the first, and Kea on the second, which the DHCP relays send to.
 - `03-dexd`: creates this host's `greyrock.io` service records (`<host>`, `<host>-dns-sync`,
   `<host>-kea-sync`) from Traefik's `Host()` labels, pointing at the host's first address. Each DNS
   host runs its own (`TXT_OWNER=dexd-<host>`), each with its own API token `dexd-<host>` of the
-  Technitium user `dexd` (`op://Docker/Technitium - dexd - <host>`, field `token`) against dns-01's API, whose name is
-  pinned in the container because it is one of the records dexd creates.
+  Technitium user `dexd` (`op://Docker/Technitium - dexd - <host>`, field `token`) against dns-01's API, `https://dns-01.greyrock.io`. dns-01 now runs NixOS
+  (`greyrock-labs/nix-config`, `hosts/dns-01/README.md`), where that name is a CNAME to its Caddy on
+  `10.1.20.33`: dns-02's dexd resolves it, and the resolvers' dexd pin it to that address.
 - `05-kea`: Kea DHCPv4, host networking, bound only to the host's Kea address. dns-01 is
   the hot-standby primary and answers every client; dns-02 takes over if dns-01 stops
   answering, and the two keep their leases in sync over 8005. A `kea-sync` container builds
@@ -40,8 +41,7 @@ on the first, and Kea on the second, which the DHCP relays send to.
 - `06-exporters`: node-exporter (host network, 9100) and smartctl-exporter (9633), the same
   as nas's. Prometheus scrapes both hosts through the `node-exporter` and
   `smartctl-exporter` ScrapeConfigs in `kubernetes/apps/observability/kube-prometheus-stack`.
-  On dns-01 node-exporter's textfile collector also reads `/var/lib/node-exporter`.
-- `07-backup` (dns-01 only): nightly encrypted Technitium backup to R2; see "Backups" below.
+- `07-backup` (dns-01 only): retired; see "Backups" below.
 - `08-netbootxyz` (dns-01 only): netboot.xyz for PXE clients; see "Network boot" below.
 
 ## Kea DHCP
@@ -236,27 +236,11 @@ curl -s -o /dev/null -w '%{size_download}\n' tftp://10.1.20.23/netboot.xyz-snpon
 
 ## Backups
 
-dns-02 is a cluster copy, not a backup: a bad change or a broken zone reaches it too. So
-`07-backup` on dns-01 takes a Technitium backup every night at 08:15 UTC: settings, auth
-(users, tokens, permissions), cluster config, web service settings, zones, allowed and
-blocked zones and apps (about 35 MB, mostly the apps' own packages). Logs, the Query Logs
-app's database, stats and block list caches are left out.
-
-- Technitium user `backup` (Settings: View + Delete, which the backup API needs; token in
-  `op://Docker/Technitium - backup`).
-- Encrypted with age to the recipient in `op://Docker/Technitium Backups - age`; the private
-  key is only in 1Password.
-- Uploaded to R2 bucket `home-ops-technitium-backups` as `dns-01-<UTC time>.zip.age`, with a
-  token limited to that bucket (`op://Docker/Cloudflare - R2 - Technitium Backups`).
-- After each upload it writes `technitium_backup_last_success_timestamp_seconds` to
-  `/var/lib/node-exporter`; `TechnitiumBackupMissing` (warning) fires when that is over 26 h
-  old or missing.
-
-Run one now: `sudo docker exec technitium-backup /backup/backup.sh now`.
-
-Restore: download the newest object, `age -d -i <key file> -o backup.zip <object>`, then in
-the console Settings → Backup Settings → Restore (or `/api/settings/restore`), choosing the
-parts to restore.
+dns-02 is a cluster copy, not a backup: a bad change or a broken zone reaches it too. dns-01 now
+runs NixOS from `greyrock-labs/nix-config`, which backs up its Technitium state with restic from a
+nightly ZFS snapshot to the NAS and R2 (`hosts/dns-01/README.md` there). The `07-backup` stack's
+nightly API backup to R2 bucket `home-ops-technitium-backups` is retired, and its alert removed;
+the bucket and its credentials are deleted once a restore from restic has been tested.
 
 ## Firewall
 

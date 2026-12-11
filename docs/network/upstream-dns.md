@@ -66,7 +66,7 @@ and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys a
 
 On the router (see [router-baseline.md](router-baseline.md#firewall)), new connections from
 the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver-02`). Above that,
-two rules let each VPS reach dns-01's Technitium API (10.1.20.23 tcp/443, for dexd), and
+two rules let each VPS reach dns-01's Technitium API (10.1.20.33 tcp/443, dns-01's Caddy, for dexd), and
 `dns to dns servers` lets them query dns-01 and dns-02 on 53 (for Gatus). Replies to home's
 queries pass as established.
 

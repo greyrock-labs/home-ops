@@ -107,7 +107,7 @@ new from wg-resolver-01` / `wg-resolver-02` sit right below `accept established,
 so home's queries out and their replies pass, and nothing the VPSs start gets in. Two
 exceptions sit above them: `dns to dns servers` (any source, so the VPSs' Gatus can query
 dns-01 and dns-02), and `upstream dns: resolver-01/resolver-02 dexd to dns-01 Technitium API`
-(TCP 443 to 10.1.20.23 only).
+(TCP 443 to 10.1.20.33 only, dns-01's Caddy, which serves the API).
 
 Newly added rules can show the `I` (invalid) flag briefly while interface lists resolve.
 It clears on its own.

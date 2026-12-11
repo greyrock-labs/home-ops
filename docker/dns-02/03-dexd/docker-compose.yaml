@@ -1,8 +1,9 @@
 ---
 # Creates this host's greyrock.io service records in dns-01's Technitium from
 # Traefik Host() rules (dexd.enabled labels), pointing at 10.1.20.25.
-# Each DNS host runs its own dexd with its own TXT_OWNER. The API name is
-# pinned to dns-01 because it is one of the records dexd itself creates.
+# Each DNS host runs its own dexd with its own TXT_OWNER. The API name,
+# dns-01.greyrock.io, is a CNAME to dns-01's Caddy (nix-config), resolved
+# through this host's DNS.
 name: dexd
 services:
   dexd:
@@ -14,8 +15,6 @@ services:
       TECHNITIUM_TOKEN: ${DEXD_TECHNITIUM_TOKEN}
       TECHNITIUM_ZONE: greyrock.io
       TXT_OWNER: dexd-dns-02
-    extra_hosts:
-      - dns-01.greyrock.io:10.1.20.23
     image: ghcr.io/greyrock-labs/dexd-technitium:2.0.1
     restart: unless-stopped
     # Fedora runs SELinux enforcing; without this the container cannot
