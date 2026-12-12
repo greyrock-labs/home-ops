@@ -5,9 +5,9 @@
 > stated before it is made. With the runner working, merge only on green CI.
 
 **Goal:** Renovate PRs merge themselves once CI passes and Kritika scores them 5, except high-risk
-updates; renovate-steward is retired.
+updates; every PR is held below 5; renovate-steward is retired.
 
-**Architecture:** Kritika scores every PR and gates Renovate's (`Kritika / Review` fails below 5).
+**Architecture:** Kritika scores and gates every PR (`Kritika / Review` fails below 5).
 Branch protection on each repo's `main` makes that status and the CI jobs required. Renovate turns
 on platform automerge, so Forgejo merges when every required check is green. home-ops keeps a
 high-risk list with `automerge: false`.
@@ -19,7 +19,7 @@ are deleted when the last box is ticked.
 
 - Repositories in scope: dexd-technitium, esphome-config, home-ops, renovate-config,
   unleashed-voucher-manager. Never dotfiles.
-- Kritika: `confidence.model: chatgpt/~luna-latest`, `threshold: 5`, gate only Renovate's PRs, no
+- Kritika: `confidence.model: chatgpt/~luna-latest`, `threshold: 5`, `gate: true` (every PR), no
   `approve`.
 - Renovate: `automerge: true`, `automergeType: "pr"`, `platformAutomerge: true`,
   `automergeStrategy: "squash"`, `ignoreTests: false`.
@@ -30,7 +30,8 @@ are deleted when the last box is ticked.
 
 1. A Renovate PR whose Kritika status is absent when CI goes green must not merge (Task 2's check).
 2. A high-risk update scored 5 must not get automerge set (Task 3's check).
-3. A non-Renovate PR with findings must still pass `Kritika / Review` (Task 1's check).
+3. The owner can merge past a wrong finding (force merge with `apply_to_admins: false`); agents
+   never do (Task 2's check).
 4. A required context that never runs on some PRs (path filters, skipped jobs) would block those
    PRs forever (Task 2's check).
 5. Renovate's own PR to `renovate-config` (it extends itself) must merge under the new rules
@@ -46,7 +47,7 @@ are deleted when the last box is ticked.
       evaluated `pr`). Use `pr.author == "renovate"` if it matches, otherwise
       `pr.headRef.startsWith("renovate-")`. — 2026-12-12: Kritika logs neither field; in Forgejo
       every Renovate PR is by `renovate` from a `renovate-…` branch, so the gate uses both,
-      joined with `||`
+      joined with `||`. Superseded: the owner chose to gate every PR (`gate: true`)
 - [x] Find out why dexd-technitium's latest Renovate PR has no `Kritika / Review` status (trigger
       exclusion, webhook, or the repo not served) and fix it. — 2026-12-12: it was not turned on
       in Kritika (`repositories.turned_on = false`); the owner turned it on, first index queued
@@ -55,14 +56,14 @@ are deleted when the last box is ticked.
       confidence:
         model: chatgpt/~luna-latest
         threshold: 5
-        gate:
-          when:
-            - name: renovate
-              expr: <expression from the first step>
+        gate: true
       ```
       PR with `flate test all`, merge on green CI, then read the HelmRelease's Ready condition.
-- [ ] Verify: re-run Kritika on one open Renovate PR (status shows a score; fails below 5) and on
-      one non-Renovate PR (score shown, status success).
+      — 2026-12-12: first with a Renovate-only gate (#1447), HelmRelease Ready at `438e7f68`;
+      then `gate: true` with the `AGENTS.md` force-merge rule (this PR)
+- [ ] Verify: re-run Kritika on one open Renovate PR (status shows a score) and see a PR below 5
+      fail the status. — 2026-12-12: `@lab-assistant review` on #1446 gave
+      `kritika: confidence 5/5, no findings`, success; a failing score not seen yet
 
 ### Task 2: Branch protection on `main` in the five repositories
 
@@ -82,7 +83,7 @@ Live change per repository, stated before each: a branch protection rule for `ma
 - [ ] Check whether Forgejo treats `skipped` as passing a required context; if so, add home-ops'
       `Docs check / Docs updated (pull_request)`.
 - [ ] Create the rules with `fjo api` (`POST /repos/{owner}/{repo}/branch_protections`), pushes
-      left as they are.
+      left as they are, `apply_to_admins: false` so the owner can force-merge past a wrong finding.
 - [ ] Verify on home-ops with this plan's own next PR: the merge button stays blocked while a
       required check is pending, and opens when all are green.
 

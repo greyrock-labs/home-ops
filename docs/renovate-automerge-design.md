@@ -4,7 +4,7 @@ This design is deleted with its plan when the work is done.
 
 ## Intent
 
-Renovate PRs merge without the owner when Kritika judges them safe, and wait for him otherwise.
+Renovate PRs merge without the owner when Kritika judges them safe, and wait for the owner otherwise.
 renovate-steward (the hourly Hermes cron job that tiers, merges and comments on Renovate PRs)
 goes away, so Renovate merges depend on Renovate, Kritika and Forgejo alone, with no
 Hermes-only code on a PVC.
@@ -28,9 +28,10 @@ Hermes-only code on a PVC.
 
 ## Anti-goals
 
-- A Renovate PR merging with Kritika's status missing, pending or failed, or with CI pending.
+- Any PR merging with Kritika's status missing, pending or failed, or with CI pending, unless the
+  owner overrides it.
 - A high-risk update merging because the score was high.
-- The owner's and agents' own PRs blocked by the score gate.
+- An agent overriding the gate.
 
 ## Approaches
 
@@ -52,10 +53,9 @@ Hermes-only code on a PVC.
   subscription. *My call; any configured provider works.*
 - `confidence.threshold: 5` (the default): any finding above P2, or a scorer's own concern,
   fails. *My call; 4 would let a scorer's concern through.*
-- `confidence.gate` with `when` on Renovate's PRs: `pr.author == "renovate"`, or
-  `pr.headRef.startsWith("renovate-")` (the shared preset sets `branchPrefix: "renovate-"`;
-  Kritika's docs use `renovate/`). The format of `pr.author` is not documented, so check it on a
-  real PR. Other PRs are scored but always pass. Scoring is off by default and has to be turned on here.
+- `confidence.gate: true`: every PR, the owner's and agents' included, fails `Kritika / Review`
+  below the threshold (the owner's decision, 2026-12-12; first drafted for Renovate's PRs only).
+  Scoring is off by default and has to be turned on here.
 - No `approve`: Forgejo needs no approval to merge, and the status is the gate. *My call.*
 - Kritika's gate fails on the score only; `floors` raise the risk rating, which affects
   approvals, not the gate. The high-risk list is therefore enforced in Renovate (below), not in
@@ -85,6 +85,9 @@ Hermes-only code on a PVC.
   requiring it there.
 - Pushing straight to `main` stays as it is today (everything goes through PRs anyway); the rule
   only adds required checks.
+- `apply_to_admins: false`: a repository admin can still merge past a failing check (force merge),
+  so a wrong finding never hard-blocks the owner. Agents act as `todd`, an admin, so `AGENTS.md`
+  forbids them to force-merge unless the owner says so for that PR.
 
 ### renovate-steward retirement (after the above is verified)
 
