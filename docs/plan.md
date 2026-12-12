@@ -13,10 +13,11 @@ This plan is deleted when its last item is done.
   resolver-02 on Fedora IoT and Docker (#1418, #1419), checked; resolver-01 on Fedora IoT and
   Docker (#1424, #1425), checked; dns-02 on Fedora IoT and Docker on the third NUC13 (#1428),
   checked; dns-01 on Fedora IoT and Docker on `builder` (#1433, #1434), checked. builder's
-  Forgejo runner went with it, so Forgejo Actions has no runner until step 7.
-- **In flight:** Forgejo (step 6): `git.greyrock.io` on the cluster with `forge`'s database and
-  repositories; Forgejo on `forge` stopped, its mirror off, kept until step 9.
-- **Next step:** Forgejo cutover (step 6); the resolvers' Gatus heartbeat (step 5) waits.
+  Forgejo runner went with it, so Forgejo Actions has no runner until step 7. Forgejo back on the
+  cluster with `forge`'s database and repositories (#1439, #1440), checked; Forgejo on `forge`
+  stopped with its mirrors off, kept until step 9.
+- **In flight:** nothing.
+- **Next step:** Forgejo runner (step 7); the resolvers' Gatus heartbeat (step 5) waits.
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -299,8 +300,7 @@ Forgejo, from what dns-01 showed (checked 2026-12-12):
 - **The copy.** The cluster Forgejo waits in its first init container (#1439) for
   `/data/.forge-copied` while Forgejo on `forge` is stopped, its PostgreSQL is dumped into the
   restored `forgejo-postgres`, and its repositories and data are unpacked onto the restored PVC
-  through that container. `forge` runs
-  17.0.2 and the chart 17.0.3. Encrypted columns (push-mirror keys, the OAuth2 source secret,
+  through that container. `forge` runs 17.0.2 and the chart 17.0.3. Encrypted columns (push-mirror keys, the OAuth2 source secret,
   2FA) need `forge`'s `SECRET_KEY`: check it against the restored `app.ini` first.
 - **The GitHub mirror.** Flux reads the GitHub mirror, which Forgejo push-mirrors (force, sync on
   commit). The copied database carries `forge`'s mirror and today's `main`, so either instance
@@ -313,16 +313,28 @@ Forgejo, from what dns-01 showed (checked 2026-12-12):
   SSH through public-edge), and update NetBox (forge's services and addresses). Check what
   serves `docs.greyrock.io` on forge before removing it.
 - `git remote` `origin` is `ssh://git@git.greyrock.io/...`; after the cutover the same URL
-  reaches the cluster, and Git SSH needs #1391 back. Expect a new SSH host key.
-- **Secrets.** `Kubernetes/Forgejo` (signing key, admin), `Kubernetes/Cloudflare - Email`
-  (mailer) and `Kubernetes/Anubis` (the `anubis` component's key) are gone: restore them from
-  Recently Deleted before the ExternalSecrets need them.
+  reaches the cluster, and Git SSH needs #1391 back. The SSH host key came over with `forge`'s
+  data, so it is unchanged.
+- **Secrets.** `Kubernetes/Cloudflare - Email` (mailer) came back from Recently Deleted.
+  `Kubernetes/Forgejo` (signing key) and `Kubernetes/Anubis` had been moved to the NixOS vault
+  as `Forgejo signing key - forge` and `Anubis - forge`, and were created again from them with the
+  field names the ExternalSecrets read.
 - `forge` keeps running until the cluster instance is verified; its wipe is step 9.
 
-- [ ] Forgejo restored and `forge`'s database and repositories copied in
-- [ ] `git.greyrock.io` back on the cluster; public-edge forwards Git SSH again (#1391) and
-      forge's public names are removed (#1396, #1397)
-- [ ] Secrets: `Kubernetes/Forgejo`, `Kubernetes/Cloudflare - Email`, `Kubernetes/Anubis`
+- [x] Forgejo restored and `forge`'s database and repositories copied in — 2026-12-12: CNPG
+      recovered base backup `20261211T070000` and kopiur the 2026-12-11 12:41 snapshot (#1439);
+      `forge`'s dump restored over it with row counts, indexes, constraints and sequences equal on
+      both sides, and its repositories and data unpacked with matching file lists; `SECRET_KEY`
+      equal; Forgejo 17.0.3 started clean, home-ops `main` at the same commit as GitHub
+- [x] `git.greyrock.io` back on the cluster; public-edge forwards Git SSH again (#1391) and
+      forge's public names are removed (#1396, #1397) — 2026-12-12 (#1440): the three Technitium
+      records removed, office-gw's envoy-external rule has 8022 and the forge rule is gone,
+      public-edge's playbook run (port 22, tunnel without 10.1.20.32); HTTPS and Git SSH work
+      inside and through public-edge; the cluster instance's mirror pushed #1440 to GitHub;
+      `forge`'s six mirrors set to interval 0 and no sync on commit; NetBox: forge's `git` and
+      `docs` services deleted, 10.1.20.32's `dns_name` cleared
+- [x] Secrets: `Kubernetes/Forgejo`, `Kubernetes/Cloudflare - Email`, `Kubernetes/Anubis` —
+      2026-12-12: all four Forgejo ExternalSecrets synced
 
 ### 7. Forgejo runner back to the cluster
 
@@ -340,6 +352,8 @@ Forgejo, from what dns-01 showed (checked 2026-12-12):
       attic rules, Caddy routes (`10.254.53.129`, `.130`) and peer addresses removed 2026-12-12
 - [ ] NetBox: services the nix-config DNS job created, and `greyrock.io` `dns_name`s added for
       NixOS, removed (nothing reads them after the dns-sync revert)
+- [ ] Cloudflare: the public `docs.greyrock.io` CNAME (to `ingress-ext.greyrock.io`) served
+      nix-config's documentation on `forge`; nothing serves it now
 
 ### 10. fluxer
 
