@@ -116,7 +116,6 @@ For Talos/Kubernetes upgrades, read `kubernetes/talos/version.yaml` and the rele
 Read the matching skill before performing these tasks:
 
 - Add a Kubernetes application: `.agents/skills/add-app/SKILL.md`.
-- Deploy or change an application on a Docker host: `.agents/skills/add-docker-app/SKILL.md`.
 - Review a Renovate update: `.agents/skills/renovate-review/SKILL.md`.
 - Review a pull request: also read `.agents/instructions/pr-review.instructions.md`. Renovate guidance supplements, rather than replaces, the general review procedure.
 

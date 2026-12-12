@@ -13,6 +13,7 @@ spec:
         - forge.internal.greyrock.io:9100
         - nas.internal.greyrock.io:9100
         # Over their WireGuard tunnels; their firewalls let only kerfuffle's address in.
+        - public-edge.internal.greyrock.io:9100
         - resolver-01.internal.greyrock.io:9100
         - resolver-02.internal.greyrock.io:9100
         - tailscale-exit-01.internal.greyrock.io:9100

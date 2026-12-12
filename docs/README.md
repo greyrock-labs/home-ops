@@ -65,7 +65,6 @@ How traffic from the internet reaches the house, and how devices get trusted cer
 ## 8. Docker hosts
 
 - [nas](../docker/nas/README.md): TrueNAS NAS, S3, registry
-- [public-edge](../docker/public-edge/README.md): public edge VPS
 - [fluxer](../docker/fluxer/README.md): VPS running Fluxer
 
 ## 9. Home Assistant
@@ -91,6 +90,5 @@ person or agent, making them.
   do when a deploy is stuck
 - [AGENTS.md](../AGENTS.md): repository policy, including how agents are expected to work
 - Skills: [add an app](../.agents/skills/add-app/SKILL.md),
-  [add a Docker app](../.agents/skills/add-docker-app/SKILL.md),
   [review a Renovate update](../.agents/skills/renovate-review/SKILL.md)
 - [OpenSpec](../openspec/README.md): recorded behavior and proposed changes

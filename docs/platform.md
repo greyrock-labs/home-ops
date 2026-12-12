@@ -95,8 +95,8 @@ the lifetime: 6 days (`144h`) for the gateway and Kanidm certificates, 90 days f
 certificate-updater CronJobs listed in the [docs index](README.md#3-public-edge-and-certificates).
 
 The Docker hosts get their certificates themselves: Traefik on nas
-(resolver `gts`, DNS-01 on Cloudflare, `*.greyrock.io`) and Caddy on
-public-edge and fluxer (`acme_ca`/`acme_eab`), all from Google Trust Services
+(resolver `gts`, DNS-01 on Cloudflare, `*.greyrock.io`) and Caddy on fluxer
+(`acme_ca`/`acme_eab`), all from Google Trust Services
 (`https://dv.acme-v02.api.pki.goog/directory`). Let's Encrypt allows only five certificates a
 week for the same set of names, and five hosts each requesting `*.greyrock.io` used that up
 after one key change and two rebuilds; GTS publishes only per-project hourly quotas. GTS

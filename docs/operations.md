@@ -75,8 +75,8 @@ item).
 ### Hosts (`ansible/`)
 
 Playbooks are run by hand from a workstation, as written; there is no automation that applies
-them. Each host has its own directory (`ansible/nas/`, `ansible/public-edge/`, `ansible/fluxer/`;
-resolver-01 and resolver-02 run NixOS from `greyrock-labs/nix-config`).
+them. Each host has its own directory (`ansible/nas/`, `ansible/fluxer/`; resolver-01,
+resolver-02 and public-edge run NixOS from `greyrock-labs/nix-config`).
 
 ### Talos (`kubernetes/talos/`)
 
