@@ -42,6 +42,8 @@ log "Creating ipset set if not exists"
 ipset create -exist "$IPSET_NAME" hash:net family inet hashsize 16384 maxelem 131072 timeout 0
 
 TEMP_SET="countries-blocked-tmp"
+# A run that died before the swap leaves the temporary set behind.
+ipset destroy "$TEMP_SET" 2>/dev/null || true
 ipset create "$TEMP_SET" hash:net family inet hashsize 16384 maxelem 131072 timeout 0
 
 for country in $COUNTRIES; do
