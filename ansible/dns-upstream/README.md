@@ -3,8 +3,8 @@
 The upstream DNS VPSs are RackNerd VPSs that run Fedora IoT. They are the recursive resolvers
 that home Technitium forwards to over WireGuard ([Upstream DNS](../../docs/network/upstream-dns.md)).
 Each runs doco-cd, CrowdSec, Technitium, Traefik, Gatus, dexd and node-exporter from
-`docker/<host>/`, and the WireGuard tunnel `wg-home` to office-gw. resolver-02 is the only host
-here; resolver-01 still runs NixOS from `greyrock-labs/nix-config`.
+`docker/<host>/`, and the WireGuard tunnel `wg-home` to office-gw. The hosts are resolver-01 and
+resolver-02.
 
 ## Files
 
@@ -18,18 +18,20 @@ here; resolver-01 still runs NixOS from `greyrock-labs/nix-config`.
 
 Warning: a reinstall replaces the operating system. The other resolver serves home's lookups
 from the reboot in step 3 until Technitium is back in step 7. The Gatus on this host loses its
-uptime history, and Traefik requests a new certificate.
+uptime history, and Traefik requests a new certificate. The commands below name resolver-02;
+for resolver-01 use its name.
 
 Before you start, create a new Google Trust Services EAB key: a key binds to the first ACME
 account registered with it, and the account is lost with Traefik's data volume. In fish, with
 `<host>` the host's name:
 
 ```fish
-set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json | string collect); and set -l k (echo $j | jq -er .keyId); and set -l h (echo $j | jq -er .b64MacKey); and op item edit "Google Trust Services - EAB" --vault Docker "<host> kid=$k" "<host> hmac=$h" >/dev/null; set -e j k h
+set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and set -l k (echo $j | jq -er .keyId); and set -l h (echo $j | jq -er .b64MacKey); and op item edit "Google Trust Services - EAB" --vault Docker "<host> kid=$k" "<host> hmac=$h" >/dev/null; set -e j k h
 ```
 
 The command changes the item only when `gcloud` succeeded and both values are present
 (`jq -e` fails on a missing one), so a failed key creation leaves the old fields alone.
+gcloud also prints the new key on stderr; `2>/dev/null` keeps it off the terminal.
 
 The doco-cd service account (`Infrastructure/1Password - Doco-CD - <host>`) must be valid and
 read `Docker` and `Infrastructure - Automation`.
@@ -189,7 +191,8 @@ After a reinstall or a change to the stacks:
 - A systemd timer refreshes the GeoIP country blocks at boot and every Sunday.
 - The host follows the `quay.io/fedora/fedora-iot:44` tag. OS updates are automatic:
   rpm-ostreed downloads and stages updates daily (`AutomaticUpdatePolicy=stage`),
-  `update-reboot.timer` reboots into a staged update every Sunday at about 04:00, and greenboot
+  `update-reboot.timer` reboots into a staged update every Sunday (`update_reboot_time` in the
+  inventory: resolver-01 at about 03:00, resolver-02 at about 04:00, never both at once), and greenboot
   rolls back a deployment that fails its health checks. `bootc upgrade` does not work here,
   because the host has layered packages.
 - To go to a new Fedora release, run

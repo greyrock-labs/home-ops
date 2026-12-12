@@ -140,16 +140,22 @@
             state: started
           when: not ansible_check_mode
 
-        - name: packages | Install the weekly update reboot units
+        - name: packages | Install the weekly update reboot service
           ansible.builtin.copy:
-            src: "templates/{{ item }}"
-            dest: "/etc/systemd/system/{{ item }}"
+            src: templates/update-reboot.service
+            dest: /etc/systemd/system/update-reboot.service
             owner: root
             group: root
             mode: "0644"
-          loop:
-            - update-reboot.service
-            - update-reboot.timer
+          notify: Reload systemd daemon
+
+        - name: packages | Install the weekly update reboot timer
+          ansible.builtin.template:
+            src: templates/update-reboot.timer.j2
+            dest: /etc/systemd/system/update-reboot.timer
+            owner: root
+            group: root
+            mode: "0644"
           notify: Reload systemd daemon
 
         - name: packages | Enable the weekly update reboot

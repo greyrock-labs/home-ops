@@ -1,0 +1,20 @@
+---
+working_dir: ./docker/resolver-01
+auto_discovery:
+  enabled: true
+  depth: 1
+  delete: true
+external_secrets:
+  CF_DNS_API_TOKEN: op://Docker/Cloudflare - Traefik - resolver-01/password
+  CROWDSEC_AGENT_PASSWORD: op://Infrastructure - Automation/CrowdSec/resolver_01_machine_password
+  CROWDSEC_BOUNCER_API_KEY: op://Infrastructure - Automation/CrowdSec/bouncer_key_resolver_01
+  DEXD_TECHNITIUM_TOKEN: op://Docker/Technitium - dexd - resolver-01/token
+  GATUS_PUSHOVER_KEY: op://Infrastructure - Automation/Pushover/userkey_todd
+  GATUS_PUSHOVER_TOKEN: op://Docker/Pushover - Gatus/password
+  GTS_EAB_HMAC: op://Docker/Google Trust Services - EAB/resolver-01 hmac
+  GTS_EAB_KID: op://Docker/Google Trust Services - EAB/resolver-01 kid
+  TECHNITIUM_ADMIN_PASSWORD: op://Docker/Technitium - resolver-01/password
+force_recreate: false
+reconciliation:
+  enabled: true
+  interval: 3600

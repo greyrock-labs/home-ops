@@ -76,7 +76,7 @@ item).
 
 Playbooks are run by hand from a workstation, as written; there is no automation that applies
 them. Each host has its own directory (`ansible/nas/`, `ansible/public-edge/`, `ansible/fluxer/`;
-`ansible/dns-upstream/` for resolver-02; resolver-01 runs NixOS from `greyrock-labs/nix-config`).
+`ansible/dns-upstream/` for resolver-01 and resolver-02).
 
 ### Talos (`kubernetes/talos/`)
 

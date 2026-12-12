@@ -1,0 +1,14 @@
+# RackNerd assigns the address statically; there is no DHCP. No interface name: the VPS has
+# one network interface, whatever Fedora names it.
+[connection]
+id=public
+type=ethernet
+autoconnect=true
+
+[ipv4]
+method=manual
+address1=192.210.150.84/25,192.210.150.1
+dns=9.9.9.9;149.112.112.112;
+
+[ipv6]
+method=auto

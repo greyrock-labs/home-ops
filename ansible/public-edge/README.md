@@ -21,7 +21,7 @@ Before you start, create a new Google Trust Services EAB key: a key binds to the
 account registered with it, and the account is lost with Caddy's data volume. In fish:
 
 ```fish
-set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json | string collect); and set -l k (echo $j | jq -er .keyId); and set -l h (echo $j | jq -er .b64MacKey); and op item edit "Google Trust Services - EAB" --vault Docker "public-edge kid=$k" "public-edge hmac=$h" >/dev/null; set -e j k h
+set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and set -l k (echo $j | jq -er .keyId); and set -l h (echo $j | jq -er .b64MacKey); and op item edit "Google Trust Services - EAB" --vault Docker "public-edge kid=$k" "public-edge hmac=$h" >/dev/null; set -e j k h
 ```
 
 The doco-cd service account (`Infrastructure/1Password - Doco-CD - public-edge`) must be valid and
@@ -29,6 +29,7 @@ read `Docker` and `Infrastructure - Automation`.
 
 The command changes the item only when `gcloud` succeeded and both values are present
 (`jq -e` fails on a missing one), so a failed key creation leaves the old fields alone.
+gcloud also prints the new key on stderr; `2>/dev/null` keeps it off the terminal.
 
 RackNerd offers no Fedora IoT, and its Fedora images are too old to run `bootc`. So Fedora IoT is
 installed over the running system, whatever it is, with `bootc install to-existing-root` from a

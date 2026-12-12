@@ -11,9 +11,10 @@ This plan is deleted when its last item is done.
 
 - **Done:** this plan (#1414); public-edge on Fedora IoT and Docker (#1415, #1416), checked;
   resolver-02 on Fedora IoT and Docker (#1418, #1419), checked.
-- **In flight:** nothing.
-- **Next step:** resolver-01 (step 3), from NixOS like resolver-02
-  (`ansible/dns-upstream/README.md`, Reinstall).
+- **In flight:** resolver-01 (step 3): `docker/resolver-01` and its inventory entry restored
+  for Fedora IoT, its weekly reboot an hour before resolver-02's; secrets and the install next.
+- **Next step:** resolver-01's secrets, then its install (`ansible/dns-upstream/README.md`,
+  Reinstall).
 - **Open questions for the owner:** none.
 
 ## How the work runs

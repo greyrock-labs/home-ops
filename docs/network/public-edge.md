@@ -259,7 +259,7 @@ All in the 1Password item `Infrastructure - Automation/CrowdSec`:
 | `bouncer_key_forge` | forge's Caddy bouncer; registered by `BOUNCER_KEY_forge` |
 | `forge_machine_password` | forge agent (NixOS; copy in `NixOS/CrowdSec - forge`) |
 | `bouncer_key_resolver_01`          | resolver-01 firewall bouncer; registered by `BOUNCER_KEY_resolver_01`         |
-| `resolver_01_machine_password`     | resolver-01 agent (NixOS; copies of both in `NixOS/CrowdSec - resolver-01`) |
+| `resolver_01_machine_password`     | resolver-01 agent (`AGENT_PASSWORD` via doco-cd)                         |
 | `bouncer_key_resolver_02`         | resolver-02 firewall bouncer; registered by `BOUNCER_KEY_resolver_02`       |
 | `resolver_02_machine_password`    | resolver-02 agent (`AGENT_PASSWORD` via doco-cd)                        |
 

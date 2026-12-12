@@ -16,10 +16,20 @@ all:
     # kerfuffle: Prometheus scrapes node-exporter on the tunnel address.
     wg_metrics_sources:
       - 10.1.20.10
+  # update_reboot_time: Sunday reboot into a staged update, an hour apart so home
+  # never loses both resolvers at once.
   hosts:
+    resolver-01:
+      ansible_host: resolver-01.vps.greyrock.io
+      wg_address: 10.254.53.2
+      wg_router_address: 10.254.53.1
+      wg_router_port: 51831
+      wg_item: resolver-01 - Wireguard - MikroTik
+      update_reboot_time: "03:00:00"
     resolver-02:
       ansible_host: resolver-02.vps.greyrock.io
       wg_address: 10.254.53.6
       wg_router_address: 10.254.53.5
       wg_router_port: 51832
       wg_item: resolver-02 - Wireguard - MikroTik
+      update_reboot_time: "04:00:00"

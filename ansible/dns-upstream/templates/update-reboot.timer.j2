@@ -2,7 +2,8 @@
 Description=Reboot into a staged OS update every Sunday
 
 [Timer]
-OnCalendar=Sun *-*-* 04:00:00
+# Per host (inventory update_reboot_time), so the resolvers never reboot together.
+OnCalendar=Sun *-*-* {{ update_reboot_time }}
 RandomizedDelaySec=10min
 
 [Install]

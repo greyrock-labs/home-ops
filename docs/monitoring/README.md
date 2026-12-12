@@ -12,7 +12,7 @@ is in [Alerting](alerting.md).
 | Dashboards         | Grafana (grafana-operator)                 | `https://grafana.greyrock.io`       | `observability/grafana-operator/`                   |
 | Logs               | VictoriaLogs                               | `https://victoria-logs.greyrock.io` | `observability/victoria-logs/`                      |
 | Status page        | Gatus (cluster)                            | `https://status.greyrock.io`        | `observability/gatus/`                              |
-| External checks    | Gatus on `public-edge`, `resolver-01` and `resolver-02`; gatus-cadshosting | see [Alerting](alerting.md) | `docker/{public-edge,resolver-02}/04-gatus/`, resolver-01: `modules/services/upstream-dns.nix` in nix-config, `observability/gatus-cadshosting/` |
+| External checks    | Gatus on `public-edge`, `resolver-01` and `resolver-02`; gatus-cadshosting | see [Alerting](alerting.md) | `docker/{public-edge,resolver-01,resolver-02}/04-gatus/`, `observability/gatus-cadshosting/` |
 | README badges      | kromgo                                     | `https://kromgo.greyrock.io`        | `observability/kromgo/`                             |
 
 ## Metrics
