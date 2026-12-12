@@ -13,7 +13,7 @@ Deployed by doco-cd from this directory (see [How things operate](../../docs/ope
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `01-crowdsec`         | CrowdSec agent. Reads sshd and the firewall from the host journal, and sends alerts to the cluster's CrowdSec local API, which holds every decision. |
 | `02-crowdsec-bouncer` | CrowdSec firewall bouncer. Drops addresses the cluster's LAPI bans, in iptables on the host.                                                         |
-| `03-caddy-l4`         | Layer-4 Caddy: passes public HTTPS and HTTP through to the tunnel, and answers a few names itself.                                                   |
+| `03-caddy-l4`         | Layer-4 Caddy: passes public HTTPS, HTTP and SSH through to the tunnel, and answers a few names itself.                                              |
 | `04-gatus`            | Gatus checks of home from outside, with Pushover alerts. See [Alerting](../../docs/monitoring/alerting.md#public-edge-gatus).                        |
 | `05-exporters`        | node-exporter on the tunnel address, scraped by Prometheus over the tunnel.                                                                          |
 

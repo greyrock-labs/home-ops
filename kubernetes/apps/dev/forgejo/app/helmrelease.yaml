@@ -153,10 +153,6 @@ spec:
       registry: code.forgejo.org
       repository: forgejo/forgejo
       tag: 17.0.3-rootless
-    # Waits until forge's database and repositories are copied onto the restored volume and
-    # /data/.forge-copied exists (docs/plan.md step 6). Removed after the cutover.
-    initPreScript: |
-      until [ -e /data/.forge-copied ]; do echo "waiting for /data/.forge-copied"; sleep 10; done
     persistence:
       create: false
       claimName: forgejo

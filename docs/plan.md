@@ -14,8 +14,8 @@ This plan is deleted when its last item is done.
   Docker (#1424, #1425), checked; dns-02 on Fedora IoT and Docker on the third NUC13 (#1428),
   checked; dns-01 on Fedora IoT and Docker on `builder` (#1433, #1434), checked. builder's
   Forgejo runner went with it, so Forgejo Actions has no runner until step 7.
-- **In flight:** Forgejo (step 6): the cluster instance restored from backup and waiting for
-  `forge`'s data to be copied in; `forge` still serves `git.greyrock.io`.
+- **In flight:** Forgejo (step 6): `git.greyrock.io` on the cluster with `forge`'s database and
+  repositories; Forgejo on `forge` stopped, its mirror off, kept until step 9.
 - **Next step:** Forgejo cutover (step 6); the resolvers' Gatus heartbeat (step 5) waits.
 - **Open questions for the owner:** none.
 

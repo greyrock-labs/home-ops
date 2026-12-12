@@ -174,8 +174,7 @@ After a reinstall or a change to the stacks:
   later, so the image is `ghcr.io/bjw-s-labs/crowdsec-firewall-bouncer`. Renovate updates it, and
   doco-cd deploys it. Its key is registered on the cluster's LAPI, not here.
 - The tunnel is in firewalld's `trusted` zone. office-gw decides what enters it: replies from
-  `envoy-external` and `forge`, and Prometheus on kerfuffle reaching node-exporter on
-  `10.254.45.2:9100`.
+  `envoy-external`, and Prometheus on kerfuffle reaching node-exporter on `10.254.45.2:9100`.
 - DNS is Quad9, set in the static network configuration. CrowdSec's LAPI and Pushover must
   resolve when home is down, and `crowdsec-lapi.greyrock.io` must get its public answer.
 - A systemd timer refreshes the GeoIP country blocks at boot and every Sunday.

@@ -1,20 +1,17 @@
 # Public edge
 
 Public traffic for `*.greyrock.io` and `*.cadshosting.com` enters at `public-edge`, the RackNerd VPS, and reaches
-`envoy-external` (10.1.25.41) over a dedicated WireGuard tunnel to `office-gw`; the public
-names of the NixOS host `forge` (`git.greyrock.io`, `docs.greyrock.io`) go to its Caddy at
-`10.1.20.32:443` the same way. Nothing at home is exposed to the internet except the tunnel's UDP
-port.
+`envoy-external` (10.1.25.41) over a dedicated WireGuard tunnel to `office-gw`. Nothing at
+home is exposed to the internet except the tunnel's UDP port.
 
 ```
-client ─► public-edge caddy-l4 :443 / :80
+client ─► public-edge caddy-l4 :443 / :80 / :22
             │  PROXY v2, raw TCP
             ▼
           public-edge (10.254.45.2) ══ WireGuard ══► office-gw wg-public-edge :51822
                                                       │  forward, no NAT
                                                       ▼
-                                   envoy-external 10.1.25.41 :8443 / :8080
-                                   forge 10.1.20.32 :443 (git, docs)
+                                   envoy-external 10.1.25.41 :8443 / :8080 / :8022
 ```
 
 `ingress-ext.greyrock.io` and the `public-edge-*` names point at the VPS through the
@@ -26,11 +23,11 @@ For cadshosting.com, see [cadshosting.com](#cadshostingcom).
 `ansible/public-edge/playbook.yaml`, tag `public-edge`:
 
 - `/etc/wireguard/public-edge.conf`: address `10.254.45.2/32`, MTU 1420, `Table = off`,
-  one peer (`office-gw`) with `AllowedIPs = 10.1.25.41/32, 10.1.20.32/32, 10.1.20.10/32`. The endpoint is
+  one peer (`office-gw`) with `AllowedIPs = 10.1.25.41/32, 10.1.20.10/32`. The endpoint is
   `home-wan.greyrock.io:51822`, a CNAME (the `public-edge` DNSEndpoint) to the router's
   MikroTik cloud DDNS name, `hmm0bddpjam.sn.mynetname.net`, which follows the DHCP WAN address.
 - `public-edge-route.service` adds the only routes through the tunnel,
-  `10.1.25.41/32`, `10.1.20.32/32` and kerfuffle's `10.1.20.10/32` (Prometheus scraping
+  `10.1.25.41/32` and kerfuffle's `10.1.20.10/32` (Prometheus scraping
   node-exporter on `10.254.45.2:9100`) `dev public-edge src 10.254.45.2`. With `Table = off`,
   wg-quick installs no routes itself, so the VPS reaches nothing else at home.
 - The tunnel is in firewalld's `trusted` zone; office-gw's rules decide what enters it.
@@ -41,13 +38,10 @@ The router's `public-edge` peer must carry the same `public_key`; public-edge's 
 on 2026-11-20.
 
 Caddy (`docker/public-edge/03-caddy-l4/`) answers the names in `VPS_LOCAL_HOSTS` itself.
-TLS for `git.greyrock.io` and `docs.greyrock.io` (by SNI) goes to `forge`'s Caddy at
-`10.1.20.32:443`; their public names are CNAMEs to `ingress-ext.greyrock.io` written by
-nix-config's DNS registration job, and a name is listed here when nix-config marks it
-`public = true`. It forwards every other TLS connection on 443 to `10.1.25.41:8443`, every other
-HTTP request on 80 to `:8080`. Anything on 443 that is not TLS is closed at the VPS and never
-crosses the tunnel. Every hop carries PROXY v2, so Envoy and `forge`'s Caddy see the real client
-address. Host SSH is on 22222. Git SSH is not public: only HTTPS reaches `forge`.
+It forwards every other TLS connection on 443 to `10.1.25.41:8443`, every other HTTP
+request on 80 to `:8080`, and SSH on 22 to `:8022`. Anything on 443 that is not TLS, and
+anything on 22 that is not SSH, is closed at the VPS and never crosses the tunnel. Every hop
+carries PROXY v2, so Envoy and Forgejo see the real client address. Host SSH is on 22222.
 
 Requests public-edge makes to the public names arrive at Envoy as `104.168.59.58` from the
 host and as `172.18.0.1` (the Docker bridge gateway) from containers.
@@ -65,8 +59,8 @@ The RB5009 (`office-gw`, 10.1.99.1).
   `drop all not coming from LAN`. The interface is in no interface list, so everything
   else from it to the router hits that drop.
 - Forward: `public edge: public-edge to envoy-external` accepts new TCP to `10.1.25.41`
-  ports 8080 and 8443, `public edge: public-edge to forge` new TCP to `10.1.20.32` port 443.
-  `public edge: drop everything else` drops the rest from the tunnel.
+  ports 8022, 8080 and 8443. `public edge: drop everything else` drops the rest from the
+  tunnel.
 - No srcnat. Envoy's policy matches on `10.254.45.2`, so the source must arrive unchanged.
 
 **The drop rule must sit below `accept established,related, untracked`.** The accept
@@ -86,8 +80,8 @@ VLAN 20 with no NAT.
 
 | Listener                                   | Port               | PROXY protocol | Used by                          |
 | ------------------------------------------ | ------------------ | -------------- | -------------------------------- |
-| `http` / `https`             | 80 / 443    | not accepted   | direct connections to 10.1.25.41 |
-| `http-proxy` / `https-proxy` | 8080 / 8443 | required       | public-edge                      |
+| `http` / `https` / `ssh`                   | 80 / 443 / 22      | not accepted   | direct connections to 10.1.25.41 |
+| `http-proxy` / `https-proxy` / `ssh-proxy` | 8080 / 8443 / 8022 | required       | public-edge                        |
 
 Each proxy listener has its own ClientTrafficPolicy with `proxyProtocol.optional: false`.
 The http-proxy and https-proxy policies strip any incoming `x-forwarded-for`, so the client
@@ -95,12 +89,17 @@ address comes only from the PROXY header. `https-redirect` covers `http-proxy` t
 redirects to port 443.
 
 `envoy-external-ingress` (CiliumNetworkPolicy) allows the direct listener, health and
-metrics ports from anywhere, and the two proxy ports only from `10.254.45.2/32`. That is
+metrics ports from anywhere, and the three proxy ports only from `10.254.45.2/32`. That is
 what keeps other hosts from sending forged PROXY headers.
 
 `envoy-external-crowdsec` (SecurityPolicy) sends every HTTP request on `envoy-external`
 to the CrowdSec bouncer over ext_authz; see [CrowdSec](#crowdsec). `envoy-internal` has no
 such policy.
+
+Forgejo runs `SSH_SERVER_USE_PROXY_PROTOCOL: true`. Its TCPRoute attaches to both `ssh`
+and `ssh-proxy`, and the `forgejo-ssh-proxy` BackendTrafficPolicy sends PROXY v2 to the pod.
+`forgejo-ingress` allows port 2222 only from `envoy-external` pods, and port 3000 from
+anywhere.
 
 ## cadshosting.com
 
@@ -165,21 +164,18 @@ certificate.
 ## CrowdSec
 
 CrowdSec bans and filters at the point where TLS ends and the real client address is known:
-`envoy-external`, and Caddy on the NixOS host `forge`. One LAPI in the cluster holds every
-decision, and Envoy, `forge`'s Caddy and the public-edge, fluxer, resolver-01 and resolver-02
-firewalls enforce them.
+`envoy-external`. One LAPI in the cluster holds every decision, and Envoy and the
+public-edge, fluxer, resolver-01 and resolver-02 firewalls enforce them.
 
 ```
 envoy-external access log ─────► agent (DaemonSet) ──┐
 public-edge sshd (journald) ───► public-edge agent ──┤
 fluxer sshd + Caddy logs ──► fluxer agent ───────────┤
-forge Caddy logs ──► forge agent (NixOS) ───────────┤
 resolver-01, -02 sshd (journald) ► their agents ─────┼─► LAPI (crowdsec/crowdsec) ◄── CAPI + Console blocklists
 AppSec (WAF) alerts ─────────────────────────────────┘        │
                                                               ├─► envoy bouncer ─► ext_authz on envoy-external
                                                               ├─► public-edge firewall bouncer ─► iptables/ipset
                                                               ├─► fluxer firewall bouncer ─► iptables/ipset
-                                                              ├─► forge Caddy bouncer (+ AppSec) ─► public sites
                                                               └─► resolver-01, -02 firewall bouncers ─► iptables/ipset
 ```
 
@@ -217,20 +213,8 @@ subscribed in the Console.
   when it starts. While running, it keeps its current rules through LAPI outages.
 - Both reach LAPI at `crowdsec-lapi.greyrock.io`, an HTTPRoute on `envoy-external`. Its own
   SecurityPolicy, `crowdsec-lapi`, allows only `104.168.59.58`, `172.18.0.1`, fluxer's
-  `192.3.55.67`, the resolvers' public addresses and `forge`'s `10.1.20.31`, and replaces the
+  `192.3.55.67` and the resolvers' public addresses, and replaces the
   Gateway's ext_authz for that route, so a ban on any of them cannot cut it off from LAPI.
-
-### forge
-
-- The NixOS host `forge` (greyrock-labs/nix-config, `docs/ingress.md#crowdsec`) serves
-  `git.greyrock.io` and `docs.greyrock.io` publicly. Its agent-only CrowdSec reads Caddy's access
-  logs and reports as machine `forge`; Caddy's CrowdSec plugin is the bouncer `forge` and asks
-  AppSec about each request.
-- It reaches LAPI and AppSec from the LAN as `10.1.20.31`. AppSec is otherwise only reachable
-  inside the cluster, so `crowdsec-appsec.greyrock.io` is an HTTPRoute on `envoy-external` to
-  `crowdsec-appsec-service:7422`, with its own SecurityPolicy, `crowdsec-appsec`, allowing only
-  `forge`.
-- Its keys are copies, in 1Password's `NixOS/CrowdSec - forge`, of the fields below.
 
 ### fluxer
 
@@ -256,21 +240,18 @@ All in the 1Password item `Infrastructure - Automation/CrowdSec`:
 | `public_edge_machine_password`  | public-edge agent (`AGENT_PASSWORD` via doco-cd)                      |
 | `bouncer_key_fluxer`      | fluxer firewall bouncer; registered by `BOUNCER_KEY_fluxer` |
 | `fluxer_machine_password` | fluxer agent (`AGENT_PASSWORD` via doco-cd)                     |
-| `bouncer_key_forge` | forge's Caddy bouncer; registered by `BOUNCER_KEY_forge` |
-| `forge_machine_password` | forge agent (NixOS; copy in `NixOS/CrowdSec - forge`) |
 | `bouncer_key_resolver_01`          | resolver-01 firewall bouncer; registered by `BOUNCER_KEY_resolver_01`         |
 | `resolver_01_machine_password`     | resolver-01 agent (`AGENT_PASSWORD` via doco-cd)                         |
 | `bouncer_key_resolver_02`         | resolver-02 firewall bouncer; registered by `BOUNCER_KEY_resolver_02`       |
 | `resolver_02_machine_password`    | resolver-02 agent (`AGENT_PASSWORD` via doco-cd)                        |
 
 Bouncer keys are re-registered from the env vars on every LAPI start. The `public-edge`,
-`fluxer`, `forge`, `resolver-01` and `resolver-02` machines are not: they live in the LAPI database. To add one for the first time,
+`fluxer`, `resolver-01` and `resolver-02` machines are not: they live in the LAPI database. To add one for the first time,
 or again if that PVC is lost:
 
 ```
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add public-edge --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.PUBLIC_EDGE_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add fluxer --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.FLUXER_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
-kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add forge --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.FORGE_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add resolver-01 --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.RESOLVER_01_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines add resolver-02 --password "$(kubectl -n crowdsec get secret crowdsec-secret -o jsonpath='{.data.RESOLVER_02_MACHINE_PASSWORD}' | base64 -d)" -f /dev/null --force
 ```
@@ -341,7 +322,7 @@ The latest handshake should be under two minutes old, and the route should leave
 From outside, forcing the VPS address:
 
 ```
-curl -sS -o /dev/null -w '%{http_code}\n' --resolve status.greyrock.io:443:104.168.59.58 https://status.greyrock.io/
+curl -sS -o /dev/null -w '%{http_code}\n' --resolve git.greyrock.io:443:104.168.59.58 https://git.greyrock.io/; ssh -T git@104.168.59.58
 ```
 
 If connections open and then hang, watch Hubble on the node running `envoy-external`:

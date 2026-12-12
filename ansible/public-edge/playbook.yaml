@@ -211,6 +211,8 @@
             immediate: true
             state: enabled
           loop:
+            - name: SSH
+              port: 22
             - name: Host SSH
               port: "{{ host_ssh_port }}"
             - name: HTTP
@@ -435,8 +437,8 @@
           no_log: true
           notify: Restart Public Edge
 
-        # office-gw decides what enters the tunnel: replies from envoy-external and forge, and
-        # Prometheus on kerfuffle reaching node-exporter.
+        # office-gw decides what enters the tunnel: replies from envoy-external, and Prometheus
+        # on kerfuffle reaching node-exporter.
         - name: public-edge | Put the tunnel in the trusted zone
           ansible.posix.firewalld:
             zone: trusted
