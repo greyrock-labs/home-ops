@@ -65,6 +65,7 @@ How traffic from the internet reaches the house, and how devices get trusted cer
 ## 8. Docker hosts
 
 - [nas](../docker/nas/README.md): TrueNAS NAS, S3, registry
+- [public-edge](../docker/public-edge/README.md): public edge VPS (Fedora IoT)
 - [fluxer](../docker/fluxer/README.md): VPS running Fluxer
 
 ## 9. Home Assistant

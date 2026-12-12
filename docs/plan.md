@@ -9,9 +9,10 @@ This plan is deleted when its last item is done.
 
 ## Current state
 
-- **Done:** nothing yet.
-- **In flight:** this plan.
-- **Next step:** public-edge (step 1).
+- **Done:** this plan (#1414).
+- **In flight:** public-edge (step 1): branch `feat/public-edge-fedora-iot`, its Ansible and
+  stacks restored from #1409 and changed for Fedora IoT; not yet installed.
+- **Next step:** merge it, then the reinstall (`ansible/public-edge/README.md`).
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -28,6 +29,9 @@ This plan is deleted when its last item is done.
   reboot, with greenboot to roll back. Docker comes from `moby-engine`, and dockerd starts without
   SELinux so containers can read the journal. The CrowdSec firewall bouncer runs as a container.
   The VPSs keep SSH on 22222.
+- Every host runs node-exporter, scraped by Prometheus (over the tunnel on a VPS);
+  smartctl-exporter runs on the home machines only, never on a VPS, whose disks are virtual. The
+  old playbooks missed this, fluxer included.
 
 ## Lessons from the NixOS setup
 
@@ -51,7 +55,7 @@ Built into each host's step:
 
 ### 0. This plan
 
-- [ ] This plan, and the restored `add-docker-app` skill (nas only until public-edge is back)
+- [x] This plan, and the restored `add-docker-app` skill — #1414
 
 ### 1. public-edge
 
@@ -113,6 +117,12 @@ the local home-ops over it. No other repository changed on `forge`; nix-config i
 - [ ] `builder` and `forge` wiped and marked spare in NetBox; their scrape targets removed (#1407)
 - [ ] office-gw: the attic rule and other rules only the NixOS hosts used removed
 - [ ] NetBox: services the nix-config DNS job created removed
+
+### 10. fluxer
+
+Still Debian, never on NixOS; last.
+
+- [ ] fluxer on Fedora IoT like public-edge, with node-exporter scraped (no smartctl-exporter)
 - [ ] This plan deleted
 
 ## Later, after this plan

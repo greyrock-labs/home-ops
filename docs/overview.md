@@ -12,7 +12,7 @@ them. Every other page goes deeper into one part of this picture.
 | `nas`                        | TrueNAS SCALE NAS: storage, S3 for backups, a container registry                   | `docker/nas/` through doco-cd; `ansible/nas/`                         |
 | `dns-01`, `dns-02`           | Two NUCs: DNS (Technitium) and DHCP (Kea), as a pair, on NixOS                     | `greyrock-labs/nix-config` (`hosts/dns-01/`, `hosts/dns-02/`)         |
 | `tailscale-exit-01`          | Tailscale subnet router and exit node for remote access to the LAN                 | NixOS, from `greyrock-labs/nix-config` (`hosts/tailscale-exit-01/`)   |
-| `public-edge`                | RackNerd VPS: the public edge for `*.greyrock.io` and `*.cadshosting.com`          | NixOS, from `greyrock-labs/nix-config` (`hosts/public-edge/`)         |
+| `public-edge`                | RackNerd VPS: the public edge for `*.greyrock.io` and `*.cadshosting.com`          | `docker/public-edge/`; `ansible/public-edge/`                         |
 | `fluxer`                     | RackNerd VPS: Fluxer at `fluxer.cadshosting.com`, independent of home              | `docker/fluxer/`; `ansible/fluxer/`                                   |
 | `resolver-01`, `resolver-02` | RackNerd VPSs: recursive resolvers that home Technitium forwards to over WireGuard | `greyrock-labs/nix-config` (`hosts/resolver-01/`, `hosts/resolver-02/`) |
 | Home Assistant               | Home automation, at `10.1.10.3`, outside the cluster                               | Home Assistant itself; snapshots in `docs/homeassistant/`             |

@@ -146,24 +146,24 @@ their backups on their own.
 
 ## Rebuild a Docker host
 
-1. Reinstall the operating system: TrueNAS SCALE on `nas`, and the RackNerd image on `fluxer`
-   (Debian 13). The VPS image ships root only with password
-   logins; the first playbook run goes in as root with `-e bootstrap_user=root -k` and creates
-   `todd`.
+1. Reinstall the operating system: TrueNAS SCALE on `nas`, the RackNerd image on `fluxer`
+   (Debian 13), and Fedora IoT on `public-edge` ([its reinstall](../ansible/public-edge/README.md#reinstall)).
+   fluxer's image ships root only with password logins; its first playbook run goes in as root
+   with `-e bootstrap_user=root -k` and creates `todd`.
 2. Run the host's playbook: `ansible/<host>/playbook.yaml`. Host-specific first steps are in each
    host's README ([nas](../docker/nas/README.md),
+   [public-edge](../docker/public-edge/README.md),
    [fluxer](../docker/fluxer/README.md)).
 3. doco-cd, installed by the playbook, deploys the host's stacks from `main` within the hour.
 
-dns-01, dns-02, resolver-01, resolver-02 and public-edge run NixOS: rebuild them from
-`greyrock-labs/nix-config` (`hosts/dns-01/README.md`, `hosts/dns-02/README.md`, Reinstall in
-place; `hosts/resolver-01/README.md`, `hosts/resolver-02/README.md`,
-`hosts/public-edge/README.md`, Reinstall).
+dns-01, dns-02, resolver-01 and resolver-02 run NixOS: rebuild them from `greyrock-labs/nix-config`
+(`hosts/dns-01/README.md`, `hosts/dns-02/README.md`, Reinstall in place; `hosts/resolver-01/README.md`,
+`hosts/resolver-02/README.md`, Reinstall).
 
 ## Upgrade doco-cd
 
 doco-cd is not deployed by doco-cd. After a doco-cd bump merges, run each host's playbook with
-the `doco-cd` tag: `nas` and `fluxer`. For example:
+the `doco-cd` tag: `nas`, `public-edge` and `fluxer`. For example:
 
 ```sh
 ansible-playbook -i nas.internal.greyrock.io, ansible/nas/playbook.yaml --tags doco-cd

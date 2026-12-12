@@ -1,0 +1,93 @@
+{
+	email {$CADDY_ACME_EMAIL}
+	acme_ca https://dv.acme-v02.api.pki.goog/directory
+	acme_eab {
+		key_id {$GTS_EAB_KID}
+		mac_key {$GTS_EAB_HMAC}
+	}
+	http_port 8080
+	https_port 8443
+
+	layer4 {
+		:443 {
+      matching_timeout 15s
+			@local tls sni {$VPS_LOCAL_HOSTS}
+			route @local {
+				proxy {
+					proxy_protocol v2
+					upstream 127.0.0.1:8443
+				}
+			}
+			# Public names on the NixOS host forge (greyrock-labs/nix-config, `public = true`).
+			@forge tls sni git.greyrock.io docs.greyrock.io
+			route @forge {
+				proxy {
+					proxy_protocol v2
+					upstream 10.1.20.32:443
+				}
+			}
+			# Only TLS crosses the tunnel; anything else on 443 is closed here.
+			@tls tls
+			route @tls {
+				proxy {
+					proxy_protocol v2
+					upstream 10.1.25.41:8443
+				}
+			}
+		}
+		:80 {
+			@local_http http host {$VPS_LOCAL_HOSTS}
+			route @local_http {
+				proxy {
+					proxy_protocol v2
+					upstream 127.0.0.1:8080
+				}
+			}
+			route {
+				proxy {
+					proxy_protocol v2
+					upstream 10.1.25.41:8080
+				}
+			}
+		}
+	}
+
+	servers :8443 {
+		listener_wrappers {
+			proxy_protocol {
+				timeout 2s
+				allow 127.0.0.1/32
+			}
+			tls
+		}
+	}
+	servers :8080 {
+		listener_wrappers {
+			proxy_protocol {
+				timeout 2s
+				allow 127.0.0.1/32
+			}
+		}
+	}
+
+	log default {
+		output stdout
+		format json
+	}
+}
+
+public-edge-doco-cd.greyrock.io {
+	tls {
+		protocols tls1.3
+		curves x25519mlkem768 x25519 secp256r1
+	}
+	reverse_proxy doco-cd:8880
+}
+
+status-public-edge.greyrock.io {
+	tls {
+		protocols tls1.3
+		curves x25519mlkem768 x25519 secp256r1
+	}
+	reverse_proxy gatus:8080
+}

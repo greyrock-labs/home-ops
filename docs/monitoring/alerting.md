@@ -5,7 +5,7 @@ Every alert ends up in Pushover. There are four independent senders:
 | Sender                            | Config                                                                  | Pushover app (1Password)                                   |
 | --------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Alertmanager (cluster)            | `kubernetes/apps/observability/kube-prometheus-stack/app/`              | `Kubernetes/Pushover - Alertmanager`                       |
-| Gatus on public-edge                | `hosts/public-edge/default.nix` in nix-config                             | `NixOS/Pushover - Gatus` (a copy of `Docker/Pushover - Gatus`) |
+| Gatus on public-edge                | `docker/public-edge/04-gatus/config/config.yaml`                          | `Docker/Pushover - Gatus`                                  |
 | Gatus on resolver-01 and resolver-02       | `modules/services/upstream-dns.nix` in nix-config | `NixOS/Pushover - Gatus` (a copy of `Docker/Pushover - Gatus`) |
 | gatus-cadshosting (cluster)       | `kubernetes/apps/observability/gatus-cadshosting/app/resources/config.yaml` | `Kubernetes/Pushover - Alertmanager` (the cluster store can't read the `Docker` vault) |
 
@@ -63,8 +63,8 @@ resolver-01/resolver-02. The resolver-01/resolver-02 probes carry a `host` label
 These jobs are excluded from `BlackboxProbeFailed`. With both home resolvers down the cluster
 cannot resolve Pushover; the resolver-01 and resolver-02 Gatus alert instead.
 
-Outside the LAN only public-edge's, resolver-01's and resolver-02's node-exporters are scraped,
-over their tunnels; no metrics from fluxer (the resolvers' DNS is probed over the tunnels).
+Outside the LAN the node-exporters of public-edge, resolver-01 and resolver-02 are scraped, over
+their tunnels; no metrics from fluxer (the resolvers' DNS is probed over the tunnels).
 
 ## public-edge Gatus
 
@@ -116,8 +116,7 @@ The fluxer VPS going down shows up as both Fluxer checks failing. There is no ho
 ## Adding an alert
 
 - A check that Gatus runs: add `alerts: [{type: pushover}]` to the endpoint in a Gatus that
-  has an `alerting.pushover` block (gatus-cadshosting, or in nix-config public-edge's and the
-  resolvers'). Adding it to the cluster
+  has an `alerting.pushover` block (public-edge or gatus-cadshosting). Adding it to the cluster
   Gatus does nothing until that Gatus gets its own `alerting` block.
 - A metric: add a PrometheusRule next to the app. Before relying on it, check that the
   metric has series in Prometheus (`count(<metric>)`). A rule on a metric nobody scrapes is
@@ -135,7 +134,7 @@ The fluxer VPS going down shows up as both Fluxer checks failing. There is no ho
   Watchdog webhook are getting through.
 - Gatus sends: the Gatus log shows `[config.ValidateAlertingConfig] configuredProviders=[pushover]`
   at startup and `Sending pushover alert` for each notification
-  (`kubectl -n observability logs deploy/gatus-cadshosting`; on public-edge `journalctl -u gatus`).
+  (`kubectl -n observability logs deploy/gatus-cadshosting`; on public-edge `sudo docker logs gatus`).
 - Gatus state: `https://status.cadshosting.com/api/v1/endpoints/statuses`. For public-edge's
   Gatus, curl it from public-edge itself.
 - Public DNS: DNS from the LAN is captured, including DoH and `@1.1.1.1`. Resolve public names

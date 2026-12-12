@@ -12,7 +12,7 @@ is in [Alerting](alerting.md).
 | Dashboards         | Grafana (grafana-operator)                 | `https://grafana.greyrock.io`       | `observability/grafana-operator/`                   |
 | Logs               | VictoriaLogs                               | `https://victoria-logs.greyrock.io` | `observability/victoria-logs/`                      |
 | Status page        | Gatus (cluster)                            | `https://status.greyrock.io`        | `observability/gatus/`                              |
-| External checks    | Gatus on `public-edge`, `resolver-01` and `resolver-02`; gatus-cadshosting | see [Alerting](alerting.md) | `hosts/public-edge/default.nix` and, for the resolvers, `modules/services/upstream-dns.nix` in nix-config, `observability/gatus-cadshosting/` |
+| External checks    | Gatus on `public-edge`, `resolver-01` and `resolver-02`; gatus-cadshosting | see [Alerting](alerting.md) | `docker/public-edge/04-gatus/`, resolvers: `modules/services/upstream-dns.nix` in nix-config, `observability/gatus-cadshosting/` |
 | README badges      | kromgo                                     | `https://kromgo.greyrock.io`        | `observability/kromgo/`                             |
 
 ## Metrics
@@ -37,8 +37,9 @@ Sources:
 - **Google Cloud:** stackdriver-exporter reads Gemini API usage for Scrypted's LLM plugin, every
   5 minutes.
 
-Outside the LAN only `public-edge`'s, `resolver-01`'s and `resolver-02`'s node-exporters are
-scraped, over their tunnels; `public-edge` and `fluxer` are also watched by Gatus, and the DNS of `resolver-01` and `resolver-02` is probed over the tunnels.
+Outside the LAN the node-exporters of `public-edge`, `resolver-01` and `resolver-02` are scraped,
+over their tunnels; `fluxer` is watched by Gatus, and the DNS of `resolver-01` and `resolver-02` is
+probed over the tunnels.
 
 prometheus-adapter exposes `probe_success` to Kubernetes as an external metric. The zeroscaler
 component uses it to scale NFS-dependent apps to zero while the NFS probe fails.

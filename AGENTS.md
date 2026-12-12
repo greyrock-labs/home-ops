@@ -94,6 +94,7 @@ These apply to every agent working in this repository or on the infrastructure i
 ### Communicating with the owner
 
 - Every message that asks the owner to run something includes the exact commands, as a code block without extra commentary. The owner's shell is fish.
+- That includes 1Password: a step the owner does in 1Password (restore a field, create a service account, store a token) comes as the exact `op` commands, written so no secret is printed, never only as the result to reach. Where the CLI cannot do it (restoring an item version), give the exact path in the app.
 - Do not go quiet during long work: report progress in short steps and never block for minutes without saying what you are waiting on.
 
 ## Validation
