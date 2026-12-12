@@ -96,6 +96,26 @@ Fedora from its panel and convert, or install from an ISO.
 
 Restore from #1406 (`ansible/dns-upstream`) and #1405.
 
+resolver-01, from what resolver-02 showed:
+
+- `docker/resolver-01` is `docker/resolver-02` with the host's own values: name, tunnel
+  `10.254.53.2` (router side `10.254.53.1`, the Gatus ping target), `AGENT_USERNAME`, dexd's
+  `TXT_OWNER` and `DEFAULT_TARGET`, and New York in its README. Its inventory entry comes from
+  before #1405 (port 51831, `resolver-01 - Wireguard - MikroTik`), and its network file
+  `templates/resolver-01.nmconnection` holds the address and gateway read from the running host.
+- Its updates reboot on Sundays like resolver-02's; give the two hosts different times, so
+  home never loses both resolvers at once.
+- Secrets as for resolver-02: the deleted Docker items restored from Recently Deleted, but the
+  dexd token is new (dns-01's Technitium, user `dexd`, token `dexd-resolver-01`), and so are the
+  Cloudflare token (the owner makes it), the EAB key, the doco-cd service account and the
+  `Doco-CD` fields (new values: restoring an older version of that item would drop fields
+  added since).
+- office-gw, over SSH with `[find …]`: the dexd rule `upstream dns: resolver-01 dexd to dns-01
+  Technitium API` (TCP 443 to 10.1.20.23) above `upstream dns: drop new from wg-resolver-01`;
+  after the install, the resolver-01 attic rule, the `10.254.53.129` route and that address in
+  the `resolver-01` peer removed.
+- The Reinstall's step 2 runs in a root shell. The install itself needs no approval at each step.
+
 - [x] resolver-02 restored, installed and checked — #1418, #1419; installed 2026-12-12, home DNS
       on resolver-01 alone 10:47–11:00. `dns_upstream` and `wg_upstream` probes up, `up` 1;
       public-edge's open-resolver checks green; GTS certificate; CrowdSec reads sshd (lines
@@ -124,11 +144,12 @@ component stays.
 
 - [ ] dns-02 restored, installed and checked
 - [ ] dns-01 restored, installed and checked, its nightly Technitium backup to R2 running
-- [ ] resolver-02's dexd creates `resolver-02.greyrock.io` and `status-resolver-02.greyrock.io`
-      (`10.254.53.6`): first remove NetBox services 10 and 11 (tag `nix-config`), whose CNAMEs
-      to `resolver-02-ingress-int` block the names, and `10.254.53.130`'s `dns_name`
-- [ ] resolver-02's Gatus takes the Watchdog heartbeat in place of its tunnel check, once
-      `status-resolver-02.greyrock.io` resolves to it (allow 443 from kerfuffle on `wg-home`)
+- [ ] The resolvers' dexd create `resolver-0N.greyrock.io` and `status-resolver-0N.greyrock.io`
+      (their tunnel addresses): first remove NetBox services 8 and 9 (resolver-01) and 10 and 11
+      (resolver-02), tag `nix-config`, whose CNAMEs to `resolver-0N-ingress-int` block the
+      names, and the `dns_name`s of `10.254.53.129` and `10.254.53.130`
+- [ ] The resolvers' Gatus take the Watchdog heartbeat in place of their tunnel check, once
+      `status-resolver-0N.greyrock.io` resolves to them (allow 443 from kerfuffle on `wg-home`)
 - [ ] dns-sync as before #1385; the `greyrock.io` records with the comment `netbox` that NixOS's
       dns-sync left in Technitium removed by hand, once dexd or the cluster publishes each name
 - [ ] Secrets: `Docker/Kea Sync`, `Docker/NetBox - dns-sync`, `Docker/Technitium - dns-sync`,
