@@ -41,10 +41,12 @@ servers.
 | `kritika`        | AI code review for Forgejo pull requests; review runners in gVisor | `kritika`, internal |
 
 Forgejo came back from the NixOS host `forge` with its database and repositories (step 6 of the
-[plan](plan.md)); Git SSH reaches it through public-edge. Its Actions runner was on `builder`,
-which became dns-01; it has none until the runner returns to the cluster (step 7). `forgejo-oauth2`
-holds Kanidm's OAuth2 client for Forgejo, whose client ID and secret are also kept in Forgejo's own
-database; it must not be recreated, so Flux never prunes it.
+[plan](plan.md)); Git SSH reaches it through public-edge. `forgejo-oauth2` holds Kanidm's OAuth2
+client for Forgejo, whose client ID and secret are also kept in Forgejo's own database; it must
+not be recreated, so Flux never prunes it.
+
+The Forgejo Actions runner lives in its own namespace, `forgejo-runner`
+([README](../kubernetes/apps/forgejo-runner/README.md)).
 
 ## downloads
 

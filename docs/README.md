@@ -61,6 +61,7 @@ How traffic from the internet reaches the house, and how devices get trusted cer
 - [Hermes](../kubernetes/apps/ai/hermes/README.md) and its
   [model routing](../kubernetes/apps/ai/hermes/model-routing.md)
 - [Scrypted NVR](../kubernetes/apps/home-automation/scrypted/README.md)
+- [Forgejo runner](../kubernetes/apps/forgejo-runner/README.md)
 
 ## 8. Docker hosts
 
