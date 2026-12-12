@@ -395,5 +395,7 @@ Still Debian, never on NixOS; last.
 
 - [ ] Replace the Mac mini with an Intel machine that runs Scrypted from doco-cd and is still a
       cluster node. Details when started.
-- [ ] Renovate automerges on Kritika's per-PR score, and renovate-steward
-      (`kubernetes/apps/ai/hermes/renovate-steward-design.md`) is retired. Own plan when started.
+- [ ] Renovate automerges on Kritika's per-PR score, and renovate-steward is retired — in
+      progress in [renovate-automerge-plan.md](renovate-automerge-plan.md): scoring, branch
+      protection, automerge and the steward's removal done 2026-12-12; Renovate's own automerge
+      still to be seen working

@@ -67,8 +67,9 @@ through a pull request; merging to `main` is deploying.
 | `kubernetes/talos/`| Rendered with `op inject` and applied by hand with the `just talos` recipes.                                                                                    |
 | Network gear       | Changed by hand on the devices, then recorded in NetBox. DHCP reservations and DNS names flow the other way: from NetBox to Kea and Technitium.                 |
 
-Renovate opens dependency PRs; renovate-steward (in Hermes) sorts them into tiers and merges the
-safe ones. kritika posts AI reviews on pull requests. Details:
+Renovate opens dependency PRs and Forgejo merges each one kritika scores safe, except high-risk
+updates, which wait for the owner; kritika reviews and scores every pull request, and its check is
+required on `main`. Details:
 [How things operate](operations.md).
 
 ## Where data lives

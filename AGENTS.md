@@ -76,8 +76,8 @@ These apply to every agent working in this repository or on the infrastructure i
 
 ### Renovate
 
-- renovate-steward (a Hermes cron job; design in `kubernetes/apps/ai/hermes/renovate-steward-design.md`) tiers every open Renovate PR. Tier 1 it merges; tier 2 it migrates on the PR branch and leaves for review; tier 3 it comments on and leaves for the owner. Its rules are not overridden by other agents: do not merge, re-tier, relabel or push to a PR it is handling unless the owner says to for that PR.
-- PRs the steward leaves for the owner are worked on together with the owner, following the renovate-review skill. Merge only when told.
+- Renovate automerges its own PRs: Forgejo merges each once Kritika scores it 5 and the required checks pass. High-risk updates (`.renovate/autoMerge.json5`) never automerge. Agents do not merge, relabel or push to an open Renovate PR unless the owner says to for that PR.
+- Renovate PRs left open (a score below 5, or a high-risk update) are worked on together with the owner, following the renovate-review skill. Merge only when told.
 
 ### Live systems
 

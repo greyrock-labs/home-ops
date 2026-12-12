@@ -100,12 +100,8 @@ two automatic syncs: DHCP reservations to Kea, and DNS names to Technitium.
   (the shared preset turns automerge on; branch protection on `main` requires `Kritika / Review`
   and CI). High-risk updates always wait for the owner (`.renovate/autoMerge.json5`): Talos and
   Kubernetes, Cilium, Flux, CloudNativePG, miroir, kopiur, doco-cd and fluxer.
-- **renovate-steward** (a Hermes cron job; design in
-  [renovate-steward-design.md](../kubernetes/apps/ai/hermes/renovate-steward-design.md)) tiers
-  every other open Renovate PR: tier 1 it merges, tier 2 it migrates on the PR branch and leaves
-  for review, tier 3 it comments on and leaves for the owner. Core components (Talos,
-  Kubernetes, Flux, Cilium, CloudNativePG, doco-cd) are always tier 3.
-- PRs the steward leaves are worked through with the owner, following the
+- Renovate PRs left open (Kritika below 5, or high-risk) are worked through with the owner,
+  following the
   [renovate-review skill](../.agents/skills/renovate-review/SKILL.md).
 
 ## Housekeeping

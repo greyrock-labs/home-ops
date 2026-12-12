@@ -90,15 +90,17 @@ Live change per repository, stated before each: a branch protection rule for `ma
       `apply_to_admins: false` so the owner can force-merge past a wrong finding.
       — 2026-12-12: rule `main` in all five with the table's contexts, no approvals; direct pushes
       then turned off too (`enable_push: false`, no whitelist), the owner's decision
-- [ ] Verify on home-ops with this plan's own next PR: the merge button stays blocked while a
-      required check is pending, and opens when all are green.
+- [x] Verify on home-ops with this plan's own next PR: the merge button stays blocked while a
+      required check is pending, and opens when all are green. — 2026-12-12: #1449's merge box
+      showed the four contexts Required and "Some required checks are missing"; its scheduled
+      merge held through Kritika's 4/5 and went through at 15:16:31, a second after 5/5
 
 ### Task 3: Renovate automerges, home-ops keeps a high-risk list
 
 **Files:** `greyrock-labs/renovate-config` `default.json`; home-ops `.renovate/autoMerge.json5`,
 `docs/operations.md` (Renovate section)
 
-- [ ] home-ops PR first (so the high-risk list exists before automerge turns on): replace
+- [x] home-ops PR first (so the high-risk list exists before automerge turns on): replace
       `.renovate/autoMerge.json5` with `automerge: false` rules:
       - `matchFileNames`: `kubernetes/talos/**`, `kubernetes/apps/kube-system/cilium/**`,
         `kubernetes/apps/flux-system/flux-instance/**`, `kubernetes/apps/flux-system/flux-operator/**`,
@@ -106,12 +108,16 @@ Live change per repository, stated before each: a branch protection rule for `ma
         `kubernetes/apps/miroir-system/**`, `kubernetes/apps/system/kopiur/**`,
         `kubernetes/components/kopiur/**`, `docker/fluxer/**`
       - `matchPackageNames`: `ghcr.io/kimdre/doco-cd`, `/siderolabs/`, `/kubelet/`
-      Update `docs/operations.md`'s Renovate section to describe the new flow.
-- [ ] renovate-config PR: add the Global-constraints automerge settings to `default.json`, merged
+      Update `docs/operations.md`'s Renovate section to describe the new flow. — 2026-12-12:
+      #1449, with `/cloudnative-pg/` added to the packages
+- [x] renovate-config PR: add the Global-constraints automerge settings to `default.json`, merged
       after this repository's high-risk list. Its top-level `automergeType: "pr"` overrides the
       `:automergeBranch` that home-operations' preset extends, so Renovate never pushes to `main`;
       dotfiles, which has no branch protection, gets `automerge: false` by `matchRepositories`
-      (greyrock-labs/renovate-config#6).
+      (greyrock-labs/renovate-config#6). — 2026-12-12: merged 15:20 by the owner's admin override
+      (Kritika 4/5, no findings: it cannot see branch protection from that repository). The
+      dotfiles rule was dropped: dotfiles is not onboarded (its onboarding PR was closed), so no
+      preset applies there; the README says what to do before onboarding it
 - [ ] Verify with Renovate's next run: an open low-risk Renovate PR in home-ops shows Forgejo's
       scheduled auto-merge and merges once its checks are green; a high-risk one (any open
       Talos/Flux/CNPG PR, or the next to appear) has no auto-merge set. Note one merge in each
@@ -124,11 +130,16 @@ Live change per repository, stated before each: a branch protection rule for `ma
 merge rule naming the steward), `docs/operations.md`, `docs/overview.md`, `docs/apps.md`,
 `docs/plan.md` (Later item)
 
-- [ ] Live change, stated first: in the Hermes pod, delete cron job `3b0601c27467` (verb from `hermes cron --help`) under
+- [x] Live change, stated first: in the Hermes pod, delete cron job `3b0601c27467` (verb from `hermes cron --help`) under
       `HERMES_HOME=/opt/data/profiles/renovate-steward`, then delete
       `/opt/data/profiles/renovate-steward/`. Check `agent-smith`'s token isn't used elsewhere
-      before deciding anything about it.
-- [ ] Docs PR: the file changes above; `grep -rni steward` returns only history (plan entries).
+      before deciding anything about it. — 2026-12-12: `hermes cron remove 3b0601c27467`, then
+      `hermes profile delete -y renovate-steward` (stopped its gateway, removed the directory);
+      `agent-smith` and its token left untouched. Done early: the steward's 15:21 run merged
+      #1429, #1441 (kopiur, on the high-risk list; deployed healthy) and #1446 and left their
+      branches, which were deleted with dexd-technitium's two older ones
+- [x] Docs PR: the file changes above; `grep -rni steward` returns only history (plan entries).
+      — 2026-12-12: this PR
 - [ ] Verify: `hermes cron list` no longer shows the job; the next hour's :20 passes with no
       steward comment on any PR.
 - [ ] Delete this plan and the design; tick the Later item in `docs/plan.md`.
