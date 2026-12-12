@@ -1,5 +1,5 @@
 ---
-# The DNS hosts run Fedora IoT, installed with bootc (README in docker/dns-02). The first run
+# The DNS hosts run Fedora IoT, installed with bootc (README in docker/dns-01). The first run
 # after the install uses root and only the users, system, packages, updates, network and firewall
 # tags.
 - name: Configure the DNS hosts
@@ -11,7 +11,6 @@
     ansible_python_interpreter: auto_silent
     ansible_ssh_use_tty: false
     dns_lan_connection: Wired connection 1
-    dns_lan_interface: enp85s0
     dococd_config_dir: /var/opt/doco-cd
     layered_packages:
       - docker-compose

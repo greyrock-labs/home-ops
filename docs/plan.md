@@ -13,8 +13,10 @@ This plan is deleted when its last item is done.
   resolver-02 on Fedora IoT and Docker (#1418, #1419), checked; resolver-01 on Fedora IoT and
   Docker (#1424, #1425), checked; dns-02 on Fedora IoT and Docker on the third NUC13 (#1428),
   checked.
-- **In flight:** nothing.
-- **Next step:** dns-01 (step 5).
+- **In flight:** dns-01 (step 5): `docker/dns-01` restored for Fedora IoT on `builder`; the
+  Technitium backup, install and checks under way. builder's Forgejo runner is gone with it, so
+  Forgejo Actions has no runner until step 7.
+- **Next step:** the NetBox cleanup and dns-sync revert in step 5, then Forgejo (step 6).
 - **Open questions for the owner:** none.
 
 ## How the work runs

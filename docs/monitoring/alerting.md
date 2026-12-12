@@ -38,7 +38,7 @@ What Prometheus scrapes outside the cluster (all on the LAN):
 
 | What                 | Targets                                                                  | Where it's defined                                  |
 | -------------------- | ------------------------------------------------------------------------ | --------------------------------------------------- |
-| node-exporter        | nas, dns-01, dns-02, builder, forge, tailscale-exit-01, resolver-01 and resolver-02 (and kerfuffle in-cluster) | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| node-exporter        | nas, dns-01, dns-02, forge, tailscale-exit-01, resolver-01 and resolver-02 (and kerfuffle in-cluster) | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | smartctl-exporter    | the same, without the resolvers                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | CenterClick NTP      | time1–4 metrics                                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | Blackbox ICMP        | nas, home (HA), both iotawatts, the Bambu printer                 | `blackbox-exporter/app/probes.yaml`                 |

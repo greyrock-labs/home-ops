@@ -26,8 +26,8 @@ Sources:
 - **Cluster:** kube-state-metrics, node-exporter and smartctl-exporter on `kerfuffle`, and the
   apps' own monitors.
 - **Hosts on the LAN:** node-exporter and smartctl-exporter on `nas`, `dns-01`, `dns-02`,
-  `builder`, `forge` and `tailscale-exit-01`, deployed by `nas`'s `exporters` stack and by the
-  others' NixOS configuration in `greyrock-labs/nix-config`, and scraped through
+  `forge` and `tailscale-exit-01`, deployed by the `exporters` stacks of `nas`, `dns-01` and
+  `dns-02` and by the others' NixOS configuration in `greyrock-labs/nix-config`, and scraped through
   `kube-prometheus-stack/app/scrapeconfigs/`.
 - **Probes:** blackbox-exporter (`observability/blackbox-exporter/`) pings and checks devices
   that don't export metrics: the NAS, Home Assistant, the NTP servers, the printer. It also

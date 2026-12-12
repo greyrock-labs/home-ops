@@ -76,7 +76,7 @@ item).
 
 Playbooks are run by hand from a workstation, as written; there is no automation that applies
 them. Each host has its own directory (`ansible/nas/`, `ansible/public-edge/`, `ansible/fluxer/`;
-`ansible/dns/` for dns-02, `ansible/dns-upstream/` for resolver-01 and resolver-02).
+`ansible/dns/` for dns-01 and dns-02, `ansible/dns-upstream/` for resolver-01 and resolver-02).
 
 ### Talos (`kubernetes/talos/`)
 

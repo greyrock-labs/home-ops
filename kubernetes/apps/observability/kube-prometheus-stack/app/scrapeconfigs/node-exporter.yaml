@@ -7,7 +7,6 @@ metadata:
 spec:
   staticConfigs:
     - targets:
-        - builder.internal.greyrock.io:9100
         - dns-01.internal.greyrock.io:9100
         - dns-02.internal.greyrock.io:9100
         - forge.internal.greyrock.io:9100

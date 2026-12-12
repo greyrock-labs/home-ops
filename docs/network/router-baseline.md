@@ -117,7 +117,7 @@ It clears on its own.
 
 DHCP hands every network except work the Technitium pair, 10.1.20.23 (dns-01) and
 10.1.20.25 (dns-02), which resolve and filter;
-see [DNS and DHCP](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/dns-dhcp.md). Technitium forwards every
+see [docker/dns-01/README.md](../../docker/dns-01/README.md). Technitium forwards every
 outside lookup to resolver-01 and resolver-02 over WireGuard ([upstream-dns.md](upstream-dns.md)), so
 nothing at home queries the internet's DNS directly. Work gets 1.1.1.1 and 8.8.8.8.
 The router does not answer DNS (`allow-remote-requests=no`, no static entries); it uses
@@ -177,7 +177,7 @@ key-only.
 ## DHCP
 
 The router serves no DHCP. Kea on dns-01 and dns-02 does, for every VLAN (see
-[DNS and DHCP](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/dns-dhcp.md#kea) for its subnets and options). The router
+[docker/dns-01/README.md](../../docker/dns-01/README.md) for its subnets and options). The router
 relays each VLAN it routes to both Kea addresses; office-crs309 relays VLAN 10, and Kea hears
 VLAN 20 directly:
 
@@ -230,10 +230,7 @@ address to NetBox with the `dhcp-reservation` tag, the description, the comment 
 The router serves no TFTP: it has no `/ip tftp` entries, and the `tftp` firewall
 service-port (conntrack helper) is disabled. UEFI HTTP boot loads netboot.xyz from
 `boot.netboot.xyz`: Kea's `HTTPClient` class sends the boot file URL
-([docker/dns-02/README.md](../../docker/dns-02/README.md#network-boot)). Until dns-01 comes back from
-NixOS (step 5 of the [plan](../plan.md)), dns-01 also serves netboot.xyz over TFTP and its Kea's VLAN 10
-and 20 subnets send PXE clients there (`next-server` 10.1.20.23, `netboot.xyz-snponly.efi`); dns-02's
-Kea has no TFTP settings.
+([docker/dns-01/README.md](../../docker/dns-01/README.md#network-boot)).
 
 ## Containers
 
