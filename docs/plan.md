@@ -150,6 +150,20 @@ not restored: `dns-sync.py`, the dns-01 README and `docs/network/netbox.md` come
 comes from before #1398 (Traefik, not dns-01's Caddy). #1395's removal of the unused anubis
 component stays.
 
+dns-02, from what resolver-01 showed:
+
+- A new EAB key before the install, with the command in `ansible/dns-upstream/README.md`: it
+  keeps gcloud's stderr, which also carries the key, off the terminal. dns-02's restored files
+  have no command of their own.
+- Its dexd token is made on dns-01's Technitium as an admin (`/api/admin/sessions/createToken`,
+  user `dexd`, token `dexd-dns-02`) and stored straight into `Docker/Technitium - dexd - dns-02`,
+  in both `password` and `token`, like the resolvers'.
+- The doco-cd service account (`op service-account create "Doco-CD - dns-02"`, reading
+  `Docker`, the only vault dns-02's `.doco-cd.yaml` uses), its token in
+  `Infrastructure/1Password - Doco-CD - dns-02`, and new `api_secret_dns_02` and
+  `webhook_secret_dns_02` in `Infrastructure/Doco-CD`. Creating the account needs the owner's
+  go each time: ask for it with the other secrets, before the install.
+
 - [ ] dns-02 restored, installed and checked
 - [ ] dns-01 restored, installed and checked, its nightly Technitium backup to R2 running
 - [ ] The resolvers' dexd create `resolver-0N.greyrock.io` and `status-resolver-0N.greyrock.io`
