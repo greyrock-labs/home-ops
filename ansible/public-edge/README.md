@@ -13,8 +13,22 @@ CrowdSec, caddy-l4, Gatus and node-exporter from `docker/public-edge/`, and the 
 ## Reinstall
 
 Warning: a reinstall replaces the operating system. public-edge is the public ingress, so
-nothing public answers from the reboot in step 3 until step 7 is complete (about 30 minutes).
-Gatus loses its uptime history and caddy-l4 requests new certificates.
+nothing public answers from the reboot in step 3 until doco-cd has deployed the stacks in step 7
+(12 minutes on 2026-12-12). Gatus loses its uptime history, and caddy-l4 requests new
+certificates.
+
+Before you start, create a new Google Trust Services EAB key: a key binds to the first ACME
+account registered with it, and the account is lost with Caddy's data volume. In fish:
+
+```fish
+set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json | string collect); and set -l k (echo $j | jq -er .keyId); and set -l h (echo $j | jq -er .b64MacKey); and op item edit "Google Trust Services - EAB" --vault Docker "public-edge kid=$k" "public-edge hmac=$h" >/dev/null; set -e j k h
+```
+
+The doco-cd service account (`Infrastructure/1Password - Doco-CD - public-edge`) must be valid and
+read `Docker` and `Infrastructure - Automation`.
+
+The command changes the item only when `gcloud` succeeded and both values are present
+(`jq -e` fails on a missing one), so a failed key creation leaves the old fields alone.
 
 RackNerd offers no Fedora IoT, and its Fedora images are too old to run `bootc`. So Fedora IoT is
 installed over the running system, whatever it is, with `bootc install to-existing-root` from a
@@ -28,13 +42,18 @@ boots it (BIOS).
    scp ansible/public-edge/templates/public.nmconnection public-edge.vps.greyrock.io:/tmp/
    ```
 
-2. On public-edge, as root, install Fedora IoT over the running system. Use podman from the
-   running system; on NixOS, start a shell with it first (`nix shell nixpkgs#podman`).
+2. On public-edge, as root, install Fedora IoT over the running system.
    `--root-ssh-authorized-keys` takes your SSH key from the running system (on NixOS
    `/etc/ssh/authorized_keys.d/todd`, elsewhere `/home/todd/.ssh/authorized_keys`).
 
+   From NixOS, three things first: bootc runs `podman` in the host's namespace on the standard
+   `PATH`, so link Nix's podman into `/usr/local/bin`; it reads `/etc/fstab`, which must be a
+   plain file, not NixOS's symlink; and the image is pulled with that podman.
+
    ```sh
-   mkdir -p /etc/containers
+   p=$(nix --extra-experimental-features "nix-command flakes" build --no-link --print-out-paths nixpkgs#podman | grep -v -- -man)
+   mkdir -p /usr/local/bin /etc/containers && ln -sf $p/bin/podman /usr/local/bin/podman
+   cp --remove-destination "$(readlink -f /etc/fstab)" /etc/fstab
    test -e /etc/containers/policy.json || echo '{"default":[{"type":"insecureAcceptAnything"}]}' > /etc/containers/policy.json
    podman pull quay.io/fedora/fedora-iot:44
    podman run --rm --privileged --pid=host --network=host --security-opt label=type:unconfined_t \
@@ -44,13 +63,31 @@ boots it (BIOS).
        --root-ssh-authorized-keys /target/etc/ssh/authorized_keys.d/todd
    ```
 
-3. Still as root, put the network configuration into the new system, then reboot into it.
+   From NixOS it ends with `Final SELinux relabeling of physical root: Operation not permitted`:
+   the relabel walks the old system's files. Everything bootc installed is labeled by then, and
+   step 3 labels the rest. GRUB is already replaced, so the old system does not boot again.
+
+3. Still as root, finish the new system from a container of the same image, then reboot into
+   it: label `/boot`, set the root filesystem by UUID in the boot entry (bootc copies `root=`
+   from the running kernel, and NixOS's `root=fstab` does not boot Fedora), and put in the
+   network configuration with its SELinux label (NetworkManager cannot read an unlabeled file,
+   and the VPS would come up without network).
 
    ```sh
-   dep=$(ls -d /ostree/deploy/default/deploy/*.0)
-   install -m 0600 /tmp/public.nmconnection "$dep/etc/NetworkManager/system-connections/public.nmconnection"
+   podman run --rm --privileged --network=host -v /:/target -v /dev:/dev -v /tmp/public.nmconnection:/in/public.nmconnection:ro quay.io/fedora/fedora-iot:44 sh -c '
+     dep=$(ls -d /target/ostree/deploy/default/deploy/*.0)
+     fc=$dep/etc/selinux/targeted/contexts/files/file_contexts
+     e=/target/boot/loader/entries/ostree-1.conf
+     sed -i "s|root=[^ ]*|root=UUID=$(blkid -s UUID -o value $(findmnt -n -o SOURCE /target | sed "s/\[.*//"))|" $e
+     setfiles -F -r /target $fc /target/boot
+     install -m 0600 /in/public.nmconnection $dep/etc/NetworkManager/system-connections/public.nmconnection
+     setfiles -F -r $dep $fc $dep/etc/NetworkManager/system-connections
+     grep ^options $e'
    systemctl reboot
    ```
+
+   The `options` line must show `root=UUID=`. `/boot/grub2/bootuuid.cfg` must name the same
+   UUID.
 
    If it does not come back, open the VNC console in RackNerd's panel.
 
@@ -77,8 +114,14 @@ boots it (BIOS).
    the VPS does not boot. For an old NixOS system the list is about:
 
    ```sh
+   chattr -R -i /sysroot/var/empty 2>/dev/null
    cd /sysroot && rm -rf -- bin dev etc home lib lib64 mnt nix opt proc root run srv sys tmp usr var
-   cd / && mount -o remount,ro /sysroot
+   ```
+
+   `/sysroot` turns read-only again at the next boot, which step 6 does.
+
+   ```sh
+   ls -A /sysroot
    ```
 
 6. Run the bootstrap part of the playbook as root on port 22. This creates `todd`, writes the
@@ -88,8 +131,9 @@ boots it (BIOS).
    ansible-playbook -i public-edge.vps.greyrock.io, ansible/public-edge/playbook.yaml -e ansible_user=root -e ansible_port=22 --tags users,network,packages,firewall,ssh
    ```
 
-7. Run the full playbook. It connects as `todd` on port 22222, starts doco-cd, which deploys the
-   stacks, and brings up the tunnel.
+7. Set your SSH client back to port 22222 for the host if it says 22. Run the full playbook. It
+   connects as `todd` on port 22222, starts doco-cd, which deploys the stacks, and brings up the
+   tunnel.
 
    ```sh
    ansible-playbook -i public-edge.vps.greyrock.io, ansible/public-edge/playbook.yaml

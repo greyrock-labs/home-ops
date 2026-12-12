@@ -9,10 +9,10 @@ This plan is deleted when its last item is done.
 
 ## Current state
 
-- **Done:** this plan (#1414).
-- **In flight:** public-edge (step 1): branch `feat/public-edge-fedora-iot`, its Ansible and
-  stacks restored from #1409 and changed for Fedora IoT; not yet installed.
-- **Next step:** merge it, then the reinstall (`ansible/public-edge/README.md`).
+- **Done:** this plan (#1414); public-edge on Fedora IoT and Docker (#1415, #1416), checked.
+- **In flight:** nothing.
+- **Next step:** resolver-02 (step 2), from NixOS like public-edge
+  (`ansible/public-edge/README.md`, Reinstall, has the NixOS workarounds).
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -43,12 +43,22 @@ Built into each host's step:
   host's `/etc/machine-id`, its acquisition file directly in `acquis.d` (not a subdirectory),
   dockerd without SELinux, and the filter on `sshd.service`, Fedora's unit name.
   Each host's checks include `cscli metrics show acquisition` showing lines read for every source.
-- **`custom/gafam-asn` comes back with public-edge's CrowdSec,** to work for the first time.
+- **`custom/gafam-asn` runs on every VPS's CrowdSec** (public-edge, resolver-01, resolver-02,
+  fluxer), not only public-edge: more hosts see more of the networks it bans.
 - **public-edge resolves names when home is down.** CrowdSec's LAPI (`crowdsec-lapi.greyrock.io`)
   and Pushover must resolve without home, and the LAPI name must get its public answer
   (public-edge, then `envoy-external`), not home's `10.1.25.41`, which the tunnel does not carry.
 - **Real client addresses reach Envoy.** After public-edge comes back, Envoy's access log shows
   outside addresses, not the tunnel's.
+- **A rebuilt Caddy needs a new EAB key.** A Google Trust Services EAB key binds to the first
+  ACME account registered with it, and that account lives in Caddy's data volume, so a reinstall
+  needs a new key (`gcloud publicca external-account-keys create --project grey-rock-labs`).
+  caddy-l4's own names get their certificates through TLS-ALPN: its HTTP server answers 400 to
+  the PROXY header on port 80, so HTTP-01 fails first.
+- **bootc over a running system:** NixOS needed `podman` on the standard `PATH`, a plain
+  `/etc/fstab` file, and its `root=fstab` kernel argument replaced by `root=UUID=` in the new
+  boot entry; bootc's final SELinux relabel fails there, so `/boot` and injected files were
+  labeled with `setfiles` before the reboot.
 - **A reinstall leaves the installer's DHCP lease holding the host's reservation.** At home, after
   a reinstall, delete the installer's lease and the host's old one in Kea.
 
@@ -64,13 +74,17 @@ Restore from #1409. On Fedora IoT 44 `/opt` is read-only (part of the image), so
 geo-block live in `/var/opt`. The closest host to bjw-s's `icarus`. RackNerd offers no Fedora IoT: install
 Fedora from its panel and convert, or install from an ISO.
 
-- [ ] `ansible/public-edge` and `docker/public-edge` restored for Fedora IoT; sshd on 22222; the
-      `public-edge` rows of the add-docker-app skill restored
-- [ ] Secrets: a new doco-cd service account and `Infrastructure/1Password - Doco-CD - public-edge`
+- [x] `ansible/public-edge` and `docker/public-edge` restored for Fedora IoT; sshd on 22222; the
+      `public-edge` rows of the add-docker-app skill restored — #1415, #1416
+- [x] Secrets: a new doco-cd service account and `Infrastructure/1Password - Doco-CD - public-edge`
       token; `Docker/Google Trust Services - EAB` fields `public-edge kid` and `public-edge hmac`;
       `Infrastructure - Automation/CrowdSec` and `Gatus` fields as listed in `.doco-cd.yaml`
-- [ ] Installed, converted and checked (public names, Gatus and heartbeat, CrowdSec reading
-      logs, bouncer, geo-block, tunnel, node-exporter scrape)
+      — new service account (reads `Docker`, `Infrastructure - Automation`); a new EAB key
+- [x] Installed, converted and checked (public names, Gatus and heartbeat, CrowdSec reading
+      logs, bouncer, geo-block, tunnel, node-exporter scrape) — 2026-12-12, public names dark
+      09:52–10:03; all names 200 with valid certificates; Gatus 8/8 with heartbeat; CrowdSec
+      reads sshd (lines parsed) as machine `public-edge`, bouncer 16,837 decisions; 23,458
+      networks geo-blocked; tunnel handshake; `up` 1; Envoy logs outside addresses
 - [ ] NetBox: the device's platform and interfaces as before the move
 
 ### 2. resolver-02, 3. resolver-01
@@ -79,6 +93,7 @@ Restore from #1406 (`ansible/dns-upstream`) and #1405.
 
 - [ ] resolver-02 restored, installed and checked
 - [ ] resolver-01 restored, installed and checked
+- [ ] `custom/gafam-asn` in each resolver's CrowdSec
 - [ ] Secrets per host: `Docker/Technitium - <host>`, `Docker/Technitium - dexd - <host>`,
       `Docker/Cloudflare - Traefik - <host>`, its `Google Trust Services - EAB` fields, doco-cd
       credentials
@@ -88,8 +103,17 @@ Restore from #1406 (`ansible/dns-upstream`) and #1405.
 Restore from #1401 and #1400 (and #1398, #1399). One at a time, while the other serves DNS and
 DHCP.
 
+dexd publishes the Docker hosts' names again, so the dns-sync changes made for NixOS are reverted,
+not restored: `dns-sync.py`, the dns-01 README and `docs/network/netbox.md` come from before #1385
+(dns-sync owns `internal.greyrock.io` and its reverse zones, A/AAAA and PTR only), dropping
+#1385, #1386 and #1395 (`greyrock.io` names and CNAMEs for NetBox services). dexd's API address
+comes from before #1398 (Traefik, not dns-01's Caddy). #1395's removal of the unused anubis
+component stays.
+
 - [ ] dns-02 restored, installed and checked
 - [ ] dns-01 restored, installed and checked, its nightly Technitium backup to R2 running
+- [ ] dns-sync as before #1385; the `greyrock.io` records with the comment `netbox` that NixOS's
+      dns-sync left in Technitium removed by hand, once dexd or the cluster publishes each name
 - [ ] Secrets: `Docker/Kea Sync`, `Docker/NetBox - dns-sync`, `Docker/Technitium - dns-sync`,
       `Docker/Technitium - backup`, `Docker/Technitium Backups - age`,
       `Docker/Cloudflare - R2 - Technitium Backups`, per host `Docker/Technitium - dexd - <host>`,
@@ -118,13 +142,15 @@ the local home-ops over it. No other repository changed on `forge`; nix-config i
 
 - [ ] `builder` and `forge` wiped and marked spare in NetBox; their scrape targets removed (#1407)
 - [ ] office-gw: the attic rule and other rules only the NixOS hosts used removed
-- [ ] NetBox: services the nix-config DNS job created removed
+- [ ] NetBox: services the nix-config DNS job created, and `greyrock.io` `dns_name`s added for
+      NixOS, removed (nothing reads them after the dns-sync revert)
 
 ### 10. fluxer
 
 Still Debian, never on NixOS; last.
 
 - [ ] fluxer on Fedora IoT like public-edge, with node-exporter scraped (no smartctl-exporter)
+      and `custom/gafam-asn` in its CrowdSec
 - [ ] This plan deleted
 
 ## Later, after this plan
