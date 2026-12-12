@@ -158,7 +158,8 @@ the local home-ops over it. No other repository changed on `forge`; nix-config i
 ### 9. Cleanup
 
 - [ ] `builder` and `forge` wiped and marked spare in NetBox; their scrape targets removed (#1407)
-- [ ] office-gw: the attic rule and other rules only the NixOS hosts used removed
+- [ ] office-gw: the attic rule and other rules only the NixOS hosts used removed — resolver-02's
+      attic rule, `10.254.53.130` route and peer address removed 2026-12-12
 - [ ] NetBox: services the nix-config DNS job created, and `greyrock.io` `dns_name`s added for
       NixOS, removed (nothing reads them after the dns-sync revert)
 
