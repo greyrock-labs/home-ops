@@ -14,8 +14,9 @@ This plan is deleted when its last item is done.
   Docker (#1424, #1425), checked; dns-02 on Fedora IoT and Docker on the third NUC13 (#1428),
   checked; dns-01 on Fedora IoT and Docker on `builder` (#1433, #1434), checked. builder's
   Forgejo runner went with it, so Forgejo Actions has no runner until step 7.
-- **In flight:** nothing.
-- **Next step:** Forgejo (step 6); the resolvers' Gatus heartbeat (step 5) waits.
+- **In flight:** Forgejo (step 6): the cluster instance restored from backup and waiting for
+  `forge`'s data to be copied in; `forge` still serves `git.greyrock.io`.
+- **Next step:** Forgejo cutover (step 6); the resolvers' Gatus heartbeat (step 5) waits.
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -281,8 +282,9 @@ dns-01, from what dns-02 showed:
 
 ### 6. Forgejo back to the cluster
 
-Restore from #1394 and #1393, with its data from the kopia snapshot and the CNPG backup, then push
-the local home-ops over it. No other repository changed on `forge`; nix-config is not restored.
+Restore from #1394 and #1393, creating the database from the CNPG backup and the volume from the
+kopia snapshot, then copy `forge`'s live database and repositories over them while Forgejo is
+stopped on both, and cut over. nix-config comes along in the copy but is not maintained.
 `forge` keeps running until the cluster instance is verified, in case a fuller restore is needed.
 
 Forgejo, from what dns-01 showed (checked 2026-12-12):
@@ -294,16 +296,16 @@ Forgejo, from what dns-01 showed (checked 2026-12-12):
   backup and WAL from `forgejo-postgres-pg18` in the object store, and the kopiur Restore fills
   the new PVC from the last snapshot. Check both exist (the last backups ran before #1394,
   merged 2026-12-11 13:19 EST) before merging.
-- **What is lost.** The restored instance is Forgejo as of 2026-12-11. Everything made on
-  `forge` since is not in it: the home-ops commits (pushed back, below) and every PR, review and
-  issue from #1395 on. The restored database numbers its next PR #1395 again, so new PR numbers
-  repeat ones in the history. Confirm that is acceptable before starting.
-- **The GitHub mirror.** Flux reads the GitHub mirror, which Forgejo push-mirrors. The restored
-  instance keeps its push-mirror settings and its 2026-12-11 `main`; if it syncs before
-  home-ops is pushed, it can rewind GitHub's `main` and Flux applies the old tree to the whole
-  cluster. Stop that first: check the mirror's force and sync-on-commit settings, and turn the
-  restored instance's mirror off (or keep it unreachable) until `main` is pushed, then turn it
-  on and turn `forge`'s mirror off, so only one instance pushes to GitHub.
+- **The copy.** The cluster Forgejo waits in its first init container (#1439) for
+  `/data/.forge-copied` while Forgejo on `forge` is stopped, its PostgreSQL is dumped into the
+  restored `forgejo-postgres`, and its repositories and data are unpacked onto the restored PVC
+  through that container. `forge` runs
+  17.0.2 and the chart 17.0.3. Encrypted columns (push-mirror keys, the OAuth2 source secret,
+  2FA) need `forge`'s `SECRET_KEY`: check it against the restored `app.ini` first.
+- **The GitHub mirror.** Flux reads the GitHub mirror, which Forgejo push-mirrors (force, sync on
+  commit). The copied database carries `forge`'s mirror and today's `main`, so either instance
+  pushes the same tree; turn `forge`'s mirror off once the cluster instance runs, so only one
+  pushes.
 - **Names.** `git.greyrock.io` and `docs.greyrock.io` are CNAMEs to `forge-ingress-ext`
   (10.1.20.32), records with the comment `netbox` in Technitium, kept by the dns-sync revert.
   Publicly, public-edge forwards forge's names (#1396) and forge reports to CrowdSec (#1397).
@@ -312,14 +314,15 @@ Forgejo, from what dns-01 showed (checked 2026-12-12):
   serves `docs.greyrock.io` on forge before removing it.
 - `git remote` `origin` is `ssh://git@git.greyrock.io/...`; after the cutover the same URL
   reaches the cluster, and Git SSH needs #1391 back. Expect a new SSH host key.
-- **Secrets.** `Kubernetes/Forgejo` (signing key, admin) and `Kubernetes/Cloudflare - Email`
-  (mailer) are both gone: restore them from Recently Deleted before the ExternalSecrets need them.
+- **Secrets.** `Kubernetes/Forgejo` (signing key, admin), `Kubernetes/Cloudflare - Email`
+  (mailer) and `Kubernetes/Anubis` (the `anubis` component's key) are gone: restore them from
+  Recently Deleted before the ExternalSecrets need them.
 - `forge` keeps running until the cluster instance is verified; its wipe is step 9.
 
-- [ ] Forgejo restored and home-ops pushed
+- [ ] Forgejo restored and `forge`'s database and repositories copied in
 - [ ] `git.greyrock.io` back on the cluster; public-edge forwards Git SSH again (#1391) and
       forge's public names are removed (#1396, #1397)
-- [ ] Secrets: `Kubernetes/Forgejo`, `Kubernetes/Cloudflare - Email`
+- [ ] Secrets: `Kubernetes/Forgejo`, `Kubernetes/Cloudflare - Email`, `Kubernetes/Anubis`
 
 ### 7. Forgejo runner back to the cluster
 

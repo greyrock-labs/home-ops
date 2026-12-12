@@ -34,16 +34,19 @@ servers.
 
 ## dev
 
-| App              | What it is                                                         | Hostname / gateway  |
-| ---------------- | ------------------------------------------------------------------ | ------------------- |
-| `forgejo-oauth2` | Kanidm's OAuth2 client for Forgejo on `forge` (see below)          | none                |
-| `kritika`        | AI code review for Forgejo pull requests; review runners in gVisor | `kritika`, internal |
+| App              | What it is                                                         | Hostname / gateway   |
+| ---------------- | ------------------------------------------------------------------ | -------------------- |
+| `forgejo`        | Git forge hosting this repository; CloudNativePG and Valkey        | none yet (see below) |
+| `forgejo-oauth2` | Kanidm's OAuth2 client for Forgejo (see below)                     | none                 |
+| `kritika`        | AI code review for Forgejo pull requests; review runners in gVisor | `kritika`, internal  |
 
-Forgejo has moved to the NixOS host `forge`, managed in `greyrock-labs/nix-config`. Its Actions
-runner was on `builder`, which became dns-01; it has none until the runner returns to the cluster
-(step 7 of the [plan](plan.md)). `forgejo-oauth2` holds Kanidm's OAuth2 client for
-Forgejo on `forge`, which keeps the client ID and secret in its own database; it must not be
-recreated, so Flux never prunes it.
+Forgejo is coming back from the NixOS host `forge` (step 6 of the [plan](plan.md)). The cluster
+instance is restored from its backups of 2026-12-11 and waits in its first init container while
+forge's database and repositories are copied in; `git.greyrock.io` stays on `forge` until the
+cutover. Its Actions runner was on `builder`, which became dns-01; it has none until the runner
+returns to the cluster (step 7). `forgejo-oauth2` holds Kanidm's OAuth2 client for Forgejo, whose
+client ID and secret are also kept in Forgejo's own database; it must not be recreated, so Flux
+never prunes it.
 
 ## downloads
 
