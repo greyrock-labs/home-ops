@@ -31,7 +31,7 @@ services:
       - /script/kea-sync.py
     container_name: kea-sync
     environment:
-      KEA_INTERFACE: enp86s0/10.1.20.29
+      KEA_INTERFACE: enp85s0/10.1.20.29
       KEA_SERVER_NAME: dns-01
       LISTEN: 10.1.20.29:8090
       NETBOX_TOKEN: ${KEA_SYNC_NETBOX_TOKEN}

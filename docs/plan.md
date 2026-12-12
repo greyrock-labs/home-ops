@@ -210,7 +210,7 @@ dns-01, from what dns-02 showed:
   from before #1385, the `07-backup` stack (nightly API backup to R2) and the
   `TechnitiumBackupMissing` rule and its alerting.md entry that #1398 removed; not
   `08-netbootxyz`. Its `kea-base.json` the same as dns-02's (HTTPClient class, no TFTP).
-- The machine is `builder` (NetBox device 19, NUC13ANHi5, `enp86s0`, 10.1.20.27): read its
+- The machine is `builder` (NetBox device 19, NUC13ANHi5, `enp85s0`, 10.1.20.27): read its
   interface and serial from the installer. In NetBox, dns-01's NUC5 (device 22) becomes
   `spare-nuc5-01` (Inventory) and the NUC13 takes dns-01's name and addresses (.23, .29, .33)
   and services; builder's address, reservation and scrape targets (node-exporter,
