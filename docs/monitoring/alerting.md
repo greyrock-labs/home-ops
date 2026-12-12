@@ -6,7 +6,7 @@ Every alert ends up in Pushover. There are four independent senders:
 | --------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Alertmanager (cluster)            | `kubernetes/apps/observability/kube-prometheus-stack/app/`              | `Kubernetes/Pushover - Alertmanager`                       |
 | Gatus on public-edge                | `docker/public-edge/04-gatus/config/config.yaml`                          | `Docker/Pushover - Gatus`                                  |
-| Gatus on resolver-01 and resolver-02       | `modules/services/upstream-dns.nix` in nix-config | `NixOS/Pushover - Gatus` (a copy of `Docker/Pushover - Gatus`) |
+| Gatus on resolver-01 and resolver-02       | resolver-01: `modules/services/upstream-dns.nix` in nix-config; resolver-02: `docker/resolver-02/04-gatus/config/config.yaml` | `Docker/Pushover - Gatus` (resolver-01: its copy `NixOS/Pushover - Gatus`) |
 | gatus-cadshosting (cluster)       | `kubernetes/apps/observability/gatus-cadshosting/app/resources/config.yaml` | `Kubernetes/Pushover - Alertmanager` (the cluster store can't read the `Docker` vault) |
 
 The user key for all four is `Infrastructure - Automation/Pushover` (`userkey_todd`).
@@ -88,7 +88,8 @@ means no answer.
 
 ## resolver-01 and resolver-02 Gatus
 
-Each VPS watches home DNS over its tunnel and resolves through its own Technitium, not home DNS, so it still alerts when every home resolver is
+Each VPS watches home DNS over its tunnel and resolves through Quad9 (resolver-02) or its own
+Technitium (resolver-01), not home DNS, so it still alerts when every home resolver is
 down. Status pages: `https://status-resolver-01.greyrock.io`,
 `https://status-resolver-02.greyrock.io` (Internal only).
 

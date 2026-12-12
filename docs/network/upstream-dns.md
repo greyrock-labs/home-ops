@@ -21,15 +21,15 @@ office-gw wg-resolver-02 :51832 10.254.53.5/30 ◄══ WireGuard ══ resolv
 | resolver-01  | 192.210.150.84 | 10.254.53.2 | `wg-resolver-01` 10.254.53.1 |
 | resolver-02 | 64.188.8.13    | 10.254.53.6 | `wg-resolver-02` 10.254.53.5 |
 
-Both are 2 GB / 2 vCPU, each in a different data center, and run NixOS from
+Both are 2 GB / 2 vCPU, each in a different data center. resolver-02 runs Fedora IoT with
+the setup below (`ansible/dns-upstream/`, `docker/resolver-02/`). resolver-01 runs NixOS from
 `greyrock-labs/nix-config` ([Upstream DNS](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/upstream-dns.md),
-[resolver-01](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/hosts/resolver-01/README.md),
-[resolver-02](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/hosts/resolver-02/README.md)): Technitium, Gatus, Caddy, the tunnel,
-CrowdSec, the country block and node-exporter, configured and rebuilt there.
-`resolver-01.vps.greyrock.io` and `resolver-02.vps.greyrock.io` are DNS-only A records in the
-`dns-upstream` DNSEndpoint (`kubernetes/apps/network/external-dns/cloudflare/`). Each resolves
-through its own Technitium, with `internal.greyrock.io` forwarded to dns-01 and dns-02 over
-the tunnel.
+[resolver-01](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/hosts/resolver-01/README.md))
+until its own reinstall. `resolver-01.vps.greyrock.io` and `resolver-02.vps.greyrock.io` are
+DNS-only A records in the `dns-upstream` DNSEndpoint
+(`kubernetes/apps/network/external-dns/cloudflare/`). resolver-02 resolves its own names
+through Quad9, not home DNS; resolver-01 through its own Technitium, with
+`internal.greyrock.io` forwarded to dns-01 and dns-02 over the tunnel.
 
 ## Home Technitium
 
@@ -67,21 +67,38 @@ Each VPS starts its tunnel, as public-edge does: its endpoint is `home-wan.greyr
 router's MikroTik cloud name, so it follows a WAN address change) on 51831 (resolver-01) or
 51832 (resolver-02), with a 25 s keepalive. The router's peers have no endpoint, and the input
 rules `wireguard upstream dns: resolver-01/resolver-02` accept UDP 51831 from 192.210.150.84
-and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys are in 1Password `Infrastructure/<Host> - Wireguard - MikroTik` (the private keys also in
-`NixOS/WireGuard - <host>`, for opnix).
+and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys are in 1Password `Infrastructure/<Host> - Wireguard - MikroTik` (resolver-01's private key also in
+`NixOS/WireGuard - resolver-01`, for opnix).
 
 On the router (see [router-baseline.md](router-baseline.md#firewall)), new connections from
 the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver-02`). Above that,
-one rule per tunnel lets the VPS reach attic on `builder` (10.1.20.27 tcp/8080), `ntp` lets them
-reach time1-time4, and
+one rule lets resolver-02 reach dns-01's Technitium API (10.1.20.23 tcp/443, for dexd),
+one lets resolver-01 reach attic on `builder` (10.1.20.27 tcp/8080), `ntp` lets resolver-01 reach
+time1-time4, and
 `dns to dns servers` lets them query dns-01 and dns-02 on 53 (for Gatus). Replies to home's
 queries pass as established.
 
-Each VPS's Caddy has its own address on the tunnel, `10.254.53.129` (resolver-01) and
-`10.254.53.130` (resolver-02), routed by office-gw over the VPS's tunnel; its peer allows the
-tunnel and Caddy addresses. The consoles and Gatus pages are reachable from Internal only:
-`https://resolver-01.greyrock.io`, `https://status-resolver-01.greyrock.io`, and the same for
-resolver-02. Nothing answers on the public IPs except SSH and WireGuard.
+On resolver-02 (`ansible/dns-upstream/`; resolver-01 has the same in its NixOS configuration,
+with `builder` and time1-time4 in `AllowedIPs`, and its Caddy on `10.254.53.129`, routed by
+office-gw over `wg-resolver-01`):
+
+- `wg-home` (`/etc/wireguard/wg-home.conf`), dialling `home-wan.greyrock.io`, MTU 1420. `AllowedIPs` are
+  the router side, dns-01, dns-02, kerfuffle (10.1.20.10, the blackbox probe source and
+  Prometheus) and Internal (10.1.10.0/24, for the consoles).
+- firewalld: public SSH (22/tcp) only. In the `wg-home` zone: 53 udp/tcp from dns-01, dns-02
+  and kerfuffle; 443/tcp from Internal; 9100/tcp (node-exporter) from kerfuffle.
+- Docker starts after `wg-quick@wg-home` (a drop-in), so the stacks can bind the tunnel address.
+- CrowdSec agent and firewall bouncer containers report to the cluster LAPI; countries are
+  geo-blocked as on public-edge.
+
+The stacks are listed in [its README](../../docker/resolver-02/README.md). Technitium's
+environment applies on first start only; the settings it has no variable for are applied
+through its API by the Ansible `technitium` tag. Admin password: `Docker/Technitium - resolver-02`.
+The reinstall is in [ansible/dns-upstream/README.md](../../ansible/dns-upstream/README.md).
+
+The consoles and Gatus pages are reachable from Internal only, through the tunnel:
+`https://resolver-01.greyrock.io`, `https://status-resolver-01.greyrock.io`,
+and the same for resolver-02. Nothing answers on the public IPs except SSH and WireGuard.
 
 ## Checks
 

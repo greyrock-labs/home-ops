@@ -1,0 +1,79 @@
+---
+# Serves the Technitium console (https://resolver-02.greyrock.io)
+# and Gatus (https://status-resolver-02.greyrock.io) on the tunnel address
+# only. Host networking so it can reach both on 127.0.0.1 and so firewalld governs
+# it (443 on wg-home from the admin network).
+configs:
+  gatus:
+    content: |
+      http:
+        services:
+          gatus:
+            loadBalancer:
+              servers:
+                - url: http://127.0.0.1:8080
+  technitium:
+    content: |
+      http:
+        services:
+          technitium:
+            loadBalancer:
+              servers:
+                - url: http://127.0.0.1:5380
+  pq-tls13:
+    content: |
+      tls:
+        options:
+          pq-tls13:
+            minVersion: VersionTLS13
+            curvePreferences:
+              - X25519MLKEM768
+              - X25519
+              - CurveP256
+services:
+  traefik:
+    command:
+      - --certificatesresolvers.gts.acme.caserver=https://dv.acme-v02.api.pki.goog/directory
+      - --certificatesresolvers.gts.acme.dnsChallenge.provider=cloudflare
+      - --certificatesresolvers.gts.acme.dnsChallenge.resolvers=1.1.1.1:53,8.8.8.8:53
+      - --certificatesresolvers.gts.acme.eab.hmacEncoded=${GTS_EAB_HMAC}
+      - --certificatesresolvers.gts.acme.eab.kid=${GTS_EAB_KID}
+      - --certificatesresolvers.gts.acme.email=acme@greyrock.io
+      - --certificatesresolvers.gts.acme.keyType=EC384
+      - --certificatesresolvers.gts.acme.storage=/certs/acme.json
+      - --entryPoints.websecure.address=10.254.53.6:443
+      - --entrypoints.websecure.http.tls=true
+      - --entrypoints.websecure.http.tls.certResolver=gts
+      - --entrypoints.websecure.http.tls.domains[0].main=*.greyrock.io
+      - --entrypoints.websecure.http.tls.options=pq-tls13@file
+      - --providers.docker=true
+      - --providers.docker.exposedByDefault=false
+      - --providers.file.directory=/etc/traefik/dynamic
+    configs:
+      - source: gatus
+        target: /etc/traefik/dynamic/gatus.yaml
+      - source: technitium
+        target: /etc/traefik/dynamic/technitium.yaml
+      - source: pq-tls13
+        target: /etc/traefik/dynamic/pq-tls13.yaml
+    container_name: traefik
+    environment:
+      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}
+    image: ghcr.io/traefik/traefik:v3.8.2@sha256:72627d0bb6cf903d5bf83bc5c7ed623172b1d1abc3dd750cc00fb8f6890fe531
+    labels:
+      dexd.enabled: 'true'
+      traefik.enable: 'true'
+      traefik.http.routers.gatus.rule: Host(`status-resolver-02.greyrock.io`)
+      traefik.http.routers.gatus.service: gatus@file
+      traefik.http.routers.technitium.rule: Host(`resolver-02.greyrock.io`)
+      traefik.http.routers.technitium.service: technitium@file
+      # Host networking publishes no ports, and the Docker provider rejects a
+      # container without one; this port is never used by the routers above.
+      traefik.http.services.traefik.loadbalancer.server.port: '443'
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - acme:/certs
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+volumes:
+  acme:

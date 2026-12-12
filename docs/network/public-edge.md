@@ -261,7 +261,7 @@ All in the 1Password item `Infrastructure - Automation/CrowdSec`:
 | `bouncer_key_resolver_01`          | resolver-01 firewall bouncer; registered by `BOUNCER_KEY_resolver_01`         |
 | `resolver_01_machine_password`     | resolver-01 agent (NixOS; copies of both in `NixOS/CrowdSec - resolver-01`) |
 | `bouncer_key_resolver_02`         | resolver-02 firewall bouncer; registered by `BOUNCER_KEY_resolver_02`       |
-| `resolver_02_machine_password`    | resolver-02 agent (NixOS; copies of both in `NixOS/CrowdSec - resolver-02`) |
+| `resolver_02_machine_password`    | resolver-02 agent (`AGENT_PASSWORD` via doco-cd)                        |
 
 Bouncer keys are re-registered from the env vars on every LAPI start. The `public-edge`,
 `fluxer`, `forge`, `resolver-01` and `resolver-02` machines are not: they live in the LAPI database. To add one for the first time,

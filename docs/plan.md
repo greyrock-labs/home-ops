@@ -10,9 +10,9 @@ This plan is deleted when its last item is done.
 ## Current state
 
 - **Done:** this plan (#1414); public-edge on Fedora IoT and Docker (#1415, #1416), checked.
-- **In flight:** nothing.
-- **Next step:** resolver-02 (step 2), from NixOS like public-edge
-  (`ansible/public-edge/README.md`, Reinstall, has the NixOS workarounds).
+- **In flight:** resolver-02 (step 2): `ansible/dns-upstream` and `docker/resolver-02` restored
+  for Fedora IoT; secrets and the install next (`ansible/dns-upstream/README.md`, Reinstall).
+- **Next step:** resolver-02's secrets, then its install.
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -28,7 +28,7 @@ This plan is deleted when its last item is done.
   playbook that can be run again at any time. Updates are staged daily and booted by a weekly
   reboot, with greenboot to roll back. Docker comes from `moby-engine`, and dockerd starts without
   SELinux so containers can read the journal. The CrowdSec firewall bouncer runs as a container.
-  The VPSs keep SSH on 22222.
+  public-edge keeps SSH on 22222; every other host keeps it on 22.
 - Every host runs node-exporter, scraped by Prometheus (over the tunnel on a VPS);
   smartctl-exporter runs on the home machines only, never on a VPS, whose disks are virtual. The
   old playbooks missed this, fluxer included.
@@ -85,13 +85,18 @@ Fedora from its panel and convert, or install from an ISO.
       09:52–10:03; all names 200 with valid certificates; Gatus 8/8 with heartbeat; CrowdSec
       reads sshd (lines parsed) as machine `public-edge`, bouncer 16,837 decisions; 23,458
       networks geo-blocked; tunnel handshake; `up` 1; Envoy logs outside addresses
-- [ ] NetBox: the device's platform and interfaces as before the move
+- [x] NetBox: the device's platform and interfaces as before the move — interfaces renamed
+      (`ens3`, `public-edge`); NetBox has no Fedora platform to set
 
 ### 2. resolver-02, 3. resolver-01
 
 Restore from #1406 (`ansible/dns-upstream`) and #1405.
 
-- [ ] resolver-02 restored, installed and checked
+- [ ] resolver-02 restored, installed and checked — restored for Fedora IoT (firewalld, sshd
+      on 22, the CrowdSec `-debian` setup and bouncer container, node-exporter on the tunnel;
+      dexd's address from before #1398, `AllowedIPs` from before #1399). Until dns-01 is back
+      on Traefik (step 5), dexd cannot reach its API, and `resolver-02.greyrock.io` and
+      `status-resolver-02.greyrock.io` still point at the NixOS Caddy (`10.254.53.130`)
 - [ ] resolver-01 restored, installed and checked
 - [ ] `custom/gafam-asn` in each resolver's CrowdSec
 - [ ] Secrets per host: `Docker/Technitium - <host>`, `Docker/Technitium - dexd - <host>`,

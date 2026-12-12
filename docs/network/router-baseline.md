@@ -106,10 +106,12 @@ The upstream DNS tunnels get the same treatment as the public edge: `upstream dn
 new from wg-resolver-01` / `wg-resolver-02` sit right below `accept established,related, untracked`,
 so home's queries out and their replies pass, and nothing the VPSs start gets in. Two
 exceptions sit above them: `dns to dns servers` (any source, so the VPSs' Gatus can query
-dns-01 and dns-02), and `upstream dns: resolver-01 to attic on builder` and `upstream dns:
+dns-01 and dns-02), `upstream dns: resolver-02 dexd to dns-01 Technitium API` (TCP 443 to
+10.1.20.23 only), and `upstream dns: resolver-01 to attic on builder` and `upstream dns:
 resolver-02 to attic on builder` (TCP 8080 to 10.1.20.27). Each peer also allows its VPS's
 Caddy address, `10.254.53.129` (resolver-01) and `10.254.53.130` (resolver-02), with a static
-route to it.
+route to it. resolver-02's attic rule and Caddy address are left from NixOS and go in the
+cleanup (`docs/plan.md`).
 
 Newly added rules can show the `I` (invalid) flag briefly while interface lists resolve.
 It clears on its own.
