@@ -338,6 +338,28 @@ Forgejo, from what dns-01 showed (checked 2026-12-12):
 
 ### 7. Forgejo runner back to the cluster
 
+Forgejo runner, from what the Forgejo cutover showed (checked 2026-12-12):
+
+- **What comes back.** #1392's `kubernetes/apps/forgejo-runner` (the namespace directory with
+  `flux-alerts`, `namespace` and the PSS baseline-audit patch, and `forgejo-runner/` with its
+  ExternalSecret, OCIRepository, HelmRelease and CiliumNetworkPolicy), `docs/README.md`'s link
+  and `docs/apps.md`'s paragraph. Revert #1388 with it: Forgejo is in `dev` again, so the runner
+  registers against `http://forgejo-http.dev.svc.cluster.local:3000` and its job egress selects
+  the Forgejo pods in `dev` on 3000 instead of `10.1.20.32:443`.
+- **Nothing left in the cluster.** The `forgejo-runner` namespace is gone, so the runner's cache
+  PVC is gone too; its contents were disposable.
+- **Registration.** Forgejo (`/api/v1/admin/actions/runners`) lists only `builder` (id 2,
+  offline, labels `ubuntu-latest`, `ubuntu-26.04`, `default`, `docker`). The Kubernetes runner's
+  record was deleted on `forge`, so its old UUID and token no longer authenticate. Register it
+  again (`forgejo forgejo-cli actions register --secret-stdin` in the Forgejo pod, with a
+  new 40-hex secret), store the UUID and token in `Kubernetes/Forgejo - Kubernetes Runner` (fields `uuid`,
+  `token`, which the ExternalSecret reads), and delete the `builder` runner.
+- **Secret.** `Kubernetes/Forgejo - Kubernetes Runner` is not in the Kubernetes vault. Check
+  Recently Deleted and the NixOS vault (`Forgejo runner - builder`, field `password`, is
+  `builder`'s, not this one) before making a new one.
+- **Check.** A workflow run on a pull request goes green: the `Docs check`, `Lint` and `Labeler`
+  jobs have waited for a runner since dns-01 took `builder`.
+
 - [ ] Restored from #1392 and #1388; secret `Kubernetes/Forgejo - Kubernetes Runner`
 
 ### 8. tailscale-exit-01
