@@ -221,7 +221,8 @@ app's database, stats and block list caches are left out.
 - Uploaded to R2 bucket `home-ops-technitium-backups` as `dns-01-<UTC time>.zip.age`, with a
   token limited to that bucket (`op://Docker/Cloudflare - R2 - Technitium Backups`).
 - After each upload it writes `technitium_backup_last_success_timestamp_seconds` to
-  `/var/lib/node-exporter`.
+  `/var/lib/node-exporter`; `TechnitiumBackupMissing` (warning) fires when that is over 26 h
+  old or missing.
 
 Run one now: `sudo docker exec technitium-backup /backup/backup.sh now`.
 
@@ -240,7 +241,8 @@ published by Docker, whose firewalld zone accepts them; the playbook does not op
 ## Reinstall
 
 Warning: a reinstall wipes the disk. The other host serves DNS and DHCP alone until the
-playbook and Technitium's cluster join are done. The commands name dns-02.
+playbook and Technitium's cluster join are done. The commands name dns-02; "Reinstall dns-01"
+below lists what differs for dns-01.
 
 Before you start, create a new Google Trust Services EAB key (the account it binds to is lost
 with Traefik's data volume), with the command in
@@ -310,3 +312,42 @@ through Anaconda.
 8. Apply "After Technitium first starts" above. On dns-01, delete the old secondary node
    (**Administration > Cluster**, or `admin/cluster/primary/deleteSecondary`), then join dns-02
    again as in "Technitium cluster".
+
+### Reinstall dns-01
+
+dns-01 is the Technitium cluster primary and holds the primary zones, and its Kea is the HA
+primary, so its reinstall adds these steps (done this way on 2026-12-12):
+
+- **Before the wipe**, take a full Technitium backup through dns-01's API as `admin`
+  (`/api/settings/backup` with `authConfig`, `clusterConfig`, `webServiceSettings`,
+  `dnsSettings`, `logSettings`, `zones`, `allowedZones`, `blockedZones` and `apps`) and keep
+  it off the host. After the full playbook, as soon as Technitium's API answers on
+  `10.1.20.23:5380` (from the host itself; the firewall keeps 5380 closed), restore it with
+  `/api/settings/restore` (the same parts, `deleteExistingFiles=true`) before anything else
+  configures it. dns-01 comes back as the same primary with its zones, users, tokens and apps,
+  and dns-02 shows it Connected without a new join.
+- **dns-02's Kea does not take over on its own** when dns-01 goes off: a hot-standby partner
+  waits for more than `max-unacked-clients` (5) unanswered clients. Send it
+  `ha-maintenance-start`; with dns-01 offline it goes straight to `partner-down`. Its kea-sync
+  reloads Kea's config every 15 minutes, and each reload puts HA back to `waiting`, which
+  serves no one, so pause it for the install (`docker pause kea-sync`) and unpause it once
+  dns-01's Kea runs; the two then negotiate and sync their leases. Kea's control socket is
+  reached from the kea-sync container:
+
+  ```sh
+  sudo docker exec kea-sync python3 -c 'import socket,json,sys; s=socket.socket(socket.AF_UNIX); s.connect("/run/kea/kea4-ctrl-socket"); s.sendall(json.dumps({"command": sys.argv[1]}).encode()); s.shutdown(1); print(s.recv(65536).decode())' ha-maintenance-start
+  ```
+
+- **HTTP boot needs a DNS server that answers.** VLAN 20 lists 10.1.20.23 first, and with
+  dns-01 off the NUC's HTTP boot hangs after "Station IP address". For the install, put
+  10.1.20.25 first in dns-02's running Kea (`config-get`, change VLAN 20's
+  `domain-name-servers`, `config-test`, `config-set`, then `ha-maintenance-start` again, as the
+  new config resets HA); kea-sync's next write restores the repo's order.
+- **doco-cd resolves every secret before it deploys anything**, and dns-01's dexd token can
+  only be made on the restored Technitium. Create `Docker/Technitium - dexd - dns-01` with a
+  placeholder `token` first; after the restore, make the token (user `dexd`, name
+  `dexd-dns-01`), store it in `password` and `token`, and restart doco-cd.
+- After the install, put the new MAC in 10.1.20.23's reservation in NetBox. dns-02's paused
+  kea-sync misses the webhook: unpause and restart it so it writes the reservation, reload Kea
+  (`config-reload`), send `ha-maintenance-start` again, pause kea-sync again, and delete the
+  installer's lease (`lease4-del`) before rebooting the NUC.

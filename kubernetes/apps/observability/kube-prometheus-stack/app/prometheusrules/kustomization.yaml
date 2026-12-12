@@ -5,4 +5,5 @@ kind: Kustomization
 resources:
   - ./centerclick-ntp.yaml
   - ./oomkilled.yaml
+  - ./technitium-backup.yaml
   - ./zfs.yaml

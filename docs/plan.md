@@ -12,11 +12,10 @@ This plan is deleted when its last item is done.
 - **Done:** this plan (#1414); public-edge on Fedora IoT and Docker (#1415, #1416), checked;
   resolver-02 on Fedora IoT and Docker (#1418, #1419), checked; resolver-01 on Fedora IoT and
   Docker (#1424, #1425), checked; dns-02 on Fedora IoT and Docker on the third NUC13 (#1428),
-  checked.
-- **In flight:** dns-01 (step 5): `docker/dns-01` restored for Fedora IoT on `builder`; the
-  Technitium backup, install and checks under way. builder's Forgejo runner is gone with it, so
-  Forgejo Actions has no runner until step 7.
-- **Next step:** the NetBox cleanup and dns-sync revert in step 5, then Forgejo (step 6).
+  checked; dns-01 on Fedora IoT and Docker on `builder` (#1433, #1434), checked. builder's
+  Forgejo runner went with it, so Forgejo Actions has no runner until step 7.
+- **In flight:** nothing.
+- **Next step:** the resolvers' Gatus heartbeat (step 5), then Forgejo (step 6).
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -245,24 +244,40 @@ dns-01, from what dns-02 showed:
       restarts in a loop), and `dns-02.greyrock.io` and `dns-02-kea-sync.greyrock.io` stay CNAMEs
       to `dns-02-ingress-int` (10.1.20.34, gone): external-dns has no failover and NetBox's
       dns-02 kea-sync webhook fails; kea-sync still syncs every 15 minutes
-- [ ] dns-01 restored, installed and checked, its nightly Technitium backup to R2 running
-- [ ] The resolvers' dexd create `resolver-0N.greyrock.io` and `status-resolver-0N.greyrock.io`
+- [x] dns-01 restored, installed and checked, its nightly Technitium backup to R2 running —
+      #1433, #1434; installed 2026-12-12, dns-02 alone 13:07–13:32. The Technitium restore onto
+      the fresh install kept the cluster: dns-01 Primary, dns-02 shows it Connected, zones,
+      users, tokens and apps back. dns-02's Kea needed `ha-maintenance-start` to take over
+      (`max-unacked-clients`), kea-sync paused there (its reloads reset HA) and 10.1.20.25 first
+      in VLAN 20's DNS for the HTTP boot; all in the dns-01 README's "Reinstall dns-01". Kea HA
+      `hot-standby`, 116 leases on each; DNS answers internal and public names, blocking applies;
+      GTS certificate; node-exporter and smartctl-exporter `up` 1; backup uploaded to the
+      recreated R2 bucket `home-ops-technitium-backups`. NetBox: device 19 (`enp85s0`), the NUC5
+      `spare-nuc5-01`
+- [x] The resolvers' dexd create `resolver-0N.greyrock.io` and `status-resolver-0N.greyrock.io`
       (their tunnel addresses): first remove NetBox services 8 and 9 (resolver-01) and 10 and 11
       (resolver-02), tag `nix-config`, whose CNAMEs to `resolver-0N-ingress-int` block the
       names, and the `dns_name`s of `10.254.53.129` and `10.254.53.130`. Likewise dns-02's dexd
       (`dns-02.greyrock.io`, `dns-02-kea-sync.greyrock.io`): remove services 6 and 7 and
-      10.1.20.34 from NetBox
+      10.1.20.34 from NetBox — 2026-12-12: removed; every name resolves to its host
 - [ ] The resolvers' Gatus take the Watchdog heartbeat in place of their tunnel check, once
       `status-resolver-0N.greyrock.io` resolves to them (allow 443 from kerfuffle on `wg-home`)
-- [ ] dns-sync as before #1385; the `greyrock.io` records with the comment `netbox` that NixOS's
-      dns-sync left in Technitium removed by hand, once dexd or the cluster publishes each name
-- [ ] Secrets: `Docker/Kea Sync`, `Docker/NetBox - dns-sync`, `Docker/Technitium - dns-sync`,
+- [x] dns-sync as before #1385; the `greyrock.io` records with the comment `netbox` that NixOS's
+      dns-sync left in Technitium removed by hand, once dexd or the cluster publishes each name —
+      2026-12-12: dns-sync syncs `internal.greyrock.io` only; the `netbox` records for dns-01,
+      dns-02, the resolvers and `public-edge.vps` removed, forge's (`git`, `docs`,
+      `forge-ingress-ext`) kept until Forgejo is on the cluster (step 6)
+- [x] Secrets: `Docker/Kea Sync`, `Docker/NetBox - dns-sync`, `Docker/Technitium - dns-sync`,
       `Docker/Technitium - backup`, `Docker/Technitium Backups - age`,
       `Docker/Cloudflare - R2 - Technitium Backups`, per host `Docker/Technitium - dexd - <host>`,
       `Docker/Cloudflare - Traefik - <host>`, its EAB fields, doco-cd credentials — dns-02's done:
       `Kea Sync` and `Cloudflare - Traefik - dns-02` restored (new Cloudflare token), new dexd
       token, EAB key, doco-cd service account and `Doco-CD` fields; the `opnix - dns-02` service
-      account revoked
+      account revoked. dns-01's likewise: `Technitium - backup`, `Technitium Backups - age`,
+      `Cloudflare - R2 - Technitium Backups` (new R2 token) and `Cloudflare - Traefik - dns-01`
+      restored; new `Kea Sync` fields (NetBox token, webhook 1 secret), dexd token, `backup`
+      user and token, EAB key, doco-cd service account and `Doco-CD` fields; the Technitium
+      admin password rotated; `opnix - dns-01` revoked
 
 ### 6. Forgejo back to the cluster
 

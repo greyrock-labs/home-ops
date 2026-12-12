@@ -26,6 +26,9 @@ Alertmanager routing (`alertmanagerconfig.yaml`):
 - Everything else goes to Pushover, warnings included. Critical inhibits warning for the same
   `alertname` and `namespace`. Repeats every 12h.
 
+`TechnitiumBackupMissing` (warning, 30m): no dns-01 Technitium backup has reached R2 in
+26 h; see [docker/dns-01/README.md](../../docker/dns-01/README.md#backups).
+
 Silences are managed by silence-operator (`kubernetes/apps/observability/silence-operator/silences/`):
 `KubeHpaMaxedOut`, and `NodeMemoryHighUtilization` on nas.
 
