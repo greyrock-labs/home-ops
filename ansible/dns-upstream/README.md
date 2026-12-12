@@ -52,7 +52,9 @@ boots it (BIOS). SSH stays on port 22.
 
    From NixOS, three things first: bootc runs `podman` in the host's namespace on the standard
    `PATH`, so link Nix's podman into `/usr/local/bin`; it reads `/etc/fstab`, which must be a
-   plain file, not NixOS's symlink; and the image is pulled with that podman.
+   plain file, not NixOS's symlink; and the image is pulled with that podman. Run the commands
+   in a root shell (`sudo -i`): a command run with `sudo` alone does not have `/usr/local/bin` on
+   its `PATH`, and does not find podman.
 
    ```sh
    p=$(nix --extra-experimental-features "nix-command flakes" build --no-link --print-out-paths nixpkgs#podman | grep -v -- -man)

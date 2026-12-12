@@ -9,10 +9,11 @@ This plan is deleted when its last item is done.
 
 ## Current state
 
-- **Done:** this plan (#1414); public-edge on Fedora IoT and Docker (#1415, #1416), checked.
-- **In flight:** resolver-02 (step 2): `ansible/dns-upstream` and `docker/resolver-02` restored
-  for Fedora IoT; secrets and the install next (`ansible/dns-upstream/README.md`, Reinstall).
-- **Next step:** resolver-02's secrets, then its install.
+- **Done:** this plan (#1414); public-edge on Fedora IoT and Docker (#1415, #1416), checked;
+  resolver-02 on Fedora IoT and Docker (#1418, #1419), checked.
+- **In flight:** nothing.
+- **Next step:** resolver-01 (step 3), from NixOS like resolver-02
+  (`ansible/dns-upstream/README.md`, Reinstall).
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -29,6 +30,9 @@ This plan is deleted when its last item is done.
   reboot, with greenboot to roll back. Docker comes from `moby-engine`, and dockerd starts without
   SELinux so containers can read the journal. The CrowdSec firewall bouncer runs as a container.
   public-edge keeps SSH on 22222; every other host keeps it on 22.
+- Every VPS's Gatus takes a heartbeat from Alertmanager's Watchdog, as public-edge's does, in
+  place of its own check of the tunnel to home. It needs the VPS's `status-<host>.greyrock.io`
+  to resolve to the host.
 - Every host runs node-exporter, scraped by Prometheus (over the tunnel on a VPS);
   smartctl-exporter runs on the home machines only, never on a VPS, whose disks are virtual. The
   old playbooks missed this, fluxer included.
@@ -92,16 +96,19 @@ Fedora from its panel and convert, or install from an ISO.
 
 Restore from #1406 (`ansible/dns-upstream`) and #1405.
 
-- [ ] resolver-02 restored, installed and checked — restored for Fedora IoT (firewalld, sshd
-      on 22, the CrowdSec `-debian` setup and bouncer container, node-exporter on the tunnel;
-      dexd's address from before #1398, `AllowedIPs` from before #1399). Until dns-01 is back
-      on Traefik (step 5), dexd cannot reach its API, and `resolver-02.greyrock.io` and
-      `status-resolver-02.greyrock.io` still point at the NixOS Caddy (`10.254.53.130`)
+- [x] resolver-02 restored, installed and checked — #1418, #1419; installed 2026-12-12, home DNS
+      on resolver-01 alone 10:47–11:00. `dns_upstream` and `wg_upstream` probes up, `up` 1;
+      public-edge's open-resolver checks green; GTS certificate; CrowdSec reads sshd (lines
+      parsed) as machine `resolver-02`, bouncer 16,852 decisions; 19,991 networks geo-blocked.
+      Until dns-01 is back on Traefik (step 5), dexd cannot reach its API, and
+      `resolver-02.greyrock.io` and `status-resolver-02.greyrock.io` still point at the NixOS
+      Caddy (`10.254.53.130`)
 - [ ] resolver-01 restored, installed and checked
-- [ ] `custom/gafam-asn` in each resolver's CrowdSec
+- [ ] `custom/gafam-asn` in each resolver's CrowdSec — resolver-02 done
 - [ ] Secrets per host: `Docker/Technitium - <host>`, `Docker/Technitium - dexd - <host>`,
       `Docker/Cloudflare - Traefik - <host>`, its `Google Trust Services - EAB` fields, doco-cd
-      credentials
+      credentials — resolver-02 done: admin password restored; new dexd token, Cloudflare token,
+      EAB key, doco-cd service account and Doco-CD fields
 
 ### 4. dns-02, 5. dns-01
 
@@ -117,6 +124,11 @@ component stays.
 
 - [ ] dns-02 restored, installed and checked
 - [ ] dns-01 restored, installed and checked, its nightly Technitium backup to R2 running
+- [ ] resolver-02's dexd creates `resolver-02.greyrock.io` and `status-resolver-02.greyrock.io`
+      (`10.254.53.6`): first remove NetBox services 10 and 11 (tag `nix-config`), whose CNAMEs
+      to `resolver-02-ingress-int` block the names, and `10.254.53.130`'s `dns_name`
+- [ ] resolver-02's Gatus takes the Watchdog heartbeat in place of its tunnel check, once
+      `status-resolver-02.greyrock.io` resolves to it (allow 443 from kerfuffle on `wg-home`)
 - [ ] dns-sync as before #1385; the `greyrock.io` records with the comment `netbox` that NixOS's
       dns-sync left in Technitium removed by hand, once dexd or the cluster publishes each name
 - [ ] Secrets: `Docker/Kea Sync`, `Docker/NetBox - dns-sync`, `Docker/Technitium - dns-sync`,
