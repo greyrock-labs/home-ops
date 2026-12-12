@@ -6,7 +6,7 @@ Every alert ends up in Pushover. There are four independent senders:
 | --------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Alertmanager (cluster)            | `kubernetes/apps/observability/kube-prometheus-stack/app/`              | `Kubernetes/Pushover - Alertmanager`                       |
 | Gatus on public-edge                | `docker/public-edge/04-gatus/config/config.yaml`                          | `Docker/Pushover - Gatus`                                  |
-| Gatus on resolver-01 and resolver-02       | resolver-01: `modules/services/upstream-dns.nix` in nix-config; resolver-02: `docker/resolver-02/04-gatus/config/config.yaml` | `Docker/Pushover - Gatus` (resolver-01: its copy `NixOS/Pushover - Gatus`) |
+| Gatus on resolver-01 and resolver-02       | `modules/services/upstream-dns.nix` in nix-config | `NixOS/Pushover - Gatus` (a copy of `Docker/Pushover - Gatus`) |
 | gatus-cadshosting (cluster)       | `kubernetes/apps/observability/gatus-cadshosting/app/resources/config.yaml` | `Kubernetes/Pushover - Alertmanager` (the cluster store can't read the `Docker` vault) |
 
 The user key for all four is `Infrastructure - Automation/Pushover` (`userkey_todd`).
@@ -63,8 +63,8 @@ resolver-01/resolver-02. The resolver-01/resolver-02 probes carry a `host` label
 These jobs are excluded from `BlackboxProbeFailed`. With both home resolvers down the cluster
 cannot resolve Pushover; the resolver-01 and resolver-02 Gatus alert instead.
 
-Outside the LAN only resolver-01's node-exporter is scraped, over its tunnel; no metrics from
-public-edge, fluxer or resolver-02 (the resolvers' DNS is probed over the tunnels).
+Outside the LAN only resolver-01's and resolver-02's node-exporters are scraped, over their
+tunnels; no metrics from public-edge or fluxer (the resolvers' DNS is probed over the tunnels).
 
 ## public-edge Gatus
 
@@ -88,8 +88,7 @@ means no answer.
 
 ## resolver-01 and resolver-02 Gatus
 
-Each VPS watches home DNS over its tunnel and resolves through its provider (resolver-02) or
-its own Technitium (resolver-01), not home DNS, so it still alerts when every home resolver is
+Each VPS watches home DNS over its tunnel and resolves through its own Technitium, not home DNS, so it still alerts when every home resolver is
 down. Status pages: `https://status-resolver-01.greyrock.io`,
 `https://status-resolver-02.greyrock.io` (Internal only).
 
