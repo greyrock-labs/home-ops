@@ -15,7 +15,7 @@ This plan is deleted when its last item is done.
   checked; dns-01 on Fedora IoT and Docker on `builder` (#1433, #1434), checked. builder's
   Forgejo runner went with it, so Forgejo Actions has no runner until step 7.
 - **In flight:** nothing.
-- **Next step:** the resolvers' Gatus heartbeat (step 5), then Forgejo (step 6).
+- **Next step:** Forgejo (step 6); the resolvers' Gatus heartbeat (step 5) waits.
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -284,6 +284,37 @@ dns-01, from what dns-02 showed:
 Restore from #1394 and #1393, with its data from the kopia snapshot and the CNPG backup, then push
 the local home-ops over it. No other repository changed on `forge`; nix-config is not restored.
 `forge` keeps running until the cluster instance is verified, in case a fuller restore is needed.
+
+Forgejo, from what dns-01 showed (checked 2026-12-12):
+
+- **What comes back.** #1394's `kubernetes/apps/dev/forgejo` (ks.yaml with the `cnpg/pg18`,
+  `kopiur/backup`, `valkey` and `anubis` components) and #1393's HTTPRoute and ks.yaml lines.
+  `forgejo-oauth2` stayed (KanidmOAuth2Client `forgejo` in `security`). Both data sources
+  restore on creation: the CNPG Cluster's permanent `bootstrap.recovery` reads the latest base
+  backup and WAL from `forgejo-postgres-pg18` in the object store, and the kopiur Restore fills
+  the new PVC from the last snapshot. Check both exist (the last backups ran before #1394,
+  merged 2026-12-11 13:19 EST) before merging.
+- **What is lost.** The restored instance is Forgejo as of 2026-12-11. Everything made on
+  `forge` since is not in it: the home-ops commits (pushed back, below) and every PR, review and
+  issue from #1395 on. The restored database numbers its next PR #1395 again, so new PR numbers
+  repeat ones in the history. Confirm that is acceptable before starting.
+- **The GitHub mirror.** Flux reads the GitHub mirror, which Forgejo push-mirrors. The restored
+  instance keeps its push-mirror settings and its 2026-12-11 `main`; if it syncs before
+  home-ops is pushed, it can rewind GitHub's `main` and Flux applies the old tree to the whole
+  cluster. Stop that first: check the mirror's force and sync-on-commit settings, and turn the
+  restored instance's mirror off (or keep it unreachable) until `main` is pushed, then turn it
+  on and turn `forge`'s mirror off, so only one instance pushes to GitHub.
+- **Names.** `git.greyrock.io` and `docs.greyrock.io` are CNAMEs to `forge-ingress-ext`
+  (10.1.20.32), records with the comment `netbox` in Technitium, kept by the dns-sync revert.
+  Publicly, public-edge forwards forge's names (#1396) and forge reports to CrowdSec (#1397).
+  Cutover: remove those three Technitium records, revert #1396 and #1397, restore #1391 (Git
+  SSH through public-edge), and update NetBox (forge's services and addresses). Check what
+  serves `docs.greyrock.io` on forge before removing it.
+- `git remote` `origin` is `ssh://git@git.greyrock.io/...`; after the cutover the same URL
+  reaches the cluster, and Git SSH needs #1391 back. Expect a new SSH host key.
+- **Secrets.** `Kubernetes/Forgejo` (signing key, admin) and `Kubernetes/Cloudflare - Email`
+  (mailer) are both gone: restore them from Recently Deleted before the ExternalSecrets need them.
+- `forge` keeps running until the cluster instance is verified; its wipe is step 9.
 
 - [ ] Forgejo restored and home-ops pushed
 - [ ] `git.greyrock.io` back on the cluster; public-edge forwards Git SSH again (#1391) and
