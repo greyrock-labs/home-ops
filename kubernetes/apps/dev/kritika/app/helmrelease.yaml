@@ -50,6 +50,16 @@ spec:
             env: KRITIKA_LITELLM_API_KEY
       review:
         model: chatgpt/~luna-latest
+      # Every PR is scored; Renovate's fail Kritika / Review below 5, so branch
+      # protection holds them and Forgejo automerges the rest
+      # (docs/renovate-automerge-design.md).
+      confidence:
+        model: chatgpt/~luna-latest
+        threshold: 5
+        gate:
+          when:
+            - name: renovate
+              expr: pr.author == "renovate" || pr.headRef.startsWith("renovate-")
       trigger:
         exclude:
           - name: forks
