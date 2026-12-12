@@ -117,9 +117,11 @@ After a reinstall or a change to the stacks:
   post-quantum key exchange only. Image updates do not change files in `/etc`.
 - Docker comes from the Fedora `moby-engine` package. A systemd drop-in starts dockerd without
   `--selinux-enabled`, because CrowdSec reads `/var/log` and the journal through bind mounts.
-  CrowdSec also mounts the host's `/etc/machine-id`: without it, journalctl in the container
-  finds no journal and the agent reads nothing, without an error. On Debian it ran that way, so
-  the sshd scenarios and `custom/gafam-asn` never fired.
+  CrowdSec's journal source needs three things, and without any one it reads nothing, without
+  an error: the `-debian` image (the default image is Alpine, without journalctl), the host's
+  `/etc/machine-id` (journalctl looks for the journal under it), and the acquisition file
+  mounted directly in `acquis.d` (CrowdSec does not read its subdirectories). On Debian all three
+  were missing, so the sshd scenarios and `custom/gafam-asn` never fired.
 - The CrowdSec firewall bouncer runs as a container from `docker/public-edge/02-crowdsec-bouncer`,
   with host networking and `NET_ADMIN`. CrowdSec publishes no image and no rpm for Fedora 42 or
   later, so the image is `ghcr.io/bjw-s-labs/crowdsec-firewall-bouncer`. Renovate updates it, and

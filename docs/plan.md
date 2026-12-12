@@ -39,8 +39,9 @@ Built into each host's step:
 
 - **CrowdSec must read logs, not only run.** On Debian, public-edge's CrowdSec container read no
   log lines, so the sshd scenarios and `custom/gafam-asn` never fired. Under NixOS, CrowdSec ran on
-  the host and read them. On Fedora IoT, the container reads the host journal (mounted, dockerd
-  without SELinux) and filters on `sshd.service`, Fedora's unit name, not Debian's `ssh.service`.
+  the host and read them. The container needs the `-debian` image (Alpine has no journalctl), the
+  host's `/etc/machine-id`, its acquisition file directly in `acquis.d` (not a subdirectory),
+  dockerd without SELinux, and the filter on `sshd.service`, Fedora's unit name.
   Each host's checks include `cscli metrics show acquisition` showing lines read for every source.
 - **`custom/gafam-asn` comes back with public-edge's CrowdSec,** to work for the first time.
 - **public-edge resolves names when home is down.** CrowdSec's LAPI (`crowdsec-lapi.greyrock.io`)
@@ -59,7 +60,8 @@ Built into each host's step:
 
 ### 1. public-edge
 
-Restore from #1409. The closest host to bjw-s's `icarus`. RackNerd offers no Fedora IoT: install
+Restore from #1409. On Fedora IoT 44 `/opt` is read-only (part of the image), so doco-cd and
+geo-block live in `/var/opt`. The closest host to bjw-s's `icarus`. RackNerd offers no Fedora IoT: install
 Fedora from its panel and convert, or install from an ISO.
 
 - [ ] `ansible/public-edge` and `docker/public-edge` restored for Fedora IoT; sshd on 22222; the
@@ -127,5 +129,7 @@ Still Debian, never on NixOS; last.
 
 ## Later, after this plan
 
+- [ ] Replace the Mac mini with an Intel machine that runs Scrypted from doco-cd and is still a
+      cluster node. Details when started.
 - [ ] Renovate automerges on Kritika's per-PR score, and renovate-steward
       (`kubernetes/apps/ai/hermes/renovate-steward-design.md`) is retired. Own plan when started.
