@@ -12,12 +12,12 @@ This plan is deleted when its last item is done.
 - **Done:** this plan (#1414); public-edge on Fedora IoT and Docker (#1415, #1416), checked;
   resolver-02 on Fedora IoT and Docker (#1418, #1419), checked; resolver-01 on Fedora IoT and
   Docker (#1424, #1425), checked; dns-02 on Fedora IoT and Docker on the third NUC13 (#1428),
-  checked; dns-01 on Fedora IoT and Docker on `builder` (#1433, #1434), checked. builder's
-  Forgejo runner went with it, so Forgejo Actions has no runner until step 7. Forgejo back on the
-  cluster with `forge`'s database and repositories (#1439, #1440), checked; Forgejo on `forge`
-  stopped with its mirrors off, kept until step 9.
+  checked; dns-01 on Fedora IoT and Docker on `builder` (#1433, #1434), checked. Forgejo back on
+  the cluster with `forge`'s database and repositories (#1439, #1440), checked; Forgejo on `forge`
+  stopped with its mirrors off, kept until step 9. Forgejo runner back on the cluster (#1444),
+  checked.
 - **In flight:** nothing.
-- **Next step:** Forgejo runner (step 7); the resolvers' Gatus heartbeat (step 5) waits.
+- **Next step:** tailscale-exit-01 (step 8); the resolvers' Gatus heartbeat (step 5) waits.
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -360,7 +360,13 @@ Forgejo runner, from what the Forgejo cutover showed (checked 2026-12-12):
 - **Check.** A workflow run on a pull request goes green: the `Docs check`, `Lint` and `Labeler`
   jobs have waited for a runner since dns-01 took `builder`.
 
-- [ ] Restored from #1392 and #1388; secret `Kubernetes/Forgejo - Kubernetes Runner`
+- [x] Restored from #1392 and #1388; secret `Kubernetes/Forgejo - Kubernetes Runner` — 2026-12-12
+      (#1444): registered again as runner id 4 `home-ops-forgejo-runner` with
+      `forgejo-cli actions register --secret-stdin`, stored in a new item (the archived one held the
+      dead registration); the `builder` runner was already deleted. Kustomization, ExternalSecret
+      and HelmRelease Ready, the runner `active` and taking jobs from
+      `forgejo-http.dev.svc.cluster.local:3000`; this PR's `Docs check`, `Lint` and `Labeler` jobs
+      ran green on it
 
 ### 8. tailscale-exit-01
 
