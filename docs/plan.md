@@ -395,7 +395,8 @@ Still Debian, never on NixOS; last.
 
 - [ ] Replace the Mac mini with an Intel machine that runs Scrypted from doco-cd and is still a
       cluster node. Details when started.
-- [ ] Renovate automerges on Kritika's per-PR score, and renovate-steward is retired — in
-      progress in [renovate-automerge-plan.md](renovate-automerge-plan.md): scoring, branch
-      protection, automerge and the steward's removal done 2026-12-12; Renovate's own automerge
-      still to be seen working
+- [x] Renovate automerges on Kritika's per-PR score, and renovate-steward is retired. —
+      2026-12-12: Kritika gates every PR at 5 (#1447, #1448), branch protection on five
+      repositories, high-risk list (#1449), automerge in the shared preset (renovate-config#6),
+      steward removed (#1451). Seen working: #1453 merged by Forgejo's scheduled merge that
+      Renovate set, #1450 merged by Renovate; threshold review in #1452

@@ -51,8 +51,7 @@ spec:
       review:
         model: chatgpt/~luna-latest
       # Every PR is scored and fails Kritika / Review below 5; branch protection
-      # holds it, and Forgejo automerges Renovate's that pass
-      # (docs/renovate-automerge-design.md).
+      # holds it, and Forgejo automerges Renovate's that pass (docs/operations.md).
       confidence:
         model: chatgpt/~luna-latest
         threshold: 5

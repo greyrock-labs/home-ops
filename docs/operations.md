@@ -32,9 +32,14 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
    - **kritika** (`kubernetes/apps/dev/kritika/`) posts an AI code review. `.kritika.yaml` gives
      it `AGENTS.md` as context and `.agents/instructions/pr-review.instructions.md` as a rule; it
      also picks up the rule files in `.agents/rules/` and the skills in `.agents/skills/`. It reads
-     these from `main`, so a change to them applies from the next pull request on.
+     these from `main`, so a change to them applies from the next pull request on. It scores
+     every PR from 0 to 5, and `Kritika / Review` fails below 5. A finding that does not apply is
+     answered on the thread and re-run with `@lab-assistant review`.
 4. **Merge.** Squash merge, branch deleted. Merging is deploying: there is no separate release
-   step.
+   step. Branch protection on `main` (home-ops, esphome-config, unleashed-voucher-manager,
+   dexd-technitium, renovate-config) requires `Kritika / Review` and each repository's CI jobs,
+   and refuses direct pushes. Admins can still force-merge past a failing check; only the owner
+   does.
 5. **Deploy.** Depends on what changed; see below.
 6. **Watch.** Flux reports failures to Alertmanager (`kubernetes/components/flux-alerts/`), and
    from there to Pushover.
