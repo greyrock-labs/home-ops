@@ -12,8 +12,9 @@ This plan is deleted when its last item is done.
 - **Done:** this plan (#1414); public-edge on Fedora IoT and Docker (#1415, #1416), checked;
   resolver-02 on Fedora IoT and Docker (#1418, #1419), checked; resolver-01 on Fedora IoT and
   Docker (#1424, #1425), checked.
-- **In flight:** nothing.
-- **Next step:** dns-02 (step 4).
+- **In flight:** dns-02 (step 4): restored for Fedora IoT on the third NUC13, installed with
+  `bootc install to-disk` over HTTP boot; playbook and checks under way.
+- **Next step:** dns-01 (step 5).
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -164,6 +165,10 @@ installer's shell, which skips the Server install if the installer can run the i
 - The new machine's interface name replaces `enp0s25` (`dns_lan_interface`), read from the
   installer; NetBox gets the device type, serial and interfaces, with names and addresses
   unchanged.
+- For dns-01's install, set netboot.xyz's Fedora mirror in its iPXE shell first
+  (`set fedora_mirror http://mirrors.rit.edu`, `set fedora_base_dir fedora/fedora/linux`,
+  `exit`), as in dns-02's README, Reinstall step 2: mirrors.kernel.org, the default, crawled
+  during dns-02's install. Not needed after dns-01.
 
 dexd publishes the Docker hosts' names again, so the dns-sync changes made for NixOS are reverted,
 not restored: `dns-sync.py`, the dns-01 README and `docs/network/netbox.md` come from before #1385

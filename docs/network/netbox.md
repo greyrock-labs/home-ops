@@ -13,15 +13,15 @@ of which owns a defined set of fields and leaves everything else alone.
 ```text
                ┌──────────── kea-sync (dns-01, dns-02) ────────────► Kea DHCP reservations
 NetBox ────────┤
-               └──────────── dns-sync (dns-01) ─────────────────────► Technitium A/AAAA, CNAME + PTR
+               └──────────── dns-sync (dns-01) ─────────────────────► Technitium A/AAAA + PTR
    ▲
    └──────────── netbox-inbound (cluster CronJob, hourly) ◄────────── routers, switches, APs
 ```
 
 | Sync             | Direction             | Owns                                                                  | Details                                              |
 | ---------------- | --------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
-| kea-sync         | NetBox → Kea          | DHCP reservations: IP addresses tagged `dhcp-reservation`             | [DNS and DHCP](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/dns-dhcp.md#kea) |
-| dns-sync         | NetBox → Technitium   | Records in `internal.greyrock.io`, `greyrock.io` and the reverse zones carrying the comment `netbox`: addresses' `dns_name`s and services' CNAMEs | [DNS and DHCP](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/dns-dhcp.md#dns-from-netbox-dns-sync) |
+| kea-sync         | NetBox → Kea          | DHCP reservations: IP addresses tagged `dhcp-reservation`             | [dns-02 README](../../docker/dns-02/README.md#kea-dhcp) |
+| dns-sync         | NetBox → Technitium   | Records in `internal.greyrock.io` and its reverse zones carrying the comment `netbox` | [dns-02 README](../../docker/dns-02/README.md#dns-from-netbox) |
 | netbox-inbound   | Devices → NetBox      | Serials, firmware, interfaces and their VLANs, static addresses, wireless LANs; objects tagged `netbox-inbound` | `kubernetes/apps/network/netbox-inbound/` |
 
 kea-sync and dns-sync run at startup, every 15 minutes, and on NetBox's signed webhook, so an
@@ -39,8 +39,7 @@ Everything the syncs do not own, in the same task as the change on the device:
   `dhcp-reservation`, the lease comment as its description, and
   `MAC <mac>; DHCP server <dhcp-vlanNN>` in its comments. Reservations exist only in NetBox;
   Kea configuration and MAC addresses are never committed to this repository.
-- **DNS names** for anything on `internal.greyrock.io`: the `dns_name` of its IP address. Names
-  of virtual hosts on the NixOS hosts are services written by nix-config's CI, not by hand.
+- **DNS names** for anything on `internal.greyrock.io`: the `dns_name` of its IP address.
 - **New devices, cables, VLANs and prefixes.**
 
 ## For agents

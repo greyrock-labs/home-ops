@@ -148,25 +148,25 @@ their backups on their own.
 
 1. Reinstall the operating system: TrueNAS SCALE on `nas`, the RackNerd image on `fluxer`
    (Debian 13), and Fedora IoT on `public-edge` ([its reinstall](../ansible/public-edge/README.md#reinstall))
-   and `resolver-01` and `resolver-02` ([their reinstall](../ansible/dns-upstream/README.md#reinstall)).
+   and `resolver-01` and `resolver-02` ([their reinstall](../ansible/dns-upstream/README.md#reinstall)),
+   and `dns-02` ([its reinstall](../docker/dns-02/README.md#reinstall)).
    fluxer's image ships root only with password logins; its first playbook run goes in as root
    with `-e bootstrap_user=root -k` and creates `todd`.
-2. Run the host's playbook: `ansible/<host>/playbook.yaml`, or `ansible/dns-upstream/playbook.yaml` for
-   resolver-01 and resolver-02. Host-specific first steps are in each host's README ([nas](../docker/nas/README.md),
+2. Run the host's playbook: `ansible/<host>/playbook.yaml`, `ansible/dns/playbook.yaml` (with its
+   `inventory.yaml`) for dns-02, or `ansible/dns-upstream/playbook.yaml` for resolver-01 and resolver-02. Host-specific first steps are in each host's README ([nas](../docker/nas/README.md),
    [public-edge](../docker/public-edge/README.md),
    [fluxer](../docker/fluxer/README.md),
    [resolver-01](../docker/resolver-01/README.md),
-   [resolver-02](../docker/resolver-02/README.md)).
+   [resolver-02](../docker/resolver-02/README.md), [dns-02](../docker/dns-02/README.md)).
 3. doco-cd, installed by the playbook, deploys the host's stacks from `main` within the hour.
 
-dns-01 and dns-02 run NixOS: rebuild them from `greyrock-labs/nix-config`
-(`hosts/dns-01/README.md`, `hosts/dns-02/README.md`, Reinstall in place).
+dns-01 runs NixOS until step 5 of the [plan](plan.md).
 
 ## Upgrade doco-cd
 
 doco-cd is not deployed by doco-cd. After a doco-cd bump merges, run each host's playbook with
-the `doco-cd` tag: `nas`, `public-edge`, `fluxer`, and `resolver-01` and `resolver-02`
-(`ansible/dns-upstream/`). For example:
+the `doco-cd` tag: `nas`, `public-edge`, `fluxer`, `dns-02` (`ansible/dns/`), and `resolver-01` and
+`resolver-02` (`ansible/dns-upstream/`). For example:
 
 ```sh
 ansible-playbook -i nas.internal.greyrock.io, ansible/nas/playbook.yaml --tags doco-cd
