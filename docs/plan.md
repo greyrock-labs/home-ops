@@ -143,6 +143,28 @@ resolver-01, from what resolver-02 showed:
 Restore from #1401 and #1400 (and #1398, #1399). One at a time, while the other serves DNS and
 DHCP.
 
+Both move from the NUC5i5RYBs to NUC13ANHi5s, installed fresh (power off, swap the cable, boot
+the new machine) rather than converted: dns-02 onto the spare third NUC13, then dns-01 onto
+`builder`, which is wiped for it. `forge` stays in service until Forgejo is verified on the
+cluster (step 6). The NUC5s become spares. Each install boots over UEFI HTTP boot into
+netboot.xyz, with no ISO. Its Fedora menu has no IoT edition: install Fedora 44 Server from
+it, then convert to `quay.io/fedora/fedora-iot:44` with `bootc install to-existing-root`, as
+bjw-s's `convert.yaml` and the VPSs did. Try first `bootc install to-disk` from the booted
+installer's shell, which skips the Server install if the installer can run the image.
+
+- The restored `kea-base.json` gets an `HTTPClient` class (option 60 starting `HTTPClient`): it
+  sends `vendor-class-identifier` `HTTPClient` and `boot-file-name`
+  `http://boot.netboot.xyz/ipxe/netboot.xyz.efi`. The subnets' TFTP `next-server` and
+  `boot-file-name` (`netboot.xyz-snponly.efi` on dns-01) and the `08-netbootxyz` stack are not
+  restored.
+- For dns-02's install, dns-01 is still NixOS and Kea's HA primary. Its Kea gets the same class
+  at runtime (`config-set`), stated before the change: kea-sync rewrites the configuration only
+  when its output changes (a NetBox reservation change), so it lasts the install. For dns-01's
+  install, dns-02's restored Kea answers, after its failover.
+- The new machine's interface name replaces `enp0s25` (`dns_lan_interface`), read from the
+  installer; NetBox gets the device type, serial and interfaces, with names and addresses
+  unchanged.
+
 dexd publishes the Docker hosts' names again, so the dns-sync changes made for NixOS are reverted,
 not restored: `dns-sync.py`, the dns-01 README and `docs/network/netbox.md` come from before #1385
 (dns-sync owns `internal.greyrock.io` and its reverse zones, A/AAAA and PTR only), dropping
@@ -200,7 +222,8 @@ the local home-ops over it. No other repository changed on `forge`; nix-config i
 
 ### 9. Cleanup
 
-- [ ] `builder` and `forge` wiped and marked spare in NetBox; their scrape targets removed (#1407)
+- [ ] `forge` wiped and marked spare in NetBox, and the NUC5s marked spare; `builder`'s and
+      `forge`'s scrape targets removed (#1407)
 - [ ] office-gw: the attic rule and other rules only the NixOS hosts used removed — both resolvers'
       attic rules, Caddy routes (`10.254.53.129`, `.130`) and peer addresses removed 2026-12-12
 - [ ] NetBox: services the nix-config DNS job created, and `greyrock.io` `dns_name`s added for
