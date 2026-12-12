@@ -31,3 +31,5 @@ repository.
 ```sh
 ansible-playbook -i nas.internal.greyrock.io, ansible/nas/playbook.yaml
 ```
+
+Adding or changing an app here: follow the [add-docker-app skill](../../.agents/skills/add-docker-app/SKILL.md).

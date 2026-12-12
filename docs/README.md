@@ -88,7 +88,9 @@ person or agent, making them.
 - [How things operate](operations.md): branches and PRs on Forgejo, AI review, merge is deploy
   (Flux for `kubernetes/`, doco-cd for `docker/`, Ansible run by hand), Renovate, and what to
   do when a deploy is stuck
+- [Plan: back from NixOS](plan.md): the hosts returning from nix-config, Fedora IoT, current state
 - [AGENTS.md](../AGENTS.md): repository policy, including how agents are expected to work
 - Skills: [add an app](../.agents/skills/add-app/SKILL.md),
+  [add a Docker app](../.agents/skills/add-docker-app/SKILL.md),
   [review a Renovate update](../.agents/skills/renovate-review/SKILL.md)
 - [OpenSpec](../openspec/README.md): recorded behavior and proposed changes

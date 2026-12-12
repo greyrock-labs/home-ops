@@ -24,7 +24,8 @@ For cadshosting.com, see [cadshosting.com](#cadshostingcom).
 
 ## public-edge
 
-public-edge runs NixOS from `greyrock-labs/nix-config` (`hosts/public-edge/README.md`): Caddy's
+public-edge runs NixOS from `greyrock-labs/nix-config` (`hosts/public-edge/README.md`) until it
+returns to Fedora IoT and Docker ([plan](../plan.md), step 1): Caddy's
 layer-4 router, the WireGuard tunnel `wg-home` (`10.254.45.2/32`, endpoint
 `home-wan.greyrock.io:51822`), its Gatus, CrowdSec agent and firewall bouncer, and the country
 block. Its routes, the tunnel's `AllowedIPs` and its keys are described there. The router
