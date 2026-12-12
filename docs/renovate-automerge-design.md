@@ -83,8 +83,9 @@ Hermes-only code on a PVC.
   - renovate-config: none besides Kritika.
 - dexd-technitium's latest Renovate PR has no `Kritika / Review` status: find out why before
   requiring it there.
-- Pushing straight to `main` stays as it is today (everything goes through PRs anyway); the rule
-  only adds required checks.
+- Pushing straight to `main` is off (`enable_push: false`, no whitelist): every change goes
+  through a PR and the gate (the owner's decision, 2026-12-12). A `todd` whitelist would let agents
+  bypass the gate too.
 - `apply_to_admins: false`: a repository admin can still merge past a failing check (force merge),
   so a wrong finding never hard-blocks the owner. Agents act as `todd`, an admin, so `AGENTS.md`
   forbids them to force-merge unless the owner says so for that PR.

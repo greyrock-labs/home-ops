@@ -78,12 +78,18 @@ Live change per repository, stated before each: a branch protection rule for `ma
 | dexd-technitium           | same as unleashed-voucher-manager                                                                              |
 | renovate-config           | `Kritika / Review`                                                                                             |
 
-- [ ] Before each: read the repository's workflow `on:` blocks and confirm every listed job runs on
+- [x] Before each: read the repository's workflow `on:` blocks and confirm every listed job runs on
       every PR to `main` (no `paths` filter, no job-level skip). Drop a context that doesn't.
-- [ ] Check whether Forgejo treats `skipped` as passing a required context; if so, add home-ops'
-      `Docs check / Docs updated (pull_request)`.
-- [ ] Create the rules with `fjo api` (`POST /repos/{owner}/{repo}/branch_protections`), pushes
-      left as they are, `apply_to_admins: false` so the owner can force-merge past a wrong finding.
+      — 2026-12-12: every listed job runs on every PR (path checks are step-level only); release
+      PRs by `keymaker` get CI too
+- [x] Check whether Forgejo treats `skipped` as passing a required context; if so, add home-ops'
+      `Docs check / Docs updated (pull_request)`. — 2026-12-12: not tested, and not needed: no
+      required context is ever skipped (every one runs on every PR, see above), and Docs check,
+      the only job that skips (on Renovate branches), stays unrequired
+- [x] Create the rules with `fjo api` (`POST /repos/{owner}/{repo}/branch_protections`),
+      `apply_to_admins: false` so the owner can force-merge past a wrong finding.
+      — 2026-12-12: rule `main` in all five with the table's contexts, no approvals; direct pushes
+      then turned off too (`enable_push: false`, no whitelist), the owner's decision
 - [ ] Verify on home-ops with this plan's own next PR: the merge button stays blocked while a
       required check is pending, and opens when all are green.
 
@@ -101,7 +107,11 @@ Live change per repository, stated before each: a branch protection rule for `ma
         `kubernetes/components/kopiur/**`, `docker/fluxer/**`
       - `matchPackageNames`: `ghcr.io/kimdre/doco-cd`, `/siderolabs/`, `/kubelet/`
       Update `docs/operations.md`'s Renovate section to describe the new flow.
-- [ ] renovate-config PR: add the Global-constraints automerge settings to `default.json`.
+- [ ] renovate-config PR: add the Global-constraints automerge settings to `default.json`, merged
+      after this repository's high-risk list. Its top-level `automergeType: "pr"` overrides the
+      `:automergeBranch` that home-operations' preset extends, so Renovate never pushes to `main`;
+      dotfiles, which has no branch protection, gets `automerge: false` by `matchRepositories`
+      (greyrock-labs/renovate-config#6).
 - [ ] Verify with Renovate's next run: an open low-risk Renovate PR in home-ops shows Forgejo's
       scheduled auto-merge and merges once its checks are green; a high-risk one (any open
       Talos/Flux/CNPG PR, or the next to appear) has no auto-merge set. Note one merge in each

@@ -96,9 +96,10 @@ two automatic syncs: DHCP reservations to Kea, and DNS names to Technitium.
 - **Renovate** runs in the cluster (`kubernetes/apps/renovate/renovate-operator/`) every hour
   against Forgejo. Repository settings are in `.renovaterc.json5`, which extends the shared
   `greyrock-labs/renovate-config` presets and the local presets in `.renovate/`.
-- **Renovate automerges** a few safe classes itself (`.renovate/autoMerge.json5`): digest
-  updates for trusted image publishers, weekly minor and patch updates for a few high-cadence
-  packages, Grafana dashboards and Renovate presets.
+- **Renovate automerges** every update once Kritika scores it 5 and the required checks pass
+  (the shared preset turns automerge on; branch protection on `main` requires `Kritika / Review`
+  and CI). High-risk updates always wait for the owner (`.renovate/autoMerge.json5`): Talos and
+  Kubernetes, Cilium, Flux, CloudNativePG, miroir, kopiur, doco-cd and fluxer.
 - **renovate-steward** (a Hermes cron job; design in
   [renovate-steward-design.md](../kubernetes/apps/ai/hermes/renovate-steward-design.md)) tiers
   every other open Renovate PR: tier 1 it merges, tier 2 it migrates on the PR branch and leaves

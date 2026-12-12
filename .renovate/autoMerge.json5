@@ -1,48 +1,34 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // The shared preset automerges every update once Kritika scores it 5 and CI
+  // passes (branch protection holds the rest). These updates always wait for the
+  // owner, whatever the score.
   packageRules: [
     {
-      description: "Auto-merge trusted OCI digests",
-      matchDatasources: ["docker"],
-      matchUpdateTypes: ["digest"],
-      matchPackagePrefixes: [
-        "ghcr.io/home-operations",
-        "ghcr.io/bjw-s",
-        "ghcr.io/bjw-s-labs",
-        "ghcr.io/greyrock-labs",
+      description: "High-risk components never automerge",
+      matchFileNames: [
+        "kubernetes/talos/**",
+        "kubernetes/apps/kube-system/cilium/**",
+        "kubernetes/apps/flux-system/flux-instance/**",
+        "kubernetes/apps/flux-system/flux-operator/**",
+        "kubernetes/apps/database/cloudnative-pg/**",
+        "kubernetes/components/cnpg/**",
+        "kubernetes/apps/miroir-system/**",
+        "kubernetes/apps/system/kopiur/**",
+        "kubernetes/components/kopiur/**",
+        "docker/fluxer/**",
       ],
-      automerge: true,
-      automergeType: "pr",
-      ignoreTests: false,
+      automerge: false,
     },
     {
-      description: "Auto-merge high-cadence OCI packages weekly",
-      matchDatasources: ["docker"],
-      matchUpdateTypes: ["minor", "patch"],
+      description: "High-risk packages never automerge, wherever they are used",
       matchPackageNames: [
-        "ghcr.io/renovatebot/renovate",
-        "/kube-prometheus-stack/",
+        "ghcr.io/kimdre/doco-cd",
+        "/siderolabs/",
+        "/kubelet/",
+        "/cloudnative-pg/",
       ],
-      automerge: true,
-      automergeType: "pr",
-      ignoreTests: false,
-      schedule: ["before 6am on Monday"],
-    },
-    {
-      description: "Auto-merge Grafana dashboards",
-      matchDatasources: ["custom.grafana-dashboards"],
-      matchUpdateTypes: ["major"],
-      automerge: true,
-      automergeType: "branch",
-      ignoreTests: true,
-    },
-    {
-      description: "Auto-merge Renovate Presets",
-      matchManagers: ["renovate-config"],
-      matchUpdateTypes: ["minor", "patch"],
-      automerge: true,
-      automergeType: "branch",
-      ignoreTests: true,
+      automerge: false,
     },
   ],
 }
