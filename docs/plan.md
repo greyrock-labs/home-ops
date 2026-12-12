@@ -11,9 +11,9 @@ This plan is deleted when its last item is done.
 
 - **Done:** this plan (#1414); public-edge on Fedora IoT and Docker (#1415, #1416), checked;
   resolver-02 on Fedora IoT and Docker (#1418, #1419), checked; resolver-01 on Fedora IoT and
-  Docker (#1424, #1425), checked.
-- **In flight:** dns-02 (step 4): restored for Fedora IoT on the third NUC13, installed with
-  `bootc install to-disk` over HTTP boot; playbook and checks under way.
+  Docker (#1424, #1425), checked; dns-02 on Fedora IoT and Docker on the third NUC13 (#1428),
+  checked.
+- **In flight:** nothing.
 - **Next step:** dns-01 (step 5).
 - **Open questions for the owner:** none.
 
@@ -191,12 +191,24 @@ dns-02, from what resolver-01 showed:
   `webhook_secret_dns_02` in `Infrastructure/Doco-CD`. Creating the account needs the owner's
   go each time: ask for it with the other secrets, before the install.
 
-- [ ] dns-02 restored, installed and checked
+- [x] dns-02 restored, installed and checked — #1428; installed 2026-12-12, dns-01 alone
+      12:13–12:46. `bootc install to-disk` from netboot.xyz's Fedora 44 installer worked (container
+      storage on a tmpfs, `--network=host`); the HTTP boot needed `netboot.xyz-snponly.efi`, as
+      the full build loses the keyboard. DNS answers internal, `greyrock.io` and public names,
+      blocking applies; `dns_home` and `dns_home_public` probes up; Kea HA `hot-standby`, in touch,
+      115 leases on each; Technitium secondary Connected, `internal.greyrock.io` serial equal; GTS
+      certificate; node-exporter and smartctl-exporter `up` 1. NetBox: device 27 (NUC13ANHi5,
+      `enp85s0`), the NUC5 `spare-nuc5-02`. Until step 5, dexd cannot reach dns-01's API (it
+      restarts in a loop), and `dns-02.greyrock.io` and `dns-02-kea-sync.greyrock.io` stay CNAMEs
+      to `dns-02-ingress-int` (10.1.20.34, gone): external-dns has no failover and NetBox's
+      dns-02 kea-sync webhook fails; kea-sync still syncs every 15 minutes
 - [ ] dns-01 restored, installed and checked, its nightly Technitium backup to R2 running
 - [ ] The resolvers' dexd create `resolver-0N.greyrock.io` and `status-resolver-0N.greyrock.io`
       (their tunnel addresses): first remove NetBox services 8 and 9 (resolver-01) and 10 and 11
       (resolver-02), tag `nix-config`, whose CNAMEs to `resolver-0N-ingress-int` block the
-      names, and the `dns_name`s of `10.254.53.129` and `10.254.53.130`
+      names, and the `dns_name`s of `10.254.53.129` and `10.254.53.130`. Likewise dns-02's dexd
+      (`dns-02.greyrock.io`, `dns-02-kea-sync.greyrock.io`): remove services 6 and 7 and
+      10.1.20.34 from NetBox
 - [ ] The resolvers' Gatus take the Watchdog heartbeat in place of their tunnel check, once
       `status-resolver-0N.greyrock.io` resolves to them (allow 443 from kerfuffle on `wg-home`)
 - [ ] dns-sync as before #1385; the `greyrock.io` records with the comment `netbox` that NixOS's
@@ -204,7 +216,10 @@ dns-02, from what resolver-01 showed:
 - [ ] Secrets: `Docker/Kea Sync`, `Docker/NetBox - dns-sync`, `Docker/Technitium - dns-sync`,
       `Docker/Technitium - backup`, `Docker/Technitium Backups - age`,
       `Docker/Cloudflare - R2 - Technitium Backups`, per host `Docker/Technitium - dexd - <host>`,
-      `Docker/Cloudflare - Traefik - <host>`, its EAB fields, doco-cd credentials
+      `Docker/Cloudflare - Traefik - <host>`, its EAB fields, doco-cd credentials — dns-02's done:
+      `Kea Sync` and `Cloudflare - Traefik - dns-02` restored (new Cloudflare token), new dexd
+      token, EAB key, doco-cd service account and `Doco-CD` fields; the `opnix - dns-02` service
+      account revoked
 
 ### 6. Forgejo back to the cluster
 
