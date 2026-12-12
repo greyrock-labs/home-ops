@@ -10,11 +10,10 @@ This plan is deleted when its last item is done.
 ## Current state
 
 - **Done:** this plan (#1414); public-edge on Fedora IoT and Docker (#1415, #1416), checked;
-  resolver-02 on Fedora IoT and Docker (#1418, #1419), checked.
-- **In flight:** resolver-01 (step 3): `docker/resolver-01` and its inventory entry restored
-  for Fedora IoT, its weekly reboot an hour before resolver-02's; secrets and the install next.
-- **Next step:** resolver-01's secrets, then its install (`ansible/dns-upstream/README.md`,
-  Reinstall).
+  resolver-02 on Fedora IoT and Docker (#1418, #1419), checked; resolver-01 on Fedora IoT and
+  Docker (#1424, #1425), checked.
+- **In flight:** nothing.
+- **Next step:** dns-02 (step 4).
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -124,12 +123,20 @@ resolver-01, from what resolver-02 showed:
       Until dns-01 is back on Traefik (step 5), dexd cannot reach its API, and
       `resolver-02.greyrock.io` and `status-resolver-02.greyrock.io` still point at the NixOS
       Caddy (`10.254.53.130`)
-- [ ] resolver-01 restored, installed and checked
-- [ ] `custom/gafam-asn` in each resolver's CrowdSec — resolver-02 done
-- [ ] Secrets per host: `Docker/Technitium - <host>`, `Docker/Technitium - dexd - <host>`,
+- [x] resolver-01 restored, installed and checked — #1424, #1425; installed 2026-12-12, home DNS
+      on resolver-02 alone 11:33–11:42. `dns_upstream` and `wg_upstream` probes up, `up` 1;
+      Gatus suites green; public-edge's open-resolver checks green; GTS certificate; CrowdSec
+      reads sshd (lines parsed) as machine `resolver-01`, bouncer 16,850 decisions; 23,458
+      networks geo-blocked; update reboot Sundays 03:00, resolver-02's 04:00. As on
+      resolver-02, dexd cannot reach dns-01's API until step 5, and `resolver-01.greyrock.io`
+      and `status-resolver-01.greyrock.io` still point at the NixOS Caddy (`10.254.53.129`),
+      which office-gw no longer routes
+- [x] `custom/gafam-asn` in each resolver's CrowdSec
+- [x] Secrets per host: `Docker/Technitium - <host>`, `Docker/Technitium - dexd - <host>`,
       `Docker/Cloudflare - Traefik - <host>`, its `Google Trust Services - EAB` fields, doco-cd
-      credentials — resolver-02 done: admin password restored; new dexd token, Cloudflare token,
-      EAB key, doco-cd service account and Doco-CD fields
+      credentials — for each: admin password restored; new dexd token, Cloudflare token,
+      EAB key, doco-cd service account and Doco-CD fields; the `opnix - <host>` service
+      accounts revoked
 
 ### 4. dns-02, 5. dns-01
 
@@ -180,8 +187,8 @@ the local home-ops over it. No other repository changed on `forge`; nix-config i
 ### 9. Cleanup
 
 - [ ] `builder` and `forge` wiped and marked spare in NetBox; their scrape targets removed (#1407)
-- [ ] office-gw: the attic rule and other rules only the NixOS hosts used removed — resolver-02's
-      attic rule, `10.254.53.130` route and peer address removed 2026-12-12
+- [ ] office-gw: the attic rule and other rules only the NixOS hosts used removed — both resolvers'
+      attic rules, Caddy routes (`10.254.53.129`, `.130`) and peer addresses removed 2026-12-12
 - [ ] NetBox: services the nix-config DNS job created, and `greyrock.io` `dns_name`s added for
       NixOS, removed (nothing reads them after the dns-sync revert)
 
