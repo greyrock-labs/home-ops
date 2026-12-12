@@ -191,6 +191,47 @@ dns-02, from what resolver-01 showed:
   `webhook_secret_dns_02` in `Infrastructure/Doco-CD`. Creating the account needs the owner's
   go each time: ask for it with the other secrets, before the install.
 
+dns-01, from what dns-02 showed:
+
+- **The Technitium cluster first.** dns-01 is the cluster primary and holds the primary zones;
+  dns-02 has only catalog copies. Before the wipe, take a full backup through dns-01's API
+  (`/api/settings/backup` with `clusterConfig`, `authConfig`, `webServiceSettings`,
+  `dnsSettings`, `logSettings`, `zones`, `allowedZones`, `blockedZones`, `apps`), keep it off
+  the host, and restore it (`/api/settings/restore`) onto the new dns-01 at the same name and
+  address before anything else configures Technitium, so it comes back as the same primary
+  with its zones, users, tokens and apps, and dns-02 reconnects. Check that dns-02 shows it
+  Connected; if the certificate check (TLSA) refuses it, run Update IP Address on the node, as
+  dns-02's README says. Not promoted to dns-02: dexd, external-dns and dns-sync all use dns-01
+  as the API. Whether a restore onto a fresh install keeps the cluster identity is untested:
+  verify before going on. dns-01's nightly restic backups (NAS, R2) are the fallback.
+- `docker/dns-01` from before #1400 (with #1398 undone for dexd, as on dns-02), `dns-sync.py`
+  from before #1385, the `07-backup` stack (nightly API backup to R2) and the
+  `TechnitiumBackupMissing` rule and its alerting.md entry that #1398 removed; not
+  `08-netbootxyz`. Its `kea-base.json` the same as dns-02's (HTTPClient class, no TFTP).
+- The machine is `builder` (NetBox device 19, NUC13ANHi5, `enp86s0`, 10.1.20.27): read its
+  interface and serial from the installer. In NetBox, dns-01's NUC5 (device 22) becomes
+  `spare-nuc5-01` (Inventory) and the NUC13 takes dns-01's name and addresses (.23, .29, .33)
+  and services; builder's address, reservation and scrape targets (node-exporter,
+  smartctl-exporter) go in the same change, so no alert fires for the wiped builder.
+- The install as dns-02's (its README, Reinstall): unplug the NUC5, and dns-02's Kea takes over
+  after `max-response-delay` (60 s) and answers the HTTP boot (its config has the HTTPClient
+  class); netboot.xyz's mirror set in the iPXE shell; the installer's sshd started by hand;
+  `bootc install to-disk` with container storage on a tmpfs and `--network=host`. Check what
+  is on the disk before wiping it.
+- After the install, change the MAC in 10.1.20.23's reservation. dns-02's kea-sync misses
+  NetBox's webhook until dexd publishes `dns-02-kea-sync.greyrock.io`, so restart its
+  `kea-sync` container (`docker restart kea-sync`) instead of waiting 15 minutes; then delete
+  the installer's lease on dns-02's Kea and reboot the NUC.
+- Secrets, asked for up front: `Kea Sync` has only dns-02's fields (dns-01's
+  `netbox_token_dns_01` and `webhook_secret_dns_01`, the latter matching NetBox webhook 1,
+  come from an earlier item version or are new); `Technitium - backup`,
+  `Technitium Backups - age`, `Cloudflare - R2 - Technitium Backups` and
+  `Cloudflare - Traefik - dns-01` are gone (Recently Deleted); `Technitium - dexd - dns-01`
+  is a new token made on dns-01 after the restore; a new EAB key, doco-cd service account and
+  `Doco-CD` fields as for dns-02. `NetBox - dns-sync` and `Technitium - dns-sync` exist.
+- Once dns-01's Traefik answers on 10.1.20.23, dns-02's and the resolvers' dexd reach it: do the
+  NetBox cleanup in the list below, then check their names resolve to them.
+
 - [x] dns-02 restored, installed and checked — #1428; installed 2026-12-12, dns-01 alone
       12:13–12:46. `bootc install to-disk` from netboot.xyz's Fedora 44 installer worked (container
       storage on a tmpfs, `--network=host`); the HTTP boot needed `netboot.xyz-snponly.efi`, as
