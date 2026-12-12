@@ -21,10 +21,14 @@ office-gw wg-resolver-02 :51832 10.254.53.5/30 ◄══ WireGuard ══ resolv
 | resolver-01  | 192.210.150.84 | 10.254.53.2 | `wg-resolver-01` 10.254.53.1 |
 | resolver-02 | 64.188.8.13    | 10.254.53.6 | `wg-resolver-02` 10.254.53.5 |
 
-Both are 2 GB / 2 vCPU, Debian 13, each in a different data center. `resolver-01.vps.greyrock.io`
+Both are 2 GB / 2 vCPU, each in a different data center. resolver-01 runs NixOS from
+`greyrock-labs/nix-config` ([Upstream DNS](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/upstream-dns.md),
+[resolver-01](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/hosts/resolver-01/README.md)); resolver-02 runs Debian 13 with the setup
+below until its own reinstall. `resolver-01.vps.greyrock.io`
 and `resolver-02.vps.greyrock.io` are DNS-only A records in the `dns-upstream` DNSEndpoint
-(`kubernetes/apps/network/external-dns/cloudflare/`). The VPSs resolve their own names
-through their provider (8.8.8.8), not home DNS.
+(`kubernetes/apps/network/external-dns/cloudflare/`). resolver-02 resolves its own names
+through its provider (8.8.8.8), not home DNS; resolver-01 through its own Technitium, with
+`internal.greyrock.io` forwarded to dns-01 and dns-02 over the tunnel.
 
 ## Home Technitium
 
@@ -62,15 +66,20 @@ Each VPS starts its tunnel, as public-edge does: its endpoint is `home-wan.greyr
 router's MikroTik cloud name, so it follows a WAN address change) on 51831 (resolver-01) or
 51832 (resolver-02), with a 25 s keepalive. The router's peers have no endpoint, and the input
 rules `wireguard upstream dns: resolver-01/resolver-02` accept UDP 51831 from 192.210.150.84
-and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys are in 1Password `Infrastructure/<Host> - Wireguard - MikroTik`.
+and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys are in 1Password `Infrastructure/<Host> - Wireguard - MikroTik` (resolver-01's private key also in
+`NixOS/WireGuard - resolver-01`, for opnix).
 
 On the router (see [router-baseline.md](router-baseline.md#firewall)), new connections from
 the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver-02`). Above that,
-two rules let each VPS reach dns-01's Technitium API (10.1.20.33 tcp/443, dns-01's Caddy, for dexd), and
+one rule lets resolver-02 reach dns-01's Technitium API (10.1.20.33 tcp/443, dns-01's Caddy, for dexd),
+one lets resolver-01 reach attic on `builder` (10.1.20.27 tcp/8080), `ntp` lets resolver-01 reach
+time1-time4, and
 `dns to dns servers` lets them query dns-01 and dns-02 on 53 (for Gatus). Replies to home's
 queries pass as established.
 
-On each VPS (`ansible/dns-upstream/`):
+On resolver-02 (`ansible/dns-upstream/`; resolver-01 has the same in its NixOS configuration,
+with `builder` and time1-time4 in `AllowedIPs` instead of dns-01's Caddy, and its Caddy on
+`10.254.53.129`, routed by office-gw over `wg-resolver-01`):
 
 - `wg-home` (`/etc/wireguard/wg-home.conf`), dialling `home-wan.greyrock.io`, MTU 1420. `AllowedIPs` are
   the router side, dns-01, dns-02, kerfuffle (10.1.20.10, the blackbox probe source),
@@ -82,7 +91,7 @@ On each VPS (`ansible/dns-upstream/`):
 - CrowdSec agent and firewall bouncer report to the cluster LAPI; countries are geo-blocked
   as on fluxer.
 
-## Stacks (`docker/resolver-01`, `docker/resolver-02`)
+## Stacks (`docker/resolver-02`)
 
 doco-cd polls hourly, like the other hosts.
 
@@ -97,14 +106,14 @@ doco-cd polls hourly, like the other hosts.
 Technitium's environment applies on first start only. The settings it has no variable for
 (listen address, console address, recursion ACL, DNSSEC, QNAME minimization, ECS, logging,
 blocking, DoH/DoT/DoQ off, a 100,000-entry cache) are applied through its API by the Ansible
-`technitium` tag; run it again after rebuilding a VPS. Admin passwords:
-`Docker/Technitium - resolver-01` and `Docker/Technitium - resolver-02`.
+`technitium` tag; run it again after rebuilding a VPS. Admin password:
+`Docker/Technitium - resolver-02`.
 
 The consoles and Gatus pages are reachable from Internal only, through the tunnel:
 `https://resolver-01.greyrock.io`, `https://status-resolver-01.greyrock.io`,
 and the same for resolver-02. Nothing answers on the public IPs except SSH and WireGuard.
 
-A VPS rebuilds from the repo: the Ansible playbook, then doco-cd.
+resolver-02 rebuilds from the repo: the Ansible playbook, then doco-cd.
 
 ## Checks
 

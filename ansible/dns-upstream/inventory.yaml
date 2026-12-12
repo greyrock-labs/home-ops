@@ -18,12 +18,6 @@ all:
     wg_home_targets:
       - 10.1.20.33
   hosts:
-    resolver-01:
-      ansible_host: resolver-01.vps.greyrock.io
-      wg_address: 10.254.53.2
-      wg_router_address: 10.254.53.1
-      wg_router_port: 51831
-      wg_item: resolver-01 - Wireguard - MikroTik
     resolver-02:
       ansible_host: resolver-02.vps.greyrock.io
       wg_address: 10.254.53.6
