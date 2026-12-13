@@ -16,9 +16,9 @@ This plan is deleted when its last item is done.
   Gatus on the Watchdog heartbeat (#1461), tested. Forgejo back on
   the cluster with `forge`'s database and repositories (#1439, #1440), checked; Forgejo on `forge`
   stopped with its mirrors off, kept until step 9. Forgejo runner back on the cluster (#1444),
+  checked. tailscale-exit-01 on Fedora IoT and Docker with its Tailscale identity (#1465, #1466),
   checked.
-- **In flight:** tailscale-exit-01 (step 8): restored for Fedora IoT; the install follows the
-  merge, and its result is ticked in a follow-up.
+- **In flight:** nothing.
 - **Next step:** cleanup (step 9).
 - **Open questions for the owner:** none.
 
@@ -383,8 +383,16 @@ Its Supermicro board has no UEFI HTTP boot, only PXE, so dns-01's `08-netbootxyz
 VLAN 10 and 20 subnets' `next-server` and `boot-file-name`, left out in step 5, come back as they
 were before #1400; the `HTTPClient` class stays.
 
-- [ ] Restored from #1379 for Fedora IoT, its Tailscale state carried over — restored in #1465
-- [ ] netboot.xyz over TFTP on dns-01 again, for PXE
+- [x] Restored from #1379 for Fedora IoT, its Tailscale state carried over — #1465; installed
+      2026-12-13, down 00:11–00:49 (PXE from dns-01, `bootc install to-disk` on the NVMe). Same
+      node `100.96.213.69` with no new login; its seven home prefixes primary and the exit node
+      offered, as approved before; Tailscale DNS off, SNAT on, forwarding on. The copied state
+      needed the volume's SELinux label (`chcon`, now in the README). node-exporter and
+      smartctl-exporter `up` 1; nothing firing for the host. NetBox: serial `OM213S009887` (board
+      serial), `eno1` only. The owner connected over Wi-Fi with the node green; the off-LAN phone
+      test was skipped (no cell signal)
+- [x] netboot.xyz over TFTP on dns-01 again, for PXE — #1466; the boot file answers on
+      10.1.20.23, both Kea servers send it on VLANs 10 and 20, HA `hot-standby` after the reload
 
 ### 9. Cleanup
 

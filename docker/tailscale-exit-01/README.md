@@ -75,12 +75,13 @@ needs a backup.
    ```
 
 7. Put the state in the volume before doco-cd starts Tailscale, with the labels Compose sets,
-   then delete the copy:
+   give it the volume's SELinux label (written by `install`, it gets `container_var_lib_t`, and
+   tailscaled fails with `permission denied` on it), then delete the copy:
 
    ```sh
    /usr/bin/ssh tailscale-exit-01.internal.greyrock.io 'sudo docker volume create --label com.docker.compose.project=02-tailscale --label com.docker.compose.volume=state 02-tailscale_state'
    /usr/bin/ssh dns-02.internal.greyrock.io 'sudo cat /root/tailscaled.state' | /usr/bin/ssh tailscale-exit-01.internal.greyrock.io 'sudo install -m 0600 /dev/stdin /var/lib/docker/volumes/02-tailscale_state/_data/tailscaled.state'
-   /usr/bin/ssh tailscale-exit-01.internal.greyrock.io 'sudo sha256sum /var/lib/docker/volumes/02-tailscale_state/_data/tailscaled.state'
+   /usr/bin/ssh tailscale-exit-01.internal.greyrock.io 'd=/var/lib/docker/volumes/02-tailscale_state/_data; sudo chcon --reference=$d $d/tailscaled.state; sudo sha256sum $d/tailscaled.state'
    /usr/bin/ssh dns-02.internal.greyrock.io 'sudo rm /root/tailscaled.state'
    ```
 
