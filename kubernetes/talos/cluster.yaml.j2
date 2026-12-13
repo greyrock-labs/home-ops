@@ -187,6 +187,10 @@ kind: KubeletConfig
 config:
   crashLoopBackOff:
     maxContainerRestartPeriod: 60s
+  # The default high threshold (85% used) equals the imagefs.available<15% eviction line,
+  # so disk pressure taints the node before image GC runs. Collect well ahead of it.
+  imageGCHighThresholdPercent: 70
+  imageGCLowThresholdPercent: 60
   imageMaximumGCAge: 168h
   maxParallelImagePulls: 3
   maxPods: 200
