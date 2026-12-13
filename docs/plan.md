@@ -20,7 +20,8 @@ This plan is deleted when its last item is done.
   checked. Cleanup (step 9): `forge` off and out of NetBox with the NUC5s, the NixOS-only rule,
   services, names and records removed, checked.
 - **In flight:** nothing.
-- **Next step:** fluxer (step 10).
+- **Next step:** Scrypted off the Mac mini (step 11), starting 2026-12-14; fluxer (step 10)
+  is still open.
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -398,12 +399,11 @@ were before #1400; the `HTTPClient` class stays.
 ### 9. Cleanup
 
 - [x] `forge` off and out of NetBox, and the NUC5s out of NetBox (spares are not kept there);
-      `builder`'s and `forge`'s scrape targets removed (#1407, this PR) — 2026-12-13: the owner
-      powered `forge` off; not wiped, since any reuse starts with a reinstall over the disk (its
-      disk still holds forge's NixOS secrets and Forgejo's `SECRET_KEY`: wipe before it leaves
-      the house). NetBox devices 20, 22 and 23 and addresses 10.1.20.31 and .32 deleted; Kea on
-      both servers rewrote 125 reservations, and Technitium has no `forge` A or PTR. Port
-      `1/1/3` on office-c08zp lost its `forge` name (still VLAN 20, saved)
+      `builder`'s and `forge`'s scrape targets removed (#1407, #1468) — 2026-12-13: the owner
+      powered `forge` off. NetBox devices 20, 22 and 23 and addresses 10.1.20.31 and .32
+      deleted; Kea on both servers rewrote 125 reservations, and Technitium has no `forge` A or
+      PTR. Port `1/1/3` on office-c08zp lost its `forge` name (still VLAN 20, saved); TargetDown
+      for both exporters cleared 01:11 EST after the targets went
 - [x] office-gw: the attic rule and other rules only the NixOS hosts used removed — both resolvers'
       attic rules, Caddy routes (`10.254.53.129`, `.130`) and peer addresses removed 2026-12-12;
       2026-12-13: the last one, `public edge: public-edge to attic on builder` (10.1.20.27:8080),
@@ -419,16 +419,19 @@ were before #1400; the `HTTPClient` class stays.
 
 ### 10. fluxer
 
-Still Debian, never on NixOS; last.
+Still Debian, never on NixOS.
 
 - [ ] fluxer on Fedora IoT like public-edge, with node-exporter scraped (no smartctl-exporter)
       and `custom/gafam-asn` in its CrowdSec
+
+### 11. Scrypted off the Mac mini
+
+- [ ] Replace the Mac mini with an Intel machine that runs Scrypted from doco-cd and is still a
+      cluster node. Details when started.
 - [ ] This plan deleted
 
 ## Later, after this plan
 
-- [ ] Replace the Mac mini with an Intel machine that runs Scrypted from doco-cd and is still a
-      cluster node. Details when started.
 - [x] Renovate automerges on Kritika's per-PR score, and renovate-steward is retired. —
       2026-12-12: Kritika gates every PR at 5 (#1447, #1448), branch protection on five
       repositories, high-risk list (#1449), automerge in the shared preset (renovate-config#6),
