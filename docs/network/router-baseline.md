@@ -228,8 +228,11 @@ address to NetBox with the `dhcp-reservation` tag, the description, the comment 
 ### Network boot
 
 The router serves no TFTP: it has no `/ip tftp` entries, and the `tftp` firewall
-service-port (conntrack helper) is disabled. UEFI HTTP boot loads netboot.xyz from
-`boot.netboot.xyz`: Kea's `HTTPClient` class sends the boot file URL
+service-port (conntrack helper) is disabled. netboot.xyz runs on dns-01
+(`docker/dns-01/08-netbootxyz`): Kea's VLAN 10 and 20 subnets set `next-server` to
+10.1.20.23 and `boot-file-name` to `netboot.xyz-snponly.efi`. Both VLANs are routed by
+office-crs309, so PXE traffic does not cross the router. UEFI HTTP boot loads netboot.xyz
+from `boot.netboot.xyz`: Kea's `HTTPClient` class sends the boot file URL
 ([docker/dns-01/README.md](../../docker/dns-01/README.md#network-boot)).
 
 ## Containers

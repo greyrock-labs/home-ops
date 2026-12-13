@@ -52,11 +52,11 @@ needs a backup.
    /usr/bin/ssh dns-02.internal.greyrock.io 'sudo sha256sum /root/tailscaled.state'
    ```
 
-2. Boot netboot.xyz from the BMC console over UEFI HTTP boot (Kea's `HTTPClient` class, see
-   [dns-01's README](../dns-01/README.md#network-boot)). In the BIOS setup, under Network Stack,
-   turn on IPv4 HTTP; the firmware lists only PXE entries otherwise, and nothing at home serves
-   TFTP. Set netboot.xyz's Fedora mirror in its iPXE shell and start Fedora 44 Server's text
-   install as in dns-01's README, Reinstall step 2.
+2. Boot netboot.xyz from the BMC console over PXE (F11, the `UEFI: PXE IP4` entry for `eno1`).
+   The board has no UEFI HTTP boot; dns-01's `08-netbootxyz` serves the boot file over TFTP (see
+   [dns-01's README](../dns-01/README.md#network-boot)), so dns-01 must be up. Set netboot.xyz's
+   Fedora mirror in its iPXE shell and start Fedora 44 Server's text install as in dns-01's
+   README, Reinstall step 2.
 3. In Anaconda's shell (Ctrl+B, then 2), start sshd with your key. The BMC console cannot paste,
    so serve a short script from the workstation (`python3 -m http.server` in a directory holding
    it) that writes `/root/.ssh/authorized_keys` and starts sshd as in dns-01's README, Reinstall

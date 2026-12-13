@@ -1,0 +1,30 @@
+---
+# netboot.xyz for PXE clients on VLANs 10 and 20 (Kea's next-server). The image
+# downloads the boot files and menus of MENU_VERSION into the config volume on
+# first start. Its dnsmasq serves TFTP only (no DNS, no DHCP; Kea does DHCP),
+# published on dns-01's main address; --tftp-single-port keeps the transfer on
+# port 69 so it works through Docker's NAT. The web UI (3000) is reached through
+# Traefik at https://dns-01-netboot.greyrock.io; its nginx (80) is not exposed.
+networks:
+  apps:
+    name: apps
+    external: true
+services:
+  netbootxyz:
+    container_name: netbootxyz
+    environment:
+      MENU_VERSION: 3.0.3
+      TFTPD_OPTS: --tftp-single-port
+      TZ: America/New_York
+    image: ghcr.io/netbootxyz/netbootxyz:0.7.6-nbxyz29
+    networks:
+      - apps
+    ports:
+      - 10.1.20.23:69:69/udp
+    restart: unless-stopped
+    volumes:
+      - assets:/assets
+      - config:/config
+volumes:
+  assets:
+  config:

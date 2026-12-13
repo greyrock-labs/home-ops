@@ -379,7 +379,12 @@ Forgejo runner, from what the Forgejo cutover showed (checked 2026-12-12):
 
 ### 8. tailscale-exit-01
 
-- [ ] Restored from #1379 for Fedora IoT, its Tailscale state carried over
+Its Supermicro board has no UEFI HTTP boot, only PXE, so dns-01's `08-netbootxyz` (TFTP) and the
+VLAN 10 and 20 subnets' `next-server` and `boot-file-name`, left out in step 5, come back as they
+were before #1400; the `HTTPClient` class stays.
+
+- [ ] Restored from #1379 for Fedora IoT, its Tailscale state carried over — restored in #1465
+- [ ] netboot.xyz over TFTP on dns-01 again, for PXE
 
 ### 9. Cleanup
 

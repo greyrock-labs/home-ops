@@ -43,6 +43,7 @@ on the first, and Kea on the second, which the DHCP relays send to.
   `smartctl-exporter` ScrapeConfigs in `kubernetes/apps/observability/kube-prometheus-stack`.
   On dns-01 node-exporter's textfile collector also reads `/var/lib/node-exporter`.
 - `07-backup` (dns-01 only): nightly encrypted Technitium backup to R2; see "Backups" below.
+- `08-netbootxyz` (dns-01 only): netboot.xyz for PXE clients; see "Network boot" below.
 
 ## Kea DHCP
 
@@ -200,11 +201,29 @@ container and loopback networks.
 
 ## Network boot
 
+Kea's VLAN 10 and 20 subnets send PXE clients to `next-server` 10.1.20.23 (dns-01's main
+address) with `boot-file-name` `netboot.xyz-snponly.efi` (UEFI with the firmware's network
+driver). `08-netbootxyz` serves it over TFTP, along with `netboot.xyz.efi` (iPXE's own
+drivers) and `netboot.xyz.kpxe` (BIOS); a client that needs one of those has to ask for it by
+name. The menus and installers then load from `boot.netboot.xyz` over HTTPS.
+
 Kea's `HTTPClient` class answers UEFI HTTP boot (vendor class starting `HTTPClient`) with
 vendor class `HTTPClient` and the boot file `http://boot.netboot.xyz/ipxe/netboot.xyz-snponly.efi`, so a
-machine boots netboot.xyz from the internet with no ISO and no TFTP. A class's boot file
-overrides the subnet's, and the subnets set none. Nothing at home serves TFTP; PXE clients get
-no boot file.
+machine that can boot over HTTP needs no TFTP. A class's boot file overrides the subnet's.
+Machines without HTTP boot, such as tailscale-exit-01's Supermicro board, use PXE.
+
+The image downloads the boot files and menus of its `MENU_VERSION` into its `config` volume
+on first start only: after changing `MENU_VERSION`, update the menus from the web UI or
+delete the volume. Its dnsmasq runs TFTP only (no DNS and no DHCP), on 10.1.20.23:69/udp
+published by Docker, with `--tftp-single-port` so the transfer stays on port 69 through
+Docker's NAT. The web UI, which has no login, is
+`https://dns-01-netboot.greyrock.io` through Traefik. Its nginx is not exposed.
+
+Test a boot file from any VLAN 10 or 20 host:
+
+```sh
+curl -s -o /dev/null -w '%{size_download}\n' tftp://10.1.20.23/netboot.xyz-snponly.efi
+```
 
 ## Backups
 
@@ -235,8 +254,8 @@ parts to restore.
 The playbook opens SSH, DNS, DHCP and DHCPv6 in the public zone, Technitium's HTTPS API
 (53443) only to the other node's address, for clustering, and Kea's HA port (8005)
 only to the other node's two addresses: its main one, which the HA traffic actually comes
-from, and its Kea address. node-exporter's 9100 is open to everyone, as on nas. Traefik's 80/443 are
-published by Docker, whose firewalld zone accepts them; the playbook does not open them.
+from, and its Kea address. node-exporter's 9100 is open to everyone, as on nas. Traefik's 80/443 and
+netboot.xyz's TFTP (69/udp, dns-01 only) are published by Docker, whose firewalld zone accepts them; the playbook does not open them.
 
 ## Reinstall
 
