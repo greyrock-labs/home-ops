@@ -17,8 +17,9 @@ This plan is deleted when its last item is done.
   the cluster with `forge`'s database and repositories (#1439, #1440), checked; Forgejo on `forge`
   stopped with its mirrors off, kept until step 9. Forgejo runner back on the cluster (#1444),
   checked.
-- **In flight:** nothing.
-- **Next step:** tailscale-exit-01 (step 8).
+- **In flight:** tailscale-exit-01 (step 8): restored for Fedora IoT; the install follows the
+  merge, and its result is ticked in a follow-up.
+- **Next step:** cleanup (step 9).
 - **Open questions for the owner:** none.
 
 ## How the work runs

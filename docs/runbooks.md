@@ -147,9 +147,10 @@ their backups on their own.
 ## Rebuild a Docker host
 
 1. Reinstall the operating system: TrueNAS SCALE on `nas`, the RackNerd image on `fluxer`
-   (Debian 13), and Fedora IoT on `public-edge` ([its reinstall](../ansible/public-edge/README.md#reinstall))
-   and `resolver-01` and `resolver-02` ([their reinstall](../ansible/dns-upstream/README.md#reinstall)),
-   and `dns-01` and `dns-02` ([their reinstall](../docker/dns-01/README.md#reinstall)).
+   (Debian 13), and Fedora IoT on `public-edge` ([its reinstall](../ansible/public-edge/README.md#reinstall)),
+   `resolver-01` and `resolver-02` ([their reinstall](../ansible/dns-upstream/README.md#reinstall)),
+   `dns-01` and `dns-02` ([their reinstall](../docker/dns-01/README.md#reinstall)), and
+   `tailscale-exit-01` ([its reinstall](../docker/tailscale-exit-01/README.md#reinstall)).
    fluxer's image ships root only with password logins; its first playbook run goes in as root
    with `-e bootstrap_user=root -k` and creates `todd`.
 2. Run the host's playbook: `ansible/<host>/playbook.yaml`, `ansible/dns/playbook.yaml` (with its
@@ -157,13 +158,14 @@ their backups on their own.
    [public-edge](../docker/public-edge/README.md),
    [fluxer](../docker/fluxer/README.md),
    [resolver-01](../docker/resolver-01/README.md),
-   [resolver-02](../docker/resolver-02/README.md), [dns-01 and dns-02](../docker/dns-01/README.md)).
+   [resolver-02](../docker/resolver-02/README.md), [dns-01 and dns-02](../docker/dns-01/README.md),
+   [tailscale-exit-01](../docker/tailscale-exit-01/README.md)).
 3. doco-cd, installed by the playbook, deploys the host's stacks from `main` within the hour.
 
 ## Upgrade doco-cd
 
 doco-cd is not deployed by doco-cd. After a doco-cd bump merges, run each host's playbook with
-the `doco-cd` tag: `nas`, `public-edge`, `fluxer`, `dns-01` and `dns-02` (`ansible/dns/`), and `resolver-01` and
+the `doco-cd` tag: `nas`, `public-edge`, `tailscale-exit-01`, `fluxer`, `dns-01` and `dns-02` (`ansible/dns/`), and `resolver-01` and
 `resolver-02` (`ansible/dns-upstream/`). For example:
 
 ```sh
