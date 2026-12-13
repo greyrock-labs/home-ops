@@ -26,7 +26,7 @@ spec:
           app:
             image:
               repository: ghcr.io/wiresage/mikrotik-mcp
-              tag: 0.34.1@sha256:6fdf64808ad94ba16dcd5119a8b9dcb6b6cd8afe588737c14423641626f18e44
+              tag: 0.36.0@sha256:fefc29737852c992eb2e6d704499645362ce09250c462f0e058ef473a7d8c55b
             env:
               MIKROTIK_INVENTORY_FILE: /config/inventory.yaml
               # Host-header allowlist for DNS-rebinding protection; agentgateway
