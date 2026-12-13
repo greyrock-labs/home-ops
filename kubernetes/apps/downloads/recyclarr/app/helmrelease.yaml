@@ -124,3 +124,7 @@ spec:
         name: recyclarr-custom-formats
         globalMounts:
           - path: /config/custom-formats
+      tmpfs:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
