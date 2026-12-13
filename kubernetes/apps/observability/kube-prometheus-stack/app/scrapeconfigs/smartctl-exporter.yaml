@@ -9,7 +9,6 @@ spec:
     - targets:
         - dns-01.internal.greyrock.io:9633
         - dns-02.internal.greyrock.io:9633
-        - forge.internal.greyrock.io:9633
         - nas.internal.greyrock.io:9633
         - tailscale-exit-01.internal.greyrock.io:9633
   metricsPath: /metrics

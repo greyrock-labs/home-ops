@@ -41,6 +41,7 @@ Everything the syncs do not own, in the same task as the change on the device:
   Kea configuration and MAC addresses are never committed to this repository.
 - **DNS names** for anything on `internal.greyrock.io`: the `dns_name` of its IP address.
 - **New devices, cables, VLANs and prefixes.**
+- **Retired hardware is deleted**, with its addresses and services. Spares are not kept in NetBox.
 
 ## For agents
 

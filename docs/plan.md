@@ -15,11 +15,12 @@ This plan is deleted when its last item is done.
   checked; dns-01 on Fedora IoT and Docker on `builder` (#1433, #1434), checked; the resolvers'
   Gatus on the Watchdog heartbeat (#1461), tested. Forgejo back on
   the cluster with `forge`'s database and repositories (#1439, #1440), checked; Forgejo on `forge`
-  stopped with its mirrors off, kept until step 9. Forgejo runner back on the cluster (#1444),
+  stopped with its mirrors off, then powered off in step 9. Forgejo runner back on the cluster (#1444),
   checked. tailscale-exit-01 on Fedora IoT and Docker with its Tailscale identity (#1465, #1466),
-  checked.
+  checked. Cleanup (step 9): `forge` off and out of NetBox with the NUC5s, the NixOS-only rule,
+  services, names and records removed, checked.
 - **In flight:** nothing.
-- **Next step:** cleanup (step 9).
+- **Next step:** fluxer (step 10).
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -396,14 +397,25 @@ were before #1400; the `HTTPClient` class stays.
 
 ### 9. Cleanup
 
-- [ ] `forge` wiped and marked spare in NetBox, and the NUC5s marked spare; `builder`'s and
-      `forge`'s scrape targets removed (#1407)
-- [ ] office-gw: the attic rule and other rules only the NixOS hosts used removed — both resolvers'
-      attic rules, Caddy routes (`10.254.53.129`, `.130`) and peer addresses removed 2026-12-12
-- [ ] NetBox: services the nix-config DNS job created, and `greyrock.io` `dns_name`s added for
-      NixOS, removed (nothing reads them after the dns-sync revert)
-- [ ] Cloudflare: the public `docs.greyrock.io` CNAME (to `ingress-ext.greyrock.io`) served
-      nix-config's documentation on `forge`; nothing serves it now
+- [x] `forge` off and out of NetBox, and the NUC5s out of NetBox (spares are not kept there);
+      `builder`'s and `forge`'s scrape targets removed (#1407, this PR) — 2026-12-13: the owner
+      powered `forge` off; not wiped, since any reuse starts with a reinstall over the disk (its
+      disk still holds forge's NixOS secrets and Forgejo's `SECRET_KEY`: wipe before it leaves
+      the house). NetBox devices 20, 22 and 23 and addresses 10.1.20.31 and .32 deleted; Kea on
+      both servers rewrote 125 reservations, and Technitium has no `forge` A or PTR. Port
+      `1/1/3` on office-c08zp lost its `forge` name (still VLAN 20, saved)
+- [x] office-gw: the attic rule and other rules only the NixOS hosts used removed — both resolvers'
+      attic rules, Caddy routes (`10.254.53.129`, `.130`) and peer addresses removed 2026-12-12;
+      2026-12-13: the last one, `public edge: public-edge to attic on builder` (10.1.20.27:8080),
+      removed; nothing else matches forge, attic, comin, nix or 10.1.20.27/.31–.33
+- [x] NetBox: services the nix-config DNS job created, and `greyrock.io` `dns_name`s added for
+      NixOS, removed (nothing reads them after the dns-sync revert) — 2026-12-13: the four
+      `nix-config` services and the tag deleted; 10.1.20.33 (`dns-01-ingress-int`, no longer on
+      dns-01) deleted; role `Server` described as managed from home-ops.
+      `public-edge.vps.greyrock.io` stays: it is public-edge's SSH name
+- [x] Cloudflare: the public `docs.greyrock.io` CNAME (to `ingress-ext.greyrock.io`) served
+      nix-config's documentation on `forge`; nothing serves it now — 2026-12-13: deleted;
+      `git.greyrock.io`'s stale `nix-config` comment cleared
 
 ### 10. fluxer
 
