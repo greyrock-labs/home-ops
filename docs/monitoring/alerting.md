@@ -21,7 +21,9 @@ fluxer, public-edge, resolver-01 and resolver-02) are a status page only.
 
 Alertmanager routing (`alertmanagerconfig.yaml`):
 
-- `Watchdog` (always firing) goes to the `public-edge-heartbeat` webhook every 2m30s; see below.
+- `Watchdog` (always firing) goes to the `gatus-heartbeat` receiver every 2m30s: one webhook
+  each to the Gatus on public-edge, resolver-01 and resolver-02 (their `home/heartbeat`), with
+  its own token from 1Password `Gatus`; see below.
 - `InfoInhibitor` goes nowhere.
 - Everything else goes to Pushover, warnings included. Critical inhibits warning for the same
   `alertname` and `namespace`. Repeats every 12h.
@@ -79,7 +81,7 @@ Two endpoints, both alerting (3 failures to alert, 2 successes to resolve):
   whose caddy-l4 passes it to home's envoy-external (10.1.25.41), which serves the cluster
   Gatus. This checks the whole public edge path end to end.
 
-public-edge itself going down: the Watchdog webhook fails and
+public-edge itself going down: its Watchdog webhook fails and
 `AlertmanagerClusterFailedToSendAlerts` (critical, 5m) fires to Pushover. The alert names
 Alertmanager, not public-edge.
 
@@ -91,18 +93,34 @@ means no answer.
 
 ## resolver-01 and resolver-02 Gatus
 
-Each VPS watches home DNS over its tunnel and resolves through Quad9, not home DNS, so it
+Each VPS takes the Watchdog heartbeat and watches home DNS over its tunnel, and resolves through Quad9, not home DNS, so it
 still alerts when every home resolver is down. Status pages: `https://status-resolver-01.greyrock.io`,
 `https://status-resolver-02.greyrock.io` (Internal only).
 
-- `home-dns/tunnel to home`: ping of the router's tunnel end (10.254.53.1 / .5); alerts
-  "<host> tunnel to home is down".
-- Four suites, one per check: dns-01 and dns-02 × `dns-probe.internal.greyrock.io` (must be
-  192.0.2.1) and `cloudflare.com`. Each pings the tunnel first; when that fails the DNS step is
-  skipped and sends nothing, so a tunnel loss gives one alert, not four. A real home DNS
+- `home/heartbeat`: external endpoint, 5m heartbeat, as on public-edge. The cluster's Watchdog
+  pushes to `https://status-resolver-0N.greyrock.io` over the tunnel (from kerfuffle,
+  10.1.20.10, allowed to 443 on `wg-home`), so it alerts when the tunnel, home's internet, the
+  cluster or Alertmanager stops. Token: 1Password `Infrastructure - Automation/Gatus`,
+  `resolver_0N_home_heartbeat_token`.
+- Four DNS checks, every 1m: dns-01 and dns-02 × `dns-probe.internal.greyrock.io` (must be
+  192.0.2.1) and `cloudflare.com`. They have no tunnel gate: the cluster alerts on the tunnel
+  itself, and a home DNS server can fail while the heartbeat stays green. A real home DNS
   failure alerts from both VPSs.
 
-Default alert: 3 failures at 1m, 2 successes to resolve.
+Default alert: 3 failures to alert, 2 successes to resolve; the heartbeat fails once for each 5m
+without a push.
+
+### A dead VPS or tunnel
+
+- A resolver's tunnel down: in the cluster, `UpstreamDnsDegraded` (the `wg_upstream` ping and
+  `dns_upstream` probe) and, since that resolver's webhook fails, `AlertmanagerFailedToSendAlerts`
+  and `AlertmanagerClusterFailedToSendAlerts`; on the resolver, its four DNS checks and
+  `home/heartbeat`.
+- A resolver VPS down: the same cluster alerts, plus `TargetDown` for its node-exporter; its own
+  Gatus sends nothing.
+- public-edge down: Alertmanager's webhook to it fails, as described under public-edge Gatus.
+- Home's internet, the cluster or Alertmanager down: all three Gatus alert on `home/heartbeat`;
+  the resolvers still reach Pushover, as they resolve through Quad9.
 
 ## gatus-cadshosting (fluxer)
 

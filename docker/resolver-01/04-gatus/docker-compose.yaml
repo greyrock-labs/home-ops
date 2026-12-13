@@ -2,7 +2,8 @@
 # Watches home DNS (dns-01, dns-02) from outside the house, over wg-home, and
 # alerts through Pushover. This VPS resolves through Quad9, not home
 # DNS, so alerts still go out when both home resolvers are down. Host
-# networking; the status page listens on 127.0.0.1 only.
+# networking; the status page listens on 127.0.0.1 only, behind Traefik, which
+# also takes Alertmanager's Watchdog heartbeat (https://status-resolver-01.greyrock.io).
 name: gatus
 
 services:
@@ -14,6 +15,7 @@ services:
     environment:
       GATUS_DELAY_START_SECONDS: 5
       GATUS_CONFIG_PATH: /config
+      HEARTBEAT_TOKEN: ${GATUS_HEARTBEAT_TOKEN}
       PUSHOVER_TOKEN: ${GATUS_PUSHOVER_TOKEN}
       PUSHOVER_USER_KEY: ${GATUS_PUSHOVER_KEY}
     volumes:

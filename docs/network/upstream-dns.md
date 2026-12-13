@@ -77,7 +77,8 @@ On each VPS (`ansible/dns-upstream/`):
   the router side, dns-01, dns-02, kerfuffle (10.1.20.10, the blackbox probe source and
   Prometheus) and Internal (10.1.10.0/24, for the consoles).
 - firewalld: public SSH (22/tcp) only. In the `wg-home` zone: 53 udp/tcp from dns-01, dns-02
-  and kerfuffle; 443/tcp from Internal; 9100/tcp (node-exporter) from kerfuffle.
+  and kerfuffle; 443/tcp from Internal and from kerfuffle (Alertmanager's Watchdog heartbeat to
+  Gatus); 9100/tcp (node-exporter) from kerfuffle.
 - Docker starts after `wg-quick@wg-home` (a drop-in), so the stacks can bind the tunnel address.
 - CrowdSec agent and firewall bouncer containers report to the cluster LAPI; countries are
   geo-blocked as on public-edge.

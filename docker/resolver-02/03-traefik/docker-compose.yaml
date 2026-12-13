@@ -2,7 +2,7 @@
 # Serves the Technitium console (https://resolver-02.greyrock.io)
 # and Gatus (https://status-resolver-02.greyrock.io) on the tunnel address
 # only. Host networking so it can reach both on 127.0.0.1 and so firewalld governs
-# it (443 on wg-home from the admin network).
+# it (443 on wg-home from the admin network, and from kerfuffle for the heartbeat).
 configs:
   gatus:
     content: |

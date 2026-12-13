@@ -16,8 +16,10 @@ This plan is deleted when its last item is done.
   the cluster with `forge`'s database and repositories (#1439, #1440), checked; Forgejo on `forge`
   stopped with its mirrors off, kept until step 9. Forgejo runner back on the cluster (#1444),
   checked.
-- **In flight:** nothing.
-- **Next step:** tailscale-exit-01 (step 8); the resolvers' Gatus heartbeat (step 5) waits.
+- **In flight:** the resolvers' Gatus take the Watchdog heartbeat (step 5): heartbeat in, tunnel
+  check and the DNS checks' tunnel gate out; Alertmanager's `gatus-heartbeat` receiver; 443 from
+  kerfuffle on `wg-home` (applied to both resolvers 2026-12-12); then the tunnel-loss test.
+- **Next step:** tailscale-exit-01 (step 8).
 - **Open questions for the owner:** none.
 
 ## How the work runs

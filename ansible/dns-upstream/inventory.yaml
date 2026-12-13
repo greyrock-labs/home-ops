@@ -16,6 +16,9 @@ all:
     # kerfuffle: Prometheus scrapes node-exporter on the tunnel address.
     wg_metrics_sources:
       - 10.1.20.10
+    # kerfuffle: Alertmanager pushes the Watchdog heartbeat to Gatus through Traefik.
+    wg_heartbeat_sources:
+      - 10.1.20.10
   # update_reboot_time: Sunday reboot into a staged update, an hour apart so home
   # never loses both resolvers at once.
   hosts:

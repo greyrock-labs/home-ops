@@ -157,7 +157,8 @@ After a reinstall or a change to the stacks:
   succeeds.
 - Nothing answers DNS on the public address: public-edge's Gatus checks `resolver-02 not an open
   resolver` and `no public dns` are green.
-- Gatus on the host is green: `https://status-resolver-02.greyrock.io` from Internal.
+- Gatus on the host is green, `home/heartbeat` included: `https://status-resolver-02.greyrock.io`
+  from Internal.
 - CrowdSec reads logs, not only runs. Every source shows lines read:
   `sudo docker exec crowdsec cscli metrics show acquisition`. On the LAPI, machine
   `resolver-02` and bouncer `resolver_02` show a recent heartbeat.
@@ -173,7 +174,8 @@ After a reinstall or a change to the stacks:
 - firewalld is the whole policy: Technitium, Traefik and node-exporter use host networking and
   publish nothing through Docker. The `public` zone allows only SSH. The tunnel is in its own
   `wg-home` zone, which allows DNS from dns-01, dns-02 and kerfuffle, 443 (Traefik) from
-  Internal, and 9100 (node-exporter) from kerfuffle.
+  Internal and from kerfuffle (Alertmanager's Watchdog heartbeat to Gatus), and 9100
+  (node-exporter) from kerfuffle.
 - Docker comes from the Fedora `moby-engine` package. Two systemd drop-ins: dockerd starts
   without `--selinux-enabled`, because CrowdSec reads `/var/log` and the journal through bind
   mounts, and it starts after `wg-quick@wg-home`, so the stacks can bind the tunnel address.

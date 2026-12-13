@@ -204,8 +204,9 @@
 
     # Nothing is published through Docker here: Technitium, Traefik and node-exporter use host
     # networking, so firewalld is the whole policy. On the public address only SSH is open. DNS,
-    # the consoles and node-exporter are open on wg-home only, to the home hosts that use them;
-    # nothing answers DNS on the public address even if Technitium's own bind or ACL is wrong.
+    # the consoles, the Gatus heartbeat and node-exporter are open on wg-home only, to the home
+    # hosts that use them; nothing answers DNS on the public address even if Technitium's own bind
+    # or ACL is wrong.
     - name: firewall
       tags:
         - firewall
@@ -261,6 +262,15 @@
             immediate: true
             state: enabled
           loop: "{{ wg_admin_sources }}"
+
+        - name: firewall | Allow Traefik (Gatus heartbeat) from Alertmanager on wg-home
+          ansible.posix.firewalld:
+            zone: wg-home
+            rich_rule: "rule family=\"ipv4\" source address=\"{{ item }}\" port port=\"443\" protocol=\"tcp\" accept"
+            permanent: true
+            immediate: true
+            state: enabled
+          loop: "{{ wg_heartbeat_sources }}"
 
         - name: firewall | Allow node-exporter from Prometheus on wg-home
           ansible.posix.firewalld:
