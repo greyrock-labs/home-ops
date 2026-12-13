@@ -63,8 +63,10 @@ cluster. Network gear sends syslog to `10.1.25.44:514` (UDP); see [Syslog](../ne
 - The cluster Gatus at `https://status.greyrock.io` is a status page only. It sends no alerts.
 - Gatus on `public-edge` checks home from outside, including a heartbeat from the cluster's
   Alertmanager Watchdog, and checks that `resolver-01` and `resolver-02` are not open resolvers.
-- Gatus on `resolver-01` and `resolver-02` takes the same heartbeat over its tunnel, and alerts when
-  every home resolver is down, which is when the cluster cannot reach Pushover itself.
+- Gatus on `resolver-01` and `resolver-02` takes the same heartbeat over its tunnel, and checks that
+  dns-01 and dns-02 resolve outside names. Both alert when the cluster cannot reach Pushover
+  itself: the heartbeat when home DNS is down, the public-name checks when it answers only its own
+  names.
 - gatus-cadshosting watches Fluxer on the `fluxer` VPS.
 
 Details, and how to add a check that alerts: [Alerting](alerting.md).

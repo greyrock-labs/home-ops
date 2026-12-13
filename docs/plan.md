@@ -12,13 +12,12 @@ This plan is deleted when its last item is done.
 - **Done:** this plan (#1414); public-edge on Fedora IoT and Docker (#1415, #1416), checked;
   resolver-02 on Fedora IoT and Docker (#1418, #1419), checked; resolver-01 on Fedora IoT and
   Docker (#1424, #1425), checked; dns-02 on Fedora IoT and Docker on the third NUC13 (#1428),
-  checked; dns-01 on Fedora IoT and Docker on `builder` (#1433, #1434), checked. Forgejo back on
+  checked; dns-01 on Fedora IoT and Docker on `builder` (#1433, #1434), checked; the resolvers'
+  Gatus on the Watchdog heartbeat (#1461), tested. Forgejo back on
   the cluster with `forge`'s database and repositories (#1439, #1440), checked; Forgejo on `forge`
   stopped with its mirrors off, kept until step 9. Forgejo runner back on the cluster (#1444),
   checked.
-- **In flight:** the resolvers' Gatus take the Watchdog heartbeat (step 5): heartbeat in, tunnel
-  check and the DNS checks' tunnel gate out; Alertmanager's `gatus-heartbeat` receiver; 443 from
-  kerfuffle on `wg-home` (applied to both resolvers 2026-12-12); then the tunnel-loss test.
+- **In flight:** nothing.
 - **Next step:** tailscale-exit-01 (step 8).
 - **Open questions for the owner:** none.
 
@@ -264,8 +263,15 @@ dns-01, from what dns-02 showed:
       names, and the `dns_name`s of `10.254.53.129` and `10.254.53.130`. Likewise dns-02's dexd
       (`dns-02.greyrock.io`, `dns-02-kea-sync.greyrock.io`): remove services 6 and 7 and
       10.1.20.34 from NetBox — 2026-12-12: removed; every name resolves to its host
-- [ ] The resolvers' Gatus take the Watchdog heartbeat in place of their tunnel check, once
-      `status-resolver-0N.greyrock.io` resolves to them (allow 443 from kerfuffle on `wg-home`)
+- [x] The resolvers' Gatus take the Watchdog heartbeat in place of their tunnel check, once
+      `status-resolver-0N.greyrock.io` resolves to them (allow 443 from kerfuffle on `wg-home`) —
+      #1461 and this follow-up; 443 from kerfuffle applied 2026-12-12 (`--tags firewall`). Both
+      heartbeats green, pushes about every 4m, no webhook failures. Of their four home-DNS
+      checks only the two public-name checks stay (home DNS answering only its own names keeps the
+      heartbeats green while Alertmanager cannot reach Pushover); the cluster's blackbox probes
+      cover the rest, and both home DNS servers down stops the heartbeats. Tested: resolver-02's tunnel stopped 23:16–23:35 ET; `UpstreamDnsDegraded`,
+      the failed-to-send pair, `TargetDown` and the heartbeat (after 19 minutes) all fired, and
+      everything resolved within 3 minutes of the restart, with resolved notices
 - [x] dns-sync as before #1385; the `greyrock.io` records with the comment `netbox` that NixOS's
       dns-sync left in Technitium removed by hand, once dexd or the cluster publishes each name —
       2026-12-12: dns-sync syncs `internal.greyrock.io` only; the `netbox` records for dns-01,

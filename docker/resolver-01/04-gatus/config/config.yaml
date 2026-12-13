@@ -13,27 +13,17 @@ alerting:
     title: Gatus (resolver-01)
     user-key: ${PUSHOVER_USER_KEY}
 
-# dns-probe.internal.greyrock.io is a NetBox-managed record in home Technitium
-# (192.0.2.1, never routes): it answers only if Technitium itself is up.
-# cloudflare.com needs home Technitium's upstream path as well. These checks have
-# no tunnel gate: the cluster alerts on the tunnel itself (wg_upstream), and a
-# home DNS server can fail while the heartbeat stays green.
+# The cluster's Watchdog pushes to the heartbeat over the tunnel about every 4m,
+# so it fails when the tunnel, home's internet, the cluster or Alertmanager
+# stops. Home DNS is probed by the cluster's blackbox exporter; if both home DNS
+# servers fail outright, the cluster cannot resolve this host and the heartbeat
+# fails too.
 #
-# The cluster's Watchdog pushes to the heartbeat over the tunnel every 2m30s, so
-# it fails when the tunnel, home's internet, the cluster or Alertmanager stops.
+# The public-name checks cover what the heartbeat cannot: home DNS answering its
+# own names (the status-* names the heartbeat uses) but no outside names, so
+# Alertmanager cannot resolve Pushover. This VPS resolves through Quad9, so it
+# still alerts.
 endpoints:
-  - name: dns-01 | local name
-    group: home-dns
-    url: "10.1.20.23"
-    interval: 1m
-    dns:
-      query-name: dns-probe.internal.greyrock.io
-      query-type: A
-    conditions:
-      - "[DNS_RCODE] == NOERROR"
-      - "[BODY] == 192.0.2.1"
-    alerts:
-      - type: pushover
   - name: dns-01 | public name
     group: home-dns
     url: "10.1.20.23"
@@ -43,18 +33,6 @@ endpoints:
       query-type: A
     conditions:
       - "[DNS_RCODE] == NOERROR"
-    alerts:
-      - type: pushover
-  - name: dns-02 | local name
-    group: home-dns
-    url: "10.1.20.25"
-    interval: 1m
-    dns:
-      query-name: dns-probe.internal.greyrock.io
-      query-type: A
-    conditions:
-      - "[DNS_RCODE] == NOERROR"
-      - "[BODY] == 192.0.2.1"
     alerts:
       - type: pushover
   - name: dns-02 | public name
