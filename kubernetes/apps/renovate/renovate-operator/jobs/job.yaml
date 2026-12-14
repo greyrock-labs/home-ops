@@ -28,7 +28,7 @@ spec:
             "allowInternal": true
           }
         ]
-  image: ghcr.io/renovatebot/renovate:45.35.1
+  image: ghcr.io/renovatebot/renovate:45.35.2
   parallelism: 5
   provider:
     name: forgejo
