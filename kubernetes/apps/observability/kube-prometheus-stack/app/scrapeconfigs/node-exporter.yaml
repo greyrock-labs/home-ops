@@ -12,6 +12,7 @@ spec:
         - nas.internal.greyrock.io:9100
         - scrypted-worker.internal.greyrock.io:9100
         # Over their WireGuard tunnels; their firewalls let only kerfuffle's address in.
+        - fluxer.internal.greyrock.io:9100
         - public-edge.internal.greyrock.io:9100
         - resolver-01.internal.greyrock.io:9100
         - resolver-02.internal.greyrock.io:9100

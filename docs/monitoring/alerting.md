@@ -69,8 +69,8 @@ resolver-01/resolver-02. The resolver-01/resolver-02 probes carry a `host` label
 These jobs are excluded from `BlackboxProbeFailed`. With both home resolvers down the cluster
 cannot resolve Pushover; the resolver-01 and resolver-02 Gatus alert instead.
 
-Outside the LAN the node-exporters of public-edge, resolver-01 and resolver-02 are scraped, over
-their tunnels; no metrics from fluxer (the resolvers' DNS is probed over the tunnels).
+Outside the LAN the node-exporters of public-edge, fluxer, resolver-01 and resolver-02 are
+scraped, over their tunnels (the resolvers' DNS is probed over the tunnels too).
 
 ## public-edge Gatus
 
@@ -143,8 +143,8 @@ webhooks carry only the heartbeats, so they mean a Gatus (or the path to it) is 
 | `fluxer backup`                  | heartbeat from `fluxer-backup-sweep`, 25h; alerts on the first `success=false` or missed push, resolves on one success |
 | `trusttracker.cadshosting.com`   | none                                                                     |
 
-The fluxer VPS going down shows up as both Fluxer checks failing. There is no host monitoring
-(disk, memory) on fluxer.
+The fluxer VPS going down shows up as both Fluxer checks failing. Its host metrics (disk,
+memory) come from node-exporter, scraped over its tunnel.
 
 ## Adding an alert
 

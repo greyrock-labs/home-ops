@@ -565,11 +565,19 @@
             mode: "0600"
           no_log: true
 
-        # /usr is read-only on Fedora IoT; /usr/local is /var/usrlocal.
+        # /usr, /usr/local included, is read-only on Fedora IoT.
+        - name: backup | Create script directory
+          ansible.builtin.file:
+            path: /var/opt/fluxer-backup
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+
         - name: backup | Install sweep script
           ansible.builtin.template:
             src: fluxer-backup-sweep.sh.j2
-            dest: /usr/local/bin/fluxer-backup-sweep
+            dest: /var/opt/fluxer-backup/fluxer-backup-sweep
             owner: root
             group: root
             mode: "0755"

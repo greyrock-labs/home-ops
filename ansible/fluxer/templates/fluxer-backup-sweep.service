@@ -5,4 +5,4 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/fluxer-backup-sweep
+ExecStart=/var/opt/fluxer-backup/fluxer-backup-sweep

@@ -14,7 +14,8 @@ node-exporter.
 ## Reinstall
 
 Warning: a reinstall replaces the operating system and wipes `fluxer-data`. Fluxer is down from
-the last backup until the restore in step 8, and Caddy requests a new certificate.
+the last backup until the restore in step 8 (19 minutes on 2026-12-15), and Caddy requests a
+new certificate.
 
 Before you start:
 
@@ -45,7 +46,7 @@ Before you start:
 
 RackNerd offers no Fedora IoT, and its Fedora images are too old to run `bootc`. So Fedora IoT is
 installed over the running system with `bootc install to-existing-root` from a podman container.
-GRUB boots the disk (BIOS).
+GRUB boots the disk (BIOS, an MBR partition table, which bootc warns about but installs on).
 
 1. Copy the network configuration to the host. RackNerd has no DHCP, so Fedora IoT needs its
    static address before its first boot.
@@ -107,13 +108,12 @@ GRUB boots the disk (BIOS).
 
    Warning: the next command deletes files. Remove every name from the `ls` output except
    `boot`, `ostree`, `.bootc-aleph.json` and `lost+found`. If you remove one of the first three,
-   the VPS does not boot. For an old Debian system the list is about, with Debian's kernels and
-   GRUB in `/boot`:
+   the VPS does not boot. For an old Debian system the list is about (bootc already replaced
+   Debian's kernels and GRUB in `/boot`):
 
    ```sh
    cd /sysroot && rm -rf -- bin dev etc home initrd.img initrd.img.old lib lib64 media mnt opt proc root run sbin srv sys tmp usr var vmlinuz vmlinuz.old
-   rm -rf -- /sysroot/boot/grub /sysroot/boot/config-* /sysroot/boot/initrd.img-* /sysroot/boot/System.map-* /sysroot/boot/vmlinuz-*
-   ls -A /sysroot /sysroot/boot
+   ls -A /sysroot
    ```
 
 6. Run the bootstrap part of the playbook as root. This creates `todd`, writes the network
@@ -127,27 +127,15 @@ GRUB boots the disk (BIOS).
    packages. A staged deployment can fail to finalize and boot the old one; run the command
    again if it did.
 
-7. Bring up Docker and the backup tooling, without doco-cd:
-
-   ```sh
-   ansible-playbook -i fluxer.vps.greyrock.io, ansible/fluxer/playbook.yaml --tags wireguard,docker,backup
-   ```
-
-8. Restore Fluxer's data into a new `fluxer-data` volume, with the restore command from
-   [Restore](../../docker/fluxer/README.md#restore). No Fluxer container exists yet, so use the
-   image from `docker/fluxer/03-fluxer/docker-compose.yaml` in place of
-   `$(sudo docker inspect -f "{{.Config.Image}}" fluxer)`. Then delete the staged archive:
-
-   ```sh
-   sudo find /var/lib/docker/volumes/fluxer-data/_data/backups -type f -delete
-   ```
-
-9. Run the full playbook. It starts doco-cd, which deploys the stacks, Fluxer on the restored
-   volume.
+7. Run the full playbook. It brings up the tunnel and Docker, and starts doco-cd, which deploys
+   the stacks. Fluxer starts on an empty `fluxer-data`.
 
    ```sh
    ansible-playbook -i fluxer.vps.greyrock.io, ansible/fluxer/playbook.yaml
    ```
+
+8. Restore Fluxer's data with [Restore](../../docker/fluxer/README.md#restore): stop Fluxer, run
+   the restore command, start Fluxer, and delete anything left in the `backups` folder.
 
 ## Checks
 

@@ -36,9 +36,9 @@ Sources:
 - **Google Cloud:** stackdriver-exporter reads Gemini API usage for Scrypted's LLM plugin, every
   5 minutes.
 
-Outside the LAN the node-exporters of `public-edge`, `resolver-01` and `resolver-02` are scraped,
-over their tunnels; `fluxer` is watched by Gatus, and the DNS of `resolver-01` and `resolver-02` is
-probed over the tunnels.
+Outside the LAN the node-exporters of `public-edge`, `fluxer`, `resolver-01` and `resolver-02` are
+scraped, over their tunnels; Fluxer itself is watched by gatus-cadshosting, and the DNS of
+`resolver-01` and `resolver-02` is probed over the tunnels.
 
 prometheus-adapter exposes `probe_success` to Kubernetes as an external metric. The zeroscaler
 component uses it to scale NFS-dependent apps to zero while the NFS probe fails.
