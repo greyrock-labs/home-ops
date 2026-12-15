@@ -146,14 +146,13 @@ their backups on their own.
 
 ## Rebuild a Docker host
 
-1. Reinstall the operating system: TrueNAS SCALE on `nas`, the RackNerd image on `fluxer`
-   (Debian 13), and Fedora IoT on `public-edge` ([its reinstall](../ansible/public-edge/README.md#reinstall)),
+1. Reinstall the operating system: TrueNAS SCALE on `nas`, and Fedora IoT on `public-edge`
+   ([its reinstall](../ansible/public-edge/README.md#reinstall)), `fluxer`
+   ([its reinstall](../ansible/fluxer/README.md#reinstall)),
    `resolver-01` and `resolver-02` ([their reinstall](../ansible/dns-upstream/README.md#reinstall)),
    `dns-01` and `dns-02` ([their reinstall](../docker/dns-01/README.md#reinstall)), and
    `tailscale-exit-01` ([its reinstall](../docker/tailscale-exit-01/README.md#reinstall)) and
    `scrypted-worker` ([its reinstall](../docker/scrypted-worker/README.md#reinstall)).
-   fluxer's image ships root only with password logins; its first playbook run goes in as root
-   with `-e bootstrap_user=root -k` and creates `todd`.
 2. Run the host's playbook: `ansible/<host>/playbook.yaml`, `ansible/dns/playbook.yaml` (with its
    `inventory.yaml`) for dns-01 and dns-02, or `ansible/dns-upstream/playbook.yaml` for resolver-01 and resolver-02. Host-specific first steps are in each host's README ([nas](../docker/nas/README.md),
    [public-edge](../docker/public-edge/README.md),

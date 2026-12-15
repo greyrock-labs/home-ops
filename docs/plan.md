@@ -21,7 +21,7 @@ This plan is deleted when its last item is done.
   services, names and records removed, checked. Scrypted off the Mac mini (step 11):
   `scrypted-worker` on Fedora IoT with OpenVINO on its NPU (#1521 and this follow-up), checked
   without a person detection.
-- **In flight:** nothing.
+- **In flight:** fluxer (step 10): Fedora IoT, its tunnel `wg-fluxer` for node-exporter, data restored from R2.
 - **Next step:** fluxer (step 10), the last step before this plan is deleted.
 - **Open questions for the owner:** none.
 

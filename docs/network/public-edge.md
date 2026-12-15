@@ -219,10 +219,10 @@ subscribed in the Console.
 ### fluxer
 
 - The Fluxer VPS (`docker/fluxer/`, `ansible/fluxer/`). Its agent-only CrowdSec
-  container (`01-crowdsec`) parses host sshd from journald and Caddy's access logs from
-  `/var/log/caddy`, applies the `greyrock/home-wan` whitelist, and sends alerts to the
-  cluster LAPI as machine `fluxer`.
-- Its host firewall bouncer works like public-edge's (Ansible tag `crowdsec`), including the
+  container (`01-crowdsec`) parses host sshd from the host journal and Caddy's access logs from
+  `/var/log/caddy`, applies `custom/gafam-asn` and the `greyrock/home-wan` whitelist, and sends
+  alerts to the cluster LAPI as machine `fluxer`.
+- Its firewall bouncer (`04-crowdsec-bouncer`) is a container like public-edge's, including the
   `DOCKER-USER` chain that covers Caddy's and Fluxer's published ports.
 - It reaches `crowdsec-lapi.greyrock.io` through public-edge like any other client, and arrives
   as `192.3.55.67` for both the agent and the bouncer. If public-edge or home is down, the
@@ -276,9 +276,9 @@ and blather, is a complete example. `<host>` is the host's inventory name (`reso
    403 from `crowdsec-lapi.greyrock.io`.
 5. On the host: an agent-only `01-crowdsec` stack in `docker/<host>/`, copied from a
    neighbour, with `AGENT_USERNAME: <host>` and `CROWDSEC_AGENT_PASSWORD` from
-   `<host_>_machine_password` in the host's `.doco-cd.yaml` `external_secrets`. The firewall
-   bouncer is the host playbook's `crowdsec` tag; it reads `bouncer_key_<host_>` (see
-   `ansible/fluxer/playbook.yaml`).
+   `<host_>_machine_password` in the host's `.doco-cd.yaml` `external_secrets`, and a
+   firewall bouncer stack copied from `docker/public-edge/02-crowdsec-bouncer`, with
+   `CROWDSEC_BOUNCER_API_KEY` from `bouncer_key_<host_>`.
 6. After the cluster change is deployed, add the machine with the `cscli machines add`
    command above, using the host's name and password field. Machines are not registered from
    the environment.

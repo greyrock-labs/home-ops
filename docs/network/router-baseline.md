@@ -23,7 +23,9 @@ Interface addresses, VLANs and prefixes are in [NetBox](https://netbox.greyrock.
 (device `office-gw`). `ether1` is the WAN (Spectrum DHCP) and `wg-public-edge` is the
 WireGuard tunnel to public-edge; see [public-edge.md](public-edge.md). `wg-resolver-01`
 (10.254.53.1/30) and `wg-resolver-02` (10.254.53.5/30) are the tunnels to the upstream DNS
-resolvers; see [upstream-dns.md](upstream-dns.md). None of the three is in an interface list.
+resolvers; see [upstream-dns.md](upstream-dns.md). `wg-fluxer` (10.254.46.1/30, port 51833)
+is the tunnel to fluxer, for Prometheus's scrape of its node-exporter; see
+[fluxer](../../ansible/fluxer/README.md). None of the four is in an interface list.
 
 VLAN 1 carries no addresses; it is only the native VLAN that RSTP runs on.
 
@@ -108,7 +110,9 @@ so home's queries out and their replies pass, and nothing the VPSs start gets in
 sit above them: `dns to dns servers` (any source, so the VPSs' Gatus can query dns-01 and
 dns-02), and `upstream dns: resolver-01 dexd to dns-01 Technitium API` and `upstream dns:
 resolver-02 dexd to dns-01 Technitium API` (TCP 443 to 10.1.20.23 only, each from its own
-tunnel). Each peer allows only its VPS's tunnel address.
+tunnel). Each peer allows only its VPS's tunnel address. `fluxer: drop new from wg-fluxer`
+likewise lets kerfuffle's scrape in and nothing fluxer starts; `wireguard fluxer` accepts UDP
+51833 only from 192.3.55.67.
 
 Newly added rules can show the `I` (invalid) flag briefly while interface lists resolve.
 It clears on its own.

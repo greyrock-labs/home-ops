@@ -1,13 +1,17 @@
 # fluxer
 
-RackNerd VPS (Dallas, Debian 13, 192.3.55.67) that runs Fluxer for `fluxer.cadshosting.com`.
-It is independent of home: nothing here goes through the public-edge tunnel.
+RackNerd VPS (Dallas, Fedora IoT, 192.3.55.67) that runs Fluxer for `fluxer.cadshosting.com`.
+Public traffic does not go through home. Its own WireGuard tunnel to office-gw carries only
+Prometheus's scrape of node-exporter. The host is set up by `ansible/fluxer/`
+([README](../../ansible/fluxer/README.md), with the reinstall).
 
 | Stack         | Purpose                                                                                       |
 | ------------- | --------------------------------------------------------------------------------------------- |
-| `01-crowdsec` | Agent only; sshd (journald) and Caddy access logs to the cluster LAPI as machine `fluxer` |
+| `01-crowdsec` | Agent only; sshd (journald), Caddy access logs and `custom/gafam-asn` to the cluster LAPI as machine `fluxer` |
 | `02-caddy`    | TLS for `fluxer.cadshosting.com` → `fluxer:8080` (plus static `/terms`, `/privacy`, `/guidelines` from `site/`) and `fluxer-doco-cd.greyrock.io` → `doco-cd` |
 | `03-fluxer`   | Fluxer in proxy mode; voice on 7881/tcp and 7882/udp straight to the host                     |
+| `04-crowdsec-bouncer` | Firewall bouncer (host network): drops the LAPI's banned addresses in iptables, including `DOCKER-USER` |
+| `05-exporters` | node-exporter on the tunnel address `10.254.46.2:9100`, for Prometheus on kerfuffle     |
 
 Networks, created by Ansible:
 
@@ -18,19 +22,7 @@ Networks, created by Ansible:
 Fluxer keeps its database, uploads and keys in the `fluxer-data` volume. Email goes through Cloudflare Email Sending as
 `noreply@cadshosting.com`, with its own token (`Docker/Cloudflare - Email - Fluxer`).
 
-## Bootstrap
-
-The image ships root only, with password logins. The playbook creates `todd` (passwordless
-sudo, key from 1Password), so the first run goes in as root with the password. From the Mac
-and the repo root:
-
-```fish
-ssh-keygen -R fluxer.vps.greyrock.io
-ssh root@fluxer.vps.greyrock.io exit
-ansible-playbook -i fluxer.vps.greyrock.io, ansible/fluxer/playbook.yaml -e bootstrap_user=root -k
-```
-
-Later runs drop the two overrides.
+## Host
 
 The playbook disables root and password logins. CrowdSec registration (bouncer key and machine)
 is described in `docs/network/public-edge.md`. Uptime is checked by `gatus-cadshosting`
