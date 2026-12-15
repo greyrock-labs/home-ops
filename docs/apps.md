@@ -39,8 +39,8 @@ servers.
 | `forgejo-oauth2` | Kanidm's OAuth2 client for Forgejo (see below)                     | none                |
 | `kritika`        | AI code review for Forgejo pull requests; review runners in gVisor | `kritika`, internal |
 
-Forgejo came back from the NixOS host `forge` with its database and repositories (step 6 of the
-[plan](plan.md)); Git SSH reaches it through public-edge. `forgejo-oauth2` holds Kanidm's OAuth2
+Forgejo came back from the NixOS host `forge` with its database and repositories; Git SSH
+reaches it through public-edge. `forgejo-oauth2` holds Kanidm's OAuth2
 client for Forgejo, whose client ID and secret are also kept in Forgejo's own database; it must
 not be recreated, so Flux never prunes it.
 

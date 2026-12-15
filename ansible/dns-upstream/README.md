@@ -36,10 +36,18 @@ gcloud also prints the new key on stderr; `2>/dev/null` keeps it off the termina
 The doco-cd service account (`Infrastructure/1Password - Doco-CD - <host>`) must be valid and
 read `Docker` and `Infrastructure - Automation`.
 
-RackNerd offers no Fedora IoT, and its Fedora images are too old to run `bootc`. So Fedora IoT is
-installed over the running system, whatever it is, with `bootc install to-existing-root` from a
-podman container. The disk is GPT with a 1 MB BIOS boot partition, swap and one ext4 root; GRUB
-boots it (BIOS). SSH stays on port 22.
+RackNerd offers no Fedora IoT, and its Fedora images are too old to run `bootc`. So the VPS is
+first reinstalled with RackNerd's Debian 13 image, and Fedora IoT is installed over it with
+`bootc install to-existing-root` from a podman container, as fluxer was on 2026-12-15.
+GRUB boots the disk (BIOS); bootc installs on RackNerd's MBR layout too, with a warning. SSH stays on port 22.
+
+0. In RackNerd's panel, reinstall the VPS with Debian 13. The image has only root, with the
+   password the panel shows; put your SSH key on it:
+
+   ```sh
+   ssh-keygen -R resolver-02.vps.greyrock.io
+   ssh-copy-id root@resolver-02.vps.greyrock.io
+   ```
 
 1. Copy the network configuration to the host. RackNerd has no DHCP, so Fedora IoT needs its
    static address before its first boot.
@@ -49,35 +57,21 @@ boots it (BIOS). SSH stays on port 22.
    ```
 
 2. On the host, as root, install Fedora IoT over the running system.
-   `--root-ssh-authorized-keys` takes your SSH key from the running system (on NixOS
-   `/etc/ssh/authorized_keys.d/todd`, elsewhere `/home/todd/.ssh/authorized_keys`).
-
-   From NixOS, three things first: bootc runs `podman` in the host's namespace on the standard
-   `PATH`, so link Nix's podman into `/usr/local/bin`; it reads `/etc/fstab`, which must be a
-   plain file, not NixOS's symlink; and the image is pulled with that podman. Run the commands
-   in a root shell (`sudo -i`): a command run with `sudo` alone does not have `/usr/local/bin` on
-   its `PATH`, and does not find podman.
+   `--root-ssh-authorized-keys` takes the key from step 0.
 
    ```sh
-   p=$(nix --extra-experimental-features "nix-command flakes" build --no-link --print-out-paths nixpkgs#podman | grep -v -- -man)
-   mkdir -p /usr/local/bin /etc/containers && ln -sf $p/bin/podman /usr/local/bin/podman
-   cp --remove-destination "$(readlink -f /etc/fstab)" /etc/fstab
-   test -e /etc/containers/policy.json || echo '{"default":[{"type":"insecureAcceptAnything"}]}' > /etc/containers/policy.json
+   apt-get update && apt-get install -y podman
    podman pull quay.io/fedora/fedora-iot:44
    podman run --rm --privileged --pid=host --network=host --security-opt label=type:unconfined_t \
      -v /:/target -v /dev:/dev -v /var/lib/containers:/var/lib/containers \
      quay.io/fedora/fedora-iot:44 \
      bootc install to-existing-root --acknowledge-destructive \
-       --root-ssh-authorized-keys /target/etc/ssh/authorized_keys.d/todd
+       --root-ssh-authorized-keys /target/root/.ssh/authorized_keys
    ```
-
-   From NixOS it ends with `Final SELinux relabeling of physical root: Operation not permitted`:
-   the relabel walks the old system's files. Everything bootc installed is labeled by then, and
-   step 3 labels the rest. GRUB is already replaced, so the old system does not boot again.
 
 3. Still as root, finish the new system from a container of the same image, then reboot into
    it: label `/boot`, set the root filesystem by UUID in the boot entry (bootc copies `root=`
-   from the running kernel, and NixOS's `root=fstab` does not boot Fedora), and put in the
+   from the running kernel), and put in the
    network configuration with its SELinux label (NetworkManager cannot read an unlabeled file,
    and the VPS would come up without network).
 
@@ -118,11 +112,11 @@ boots it (BIOS). SSH stays on port 22.
 
    Warning: the next command deletes files. Remove every name from the `ls` output except
    `boot`, `ostree`, `.bootc-aleph.json` and `lost+found`. If you remove one of the first three,
-   the VPS does not boot. For an old NixOS system the list is about:
+   the VPS does not boot. For RackNerd's Debian image the list is about (bootc already replaced
+   Debian's kernels and GRUB in `/boot`):
 
    ```sh
-   chattr -R -i /sysroot/var/empty 2>/dev/null
-   cd /sysroot && rm -rf -- bin dev etc home lib lib64 mnt nix opt proc root run srv sys tmp usr var
+   cd /sysroot && rm -rf -- bin dev etc home initrd.img initrd.img.old lib lib64 media mnt opt proc root run sbin srv sys tmp usr var vmlinuz vmlinuz.old
    ```
 
    `/sysroot` turns read-only again at the next boot, which step 6 does.
