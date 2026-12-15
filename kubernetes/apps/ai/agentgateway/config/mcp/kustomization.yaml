@@ -11,5 +11,4 @@ resources:
   - ./kguardian
   - ./kubectl
   - ./kubesearch
-  - ./mikrotik
   - ./netbox

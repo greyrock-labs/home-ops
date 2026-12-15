@@ -59,12 +59,6 @@ spec:
           path: /mcp
           port: 3000
           protocol: StreamableHTTP
-      - name: mikrotik
-        static:
-          host: mikrotik-mcp.ai.svc.cluster.local
-          path: /mcp
-          port: 8000
-          protocol: StreamableHTTP
       - name: netbox
         static:
           host: netbox-mcp.ai.svc.cluster.local

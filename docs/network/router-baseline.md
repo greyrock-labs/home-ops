@@ -162,13 +162,7 @@ deprecated.
 | User             | Group            | Used by                                   | 1Password                   |
 | ---------------- | ---------------- | ----------------------------------------- | --------------------------- |
 | `cert-updater`   | `cert-updater`   | router-cert-updater-mikrotik (`network`)  | `MikroTik - cert-updater`   |
-| `mcp`            | `mcp`            | mikrotik-mcp (`ai` namespace), over SSH   | `MikroTik MCP`              |
 | `netbox-inbound` | `netbox-inbound` | netbox-inbound CronJob (`network`), SSH   | `MikroTik - netbox-inbound` |
-
-The `mcp` group is `ssh,ftp,read,write,test` and nothing else (no `policy`, `sensitive`,
-`reboot` or REST), because mikrotik-mcp drives RouterOS over SSH and uses SFTP for file
-tools. The same user and group exist on all three CRS309s. The user is limited to
-`address=10.1.20.0/24`: the cluster reaches the routers as its node address.
 
 The `netbox-inbound` group is `ssh,read` only. The `cert-updater` group is
 `ssh,ftp,read,write` (`ftp` for its SFTP uploads), limited to `address=10.1.20.0/24` and

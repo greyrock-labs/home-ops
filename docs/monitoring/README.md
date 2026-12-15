@@ -75,3 +75,6 @@ Details, and how to add a check that alerts: [Alerting](alerting.md).
 The `grafana_*` MCP tools (`observability/grafana-mcp/`, through Agent Gateway) query
 Prometheus, dashboards and alert rules; Grafana reads logs from VictoriaLogs through its data
 source. Use them for read-only investigation instead of port-forwarding.
+grafana-mcp runs read-only with the tool groups for products this cluster lacks (Loki, Tempo,
+Pyroscope, OnCall, Incident, Asserts) and for snapshots and provisioning turned off; enable a
+group again with its `--disable-*` flag removed if the product is added.

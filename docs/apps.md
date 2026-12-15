@@ -29,7 +29,6 @@ servers.
 | `kubectl-mcp`        | MCP server for kubectl                                                                      | none                                 |
 | `kubesearch-mcp`     | MCP server for kubesearch (other home-ops repositories' HelmReleases)                      | none                                 |
 | `home-assistant-mcp` | MCP server for Home Assistant                                                               | none                                 |
-| `mikrotik-mcp`       | MCP server for the MikroTik router and switches                                             | none                                 |
 | `netbox-mcp`         | MCP server for NetBox                                                                       | none                                 |
 
 ## dev

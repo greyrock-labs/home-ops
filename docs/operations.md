@@ -94,9 +94,9 @@ Rendered output contains real credentials: never paste or commit it.
 
 ### Network gear
 
-Routers, switches and access points are configured on the devices (the MikroTik MCP tools
-first, SSH when no tool exists), then recorded in NetBox in the same task. NetBox also drives
-two automatic syncs: DHCP reservations to Kea, and DNS names to Technitium.
+Routers, switches and access points are configured on the devices over SSH, then recorded in
+NetBox in the same task. NetBox also drives two automatic syncs: DHCP reservations to Kea, and
+DNS names to Technitium.
 
 ## Dependency updates
 
