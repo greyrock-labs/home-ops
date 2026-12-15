@@ -20,9 +20,10 @@ This plan is deleted when its last item is done.
   checked. Cleanup (step 9): `forge` off and out of NetBox with the NUC5s, the NixOS-only rule,
   services, names and records removed, checked. Scrypted off the Mac mini (step 11):
   `scrypted-worker` on Fedora IoT with OpenVINO on its NPU (#1521 and this follow-up), checked
-  without a person detection.
-- **In flight:** fluxer (step 10): Fedora IoT, its tunnel `wg-fluxer` for node-exporter, data restored from R2.
-- **Next step:** fluxer (step 10), the last step before this plan is deleted.
+  without a person detection. fluxer on Fedora IoT with its tunnel for node-exporter and its data
+  restored from R2 (#1524, #1525), checked.
+- **In flight:** nothing.
+- **Next step:** this plan deleted (step 11's last item).
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -422,8 +423,19 @@ were before #1400; the `HTTPClient` class stays.
 
 Still Debian, never on NixOS.
 
-- [ ] fluxer on Fedora IoT like public-edge, with node-exporter scraped (no smartctl-exporter)
-      and `custom/gafam-asn` in its CrowdSec
+- [x] fluxer on Fedora IoT like public-edge, with node-exporter scraped (no smartctl-exporter)
+      and `custom/gafam-asn` in its CrowdSec — #1524, #1525; converted in place 2026-12-15 with
+      `bootc install to-existing-root` (an MBR disk, which bootc installs on), Fluxer down
+      10:35–10:54 EST. Data from the R2 backup taken at 10:35 (MD5 equal to a copy on the Mac,
+      `restore --check` passed), restored after doco-cd deployed the stacks. Both health
+      endpoints 200 with a new GTS certificate; the owner's login shows existing messages and
+      uploads; gatus-cadshosting green; CrowdSec reads sshd
+      (3 lines) and Caddy (108 lines, all parsed) as machine `fluxer`, `custom/gafam-asn`
+      loaded, bouncer 16,314 decisions; 7881/tcp open; a backup by hand swept to R2 and the
+      `fluxer backup` heartbeat green; node-exporter `up` 1 over the new tunnel (office-gw
+      `wg-fluxer`, port 51833, `10.254.46.0/30`). `/usr/local` is read-only on Fedora IoT, so the
+      sweep script moved to `/var/opt` (#1525). NetBox: device 29 (`ens3`, `wg-home`), prefix
+      `10.254.46.0/30`, office-gw `wg-fluxer`
 
 ### 11. Scrypted off the Mac mini
 
