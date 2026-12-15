@@ -1,0 +1,28 @@
+---
+# Scrypted cluster worker for the scrypted HelmRelease (home-automation), which
+# is the cluster server. The image matches the server's tag; the full image
+# carries the Intel graphics and NPU userspace OpenVINO uses. The cluster
+# secret is in the volume's .env, written by the playbook.
+services:
+  scrypted:
+    container_name: scrypted
+    devices:
+      - /dev/accel:/dev/accel
+      - /dev/dri:/dev/dri
+    environment:
+      SCRYPTED_CLUSTER_LABELS: compute,transcode,@scrypted/openvino
+      SCRYPTED_CLUSTER_MODE: client
+      SCRYPTED_CLUSTER_SERVER: 10.1.10.2
+      SCRYPTED_CLUSTER_WORKER_NAME: scrypted-worker
+      TZ: America/New_York
+    image: ghcr.io/koush/scrypted:v0.151.0-noble-full
+    # Scrypted requires host networking; the server connects back to the
+    # worker on ports it picks at random.
+    network_mode: host
+    restart: unless-stopped
+    # Fedora runs SELinux enforcing; the GPU, NPU and the playbook-written
+    # volume are not labelled for containers.
+    security_opt:
+      - label:disable
+    volumes:
+      - /var/opt/scrypted/volume:/server/volume

@@ -69,6 +69,7 @@ How traffic from the internet reaches the house, and how devices get trusted cer
 - [public-edge](../docker/public-edge/README.md): public edge VPS (Fedora IoT)
 - [dns-01 and dns-02](../docker/dns-01/README.md): DNS and DHCP
 - [tailscale-exit-01](../docker/tailscale-exit-01/README.md): Tailscale subnet router and exit node
+- [scrypted-worker](../docker/scrypted-worker/README.md): Scrypted detection worker
 - [fluxer](../docker/fluxer/README.md): VPS running Fluxer
 
 ## 9. Home Assistant

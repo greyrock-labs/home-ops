@@ -39,9 +39,9 @@ spec:
               repository: ghcr.io/koush/scrypted
               tag: v0.151.0-noble-full
             # Cluster server: ingests and records the cameras. Detection and
-            # decoding run on the Mac mini worker (Scrypted desktop app, CoreML),
-            # which joins on the internal VLAN; Scrypted no longer uses the
-            # kerfuffle GPU.
+            # decoding run on the scrypted-worker host (docker/scrypted-worker,
+            # OpenVINO), which joins on the internal VLAN; Scrypted does not use
+            # the kerfuffle GPU. Keep the worker's image tag equal to this one.
             env:
               SCRYPTED_CLUSTER_ADDRESS: 10.1.10.2
               SCRYPTED_CLUSTER_LABELS: storage

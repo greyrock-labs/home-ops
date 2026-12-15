@@ -19,9 +19,8 @@ This plan is deleted when its last item is done.
   checked. tailscale-exit-01 on Fedora IoT and Docker with its Tailscale identity (#1465, #1466),
   checked. Cleanup (step 9): `forge` off and out of NetBox with the NUC5s, the NixOS-only rule,
   services, names and records removed, checked.
-- **In flight:** nothing.
-- **Next step:** Scrypted off the Mac mini (step 11), starting 2026-12-14; fluxer (step 10)
-  is still open.
+- **In flight:** Scrypted off the Mac mini (step 11), started 2026-12-15.
+- **Next step:** fluxer (step 10).
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -426,8 +425,35 @@ Still Debian, never on NixOS.
 
 ### 11. Scrypted off the Mac mini
 
-- [ ] Replace the Mac mini with an Intel machine that runs Scrypted from doco-cd and is still a
-      cluster node. Details when started.
+A Minisforum mini PC with an Intel NPU, `scrypted-worker`, replaces the Mac mini as Scrypted's
+cluster worker (a Scrypted cluster client, not a Kubernetes node), on Fedora IoT with Ansible
+and doco-cd like the other hosts.
+
+- **Swap.** The owner resets the Mac mini and takes it off office-c08zp `1/1/1`; the new host
+  takes the port, still VLAN 10. Detection is off between the two (recording continues). Nothing
+  on the Mac needs keeping: plugins and settings live on the server, and the cluster secret is
+  in `Kubernetes/scrypted`.
+- **Image and plugin**, checked upstream 2026-12-15: `ghcr.io/koush/scrypted` at the server's
+  tag (`-noble-full`, whose Dockerfile installs the Intel graphics and NPU userspace), host
+  network, `/dev/dri` and `/dev/accel`. OpenVINO (`@scrypted/openvino` label) in place of
+  CoreML; plugin 0.1.200 picks `AUTO:NPU,GPU,CPU` when an NPU is present. The NPU firmware is
+  the host's: Fedora IoT lacks it, so the playbook layers `intel-npu-firmware` (without it
+  `intel_vpu` fails to probe and there is no `/dev/accel`).
+- **Secret.** Scrypted reads `SCRYPTED_CLUSTER_SECRET` from its volume's `.env`, written by the
+  playbook, so doco-cd needs no service account (no read on the Kubernetes vault); only new
+  `api_secret_scrypted_worker` and `webhook_secret_scrypted_worker` in `Infrastructure/Doco-CD`.
+- **Firewall.** A worker listens on random ports at its cluster address for the server, so
+  10.1.10.2 goes in firewalld's `trusted` zone.
+- **NetBox.** The Mac has no device, only its reservation `10.1.10.16` and port names. The
+  new device takes that address (new name and MAC) and `1/1/1`. The Mac's JetKVM moves to
+  the new host and is renamed `kvm-mac-mini` → `kvm-scrypted-worker` (10.1.20.22, `2/1/3`,
+  jetkvm-cert-updater). CoreML is uninstalled.
+
+- [ ] Host, stack, scrape targets and docs (`ansible/scrypted-worker`, `docker/scrypted-worker`)
+- [ ] Installed and checked: `Cluster client authenticated` from its address, listed under
+      Workers, OpenVINO forked to it on the NPU without errors, a person detection, node-exporter
+      and smartctl-exporter `up` 1
+- [ ] The Mac mini out of NetBox and the docs; CoreML uninstalled
 - [ ] This plan deleted
 
 ## Later, after this plan

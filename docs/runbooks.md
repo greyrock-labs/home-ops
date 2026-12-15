@@ -150,7 +150,8 @@ their backups on their own.
    (Debian 13), and Fedora IoT on `public-edge` ([its reinstall](../ansible/public-edge/README.md#reinstall)),
    `resolver-01` and `resolver-02` ([their reinstall](../ansible/dns-upstream/README.md#reinstall)),
    `dns-01` and `dns-02` ([their reinstall](../docker/dns-01/README.md#reinstall)), and
-   `tailscale-exit-01` ([its reinstall](../docker/tailscale-exit-01/README.md#reinstall)).
+   `tailscale-exit-01` ([its reinstall](../docker/tailscale-exit-01/README.md#reinstall)) and
+   `scrypted-worker` ([its reinstall](../docker/scrypted-worker/README.md#reinstall)).
    fluxer's image ships root only with password logins; its first playbook run goes in as root
    with `-e bootstrap_user=root -k` and creates `todd`.
 2. Run the host's playbook: `ansible/<host>/playbook.yaml`, `ansible/dns/playbook.yaml` (with its
@@ -159,13 +160,14 @@ their backups on their own.
    [fluxer](../docker/fluxer/README.md),
    [resolver-01](../docker/resolver-01/README.md),
    [resolver-02](../docker/resolver-02/README.md), [dns-01 and dns-02](../docker/dns-01/README.md),
-   [tailscale-exit-01](../docker/tailscale-exit-01/README.md)).
+   [tailscale-exit-01](../docker/tailscale-exit-01/README.md),
+   [scrypted-worker](../docker/scrypted-worker/README.md)).
 3. doco-cd, installed by the playbook, deploys the host's stacks from `main` within the hour.
 
 ## Upgrade doco-cd
 
 doco-cd is not deployed by doco-cd. After a doco-cd bump merges, run each host's playbook with
-the `doco-cd` tag: `nas`, `public-edge`, `tailscale-exit-01`, `fluxer`, `dns-01` and `dns-02` (`ansible/dns/`), and `resolver-01` and
+the `doco-cd` tag: `nas`, `public-edge`, `tailscale-exit-01`, `scrypted-worker`, `fluxer`, `dns-01` and `dns-02` (`ansible/dns/`), and `resolver-01` and
 `resolver-02` (`ansible/dns-upstream/`). For example:
 
 ```sh

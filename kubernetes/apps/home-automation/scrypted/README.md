@@ -1,17 +1,17 @@
 # Scrypted NVR
 
 Scrypted NVR records the cameras on kerfuffle and runs as a **cluster server**. Object
-detection and video decoding run on a **Mac mini cluster worker** (CoreML), not on the
-kerfuffle GPU. AI event summaries come from Gemini.
+detection and video decoding run on the **`scrypted-worker` cluster worker** (OpenVINO on its
+Intel NPU), not on the kerfuffle GPU. AI event summaries come from Gemini.
 
 ## Layout
 
 | Piece                 | Where                                                                            |
 | --------------------- | -------------------------------------------------------------------------------- |
 | Cluster server        | This HelmRelease, on kerfuffle (recordings, camera ingest, UI)                   |
-| Detection worker      | Mac mini, Scrypted desktop app, worker name `mac-mini`                           |
+| Detection worker      | `scrypted-worker` host (`docker/scrypted-worker`), worker name `scrypted-worker` |
 | Recordings            | Two 24 TB drives on kerfuffle (Talos user volumes `nvr-0`, `nvr-1`)              |
-| Object detection      | CoreML plugin, runs on the Mac (Apple Neural Engine)                             |
+| Object detection      | OpenVINO plugin, runs on the worker (Intel NPU)                                  |
 | AI summaries          | Scrypted NVR → AI Summary, Gemini (`gemini-3.1-flash-lite-preview`)              |
 | Gemini usage          | `observability/stackdriver-exporter`, Grafana dashboard `gemini-scrypted`        |
 
@@ -45,38 +45,32 @@ the same ones `camera-cert-updater-hikvision` uses). Use digest auth against the
 - `SCRYPTED_CLUSTER_SECRET` from 1Password `scrypted` → `cluster-secret` (Kubernetes vault)
   via `externalsecret.yaml`.
 - Workers connect to port **10556**. Scrypted requires server and workers on the same
-  network with no NAT or firewall between them, which is why the Mac is on VLAN 10 with
+  network with no NAT or firewall between them, which is why the worker is on VLAN 10 with
   the server's internal address. 10.1.10.2 is a DHCP reservation in NetBox
   (`Scrypted (Internal)`) for the pod's fixed MAC.
-- No GPU claim; detection runs on the Mac mini worker.
+- No GPU claim; detection runs on the worker.
 
-### Mac mini worker
+### Worker (`scrypted-worker`)
 
-1. Install the Scrypted desktop app (required for Scrypted NVR on a Mac) and sign in with
-   the Scrypted account. On first run choose **Server Mode** and **Skip** the NVR storage
-   directory. Server Mode plus the `.env` below is what makes it join as a worker; Viewer
-   Mode only shows cameras.
-2. Write `~/.scrypted/volume/.env` (the secret comes straight from 1Password):
+The host, its compose stack and its reinstall are in
+[docker/scrypted-worker](../../../../docker/scrypted-worker/README.md).
 
-   ```sh
-   mkdir -p ~/.scrypted/volume
-   printf 'SCRYPTED_CLUSTER_MODE=client\nSCRYPTED_CLUSTER_SERVER=10.1.10.2\nSCRYPTED_CLUSTER_SECRET=%s\nSCRYPTED_CLUSTER_LABELS=compute,transcode,@scrypted/coreml\nSCRYPTED_CLUSTER_WORKER_NAME=mac-mini\n' "$(op read op://Kubernetes/scrypted/cluster-secret)" > ~/.scrypted/volume/.env
-   ```
+1. `02-scrypted` runs the server's image tag as a cluster client:
+   `SCRYPTED_CLUSTER_MODE=client`, `SCRYPTED_CLUSTER_SERVER=10.1.10.2`,
+   `SCRYPTED_CLUSTER_LABELS=compute,transcode,@scrypted/openvino`,
+   `SCRYPTED_CLUSTER_WORKER_NAME=scrypted-worker`. The secret is in the worker's volume
+   `.env`, written by its playbook from the same 1Password field. Keep the two image tags
+   equal; Renovate bumps them in one PR.
+2. The server logs `Cluster client authenticated.` from the worker's address with labels
+   `compute, transcode, @scrypted/openvino, x64, linux`, and **Plugins → Cluster Processes →
+   Workers** lists `scrypted-worker`.
+3. **OpenVINO Object Detection** (`@scrypted/openvino`) is installed from Plugins on the
+   server and forked to the worker by its label; it picks the NPU itself
+   (`AUTO:NPU,GPU,CPU`). Nothing else carries that label, so it never runs on kerfuffle,
+   whose Arc A380 hung under OpenVINO. With no worker connected it fails to start and every
+   camera's analysis times out.
 
-3. Restart the app. The server logs `Cluster client authenticated. ::ffff:10.1.10.16`
-   with labels `compute, transcode, @scrypted/coreml, arm64, darwin`, and **Plugins →
-   Cluster Processes → Workers** lists `mac-mini`.
-4. Install **CoreML Object Detection** (`@scrypted/coreml`) from Plugins on the server; it
-   is forked to the Mac automatically. Do not install OpenVINO: with no worker labelled
-   `@scrypted/openvino` it fails to start and every camera's analysis times out.
-5. So the worker survives reboots: FileVault off, **Users & Groups → Automatically log in
-   as**, and the Scrypted app in **Login Items**. The app only runs in a logged-in session.
-
-`op` on macOS 27 needs **Privacy & Security → Files & Folders → Terminal → "Data shared by
-1Password"** turned on, or it reports "No accounts configured" even with the app
-integration enabled.
-
-While the Mac is offline, detection is off (cameras log `no worker found for cluster labels
+While the worker is offline, detection is off (cameras log `no worker found for cluster labels
 {"require":["compute"]}`); recording continues on kerfuffle.
 
 ## Gemini

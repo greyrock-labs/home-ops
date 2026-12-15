@@ -86,7 +86,7 @@ Home Assistant itself runs outside the cluster; see the [Home Assistant docs](RE
 
 | App        | What it is                                                                 | Hostname / gateway        |
 | ---------- | -------------------------------------------------------------------------- | ------------------------- |
-| `scrypted` | NVR for the cameras; detection on a Mac mini worker. [README](../kubernetes/apps/home-automation/scrypted/README.md) | `scrypted`, internal |
+| `scrypted` | NVR for the cameras; detection on the `scrypted-worker` host. [README](../kubernetes/apps/home-automation/scrypted/README.md) | `scrypted`, internal |
 | `bambuddy` | Bambu Lab 3D printer management                                            | `bambuddy`, internal      |
 
 Both attach to a VLAN directly through Multus.
