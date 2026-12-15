@@ -119,6 +119,12 @@ on each Caddy site. The gateway and Kanidm certificates use ECDSA P-384 keys, an
 ACME resolvers request EC384. `*.internal.greyrock.io` stays RSA 2048 with a 90-day lifetime,
 because the devices the updater jobs push it to can't use anything newer.
 
+SSH policy: the Fedora IoT hosts (public-edge, resolver-01/02, fluxer, dns-01/02,
+tailscale-exit-01) allow only the hybrid post-quantum key exchanges (`mlkem768x25519-sha256`,
+`sntrup761x25519-sha512` and its older name `sntrup761x25519-sha512@openssh.com`), and their playbooks fail if `sshd -T` shows anything else. TrueNAS
+manages `/etc/ssh` itself, so the nas playbook only checks that sshd prefers a post-quantum
+key exchange.
+
 ## Secrets
 
 External Secrets (`external-secrets/`) reads 1Password through 1Password Connect, via the

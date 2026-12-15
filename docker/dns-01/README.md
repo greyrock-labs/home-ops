@@ -257,6 +257,11 @@ only to the other node's two addresses: its main one, which the HA traffic actua
 from, and its Kea address. node-exporter's 9100 is open to everyone, as on nas. Traefik's 80/443 and
 netboot.xyz's TFTP (69/udp, dns-01 only) are published by Docker, whose firewalld zone accepts them; the playbook does not open them.
 
+## SSH
+
+The playbook's `ssh` tag, run last, disables root and password logins and allows only
+post-quantum key exchange. The bootstrap run as root leaves it out.
+
 ## Reinstall
 
 Warning: a reinstall wipes the disk. The other host serves DNS and DHCP alone until the
