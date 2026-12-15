@@ -18,9 +18,11 @@ This plan is deleted when its last item is done.
   stopped with its mirrors off, then powered off in step 9. Forgejo runner back on the cluster (#1444),
   checked. tailscale-exit-01 on Fedora IoT and Docker with its Tailscale identity (#1465, #1466),
   checked. Cleanup (step 9): `forge` off and out of NetBox with the NUC5s, the NixOS-only rule,
-  services, names and records removed, checked.
-- **In flight:** Scrypted off the Mac mini (step 11), started 2026-12-15.
-- **Next step:** fluxer (step 10).
+  services, names and records removed, checked. Scrypted off the Mac mini (step 11):
+  `scrypted-worker` on Fedora IoT with OpenVINO on its NPU (#1521 and this follow-up), checked
+  without a person detection.
+- **In flight:** nothing.
+- **Next step:** fluxer (step 10), the last step before this plan is deleted.
 - **Open questions for the owner:** none.
 
 ## How the work runs
@@ -436,24 +438,36 @@ and doco-cd like the other hosts.
 - **Image and plugin**, checked upstream 2026-12-15: `ghcr.io/koush/scrypted` at the server's
   tag (`-noble-full`, whose Dockerfile installs the Intel graphics and NPU userspace), host
   network, `/dev/dri` and `/dev/accel`. OpenVINO (`@scrypted/openvino` label) in place of
-  CoreML; plugin 0.1.200 picks `AUTO:NPU,GPU,CPU` when an NPU is present. The NPU firmware is
-  the host's: Fedora IoT lacks it, so the playbook layers `intel-npu-firmware` (without it
-  `intel_vpu` fails to probe and there is no `/dev/accel`).
+  CoreML; plugin 0.1.200 picks `AUTO:NPU,GPU,CPU` when an NPU is present. Fedora IoT lacks the
+  GPU and NPU firmware, so the playbook layers `intel-gpu-firmware` and `intel-npu-firmware`.
 - **Secret.** Scrypted reads `SCRYPTED_CLUSTER_SECRET` from its volume's `.env`, written by the
   playbook, so doco-cd needs no service account (no read on the Kubernetes vault); only new
   `api_secret_scrypted_worker` and `webhook_secret_scrypted_worker` in `Infrastructure/Doco-CD`.
 - **Firewall.** A worker listens on random ports at its cluster address for the server, so
-  10.1.10.2 goes in firewalld's `trusted` zone.
+  10.1.10.2 and kerfuffle's 10.1.20.10 (where the server's connections back come from) go in
+  firewalld's `trusted` zone.
 - **NetBox.** The Mac has no device, only its reservation `10.1.10.16` and port names. The
   new device takes that address (new name and MAC) and `1/1/1`. The Mac's JetKVM moves to
   the new host and is renamed `kvm-mac-mini` → `kvm-scrypted-worker` (10.1.20.22, `2/1/3`,
   jetkvm-cert-updater). CoreML is uninstalled.
 
-- [ ] Host, stack, scrape targets and docs (`ansible/scrypted-worker`, `docker/scrypted-worker`)
-- [ ] Installed and checked: `Cluster client authenticated` from its address, listed under
-      Workers, OpenVINO forked to it on the NPU without errors, a person detection, node-exporter
-      and smartctl-exporter `up` 1
-- [ ] The Mac mini out of NetBox and the docs; CoreML uninstalled
+- [x] Host, stack, scrape targets and docs (`ansible/scrypted-worker`, `docker/scrypted-worker`)
+      — #1521, and this PR for the GPU firmware and kerfuffle's address in the firewall
+- [x] Installed and checked — 2026-12-15, detection off from the Mac's reset until 10:08 EST.
+      `bootc install to-disk` from netboot.xyz on the NVMe (an old Proxmox install wiped).
+      The server logged `Cluster client authenticated. ::ffff:10.1.10.16` at 10:00 with labels
+      `compute, transcode, @scrypted/openvino, x64, linux`; Workers lists it; OpenVINO 0.1.199
+      runs on it with `["CPU", "GPU", "NPU"]` and no errors since 10:08. Without
+      `intel-npu-firmware` there was no `/dev/accel`, without `intel-gpu-firmware` i915 declared the
+      GPU wedged (GuC `mtl_guc_70.bin` missing), and without 10.1.20.10 trusted the fork failed with
+      `EHOSTUNREACH`. node-exporter and smartctl-exporter `up` 1. The person detection was
+      skipped by the owner (rain; detection worked on this machine before). The first firmware
+      reboot's `ostree-finalize-staged` failed (`Remounting /boot read-write: Invalid argument`)
+      and booted the old deployment; the rerun took
+- [x] The Mac mini out of NetBox and the docs; CoreML uninstalled — the Mac had no device; its
+      reservation `10.1.10.16` became the new host's (NetBox device 28, M1 Pro-125H), office-c08zp
+      `1/1/1` renamed; the JetKVM is `kvm-scrypted-worker` in NetBox, on office-c08pf `2/1/3`,
+      in jetkvm-cert-updater and on the device; CoreML removed by the owner
 - [ ] This plan deleted
 
 ## Later, after this plan

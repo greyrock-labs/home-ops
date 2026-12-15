@@ -32,12 +32,18 @@ them to the worker.
 ## Host configuration
 
 `ansible/scrypted-worker/playbook.yaml` configures the host: layered packages (Docker, and
-`intel-npu-firmware`, without which the NPU has no `/dev/accel`),
-updates staged daily and booted by a weekly reboot (Sundays 05:00) with greenboot to roll
-back, NetworkManager (DHCP, reserved in NetBox), firewalld (public zone with SSH and
-node-exporter; the cluster server's address in the `trusted` zone, because Scrypted peers
-connect to the worker on random ports), Docker, Scrypted's `.env` and doco-cd in
+the firmware Fedora IoT lacks: `intel-gpu-firmware`, without which i915 declares the GPU
+wedged, and `intel-npu-firmware`, without which the NPU has no `/dev/accel`), updates staged
+daily and booted by a weekly reboot (Sundays 05:00) with greenboot to roll back,
+NetworkManager (DHCP, reserved in NetBox), firewalld, Docker, Scrypted's `.env` and doco-cd in
 `/var/opt/doco-cd`.
+
+firewalld's public zone allows SSH and node-exporter. Scrypted peers connect to the worker on
+ports it picks at random, so the cluster server's addresses are in the `trusted` zone:
+10.1.10.2, which the worker connects to, and kerfuffle's 10.1.20.10, which the server's
+connections back to the worker come from (the pod has no route to VLAN 10 on its internal
+interface, so they leave through the cluster network). Without the second, plugins forked to
+the worker fail with `connect EHOSTUNREACH 10.1.10.16:<port>`.
 
 ```sh
 ansible-playbook -i scrypted-worker.internal.greyrock.io, ansible/scrypted-worker/playbook.yaml

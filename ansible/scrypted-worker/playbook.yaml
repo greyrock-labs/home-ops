@@ -13,11 +13,19 @@
     lan_interface: enp86s0
     dococd_config_dir: /var/opt/doco-cd
     scrypted_volume_dir: /var/opt/scrypted/volume
-    # The Scrypted cluster server (the scrypted pod on kerfuffle).
-    scrypted_server_address: 10.1.10.2
+    # The Scrypted cluster server (the scrypted pod on kerfuffle). It reaches
+    # the worker from its internal address, and opens connections back to it
+    # from kerfuffle's node address: the pod has no route to VLAN 10 on its
+    # internal interface, so they leave through the cluster network.
+    scrypted_server_sources:
+      - 10.1.10.2/32
+      - 10.1.20.10/32
     lan_connection: Wired connection 1
     layered_packages:
       - docker-compose
+      # The GPU's firmware (GuC, DMC); without it i915 declares the Arc iGPU
+      # wedged, and neither VA-API decoding nor OpenVINO can use it.
+      - intel-gpu-firmware
       # The NPU's firmware; without it intel_vpu fails to probe and there is
       # no /dev/accel.
       - intel-npu-firmware
@@ -256,15 +264,16 @@
             state: enabled
 
         # Scrypted peers connect to the worker on ports it picks at random on
-        # its cluster address, so the cluster server's address is let in on
+        # its cluster address, so the cluster server's addresses are let in on
         # every port; nothing else is.
         - name: firewall | Trust the Scrypted cluster server
           ansible.posix.firewalld:
             zone: trusted
-            source: "{{ scrypted_server_address }}/32"
+            source: "{{ item }}"
             permanent: true
             immediate: true
             state: enabled
+          loop: "{{ scrypted_server_sources }}"
 
     - name: docker
       tags:
