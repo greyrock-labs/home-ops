@@ -100,6 +100,7 @@ Both attach to a VLAN directly through Multus.
 | `karakeep`     | Bookmarks                                        | `karakeep`, internal                        |
 | `manyfold`     | 3D model library                                 | `manyfold`, internal                        |
 | `miniflux`     | RSS reader; CloudNativePG                        | `miniflux`, internal                        |
+| `nextcloud`    | File sync; SQLite and Valkey                     | `files`, internal                           |
 | `paperless`    | Document management; documents on NFS            | `paperless`, internal                       |
 | `searxng`      | Metasearch                                       | `search`, internal                          |
 | `thelounge`    | IRC client                                       | `thelounge`, internal                       |

@@ -21,6 +21,7 @@ resources:
   - ./karakeep/ks.yaml
   - ./manyfold/ks.yaml
   - ./miniflux/ks.yaml
+  - ./nextcloud/ks.yaml
   - ./paperless/ks.yaml
   - ./thelounge/ks.yaml
   - ./trusttracker/ks.yaml

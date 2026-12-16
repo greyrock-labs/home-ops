@@ -1,0 +1,142 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nextcloud
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: nextcloud
+  interval: 30m
+  values:
+    cronjob:
+      enabled: true
+      type: cronjob
+      cronjob:
+        podLabels:
+          egress.policy.home.arpa/internet: "true"
+        securityContext:
+          runAsUser: 82
+          runAsGroup: 82
+          runAsNonRoot: true
+        affinity:
+          podAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - labelSelector:
+                  matchExpressions:
+                    - key: app.kubernetes.io/instance
+                      operator: In
+                      values:
+                        - nextcloud
+                    - key: app.kubernetes.io/component
+                      operator: In
+                      values:
+                        - app
+                topologyKey: kubernetes.io/hostname
+        successfulJobsHistoryLimit: 1
+    externalRedis:
+      enabled: true
+      host: nextcloud-valkey
+      port: 6379
+    image:
+      registry: docker.io
+      repository: library/nextcloud
+      tag: 35.0.4-fpm-alpine@sha256:96766af1c23fa73e4225599fb17672dc92982da7455e1a5bd618b2c1c3a45268
+    nginx:
+      enabled: true
+    nextcloud:
+      datadir: /var/www/data
+      securityContext:
+        runAsUser: 82
+        runAsGroup: 82
+        runAsNonRoot: true
+      # Allow the entrypoint (running as www-data) to write redis-session.ini
+      # by placing it on a writable volume, mirroring the chart's bundled-redis pattern
+      extraInitContainers:
+        - name: init-redis-session-ini
+          image: docker.io/library/alpine:3.25
+          command:
+            - /bin/sh
+            - -c
+            - touch /php-confd/redis-session.ini
+          securityContext:
+            runAsUser: 82
+            runAsGroup: 82
+          volumeMounts:
+            - name: php-confd
+              mountPath: /php-confd
+      extraVolumes:
+        - name: php-confd
+          emptyDir: {}
+      existingSecret:
+        enabled: true
+        secretName: nextcloud-secret
+        usernameKey: nextcloud-username
+        passwordKey: nextcloud-password
+      host: &host files.greyrock.io
+      mail:
+        enabled: false
+      configs:
+        proxy.config.php: |-
+          <?php
+          $CONFIG = array (
+            'check_data_directory_permissions' => false,
+            'forwarded_for_headers' => array('HTTP_X_FORWARDED_FOR'),
+            'mail_smtpmode' => 'null',
+            'skeletondirectory' => '',
+            'trusted_proxies' => array(
+              0 => '127.0.0.1',
+              1 => '10.244.0.0/16',
+            ),
+          ); ?>
+        misc.config.php: |-
+          <?php
+          $CONFIG = array (
+            'default_phone_region' => 'US',
+            'maintenance_window_start' => 2,
+          ); ?>
+    httpRoute:
+      enabled: true
+      hostnames:
+        - *host
+      parentRefs:
+        - name: envoy-internal
+          namespace: network
+      rules:
+        - matches:
+            - path:
+                type: PathPrefix
+                value: "/"
+          filters:
+            - type: ResponseHeaderModifier
+              responseHeaderModifier:
+                add:
+                  - name: strict-transport-security
+                    value: max-age=31536000
+    persistence:
+      enabled: true
+      existingClaim: nextcloud
+    podLabels:
+      egress.policy.home.arpa/internet: "true"
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: nextcloud
+            patch: |-
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: nextcloud
+              spec:
+                template:
+                  spec:
+                    hostUsers: false
+                    containers:
+                      - name: nextcloud
+                        volumeMounts:
+                          - name: php-confd
+                            mountPath: /usr/local/etc/php/conf.d/redis-session.ini
+                            subPath: redis-session.ini
