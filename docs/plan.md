@@ -16,11 +16,12 @@ This plan is deleted when its last item is done.
 ## Current state
 
 - **Done:** stage 0 (this plan, #1559); stage 1, the checks (2026-12-16). The checks changed
-  the design: one seal address that fails over through two hosts-file entries, the unlockers on
-  the host network, a seal token that may renew itself and a named renewer for both copies,
-  `kv/` laid out by consumer instead of by 1Password vault, and the 1PUX export.
+  the design: the unlocker on the host network, a seal token that may renew itself, `kv/` laid
+  out by consumer instead of by 1Password vault, and the 1PUX export. Afterwards the owner
+  chose one unlocker, on dns-01, instead of two (2026-12-16: two felt fragile), which drops the
+  hosts-file failover, the shared token ID and the second renewer.
 - **In flight:** nothing.
-- **Next step:** stage 2, the unlockers on dns-01 and dns-02.
+- **Next step:** stage 2, the unlocker on dns-01.
 - **Open questions for the owner:** see the end of this file.
 
 ## Design
@@ -33,31 +34,28 @@ This plan is deleted when its last item is done.
   created and changed there.
 - **Image:** `ghcr.io/openbao/openbao`, the 2.7 line. The `transit` and `static` seals are
   built into the standalone binary; 2.7 dropped only vendor KMS seals to plugins.
-- **Unlockers on dns-01 and dns-02** (an `openbao-unseal` stack on each, next free number): one independent
-  OpenBao each, no Raft between them, running only the transit engine. Each unseals itself with
-  the built-in `static` seal from a key file on its own disk. Both hold the **same** transit
-  key (`nas-unseal`), created on dns-01 and copied to dns-02 by transit backup and restore. The
-  NAS OpenBao uses `seal "transit"` with that key. Either unlocker can unseal the NAS.
-- **One seal address that fails over:** `seal "transit"` takes a single `address`. It is
-  `https://openbao-unseal.internal.greyrock.io:8200`, a name that exists only in the NAS
-  OpenBao container's hosts file (`extra_hosts`, two entries: dns-01 `10.1.20.23` and dns-02
-  `10.1.20.25`). Go's dialer tries the next address when one fails: tested with a first address
-  that refuses (stage 1); a first address that does not answer at all is tested in stage 3. No
-  DNS, proxy or extra container sits in the unseal path. An unlocker that is up
-  but sealed answers 503 and gets no failover; the static seal makes that a fault of the
-  unlocker itself, and the sealed alert reports it.
-- **The unseal path has no extra dependencies:** the unlockers serve TLS themselves, not
-  through Traefik or ACME. They run with `network_mode: host`, like Technitium and Kea: a port
-  Docker publishes lands in Docker's firewalld zone, which accepts it from anywhere
+- **One unlocker on dns-01** (an `openbao-unseal` stack, next free number): a second, small
+  OpenBao running only the transit engine. It unseals itself with the built-in `static` seal
+  from a key file on its own disk and holds the transit key `nas-unseal`. The NAS OpenBao uses
+  `seal "transit"` with that key at `https://10.1.20.23:8200`, an address rather than a name, so
+  unsealing needs no DNS (Technitium runs on the same host).
+- **When the unlocker is away:** a running NAS OpenBao is unaffected; it needs the unlocker only
+  to unseal. If dns-01 is down when the NAS OpenBao starts, it stays sealed until dns-01
+  returns, and the sealed alert fires. If dns-01 is lost, a new unlocker on any host the NAS
+  reaches restores `nas-unseal` from the break-glass backup, gets a new seal token, and the NAS
+  seal config's address and token change; no secret is lost.
+- **The unseal path has no extra dependencies:** the unlocker serves TLS itself, not through
+  Traefik or ACME. It runs with `network_mode: host`, like Technitium and Kea: a port Docker
+  publishes lands in Docker's firewalld zone, which accepts it from anywhere
   (`docker/dns-01/README.md`, Firewall), so only a host-network listener is limited by the
   public zone. A rich rule there admits `8200/tcp` only from the NAS (`10.1.20.12`, the
   address its traffic to VLAN 20 leaves from). Metrics get a second listener on their own port
   with `unauthenticated_metrics_access`, admitted only from the cluster nodes' addresses.
-- **The unlockers' TLS:** a private CA, created once (valid 20 years), signs one certificate per
-  unlocker, valid 10 years, with the shared name `openbao-unseal.internal.greyrock.io`, the
-  host's own name and its address as SANs. The NAS OpenBao trusts only that CA: it is pinned
+- **The unlocker's TLS:** a private CA, created once (valid 20 years), signs the unlocker's
+  certificate, valid 10 years, with the host's name and its address as SANs (the seal
+  connects by address). The NAS OpenBao trusts only that CA: it is pinned
   in the seal config (`seal "transit"` → `tls_ca_cert`). Prometheus alerts on the
-  certificates' expiry 90 days ahead. Re-issuing signs a new certificate with the same CA, so
+  certificate's expiry 90 days ahead. Re-issuing signs a new certificate with the same CA, so
   the NAS seal config does not change; the dns playbook installs it and the unlocker is
   restarted. The command, run on the owner's machine with the CA files restored from
   break-glass into a temporary directory (documented again beside the tooling under
@@ -68,18 +66,18 @@ This plan is deleted when its last item is done.
   host=dns-01 addr=10.1.20.23
   openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
     -keyout "$host-unseal.key" -subj "/CN=$host.internal.greyrock.io" \
-    -addext "subjectAltName=DNS:openbao-unseal.internal.greyrock.io,DNS:$host.internal.greyrock.io,IP:$addr" |
+    -addext "subjectAltName=DNS:$host.internal.greyrock.io,IP:$addr" |
     openssl x509 -req -CA unseal-ca.crt -CAkey unseal-ca.key -CAcreateserial \
       -days 3650 -copy_extensions copy -out "$host-unseal.crt"
   chmod 600 "$host-unseal.key"
   ```
 
   The CA key lives in the owner's 1Password break-glass vault, never on a host.
-- **Cold start without the internet:** after a power cut the unlockers unseal from their key
-  files, then the NAS unseals through either of them. Nothing outside the house is involved.
-- **Neither unlocker may depend on the NAS OpenBao:** their stacks read no external secrets,
-  and their static keys come from the owner's 1Password break-glass vault through the dns
-  playbook run by hand.
+- **Cold start without the internet:** after a power cut the unlocker unseals from its key
+  file, then the NAS unseals through it. Nothing outside the house is involved.
+- **The unlocker may not depend on the NAS OpenBao:** its stack reads no external secrets, and
+  its static key comes from the owner's 1Password break-glass vault through the dns playbook
+  run by hand.
 
 ### Layout in OpenBao
 
@@ -136,28 +134,26 @@ This plan is deleted when its last item is done.
 | External Secrets | Kubernetes auth, role `external-secrets`; OpenBao sends the client's own JWT to the TokenReview API (no reviewer token stored), so the `external-secrets` service account needs a `system:auth-delegator` binding (none exists today) | Read `kv/cluster/*`; read, create and update `kv/cluster-push/*` and the two Kanidm paths in `kv/admin/`, on both `data/` and `metadata/` (PushSecret reads and writes the metadata) |
 | Talos rendering, Ansible | the owner's own login (OIDC through Kanidm, a userpass fallback) | Owner policy |
 | Agents (Claude Code, Hermes) | Claude Code: AppRole, `secret_id` in the keyring (replaces op-sa's token); Hermes: Kubernetes auth | Create, read, update and list on `kv/` except `kv/admin/`; no delete, no destroy, no metadata delete. Written rules for writes in `.agents/instructions/openbao.instructions.md` |
-| NAS → unlockers | one orphan periodic token per unlocker with the same token ID (`-id`, set with the root token at setup; no `.` allowed), period `87600h` after `auth/token` is tuned to `max-lease-ttl=87600h` (the period is capped at that mount's maximum, 768h by default) | `transit/encrypt/nas-unseal`, `transit/decrypt/nas-unseal` and `auth/token/renew-self` (without it the seal logs "unable to renew token" and stops renewing) |
+| NAS → unlocker | one orphan periodic token, period `87600h` after `auth/token` is tuned to `max-lease-ttl=87600h` (the period is capped at that mount's maximum, 768h by default) | `transit/encrypt/nas-unseal`, `transit/decrypt/nas-unseal` and `auth/token/renew-self` (without it the seal logs "unable to renew token" and stops renewing) |
 
 No credential in this design expires on a timer that nobody renews: the host AppRole
 `secret_id`s have no TTL and are bound to an address, tokens are short and renewed by the agent
-that holds them, and the seal token has named renewers. The transit seal renews the copy on
-the unlocker it reached, at start and from then on; the copy on the other unlocker is renewed
-by a daily job on the NAS (beside the snapshot job) that renews the token against each unlocker
-by address, so neither copy ages even if the NAS never fails over.
+that holds them, and the transit seal renews its own token at every start and while it runs;
+with a ten-year period nothing else needs to.
 
 ### Backups and monitoring
 
 - Raft snapshots from a scheduled job on the NAS, encrypted with age and copied to R2 like the
   Technitium backups (`docker/dns-01/07-backup`), never only on the NAS.
-- Break-glass in the owner's 1Password, read by no automation: the unlockers' static keys, the
-  recovery keys, the first root token (revoked after setup), the unlockers' CA key and
-  certificate, and a transit backup of `nas-unseal` (a key backs up only when created with
+- Break-glass in the owner's 1Password, read by no automation: the unlocker's static key, the
+  recovery keys, the first root tokens (revoked after setup), the unlocker's CA key and
+  certificate, and a transit backup of `nas-unseal`, the one thing that rebuilds a lost unlocker (a key backs up only when created with
   `exportable=true` and `allow_plaintext_backup=true`).
 - A restore is tested before stage 6: a snapshot restored into a scratch OpenBao that unseals
-  through an unlocker.
-- Prometheus scrapes OpenBao's metrics on all three. Alerts: any instance sealed, snapshot
-  older than a day, seal-token renewal job failing, certificate expiry (`bao.greyrock.io` and
-  the unlockers' certificates, 90 days ahead), audit device failing.
+  through the unlocker.
+- Prometheus scrapes OpenBao's metrics on both. Alerts: either instance sealed, snapshot
+  older than a day, certificate expiry (`bao.greyrock.io` and the unlocker's certificate, 90
+  days ahead), audit device failing.
 
 ## How the work runs
 
@@ -208,8 +204,10 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
         token limited to encrypt and decrypt got 403 on renew-self, so the policy needs
         `auth/token/renew-self`. The period is capped at the token mount's maximum (768h by
         default; `-period=87600h` gave 768h until `auth tune -max-lease-ttl=87600h token/`).
-        The seal renews only the unlocker it reached, so the other copy needs its own renewer.
-        Design updated (Auth and policies, Backups and monitoring).
+        The seal renews only the unlocker it reached, so a second copy would need its own
+        renewer. Design updated (Auth and policies). Superseded the same day by the owner's
+        choice of one unlocker: the seal points at dns-01's address, and the failover name,
+        the shared token ID and the second renewer are gone.
 - [x] doco-cd document inheritance (2026-12-16): a document without `auto_discovery` is kept
       as written and inherits nothing (`GetConfigsWithOrigins` in `internal/config/deploy/deploy.go`),
       so `name: doco-cd` gets no base `external_secrets`. Discovered stacks clone the base
@@ -285,35 +283,33 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
         directories, as root): no `op` binary and no reference on any of them.
       - Not searched: the owner's Mac and other Forgejo repositories; stage 11 asks again.
 
-### 2. Unlockers on dns-01 and dns-02
+### 2. The unlocker on dns-01
 
-- [ ] The private CA and the unlockers' certificates (SANs as in Topology); the CA key and
+- [ ] The private CA and the unlocker's certificate (SANs as in Topology); the CA key and
       certificate into break-glass
-- [ ] `ansible/dns`: the static key file (from break-glass), the certificate, firewalld
-      admitting `8200/tcp` only from `10.1.20.12` and the metrics port only from the cluster
-      nodes
-- [ ] The `openbao-unseal` stacks in `docker/dns-01` and `docker/dns-02`: `network_mode: host`,
-      a compose file with a non-default name and its own named document in `.doco-cd.yaml`,
-      so they inherit no external secrets
-- [ ] Initialised; transit enabled; `nas-unseal` created on dns-01 with `exportable=true` and
-      `allow_plaintext_backup=true`, backed up into break-glass, restored on dns-02; a value
-      encrypted on one decrypts on the other
-- [ ] `auth/token` tuned to `max-lease-ttl=87600h`; the seal policy and the fixed-ID orphan
-      token on both
-- [ ] Each restarted: unseals by itself
+- [ ] `ansible/dns`, dns-01 only: the static key file (from break-glass), the certificate,
+      firewalld admitting `8200/tcp` only from `10.1.20.12` and the metrics port only from the
+      cluster nodes
+- [ ] The `openbao-unseal` stack in `docker/dns-01`: `network_mode: host`, a compose file with a
+      non-default name and its own named document in `.doco-cd.yaml`, so it inherits no
+      external secrets
+- [ ] Initialised; transit enabled; `nas-unseal` created with `exportable=true` and
+      `allow_plaintext_backup=true` and backed up into break-glass; the backup restored into a
+      scratch OpenBao decrypts what the unlocker encrypted
+- [ ] `auth/token` tuned to `max-lease-ttl=87600h`; the seal policy and the orphan periodic
+      token
+- [ ] Restarted: unseals by itself
 - [ ] NetBox: nothing changes for a container; record what was checked
 
 ### 3. OpenBao on the NAS
 
-- [ ] `docker/nas/07-openbao`: Raft on a dataset, `seal "transit"` to
-      `openbao-unseal.internal.greyrock.io` (two `extra_hosts` entries) with the CA pinned,
-      behind Traefik at `bao.greyrock.io`, audit device on; a non-default compose name and
-      its own document, as for the unlockers
-- [ ] The daily job renewing the seal token on both unlockers
+- [ ] `docker/nas/07-openbao`: Raft on a dataset, `seal "transit"` to `https://10.1.20.23:8200`
+      with the CA pinned, behind Traefik at `bao.greyrock.io`, audit device on; a non-default
+      compose name and its own document, as for the unlocker
 - [ ] Initialised with auto-unseal; recovery keys and root token into break-glass
-- [ ] Unseal tests: NAS OpenBao restarted with dns-01 stopped (unseals through dns-02), then with
-      dns-02 stopped, then with dns-01 silently dropping the NAS's packets (falls through after
-      the dial timeout), then with both stopped (stays sealed, unseals once one returns)
+- [ ] Unseal tests: NAS OpenBao restarted with the unlocker up (unseals), then with the unlocker
+      stopped (stays sealed, unseals once it returns), then with dns-01 rebooted while the NAS
+      OpenBao runs (stays unsealed)
 - [ ] Snapshot job to R2; a restore into a scratch instance tested
 - [ ] Metrics scraped; the alerts above firing in a test
 - [ ] OIDC login through Kanidm for the owner, a userpass fallback, then the root token revoked
