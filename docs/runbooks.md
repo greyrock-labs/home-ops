@@ -165,13 +165,13 @@ their backups on their own.
 
 ## Upgrade doco-cd
 
-doco-cd is not deployed by doco-cd. After a doco-cd bump merges, run each host's playbook with
-the `doco-cd` tag: `nas`, `public-edge`, `tailscale-exit-01`, `scrypted-worker`, `fluxer`, `dns-01` and `dns-02` (`ansible/dns/`), and `resolver-01` and
-`resolver-02` (`ansible/dns-upstream/`). For example:
+doco-cd updates itself. After a doco-cd bump merges, each host's doco-cd deploys its own stack at
+the next poll and replaces itself with a short restart; a version that never turns
+healthy is rolled back and that commit is not retried. No playbook run is needed. Check the result
+with `docker inspect doco-cd --format '{{.Config.Image}} {{.State.Health.Status}}'` on the host.
 
-```sh
-ansible-playbook -i nas.internal.greyrock.io, ansible/nas/playbook.yaml --tags doco-cd
-```
+The playbooks' `doco-cd` tag only bootstraps a new host. On a host that has doco-cd, changing
+`.doco-cd/docker-compose.app.yaml` in the repository is enough.
 
 ## A new name doesn't resolve inside the cluster
 

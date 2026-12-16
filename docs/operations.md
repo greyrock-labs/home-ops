@@ -71,7 +71,10 @@ It polls `main` every hour and deploys each stack directory one level deep. Stac
 numbered for order (`01-traefik`, `02-technitium`, …). Deletion is on: removing or renaming a
 stack directory removes the running stack.
 
-doco-cd itself is installed and upgraded by Ansible, not by doco-cd. Each host has its own
+doco-cd updates itself: the `name: doco-cd` document in each `.doco-cd.yaml` deploys
+`.doco-cd/docker-compose.app.yaml` with `SELF_UPDATE_ENABLED`, so a merged doco-cd bump is applied
+at the next poll. With `container_name` set it uses the `applier` strategy, a short restart per
+update. Ansible only bootstraps doco-cd on a new host. Each host has its own
 doco-cd credentials: a 1Password service account `1Password - Doco-CD - <host>` (in
 `Infrastructure`) with read access to only the vaults its `.doco-cd.yaml` uses, and its own API
 key and webhook secret (`api_secret_<host_>` and `webhook_secret_<host_>` in the `Doco-CD`

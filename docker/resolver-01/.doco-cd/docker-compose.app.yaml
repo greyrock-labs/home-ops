@@ -1,5 +1,6 @@
 ---
-# This file is not managed by doco-cd because it can't manage itself
+# doco-cd deploys this stack itself (self-update, the `name: doco-cd`
+# document in ../.doco-cd.yaml). Ansible only bootstraps it on a new host.
 
 secrets:
   1pw_token:

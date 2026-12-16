@@ -18,3 +18,11 @@ force_recreate: false
 reconciliation:
   enabled: true
   interval: 3600
+---
+# doco-cd's own stack. name and the service must match the running compose
+# project (doco-cd) and service (app), or a second doco-cd is created.
+name: doco-cd
+working_dir: ./docker/public-edge/.doco-cd
+compose_files:
+  - docker-compose.app.yaml
+timeout: 120
