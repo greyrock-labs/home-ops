@@ -27,11 +27,14 @@ timeout: 120
 ---
 # The main OpenBao (README.md, "OpenBao"). Its own document, without auto_discovery, so it
 # inherits none of the external secrets above; its compose file has a non-default name, so
-# auto-discovery skips the directory.
+# auto-discovery skips the directory. No reconciliation: it restarts unhealthy containers,
+# and OpenBao is unhealthy whenever it is sealed, which a restart does not fix (the seal
+# retries by itself).
 name: openbao
 working_dir: ./docker/nas/07-openbao
 compose_files:
   - openbao.yaml
+reconciliation: false
 ---
 # OpenBao's nightly snapshot to R2, in the same directory. Its own document with only the
 # secrets it uses.

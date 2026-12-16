@@ -61,13 +61,22 @@ through Traefik (the wildcard certificate; dexd writes the record).
 
   If the unlocker is down when OpenBao starts, it stays sealed and unseals once the unlocker
   answers; a running OpenBao does not need it.
+- **Routing:** Traefik's docker provider routes only to healthy containers, and the
+  healthcheck passes only while OpenBao is unsealed, so `bao.greyrock.io` answers 404 while it
+  is sealed (the blackbox probe fails beside `OpenBaoSealed`). Commands on the NAS go through
+  `docker exec` and need no route.
 - **Clients and addresses:** Traefik replaces any `X-Forwarded-For` a client sends, and OpenBao
   trusts the header from the `apps` network (`172.16.9.0/24`), so it sees each client's real
   address. If the `apps` network is ever recreated with another subnet, `config.hcl` follows.
 - **Audit:** a file device, declared in `config.hcl` (2.7 refuses audit devices enabled
-  through the API). `openbao-audit-rotate` renames the log every night at 00:05, sends OpenBao
-  SIGHUP (it reopens the file), compresses the old one and deletes those older than 90 days.
-  It shares OpenBao's PID namespace, so a restart of `openbao` restarts it too.
+  through the API). `start.sh`, the container's command, runs OpenBao and every night at 00:05
+  renames the log, sends OpenBao SIGHUP (it reopens the file), compresses the old one and
+  deletes those older than 90 days. It lives in the same container, so it restarts with
+  OpenBao; a separate container sharing OpenBao's PID namespace was not restarted by Docker
+  after OpenBao restarted.
+- **No reconciliation:** doco-cd restarts unhealthy containers by default, and OpenBao is
+  unhealthy whenever it is sealed; the `openbao` document turns that off, since the seal retries
+  the unlocker every few seconds by itself.
 - **Metrics:** a second listener serves only `/v1/sys/metrics`, unauthenticated, published on
   `10.1.20.12:9201` (the NAS has no host firewall, so anyone on the LAN can read them; they
   hold no secrets). It answers while sealed. Alerts: [alerting](../../docs/monitoring/alerting.md).

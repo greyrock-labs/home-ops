@@ -29,24 +29,28 @@ bao() {
     bao "$@" <"${stdin[0]}"
 }
 
-# init -status: 0 initialised, 2 not, anything else an error.
+[[ -d $token_dir ]] || { echo "$token_dir is missing (the dataset step makes it)" >&2; exit 1; }
+[[ ! -e $token_dir/snapshot-token ]] || { echo "$token_dir/snapshot-token exists" >&2; exit 1; }
+
+# init -status: 0 initialised, 2 not, anything else an error. An initialised OpenBao whose
+# init.json is still in $out is a run that stopped after init: it carries on from there.
 rc=0
 BAO_TOKEN='' bao operator init -status >/dev/null || rc=$?
 case $rc in
-  2) ;;
-  0) echo "OpenBao is already initialised; nothing to do" >&2; exit 1 ;;
+  2)
+    mkdir -m 700 "$out" 2>/dev/null || chmod 700 "$out"
+    [[ ! -e "$out/init.json" ]] || { echo "$out/init.json exists, but OpenBao is not initialised" >&2; exit 1; }
+    BAO_TOKEN='' bao operator init -recovery-shares=1 -recovery-threshold=1 -format=json >"$out/init.json"
+    echo "initialised"
+    ;;
+  0)
+    [[ -s "$out/init.json" ]] || { echo "OpenBao is already initialised; nothing to do" >&2; exit 1; }
+    echo "already initialised; carrying on with $out/init.json"
+    ;;
   *) echo "cannot read OpenBao's init status (exit $rc)" >&2; exit 1 ;;
 esac
-
-[[ -d $token_dir ]] || { echo "$token_dir is missing (the dataset step makes it)" >&2; exit 1; }
-[[ ! -e $token_dir/snapshot-token ]] || { echo "$token_dir/snapshot-token exists" >&2; exit 1; }
-mkdir -m 700 "$out" 2>/dev/null || chmod 700 "$out"
-[[ ! -e "$out/init.json" ]] || { echo "$out/init.json exists; already initialised?" >&2; exit 1; }
-
-BAO_TOKEN='' bao operator init -recovery-shares=1 -recovery-threshold=1 -format=json >"$out/init.json"
 BAO_TOKEN=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["root_token"])' "$out/init.json")
 export BAO_TOKEN
-echo "initialised"
 
 # The seal unseals it through the unlocker right after init.
 for _ in $(seq 30); do
@@ -55,6 +59,20 @@ for _ in $(seq 30); do
 done
 bao status >/dev/null
 echo "unsealed through the unlocker"
+
+# The audit device (config.hcl) is set up again just after the first unseal; until then every
+# request fails with "error fetching salt", because OpenBao refuses what it cannot audit. The
+# same check proves the root token belongs to this OpenBao before anything is written.
+for _ in $(seq 30); do
+  bao token lookup >/dev/null 2>&1 && break
+  sleep 1
+done
+bao token lookup >/dev/null || {
+  echo "the root token in $out/init.json is refused (left from another init?), or requests" >&2
+  echo "are still not audited (OpenBao's log); nothing was written" >&2
+  exit 1
+}
+echo "requests are audited; the root token works"
 
 bao -i policy write openbao-snapshot - >/dev/null <<'EOF'
 path "sys/storage/raft/snapshot" {

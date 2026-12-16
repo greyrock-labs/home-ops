@@ -28,15 +28,13 @@ This plan is deleted when its last item is done.
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
   the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
-- **In flight:** stage 3, OpenBao on the NAS: the build PR (#1570: stack, snapshot job, nas
-  playbook, scrape configs, alerts, docs). Done before its merge: the seal files, the
-  directories, the snapshot job's R2 bucket, token and age key (first item below).
-- **Next step:** merging #1570, which deploys the stack sealed and uninitialised; then
-  initialising, each after the owner's go.
+- **In flight:** stage 3, OpenBao on the NAS: deployed (#1570) and initialised.
+- **Next step:** the unseal tests, then the snapshot and its restore drill, the alert test,
+  and the owner's logins, each after the owner's go.
 - **For stage 3, learned in stage 2:**
-  - The seal token lapses about 2027-01-17 unless the NAS OpenBao uses it by then; after
-    that, make a new one on the unlocker with its root token (`unlocker-init.sh` shows the
-    command) and store it the same way.
+  - The seal token no longer lapses: the NAS seal renews it (since 2026-12-16). It would only
+    if the NAS OpenBao stayed off for over 32 days; then make a new one on the unlocker with
+    its root token (`unlocker-init.sh` shows the command) and store it the same way.
   - The NAS seal needs the token (`Unlocker dns-01 - seal token`, `seal-token.json`, field
     `auth.client_token`) and the CA (`Unseal CA - certificate`), both documents in
     `OpenBao`. The NAS stack may not read them through doco-cd, so the nas playbook places
@@ -401,9 +399,21 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
 
 ### 3. OpenBao on the NAS
 
-- [ ] `docker/nas/07-openbao`: Raft on a dataset, `seal "transit"` to `https://10.1.20.23:8200`
+- [x] `docker/nas/07-openbao`: Raft on a dataset, `seal "transit"` to `https://10.1.20.23:8200`
       with the CA pinned, behind Traefik at `bao.greyrock.io`, audit device on; a non-default
-      compose name and its own document, as for the unlocker
+      compose name and its own document, as for the unlocker (2026-12-16, #1570, merged as
+      `f63ce726`): after a doco-cd restart, `openbao`, `openbao-audit-rotate`,
+      `openbao-backup` and `node-exporter` (textfile collector) started; no other container
+      restarted; no doco-cd warning or error. dexd wrote `bao.greyrock.io` → `10.1.25.21`.
+      Flux applied the scrape config, rules and probe (Ready). Traefik routes only to a healthy,
+      so unsealed, container (docs updated). Tested locally first (OpenBao 2.7.3): `token =
+      "file://…"` works only without a trailing newline; audit devices must be declared in the
+      config (2.7 refuses `audit enable`); SIGHUP reopens the audit file. Found after:
+      doco-cd's default reconciliation restarted the sealed (so unhealthy) OpenBao twice
+      before init, and `openbao-audit-rotate`, sharing its PID namespace, died with it and
+      Docker did not restart it. #1572 moves the rotation into the container's own command
+      (`start.sh`, tested locally: rotation, a forwarded SIGHUP, a clean stop) and sets
+      `reconciliation: false` on the `openbao` document.
       - Seal files (2026-12-16, the owner's nas playbook run, `--tags openbao`):
         `/home/truenas_admin/.config/openbao` 0700, `seal-token` (26 bytes, printable, no
         trailing newline) and `unseal-ca.crt` (CN "OpenBao unseal CA", to 2046-12-11), both
@@ -417,7 +427,17 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
         (key ID 32 characters, secret 64, endpoint an R2 S3 URL) and `OpenBao Backups - age`, a
         post-quantum hybrid key from age 1.4.0 (`age1pq1…`); the container's age is 1.4.0, as
         on dns-01.
-- [ ] Initialised with auto-unseal; recovery keys and root token into break-glass
+- [x] Initialised with auto-unseal; recovery keys and root token into break-glass (2026-12-16,
+      `nas-init.sh`): one recovery key; unsealed through the unlocker, healthy,
+      `bao.greyrock.io/v1/sys/health` initialised and unsealed. The first run stopped at the
+      policy write (500: the declarative audit device was not ready yet just after init,
+      "error fetching salt"); the script now waits for an audited request and resumes from
+      `init.json`, and the rerun wrote policy `openbao-snapshot` and the snapshot token
+      (root, 0400). The seal token is in use: the unlocker counted token renewals at the NAS
+      OpenBao's start and init, so the 2027-01-17 lapse no longer applies. The owner stored
+      `init.json` as `NAS OpenBao - init` in `OpenBao`; its SHA-256 matched the host's
+      (`a2b3b995…6066`); `/run/openbao-init` removed. The root token is not revoked yet (last
+      item).
 - [ ] Unseal tests: NAS OpenBao restarted with the unlocker up (unseals), then with the unlocker
       stopped (stays sealed, unseals once it returns), then with dns-01 rebooted while the NAS
       OpenBao runs (stays unsealed)

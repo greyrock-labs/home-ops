@@ -10,10 +10,10 @@ networks:
     external: true
 services:
   openbao:
+    # start.sh runs OpenBao and rotates its audit log every night.
     command:
-      - bao
-      - server
-      - -config=/openbao/config/config.hcl
+      - sh
+      - /openbao/start.sh
     container_name: openbao
     environment:
       TZ: America/New_York
@@ -40,44 +40,10 @@ services:
     restart: unless-stopped
     volumes:
       - ./config.hcl:/openbao/config/config.hcl:ro
+      - ./start.sh:/openbao/start.sh:ro
       - /home/truenas_admin/.config/openbao:/openbao/secrets:ro
       - audit:/openbao/audit
       - data:/openbao/file
-
-  # Rotates the audit log every night at 00:05: renames it, sends OpenBao SIGHUP, which reopens
-  # the file, compresses the old one and deletes those older than 90 days. It shares OpenBao's
-  # PID namespace and user (uid 100), so it may signal it; when OpenBao restarts, the namespace
-  # ends with it and Docker restarts this container into the new one.
-  openbao-audit-rotate:
-    command:
-      - sh
-      - -c
-      - |
-        cd /openbao/audit
-        while :; do
-          now=$$(date +%s)
-          next=$$(date -d "$$(date +%Y-%m-%d) 00:05:00" +%s)
-          [ "$$next" -gt "$$now" ] || next=$$((next + 86400))
-          sleep $$((next - now))
-          old="audit-$$(date -d @$$((next - 86400)) +%Y-%m-%d).log"
-          if [ -s audit.log ] && [ ! -e "$$old" ]; then
-            mv audit.log "$$old" && kill -HUP 1 && sleep 5 && gzip "$$old" || exit 1
-          fi
-          find . -name 'audit-*.log.gz' -mtime +90 -delete
-        done
-    container_name: openbao-audit-rotate
-    depends_on:
-      - openbao
-    entrypoint: []
-    environment:
-      TZ: America/New_York
-    image: ghcr.io/openbao/openbao:2.7.3
-    network_mode: none
-    pid: service:openbao
-    restart: unless-stopped
-    user: '100:1000'
-    volumes:
-      - audit:/openbao/audit
 volumes:
   audit:
     driver: local

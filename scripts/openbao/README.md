@@ -133,7 +133,11 @@ Once the stack runs (sealed, not initialised) and the playbook has placed the se
 ssh nas.internal.greyrock.io sudo bash -s < scripts/openbao/nas-init.sh
 ```
 
-It initialises with one recovery key; the seal then unseals OpenBao through the unlocker. It
+It initialises with one recovery key; the seal then unseals OpenBao through the unlocker. The
+audit device is set up again just after that first unseal, and until it is, OpenBao refuses
+every request ("error fetching salt"), so the script waits for an audited request before going
+on. A run that stopped after init carries on when it is run again, as long as `init.json` is
+still in `/run/openbao-init`. It
 writes the `openbao-snapshot` policy (`sys/storage/raft/snapshot` read, `auth/token/renew-self`)
 and the snapshot job's token (orphan, periodic `768h`, only that policy) straight to
 `/mnt/tank/apps/openbao/backup/snapshot-token`, where it stays. `init.json` goes to

@@ -55,7 +55,7 @@ telemetry {
   prometheus_retention_time = "24h"
 }
 
-# Every request and response. openbao-audit-rotate (openbao.yaml) rotates the file nightly.
+# Every request and response. start.sh rotates the file nightly.
 audit "file" "file" {
   description = "Every request and response, on the tank/apps dataset."
   options {
