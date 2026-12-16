@@ -1,0 +1,68 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: openbao-rules
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: openbao.rules
+      rules:
+        # Both instances (scrapeconfigs/openbao.yaml; label openbao=nas or unlocker). The
+        # metrics answer while sealed. max: a sealed instance reports 0 on every series,
+        # while a series left from before initialisation (cluster="") stays 0 for the
+        # retention window beside the live one.
+        - alert: OpenBaoSealed
+          annotations:
+            summary: OpenBao {{ $labels.openbao }} is sealed
+            description: >-
+              The NAS OpenBao unseals through the unlocker on dns-01, the unlocker from its
+              key file (docker/nas/README.md and docker/dns-01/README.md, "OpenBao").
+          expr: max by (openbao) (vault_core_unsealed{job="openbao"}) == 0
+          for: 5m
+          labels:
+            severity: critical
+        - alert: OpenBaoDown
+          annotations:
+            summary: OpenBao {{ $labels.openbao }} is not answering on its metrics listener
+          expr: up{job="openbao"} == 0
+          for: 10m
+          labels:
+            severity: critical
+        # Raises the failure counters only when a device cannot write; OpenBao then refuses
+        # the request.
+        - alert: OpenBaoAuditFailing
+          annotations:
+            summary: OpenBao {{ $labels.openbao }} cannot write to its audit device
+          expr: |
+            increase(vault_audit_log_request_failure{job="openbao"}[10m]) > 0
+              or increase(vault_audit_log_response_failure{job="openbao"}[10m]) > 0
+          labels:
+            severity: critical
+        # docker/nas/07-openbao/backup.sh writes the timestamp after each upload to R2.
+        # A failed or missed night, or a lost metric file, shows as staleness.
+        - alert: OpenBaoSnapshotMissing
+          annotations:
+            summary: No OpenBao snapshot from the NAS has reached R2 in over 26 hours
+          expr: |
+            time() - openbao_snapshot_last_success_timestamp_seconds{instance="nas.internal.greyrock.io:9100"} > 26 * 3600
+              or absent(openbao_snapshot_last_success_timestamp_seconds{instance="nas.internal.greyrock.io:9100"})
+          for: 30m
+          labels:
+            severity: warning
+        # The unlocker's certificate (10 years, private CA) is renewed by hand
+        # (scripts/openbao/README.md). Its API admits only the NAS, so the NAS's nightly
+        # snapshot job reads the expiry. bao.greyrock.io carries the wildcard certificate,
+        # which renews itself: the blackbox tls-certs probe covers it (21 and 7 days).
+        - alert: OpenBaoUnlockerCertExpiring
+          annotations:
+            summary: The OpenBao unlocker's TLS certificate expires in less than 90 days
+          expr: |
+            openbao_unseal_tls_not_after_seconds{instance="nas.internal.greyrock.io:9100"} - time() < 90 * 86400
+              or absent(openbao_unseal_tls_not_after_seconds{instance="nas.internal.greyrock.io:9100"})
+          for: 30m
+          labels:
+            severity: warning

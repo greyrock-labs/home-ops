@@ -6,6 +6,8 @@ services:
       - --path.procfs=/host/proc
       - --path.sysfs=/host/sys
       - --path.udev.data=/host/root/run/udev/data
+      # 07-openbao's snapshot job writes openbao_snapshot.prom and openbao_unseal_tls.prom here.
+      - --collector.textfile.directory=/host/root/mnt/tank/apps/node-exporter
       - --web.listen-address=0.0.0.0:9100
       - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
     container_name: node-exporter

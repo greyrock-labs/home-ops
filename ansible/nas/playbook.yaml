@@ -63,6 +63,61 @@
         doco_webhook_secret: "{{ secrets_raw.results[2].stdout }}"
       no_log: true
 
+    # The NAS OpenBao's seal token and the unlocker's CA (docker/nas/README.md, "OpenBao"), from
+    # the owner's OpenBao vault, which no service account can read: each call prompts.
+    - name: Read the NAS OpenBao's seal files from 1Password
+      tags:
+        - openbao
+      ansible.builtin.command:
+        argv:
+          - op
+          - document
+          - get
+          - "{{ item }}"
+          - --vault
+          - OpenBao
+      delegate_to: localhost
+      become: false
+      loop:
+        - Unlocker dns-01 - seal token
+        - Unseal CA - certificate
+      check_mode: false
+      changed_when: false
+      no_log: true
+      register: openbao_raw
+
+    # Mounted by docker/nas/07-openbao, owned by the image's openbao user (uid 100, gid 1000).
+    # The token file has no trailing newline: OpenBao refuses the token otherwise.
+    - name: openbao
+      tags:
+        - openbao
+      vars:
+        openbao_secrets_dir: /home/truenas_admin/.config/openbao
+      block:
+        - name: openbao | Create directory
+          ansible.builtin.file:
+            path: "{{ openbao_secrets_dir }}"
+            state: directory
+            owner: "100"
+            group: "1000"
+            mode: "0700"
+
+        - name: openbao | Install the seal token and the unlocker's CA
+          ansible.builtin.copy:
+            dest: "{{ openbao_secrets_dir }}/{{ item.name }}"
+            content: "{{ item.content }}"
+            owner: "100"
+            group: "1000"
+            mode: "0400"
+          diff: false
+          no_log: true
+          loop:
+            - name: seal-token
+              content: "{{ (openbao_raw.results[0].stdout | from_json).auth.client_token }}"
+            - name: unseal-ca.crt
+              content: "{{ openbao_raw.results[1].stdout }}\n"
+          notify: Restart OpenBao
+
     - name: doco-cd
       tags:
         - doco-cd
@@ -129,3 +184,13 @@
           retries: 30
           delay: 10
           when: not ansible_check_mode
+
+  handlers:
+    # The seal reads its token and CA only at start. Before the stack's first deploy there is no
+    # container to restart.
+    - name: Restart OpenBao
+      ansible.builtin.shell: |
+        if docker container inspect openbao >/dev/null 2>&1; then
+          docker restart openbao
+        fi
+      changed_when: true

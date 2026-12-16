@@ -65,6 +65,7 @@ spec:
   targets:
     staticConfig:
       static:
+        - https://bao.greyrock.io
         - https://home.internal.greyrock.io
 ---
 # Home Technitium answering a local name (no upstream involved).

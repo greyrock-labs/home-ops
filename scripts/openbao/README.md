@@ -1,13 +1,15 @@
 # OpenBao tooling
 
-Scripts for the move from 1Password to OpenBao (`docs/plan.md`). The unlocker they serve
-runs on dns-01; see [docker/dns-01/README.md](../../docker/dns-01/README.md#openbao-unlocker).
+Scripts for the move from 1Password to OpenBao (`docs/plan.md`). The unlocker runs on dns-01
+([docker/dns-01/README.md](../../docker/dns-01/README.md#openbao-unlocker)), the main OpenBao on
+the NAS ([docker/nas/README.md](../../docker/nas/README.md#openbao)).
 
 | Script | Runs on | Does |
 | --- | --- | --- |
 | `unlocker-keys.sh` | the owner's workstation | makes the unseal CA, the unlocker's certificate and its static seal key |
 | `unlocker-init.sh` | the unlocker's host, as root | initialises the unlocker, creates `nas-unseal`, its backup, the seal policy and token |
 | `unlocker-restore-check.sh` | the owner's workstation (podman) | proves a `nas-unseal` backup decrypts what the unlocker encrypted |
+| `nas-init.sh` | the NAS, as root | initialises the NAS OpenBao and creates the snapshot job's token |
 
 None of them prints key material. Everything they make that is secret goes only into the
 `OpenBao` vault in the owner's 1Password, which no service account can read, never into the
@@ -26,7 +28,8 @@ Documents in the `OpenBao` vault:
 | `Unlocker dns-01 - TLS key` | `tls.key` | its private key; the dns playbook installs it |
 | `Unlocker dns-01 - init` | `init.json` | the unlocker's recovery key and root token |
 | `Unlocker dns-01 - nas-unseal backup` | `nas-unseal.backup` | the transit backup that rebuilds a lost unlocker |
-| `Unlocker dns-01 - seal token` | `seal-token.json` | the NAS seal's token (stage 3 puts it in the NAS seal config) |
+| `Unlocker dns-01 - seal token` | `seal-token.json` | the NAS seal's token; the nas playbook installs it |
+| `NAS OpenBao - init` | `init.json` | the NAS OpenBao's recovery key and first root token |
 
 ## Making the CA, certificate and static key
 
@@ -121,3 +124,31 @@ It prints the ciphertext (`vault:v1:…`); pass it, quoted, as `<ciphertext>` ab
 
 A rebuilt unlocker restores the backup the same way: `bao secrets enable transit`, then
 `bao write transit/restore/nas-unseal backup=-` with the backup on stdin.
+
+## Initialising the NAS OpenBao
+
+Once the stack runs (sealed, not initialised) and the playbook has placed the seal files:
+
+```sh
+ssh nas.internal.greyrock.io sudo bash -s < scripts/openbao/nas-init.sh
+```
+
+It initialises with one recovery key; the seal then unseals OpenBao through the unlocker. It
+writes the `openbao-snapshot` policy (`sys/storage/raft/snapshot` read, `auth/token/renew-self`)
+and the snapshot job's token (orphan, periodic `768h`, only that policy) straight to
+`/mnt/tank/apps/openbao/backup/snapshot-token`, where it stays. `init.json` goes to
+`/run/openbao-init` (tmpfs, root only, gone at reboot) and the script prints its SHA-256. Copy it
+into the vault straight from the NAS, compare the hashes, then remove the directory:
+
+```sh
+ssh nas.internal.greyrock.io sudo cat /run/openbao-init/init.json | op document create - --vault OpenBao --title 'NAS OpenBao - init' --file-name init.json >/dev/null
+op document get 'NAS OpenBao - init' --vault OpenBao | sha256sum
+ssh nas.internal.greyrock.io sudo rm -rf /run/openbao-init
+```
+
+The root token sets up the owner's logins (OIDC through Kanidm, a userpass fallback) and is
+then revoked; a new one comes from the recovery key (`bao operator generate-root`).
+
+If the snapshot token lapses (the NAS OpenBao or the job stopped for more than 768 hours),
+`OpenBaoSnapshotMissing` fires; make a new one with the same `bao token create` line in
+`nas-init.sh`, logged in as the owner, and write it to the same file.

@@ -32,6 +32,14 @@ Alertmanager routing (`alertmanagerconfig.yaml`):
 `TechnitiumBackupMissing` (warning, 30m): no dns-01 Technitium backup has reached R2 in
 26 h; see [docker/dns-01/README.md](../../docker/dns-01/README.md#backups).
 
+OpenBao (`prometheusrules/openbao.yaml`; both instances carry `openbao=nas` or
+`openbao=unlocker`): `OpenBaoSealed` (critical, 5m), `OpenBaoDown` (critical, 10m: its
+metrics listener does not answer), `OpenBaoAuditFailing` (critical: an audit write failed),
+`OpenBaoSnapshotMissing` (warning, 30m: no NAS snapshot has reached R2 in 26 h) and
+`OpenBaoUnlockerCertExpiring` (warning, 30m: the unlocker's certificate expires within 90
+days, or the nightly check stopped reporting it). `bao.greyrock.io` is in the blackbox
+`tls-certs` probe; see [docker/nas/README.md](../../docker/nas/README.md#openbao).
+
 Silences are managed by silence-operator (`kubernetes/apps/observability/silence-operator/silences/`):
 `KubeHpaMaxedOut`, and `NodeMemoryHighUtilization` on nas.
 
@@ -47,8 +55,9 @@ What Prometheus scrapes outside the cluster (all on the LAN):
 | node-exporter        | nas, dns-01, dns-02, tailscale-exit-01, scrypted-worker, resolver-01 and resolver-02 (and kerfuffle in-cluster) | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | smartctl-exporter    | the same, without the resolvers                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | CenterClick NTP      | time1–4 metrics                                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| OpenBao              | the NAS OpenBao (`nas:9201`) and the unlocker (`10.1.20.23:9201`), `/v1/sys/metrics` | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | Blackbox ICMP        | nas, home (HA), both iotawatts, the Bambu printer                 | `blackbox-exporter/app/probes.yaml`                 |
-| Blackbox TCP / TLS   | nas NFS (2049); the certificate on `home.internal.greyrock.io`    | `blackbox-exporter/app/probes.yaml`                 |
+| Blackbox TCP / TLS   | nas NFS (2049); the certificates on `home.internal.greyrock.io` and `bao.greyrock.io` | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox HTTP        | CenterClick flash status, time1–4                                        | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox DNS         | dns-01 and dns-02 (`dns_home`, `dns_home_public`); resolver-01 and resolver-02 over the tunnels (`dns_upstream`) | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox ICMP tunnel | resolver-01 and resolver-02 tunnel IPs (`wg_upstream`)                            | `blackbox-exporter/app/probes.yaml`                 |

@@ -5,4 +5,5 @@ kind: Kustomization
 resources:
   - ./centerclick-ntp.yaml
   - ./node-exporter.yaml
+  - ./openbao.yaml
   - ./smartctl-exporter.yaml

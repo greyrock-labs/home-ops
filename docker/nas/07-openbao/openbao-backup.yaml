@@ -1,0 +1,44 @@
+---
+# Nightly Raft snapshot of the NAS OpenBao, encrypted with age and uploaded to R2 (backup.sh
+# and ../README.md, "OpenBao"). Deployed by its own document in ../.doco-cd.yaml, which lists
+# only the secrets it needs. curl, age and openssl are added at start; rclone is the image
+# itself, which reads its R2 remote from the RCLONE_CONFIG_R2_* variables. The snapshot token
+# never leaves the NAS: scripts/openbao/nas-init.sh writes it into /mnt/tank/apps/openbao/backup.
+name: openbao-backup
+networks:
+  apps:
+    name: apps
+    external: true
+services:
+  openbao-backup:
+    command:
+      - sh
+      - -c
+      - apk add --no-cache --quiet age curl openssl && exec /backup/backup.sh
+    container_name: openbao-backup
+    entrypoint: []
+    environment:
+      AGE_RECIPIENT: ${OPENBAO_BACKUP_AGE_RECIPIENT}
+      BAO_ADDR: http://openbao:8200
+      R2_BUCKET: home-ops-openbao-backups
+      RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${OPENBAO_BACKUP_R2_ACCESS_KEY_ID}
+      RCLONE_CONFIG_R2_ENDPOINT: ${OPENBAO_BACKUP_R2_ENDPOINT}
+      RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+      # R2 answers rclone's HEAD ?versionId= upload check with 501.
+      RCLONE_CONFIG_R2_NO_HEAD: "true"
+      RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+      RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${OPENBAO_BACKUP_R2_SECRET_ACCESS_KEY}
+      RCLONE_CONFIG_R2_TYPE: s3
+      TZ: America/New_York
+      UNLOCKER_ADDR: 10.1.20.23:8200
+    image: docker.io/rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+    networks:
+      - apps
+    restart: unless-stopped
+    volumes:
+      - ./backup.sh:/backup/backup.sh:ro
+      # The snapshot token (snapshot-token, root only).
+      - /mnt/tank/apps/openbao/backup:/token:ro
+      # node-exporter's textfile collector (../03-exporters).
+      - /mnt/tank/apps/node-exporter:/metrics
+      - /home/truenas_admin/.config/openbao/unseal-ca.crt:/unseal-ca.crt:ro

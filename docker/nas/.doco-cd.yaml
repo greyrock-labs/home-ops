@@ -24,3 +24,23 @@ working_dir: ./docker/nas/.doco-cd
 compose_files:
   - docker-compose.app.yaml
 timeout: 120
+---
+# The main OpenBao (README.md, "OpenBao"). Its own document, without auto_discovery, so it
+# inherits none of the external secrets above; its compose file has a non-default name, so
+# auto-discovery skips the directory.
+name: openbao
+working_dir: ./docker/nas/07-openbao
+compose_files:
+  - openbao.yaml
+---
+# OpenBao's nightly snapshot to R2, in the same directory. Its own document with only the
+# secrets it uses.
+name: openbao-backup
+working_dir: ./docker/nas/07-openbao
+compose_files:
+  - openbao-backup.yaml
+external_secrets:
+  OPENBAO_BACKUP_AGE_RECIPIENT: op://Docker/OpenBao Backups - age/public_key
+  OPENBAO_BACKUP_R2_ACCESS_KEY_ID: op://Docker/Cloudflare - R2 - OpenBao Backups/access_key_id
+  OPENBAO_BACKUP_R2_ENDPOINT: op://Docker/Cloudflare - R2 - OpenBao Backups/endpoint
+  OPENBAO_BACKUP_R2_SECRET_ACCESS_KEY: op://Docker/Cloudflare - R2 - OpenBao Backups/secret_access_key

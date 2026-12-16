@@ -1,0 +1,27 @@
+---
+# Both OpenBao instances' metrics-only listeners (unauthenticated, plain HTTP): the NAS OpenBao
+# (docker/nas/07-openbao) and the unlocker on dns-01 (docker/dns-01/09-openbao-unseal), whose
+# firewall admits only kerfuffle. Both answer while sealed, so vault_core_unsealed shows it.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: &name openbao
+spec:
+  staticConfigs:
+    - targets:
+        - nas.internal.greyrock.io:9201
+      labels:
+        openbao: nas
+    - targets:
+        - 10.1.20.23:9201
+      labels:
+        openbao: unlocker
+  metricsPath: /v1/sys/metrics
+  params:
+    format:
+      - prometheus
+  relabelings:
+    - action: replace
+      targetLabel: job
+      replacement: *name

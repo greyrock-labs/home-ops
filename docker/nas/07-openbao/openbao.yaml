@@ -1,0 +1,93 @@
+---
+# The main OpenBao (../README.md, "OpenBao"). Deployed by its own document in ../.doco-cd.yaml:
+# the file name is not a default compose name, so auto-discovery skips it and it inherits no
+# external secrets. The seal token and the unlocker's CA come from the nas playbook, never
+# from doco-cd.
+name: openbao
+networks:
+  apps:
+    name: apps
+    external: true
+services:
+  openbao:
+    command:
+      - bao
+      - server
+      - -config=/openbao/config/config.hcl
+    container_name: openbao
+    environment:
+      TZ: America/New_York
+    healthcheck:
+      # Exits 0 only when initialised and unsealed.
+      test:
+        - CMD
+        - bao
+        - status
+        - -address=http://127.0.0.1:8200
+      interval: 30s
+      start_period: 30s
+    image: ghcr.io/openbao/openbao:2.7.3
+    labels:
+      dexd.enabled: 'true'
+      traefik.enable: 'true'
+      traefik.http.routers.openbao.rule: Host(`bao.greyrock.io`)
+      traefik.http.services.openbao.loadbalancer.server.port: '8200'
+    networks:
+      - apps
+    ports:
+      # The metrics-only listener, for Prometheus.
+      - 10.1.20.12:9201:9201
+    restart: unless-stopped
+    volumes:
+      - ./config.hcl:/openbao/config/config.hcl:ro
+      - /home/truenas_admin/.config/openbao:/openbao/secrets:ro
+      - audit:/openbao/audit
+      - data:/openbao/file
+
+  # Rotates the audit log every night at 00:05: renames it, sends OpenBao SIGHUP, which reopens
+  # the file, compresses the old one and deletes those older than 90 days. It shares OpenBao's
+  # PID namespace and user (uid 100), so it may signal it; when OpenBao restarts, the namespace
+  # ends with it and Docker restarts this container into the new one.
+  openbao-audit-rotate:
+    command:
+      - sh
+      - -c
+      - |
+        cd /openbao/audit
+        while :; do
+          now=$$(date +%s)
+          next=$$(date -d "$$(date +%Y-%m-%d) 00:05:00" +%s)
+          [ "$$next" -gt "$$now" ] || next=$$((next + 86400))
+          sleep $$((next - now))
+          old="audit-$$(date -d @$$((next - 86400)) +%Y-%m-%d).log"
+          if [ -s audit.log ] && [ ! -e "$$old" ]; then
+            mv audit.log "$$old" && kill -HUP 1 && sleep 5 && gzip "$$old" || exit 1
+          fi
+          find . -name 'audit-*.log.gz' -mtime +90 -delete
+        done
+    container_name: openbao-audit-rotate
+    depends_on:
+      - openbao
+    entrypoint: []
+    environment:
+      TZ: America/New_York
+    image: ghcr.io/openbao/openbao:2.7.3
+    network_mode: none
+    pid: service:openbao
+    restart: unless-stopped
+    user: '100:1000'
+    volumes:
+      - audit:/openbao/audit
+volumes:
+  audit:
+    driver: local
+    driver_opts:
+      device: /mnt/tank/apps/openbao/audit
+      o: bind
+      type: none
+  data:
+    driver: local
+    driver_opts:
+      device: /mnt/tank/apps/openbao/data
+      o: bind
+      type: none

@@ -28,8 +28,11 @@ This plan is deleted when its last item is done.
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
   the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
-- **In flight:** nothing.
-- **Next step:** stage 3, OpenBao on the NAS.
+- **In flight:** stage 3, OpenBao on the NAS: the build PR (#1570: stack, snapshot job, nas
+  playbook, scrape configs, alerts, docs). Done before its merge: the seal files, the
+  directories, the snapshot job's R2 bucket, token and age key (first item below).
+- **Next step:** merging #1570, which deploys the stack sealed and uninitialised; then
+  initialising, each after the owner's go.
 - **For stage 3, learned in stage 2:**
   - The seal token lapses about 2027-01-17 unless the NAS OpenBao uses it by then; after
     that, make a new one on the unlocker with its root token (`unlocker-init.sh` shows the
@@ -202,8 +205,10 @@ The token lapses only if the NAS OpenBao stays off for more than 32 days.
 - A restore is tested before stage 6: a snapshot restored into a scratch OpenBao that unseals
   through the unlocker.
 - Prometheus scrapes OpenBao's metrics on both. Alerts: either instance sealed, snapshot
-  older than a day, certificate expiry (`bao.greyrock.io` and the unlocker's certificate, 90
-  days ahead), audit device failing.
+  older than a day, certificate expiry, audit device failing. The unlocker's certificate warns
+  90 days ahead; `bao.greyrock.io` carries the wildcard certificate, itself valid only 90 days
+  and renewed by Traefik, so it gets the blackbox alerts every Traefik certificate has (21 and
+  7 days).
 
 ## How the work runs
 
@@ -399,6 +404,19 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
 - [ ] `docker/nas/07-openbao`: Raft on a dataset, `seal "transit"` to `https://10.1.20.23:8200`
       with the CA pinned, behind Traefik at `bao.greyrock.io`, audit device on; a non-default
       compose name and its own document, as for the unlocker
+      - Seal files (2026-12-16, the owner's nas playbook run, `--tags openbao`):
+        `/home/truenas_admin/.config/openbao` 0700, `seal-token` (26 bytes, printable, no
+        trailing newline) and `unseal-ca.crt` (CN "OpenBao unseal CA", to 2046-12-11), both
+        0400, uid 100, gid 1000.
+      - Directories (2026-12-16): `/mnt/tank/apps/openbao` (root, 0755) with `data` and `audit`
+        (uid 100, gid 1000, 0700) and `backup` (root, 0700); `/mnt/tank/apps/node-exporter`
+        (root, 0755). Plain directories in `tank/apps`, as for zot; no snapshot or replication
+        task covers that dataset.
+      - Snapshot job's secrets (2026-12-16, made by the owner): R2 bucket
+        `home-ops-openbao-backups` with a token for it only, `Cloudflare - R2 - OpenBao Backups`
+        (key ID 32 characters, secret 64, endpoint an R2 S3 URL) and `OpenBao Backups - age`, a
+        post-quantum hybrid key from age 1.4.0 (`age1pq1…`); the container's age is 1.4.0, as
+        on dns-01.
 - [ ] Initialised with auto-unseal; recovery keys and root token into break-glass
 - [ ] Unseal tests: NAS OpenBao restarted with the unlocker up (unseals), then with the unlocker
       stopped (stays sealed, unseals once it returns), then with dns-01 rebooted while the NAS
