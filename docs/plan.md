@@ -100,7 +100,10 @@ This plan is deleted when its last item is done.
     Secrets can write.
   - `kv/ansible/<host>/<item>`: values only the playbooks use (WireGuard keys, doco-cd's API and
     webhook secrets).
-  - `kv/workstation/<item>`: values tools on the owner's workstation use (mise's GitHub token).
+  - `kv/workstation/<item>`: values tools on the owner's workstation use: mise's GitHub token,
+    and the Fluxer backups' age private key (`op://Docker/Fluxer Backups - age`), which
+    decrypts the R2 backups on the workstation during a restore (`docker/fluxer/README.md`).
+    It stays readable by agents, like the other backup keys.
   - `kv/admin/<item>`: below.
 
   The mapping (every old reference to its new path and key) is a committed file under
@@ -124,9 +127,9 @@ This plan is deleted when its last item is done.
   - `kv/admin/approle/<host>`: each Docker host's AppRole `role_id` and `secret_id`, placed by
     the playbooks. Reading one would let an agent act as that host; the address binding
     limits that, but nothing routine needs them.
-  - `kv/admin/sops-age-keys`, only if the owner keeps them: the dotfiles render them to
-    `~/.config/sops/age/keys.txt`, but no file in this repository or the dotfiles is
-    sops-encrypted.
+  - `kv/admin/sops-age-keys`: the age private keys the dotfiles render to
+    `~/.config/sops/age/keys.txt`. Nothing is sops-encrypted today; the owner keeps them for
+    later use.
 
   Not here: OpenBao's own root material (recovery keys, root tokens, the unlocker's static key
   and CA key) is never in `kv/` at all; it lives only in the `OpenBao` break-glass vault.
@@ -155,12 +158,12 @@ This plan is deleted when its last item is done.
 | External Secrets | Kubernetes auth, role `external-secrets`; OpenBao sends the client's own JWT to the TokenReview API (no reviewer token stored), so the `external-secrets` service account needs a `system:auth-delegator` binding (none exists today) | Read `kv/cluster/*`; read, create and update `kv/cluster-push/*` and the two Kanidm paths in `kv/admin/`, on both `data/` and `metadata/` (PushSecret reads and writes the metadata) |
 | Talos rendering, Ansible | the owner's own login (OIDC through Kanidm, a userpass fallback) | Owner policy |
 | Agents (Claude Code, Hermes) | Claude Code: the `bao` CLI directly, logged in with its own AppRole (a new `role_id` and `secret_id` in the keyring; no wrapper, `op-sa` goes away); Hermes: Kubernetes auth | On `kv/` except `kv/admin/`: create, read, update and delete on `data/` (the delete is soft); update on `delete/` and `undelete/`; read and list on `metadata/`. `kv/destroy/*` carries an explicit `deny`, which overrides any broader grant added later; `metadata/` gets no update or delete (a deny there would also block the read and list). Stage 10 tests `bao kv destroy` and `bao kv metadata put` as denied. Written rules for writes and deletes in `.agents/instructions/openbao.instructions.md` |
-| NAS → unlocker | one orphan periodic token, period `87600h` after `auth/token` is tuned to `max-lease-ttl=87600h` (the period is capped at that mount's maximum, 768h by default) | `transit/encrypt/nas-unseal`, `transit/decrypt/nas-unseal` and `auth/token/renew-self` (without it the seal logs "unable to renew token" and stops renewing) |
+| NAS → unlocker | one orphan periodic token, period `768h`, the token mount's default maximum (owner, 2026-12-16: the NAS OpenBao is never off for 32 days, so no tuning) | `transit/encrypt/nas-unseal`, `transit/decrypt/nas-unseal` and `auth/token/renew-self` (without it the seal logs "unable to renew token" and stops renewing) |
 
 No credential in this design expires on a timer that nobody renews: the host AppRole
 `secret_id`s have no TTL and are bound to an address, tokens are short and renewed by the agent
-that holds them, and the transit seal renews its own token at every start and while it runs;
-with a ten-year period nothing else needs to.
+that holds them, and the transit seal renews its own token at every start and while it runs.
+The token lapses only if the NAS OpenBao stays off for more than 32 days.
 
 ### Backups and monitoring
 
@@ -285,7 +288,9 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
       Developer 1 (47). ExternalSecrets name 76 items across Kubernetes and Infrastructure -
       Automation, 6 of them already among the 47 (70 more). Not copied: the seven doco-cd
       service-account tokens, the Connect credential and the public key (9). Added:
-      `GitHub - Mise` (below). So 47 + 70 − 9 + 1 = 109 items, one request each.
+      `GitHub - Mise` and the dotfiles' age keys (below), and `Fluxer Backups - age`, named only
+      in `docker/fluxer/README.md`'s restore commands. So 47 + 70 − 9 + 3 = 111 items, one
+      request each.
       Vault totals were not counted: `op-sa` was still rate-limited (15:53 "Too many
       requests"), and counting through Connect was refused in this session. Stage 5 checks the
       referenced items, not vault totals.
@@ -335,8 +340,7 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
 - [ ] Initialised; transit enabled; `nas-unseal` created with `exportable=true` and
       `allow_plaintext_backup=true` and backed up into break-glass; the backup restored into a
       scratch OpenBao decrypts what the unlocker encrypted
-- [ ] `auth/token` tuned to `max-lease-ttl=87600h`; the seal policy and the orphan periodic
-      token
+- [ ] The seal policy and the orphan periodic token (`768h`)
 - [ ] Restarted: unseals by itself
 - [ ] NetBox: nothing changes for a container; record what was checked
 
@@ -423,15 +427,18 @@ For each host:
 - [ ] Dotfiles (`greyrock-labs/dotfiles`, chezmoi): `[secret] command = "bao"` in place of
       `[onepassword]`; every `onepasswordRead` replaced by `secretJSON` on `kv/workstation/`
       (the mise GitHub token, in both `config.toml.tmpl`'s `credential_command` and
-      `secrets.env.toml.tmpl`); the sops age keys, if kept, from `kv/admin/sops-age-keys`;
-      the SSH signing public key, not a secret, written into the templates; `chezmoi apply
-      --dry-run` shows no change to the rendered files
+      `secrets.env.toml.tmpl`); the sops age keys from `kv/admin/sops-age-keys`;
+      the SSH signing public key, not a secret, written into the templates. `chezmoi apply`
+      runs with the owner's OpenBao login, never an agent's: the agent policy cannot read
+      `kv/admin/`, so an agent cannot render the age keys, by design. The owner's
+      `chezmoi apply --dry-run` shows no change to the rendered files
 - [ ] Hermes: a token through Kubernetes auth with the agent policy (its service account bound
       to `system:auth-delegator`); its PVC has no 1Password access to replace (stage 1)
 - [ ] `.agents/instructions/openbao.instructions.md`: when an agent may write or delete, and
       what it reports after each (path, version, and how to undo it)
-- [ ] Docs and commands that use `op-sa` (`docs/backups/restore-from-r2.md`,
-      `docker/dns-01/README.md`, others found by search) changed
+- [ ] Docs and commands that read 1Password (`op-sa` in `docs/backups/restore-from-r2.md` and
+      `docker/dns-01/README.md`, `op read` in `docker/fluxer/README.md`'s restore, others found
+      by search) changed to `bao`
 
 ### 11. Off 1Password
 
@@ -447,5 +454,4 @@ For each host:
 
 ## Open questions for the owner
 
-- Whether the sops age private keys are still needed: nothing in this repository or the
-  dotfiles is sops-encrypted.
+- None.

@@ -71,7 +71,7 @@ step 2 is verified.
 
 ## 2. Copy R2 back into TrueNAS
 
-Run from the Mac in bash or zsh, not fish (rclone via mise; secrets come from `op-sa`, nothing is printed):
+Run from the workstation in bash or zsh, not fish (rclone via mise; secrets come from `op-sa`, nothing is printed):
 
 ```sh
 export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true

@@ -22,7 +22,7 @@ addresses.
 
 Files: `1-prestage-*` (inert objects), `2-cutover-*` (the switch-over, run by scheduler),
 `3-rollback-*` (undo step 2), and [`../../sync-office-pd.rsc`](../../sync-office-pd.rsc)
-(permanent PD script on office-gw). Run everything from the Mac, from this directory.
+(permanent PD script on office-gw). Run everything from the workstation, from this directory.
 
 ## 0. Check
 

@@ -65,7 +65,7 @@ journalctl -u fluxer-backup-sweep.service -n 5
 
 Tested on 2026-12-02 (check, then a full restore into a throwaway volume that started
 healthy). A backup must come from the same Fluxer release or an earlier one. The private key
-stays on the Mac: the archive is pulled through the box, decrypted locally, and streamed back.
+stays on the workstation: the archive is pulled through the box, decrypted locally, and streamed back.
 Pick the object from `sudo rclone --config /etc/fluxer-backup/rclone.conf lsl r2:bonk-squad-fluxer/`.
 
 Check a backup without changing anything:
