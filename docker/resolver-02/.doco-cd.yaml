@@ -18,7 +18,6 @@ external_secrets:
 force_recreate: false
 reconciliation:
   enabled: true
-  interval: 3600
 ---
 # doco-cd's own stack. name and the service must match the running compose
 # project (doco-cd) and service (app), or a second doco-cd is created.
