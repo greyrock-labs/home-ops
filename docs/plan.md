@@ -17,11 +17,13 @@ This plan is deleted when its last item is done.
 
 - **Done:** stage 0 (this plan, #1559); stage 1, the checks (2026-12-16). The checks changed
   the design: the unlocker on the host network, a seal token that may renew itself, `kv/` laid
-  out by consumer instead of by 1Password vault, and the 1PUX export. Afterwards the owner
+  out by consumer instead of by 1Password vault, and how the values are copied. Afterwards the owner
   chose one unlocker, on dns-01, instead of two (2026-12-16: two felt fragile), which drops the
   hosts-file failover, the shared token ID and the second renewer.
 - **In flight:** nothing.
 - **Next step:** stage 2, the unlocker on dns-01.
+- **Break-glass vault:** `OpenBao` in the owner's 1Password (owner, 2026-12-16). No service
+  account may have access to it.
 - **Open questions for the owner:** see the end of this file.
 
 ## Design
@@ -72,11 +74,11 @@ This plan is deleted when its last item is done.
   chmod 600 "$host-unseal.key"
   ```
 
-  The CA key lives in the owner's 1Password break-glass vault, never on a host.
+  The CA key lives in the `OpenBao` break-glass vault in the owner's 1Password, never on a host.
 - **Cold start without the internet:** after a power cut the unlocker unseals from its key
   file, then the NAS unseals through it. Nothing outside the house is involved.
 - **The unlocker may not depend on the NAS OpenBao:** its stack reads no external secrets, and
-  its static key comes from the owner's 1Password break-glass vault through the dns playbook
+  its static key comes from the `OpenBao` break-glass vault through the dns playbook
   run by hand.
 
 ### Layout in OpenBao
@@ -98,6 +100,7 @@ This plan is deleted when its last item is done.
     Secrets can write.
   - `kv/ansible/<host>/<item>`: values only the playbooks use (WireGuard keys, doco-cd's API and
     webhook secrets, the hosts' AppRole credentials).
+  - `kv/workstation/<item>`: values tools on the owner's workstation use (mise's GitHub token).
   - `kv/admin/<item>`: below.
 
   The mapping (every old reference to its new path and key) is a committed file under
@@ -133,7 +136,7 @@ This plan is deleted when its last item is done.
 | doco-cd on that host | the host's token file | doco-cd's `openbao` provider takes only a token (`SECRET_PROVIDER_ACCESS_TOKEN_FILE`) and re-reads the file on every call (`internal/secretprovider/openbao/token_file.go`), so an OpenBao Agent beside it logs in with the AppRole and keeps the file current. doco-cd exits at start if the file is missing or empty, but does not contact OpenBao then, so the agent must write the file before doco-cd's first start and OpenBao may be down |
 | External Secrets | Kubernetes auth, role `external-secrets`; OpenBao sends the client's own JWT to the TokenReview API (no reviewer token stored), so the `external-secrets` service account needs a `system:auth-delegator` binding (none exists today) | Read `kv/cluster/*`; read, create and update `kv/cluster-push/*` and the two Kanidm paths in `kv/admin/`, on both `data/` and `metadata/` (PushSecret reads and writes the metadata) |
 | Talos rendering, Ansible | the owner's own login (OIDC through Kanidm, a userpass fallback) | Owner policy |
-| Agents (Claude Code, Hermes) | Claude Code: AppRole, `secret_id` in the keyring (replaces op-sa's token); Hermes: Kubernetes auth | Create, read, update and list on `kv/` except `kv/admin/`; no delete, no destroy, no metadata delete. Written rules for writes in `.agents/instructions/openbao.instructions.md` |
+| Agents (Claude Code, Hermes) | Claude Code: the `bao` CLI directly, logged in with its own AppRole (a new `role_id` and `secret_id` in the keyring; no wrapper, `op-sa` goes away); Hermes: Kubernetes auth | Create, read, update and list on `kv/` except `kv/admin/`; no delete, no destroy, no metadata delete. Written rules for writes in `.agents/instructions/openbao.instructions.md` |
 | NAS → unlocker | one orphan periodic token, period `87600h` after `auth/token` is tuned to `max-lease-ttl=87600h` (the period is capped at that mount's maximum, 768h by default) | `transit/encrypt/nas-unseal`, `transit/decrypt/nas-unseal` and `auth/token/renew-self` (without it the seal logs "unable to renew token" and stops renewing) |
 
 No credential in this design expires on a timer that nobody renews: the host AppRole
@@ -145,7 +148,7 @@ with a ten-year period nothing else needs to.
 
 - Raft snapshots from a scheduled job on the NAS, encrypted with age and copied to R2 like the
   Technitium backups (`docker/dns-01/07-backup`), never only on the NAS.
-- Break-glass in the owner's 1Password, read by no automation: the unlocker's static key, the
+- Break-glass in the `OpenBao` vault in the owner's 1Password, read by no automation: the unlocker's static key, the
   recovery keys, the first root tokens (revoked after setup), the unlocker's CA key and
   certificate, and a transit backup of `nas-unseal`, the one thing that rebuilds a lost unlocker (a key backs up only when created with
   `exportable=true` and `allow_plaintext_backup=true`).
@@ -252,20 +255,22 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
         `docs/network/tools/gen_office_gw.py` too, which so far carries only public-edge's.
       - Each VPS's doco-cd resolves `bao.greyrock.io` to `10.1.25.21` through `extra_hosts`:
         the record lives only in the internal zone.
-- [x] Copying the values out (2026-12-16): the 1Password desktop app's 1PUX export. It needs no
-      service-account requests, and 1Password 8 exports the whole account (it cannot pick
-      vaults), Private vault included, in plaintext. So the owner exports to a tmpfs
-      directory, the import tool reads only the items in the mapping file, and the file is
-      deleted right after. Not chosen: the owner's `op` session, which costs a request per
-      item and whose daily limits 1Password does not document for user sessions; Connect,
-      which has no request limit after its first fetch but sees only Kubernetes and
-      Infrastructure - Automation. Items referenced today: Docker 26, Infrastructure 13 (seven
-      are doco-cd service-account tokens, not copied), Infrastructure - Automation 4 and
-      Kubernetes 3 by `op://` (one is the Connect credential, not copied), 75 item names in
-      ExternalSecrets across Kubernetes and Infrastructure - Automation, Developer 1 (a public
-      key). Vault totals were not counted: `op-sa` was still rate-limited (15:53 "Too many
-      requests"), and counting through Connect was refused in this session. The import checks
-      referenced items, so stage 5 no longer compares vault totals.
+- [x] Copying the values (2026-12-16; method set by the owner the same day): no export file.
+      The copy tool reads each 1Password item once (`op item get … --format json`, one request
+      per item) and writes its fields straight to their new `kv/` paths by the mapping file
+      (`bao kv put` with the values on stdin), so a value exists only in the pipe between the
+      two and is never written to disk or printed. It uses `op-sa` while the service accounts'
+      daily budget allows, and the owner's own `op` for the rest (each call prompts; the owner
+      agreed to that). Rejected: the desktop app's 1PUX export, which writes the whole account,
+      Private vault included, to a plaintext file. Items referenced today, by `op://` and the
+      playbooks: Docker 26, Infrastructure 13, Infrastructure - Automation 4, Kubernetes 3,
+      Developer 1 (47). ExternalSecrets name 76 items across Kubernetes and Infrastructure -
+      Automation, 6 of them already among the 47 (70 more). Not copied: the seven doco-cd
+      service-account tokens, the Connect credential and the public key (9). Added:
+      `GitHub - Mise` (below). So 47 + 70 − 9 + 1 = 109 items, one request each.
+      Vault totals were not counted: `op-sa` was still rate-limited (15:53 "Too many
+      requests"), and counting through Connect was refused in this session. Stage 5 checks the
+      referenced items, not vault totals.
 - [x] Every automated 1Password consumer (2026-12-16):
       - Repository: doco-cd on the seven hosts with secrets (`SECRET_PROVIDER_ACCESS_TOKEN_FILE`
         pointing at `1pw_token`); the playbooks' `op read` in `ansible/dns`, `dns-upstream`,
@@ -281,7 +286,23 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
       - Hosts (nas, dns-01, dns-02, resolver-01, resolver-02, public-edge, fluxer,
         scrypted-worker, tailscale-exit-01; cron, systemd units, `/usr/local`, `/opt`, home
         directories, as root): no `op` binary and no reference on any of them.
-      - Not searched: the owner's Mac and other Forgejo repositories; stage 11 asks again.
+      - This machine, the owner's Linux workstation (cron, user and system systemd units,
+        `~/.local/bin`, shell and agent configs): mise's `credential_command` in
+        `~/.config/mise/config.toml` runs `op read 'op://Developer/GitHub - Mise/password'`
+        for its GitHub token, so that moves too (stage 10, beside `op-sa`); `op-sa` itself is
+        the agents' wrapper, not managed by chezmoi. No timers or cron jobs call 1Password.
+      - The dotfiles (chezmoi, `greyrock-labs/dotfiles`; raised by the owner): that mise config
+        comes from `dot_config/mise/config.toml.tmpl`. Templates also call `onepasswordRead` at
+        `chezmoi apply`: the same GitHub token again (`dot_config/mise/secrets.env.toml.tmpl`),
+        the sops age private keys (`dot_config/sops/age/private_keys.txt.tmpl`), and the SSH
+        signing public key (`dot_config/git/config.tmpl`, `private_dot_ssh/allowed_signers.tmpl`,
+        `.chezmoiscripts/run_onchange_after_99-configure-system-linux.sh.tmpl`).
+        `.chezmoi.toml.tmpl` sets `[onepassword] mode = "service"` on machines that are not
+        the workstation, so applying there reads through a service account. chezmoi reads
+        OpenBao through its generic secret support (`[secret] command = "bao"`,
+        `secretJSON "kv" "get" "-format=json" "<path>"`, the documented skeleton for the Vault
+        CLI, whose `kv get` OpenBao's CLI keeps).
+      - Not searched: other Forgejo repositories; stage 11 asks again.
 
 ### 2. The unlocker on dns-01
 
@@ -317,16 +338,16 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
 ### 4. Policies and tools
 
 - [ ] `scripts/openbao/`: the policy generator (`.doco-cd.yaml` to one policy per host), the
-      import tool (1Password export to `kv/`, writing the old-to-new reference table), and the
-      inject tool for Talos
+      copy tool (each 1Password item read once and written straight to its `kv/` paths by the
+      committed mapping file, nothing on disk), and the inject tool for Talos
 - [ ] Policies and roles for the hosts, External Secrets, agents and the owner, as committed
       files applied by a documented command
 - [ ] `kv/admin/` list confirmed with the owner
 
 ### 5. Values
 
-- [ ] 1PUX export to tmpfs; imported by the mapping file; PushSecret targets marked
-      `managed-by=external-secrets`; the export file deleted
+- [ ] Every mapped item copied by the copy tool (`op-sa`, then the owner's `op` for the rest);
+      PushSecret targets marked `managed-by=external-secrets`
 - [ ] Every referenced item present, values match by hash
 - [ ] The reference table committed beside the tools
 
@@ -376,8 +397,16 @@ For each host:
 
 ### 10. Agents
 
-- [ ] Claude Code: a wrapper replacing `op-sa` (AppRole login from the keyring); the agent
+- [ ] Claude Code: its own AppRole credential, created for it and stored in the keyring; the
+      `bao` CLI used directly, with a documented login command (no wrapper); `op-sa` and its
+      token removed from the workstation (owner, 2026-12-16); the agent
       policy tested: reads and writes `kv/`, cannot read `kv/admin/`, cannot delete
+- [ ] Dotfiles (`greyrock-labs/dotfiles`, chezmoi): `[secret] command = "bao"` in place of
+      `[onepassword]`; every `onepasswordRead` replaced by `secretJSON` on `kv/workstation/`
+      (the mise GitHub token, in both `config.toml.tmpl`'s `credential_command` and
+      `secrets.env.toml.tmpl`; the sops age keys, or `kv/admin/` if the owner puts them there);
+      the SSH signing public key, not a secret, written into the templates; `chezmoi apply
+      --dry-run` shows no change to the rendered files
 - [ ] Hermes: a token through Kubernetes auth with the agent policy (its service account bound
       to `system:auth-delegator`); its PVC has no 1Password access to replace (stage 1)
 - [ ] `.agents/instructions/openbao.instructions.md`: when an agent may write, and what it
@@ -398,5 +427,6 @@ For each host:
 
 ## Open questions for the owner
 
-- What goes in `kv/admin/` beyond the starting candidates.
+- What goes in `kv/admin/` beyond the starting candidates; in particular the sops age private
+  keys from the dotfiles.
 - After stage 11, whether the migrated items are deleted from 1Password or kept for a while.
