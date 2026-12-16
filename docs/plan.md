@@ -99,7 +99,7 @@ This plan is deleted when its last item is done.
   - `kv/cluster-push/<item>`: the PushSecrets' targets, the only non-admin paths External
     Secrets can write.
   - `kv/ansible/<host>/<item>`: values only the playbooks use (WireGuard keys, doco-cd's API and
-    webhook secrets, the hosts' AppRole credentials).
+    webhook secrets).
   - `kv/workstation/<item>`: values tools on the owner's workstation use (mise's GitHub token).
   - `kv/admin/<item>`: below.
 
@@ -111,12 +111,25 @@ This plan is deleted when its last item is done.
   into the repository in stage 9.
 - doco-cd references are `kv:<mount>:<path>:<key>`, so `kv:kv:hosts/dns-01/technitium-dexd:token`;
   a path may contain `/`, no part may contain `:` (none of today's items or fields does).
-- **Restricted paths, `kv/admin/`:** secrets that grant or change access, which no agent
-  policy can read. Starting candidates, to confirm with the owner: the Talos PKI and tokens
-  (`op://infrastructure/talos`, as `kv/admin/talos`), `Kanidm (admin)` and `Kanidm (idm_admin)`
-  (pushed by `kubernetes/apps/security/kanidm-operator/instance/pushsecret.yaml`, so External
-  Secrets writes exactly those two paths), and anything the owner adds. The mechanism matters
-  more than the first list.
+- **Restricted paths, `kv/admin/`:** no agent policy can read them. The rule: a credential
+  goes here when it mints or changes other access, or is root over a whole system, and routine
+  agent work never needs it. Agents run and repair the services, so app credentials, API
+  tokens, OAuth client secrets, backup and R2 keys stay readable. The list (2026-12-16):
+  - `kv/admin/talos`: the Talos machine secrets and client config (`op://infrastructure/talos`),
+    root over every node and the cluster PKI. The owner renders Talos with his own login.
+  - `kv/admin/kanidm-admin` and `kv/admin/kanidm-idm-admin`: Kanidm's `admin` and `idm_admin`,
+    which can create any account or grant any group, so every SSO login. External Secrets
+    writes exactly these two paths (`kubernetes/apps/security/kanidm-operator/instance/pushsecret.yaml`)
+    and cannot read any other admin path.
+  - `kv/admin/approle/<host>`: each Docker host's AppRole `role_id` and `secret_id`, placed by
+    the playbooks. Reading one would let an agent act as that host; the address binding
+    limits that, but nothing routine needs them.
+  - `kv/admin/sops-age-keys`, only if the owner keeps them: the dotfiles render them to
+    `~/.config/sops/age/keys.txt`, but no file in this repository or the dotfiles is
+    sops-encrypted.
+
+  Not here: OpenBao's own root material (recovery keys, root tokens, the unlocker's static key
+  and CA key) is never in `kv/` at all; it lives only in the `OpenBao` break-glass vault.
 - **PushSecret targets must be marked:** External Secrets refuses to overwrite an existing KV
   v2 secret unless its metadata carries `custom_metadata` `managed-by=external-secrets`
   (`providers/v1/vault/client_push.go`). The import tool sets that on every PushSecret target it
@@ -348,7 +361,6 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
 - [ ] Policies and roles for the hosts, External Secrets, agents and the owner, as committed
       files applied by a documented command; the `kv/` mount configured with
       `max_versions=100`
-- [ ] `kv/admin/` list confirmed with the owner
 
 ### 5. Values
 
@@ -411,7 +423,7 @@ For each host:
 - [ ] Dotfiles (`greyrock-labs/dotfiles`, chezmoi): `[secret] command = "bao"` in place of
       `[onepassword]`; every `onepasswordRead` replaced by `secretJSON` on `kv/workstation/`
       (the mise GitHub token, in both `config.toml.tmpl`'s `credential_command` and
-      `secrets.env.toml.tmpl`; the sops age keys, or `kv/admin/` if the owner puts them there);
+      `secrets.env.toml.tmpl`); the sops age keys, if kept, from `kv/admin/sops-age-keys`;
       the SSH signing public key, not a secret, written into the templates; `chezmoi apply
       --dry-run` shows no change to the rendered files
 - [ ] Hermes: a token through Kubernetes auth with the agent policy (its service account bound
@@ -428,12 +440,12 @@ For each host:
 - [ ] Docs: CLAUDE.md/AGENTS.md secrets section, the add-app and add-docker-app skills,
       `docs/platform.md`, `docs/operations.md`, READMEs; every `op://` left in the repository
       is in break-glass instructions only
-- [ ] What happens to the copied items in 1Password (owner's decision)
+- [ ] The copied items left in 1Password are the owner's to clean up (owner, 2026-12-16); this
+      stage only removes every automated way to read them
 
 ### 12. This plan deleted
 
 ## Open questions for the owner
 
-- What goes in `kv/admin/` beyond the starting candidates; in particular the sops age private
-  keys from the dotfiles.
-- After stage 11, whether the migrated items are deleted from 1Password or kept for a while.
+- Whether the sops age private keys are still needed: nothing in this repository or the
+  dotfiles is sops-encrypted.
