@@ -33,13 +33,18 @@ spec:
           labels:
             severity: critical
         # Raises the failure counters only when a device cannot write; OpenBao then refuses
-        # the request.
+        # the request. OpenBao creates each counter at its first failure, already at 1, which
+        # increase() does not count: a series that appeared in the last 10 minutes counts too.
         - alert: OpenBaoAuditFailing
           annotations:
             summary: OpenBao {{ $labels.openbao }} cannot write to its audit device
           expr: |
             increase(vault_audit_log_request_failure{job="openbao"}[10m]) > 0
+              or (vault_audit_log_request_failure{job="openbao"} > 0
+                unless vault_audit_log_request_failure{job="openbao"} offset 10m)
               or increase(vault_audit_log_response_failure{job="openbao"}[10m]) > 0
+              or (vault_audit_log_response_failure{job="openbao"} > 0
+                unless vault_audit_log_response_failure{job="openbao"} offset 10m)
           labels:
             severity: critical
         # docker/nas/07-openbao/backup.sh writes the timestamp after each upload to R2.

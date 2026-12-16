@@ -465,6 +465,11 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
       the restored one, even in its description; the drill now copies the running config's
       audit stanza (README).
 - [ ] Metrics scraped; the alerts above firing in a test
+      - Metrics (2026-12-16): Prometheus scrapes both instances (`up` 1, `vault_core_unsealed`
+        on both). `OpenBaoAuditFailing` did not fire when OpenBao refused two requests it
+        could not audit (17:23): OpenBao creates each failure counter at its first failure,
+        already at 1, which `increase()` does not count. The rule now also counts a newly
+        appeared counter (#1575; promtool unit test and a backtest on that afternoon's data).
 - [ ] OIDC login through Kanidm for the owner, a userpass fallback, then the root token revoked
 
 ### 4. Policies and tools
