@@ -15,22 +15,39 @@ This plan is deleted when its last item is done.
 
 ## Current state
 
-- **Done:** stage 0 (this plan, #1559); stage 1, the checks (2026-12-16, #1560). The checks
-  changed the design: the unlocker on the host network, a seal token that may renew itself,
-  `kv/` laid out by consumer instead of by 1Password vault, and how the values are copied.
+- **Done:** stage 0 (this plan, #1559); stage 1, the checks (2026-12-16, #1560); stage 2, the
+  unlocker on dns-01 (2026-12-16, #1567, #1568): running, initialised, unseals itself;
+  `nas-unseal`, its policy and the seal token exist; every break-glass item is in `OpenBao`.
+  The checks changed the design: the unlocker on the host network, a seal token that may
+  renew itself, `kv/` laid out by consumer instead of by 1Password vault, and how the values
+  are copied.
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items;
   `op-sa` goes away and agents use `bao` with their own AppRole; the dotfiles move too
   (#1562); agents may soft-delete and undelete, never destroy or change metadata (#1563); the
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
-  (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's.
-- **Done (2026-12-16):** stage 2, the unlocker on dns-01 (#1567): running, initialised,
-  unseals itself; `nas-unseal`, its policy and the seal token exist; every break-glass item
-  is in `OpenBao`.
+  (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
+  the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
 - **In flight:** nothing.
-- **Next step:** stage 3, OpenBao on the NAS. The seal token lapses about 2027-01-17 if the
-  NAS OpenBao is not using it by then; after that, stage 3 creates a new one with the root
-  token.
+- **Next step:** stage 3, OpenBao on the NAS.
+- **For stage 3, learned in stage 2:**
+  - The seal token lapses about 2027-01-17 unless the NAS OpenBao uses it by then; after
+    that, make a new one on the unlocker with its root token (`unlocker-init.sh` shows the
+    command) and store it the same way.
+  - The NAS seal needs the token (`Unlocker dns-01 - seal token`, `seal-token.json`, field
+    `auth.client_token`) and the CA (`Unseal CA - certificate`), both documents in
+    `OpenBao`. The NAS stack may not read them through doco-cd, so the nas playbook places
+    them, run by the owner; `ansible/nas` has no such step yet.
+  - Break-glass made on a host goes to a root-only tmpfs directory, never to stdout; the
+    owner pipes each file from the host into `op document create - --vault OpenBao`, the
+    hashes are compared, then the directory is removed (`scripts/openbao/README.md`).
+  - OpenBao 2.7.3: no `file` storage (Raft only here) and no `disable_mlock`; a static key
+    file with a trailing newline is refused; `metrics_only` listeners work; the image runs as
+    uid 100, gid 1000, so mounted files need that owner. A compose file named
+    `openbao*.yaml` under `docker/<host>/<stack>/` is already in Renovate's pattern.
+  - The NAS stacks keep data under `/mnt/tank/apps/<app>/`.
+  - The unlocker's metrics: `http://10.1.20.23:9201/v1/sys/metrics?format=prometheus`, only
+    from kerfuffle; nothing scrapes it yet.
 - **Break-glass vault:** `OpenBao` in the owner's 1Password. No service account may have
   access to it.
 - **Open questions for the owner:** none (end of this file).
