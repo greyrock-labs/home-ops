@@ -70,7 +70,7 @@ through a pull request; merging to `main` is deploying.
 
 Renovate opens dependency PRs and Forgejo merges each one kritika scores safe, except high-risk
 updates, which wait for the owner; kritika reviews and scores every pull request, and its check is
-required on `main`. Details:
+required on `main` but fails below 5 on Renovate's pull requests only. Details:
 [How things operate](operations.md).
 
 ## Where data lives

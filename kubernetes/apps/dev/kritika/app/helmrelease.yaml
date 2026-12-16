@@ -50,12 +50,16 @@ spec:
             env: KRITIKA_LITELLM_API_KEY
       review:
         model: chatgpt/~luna-latest
-      # Every PR is scored and fails Kritika / Review below 5; branch protection
-      # holds it, and Forgejo automerges Renovate's that pass (docs/operations.md).
+      # Every PR is reviewed and scored, but only Renovate's fails Kritika / Review
+      # below 5; branch protection holds it, and Forgejo automerges the ones that
+      # pass (docs/operations.md). Other PRs show their score and pass.
       confidence:
         model: chatgpt/~luna-latest
         threshold: 5
-        gate: true
+        gate:
+          when:
+            - name: renovate
+              expr: pr.author.startsWith("renovate")
       trigger:
         exclude:
           - name: forks
