@@ -44,6 +44,7 @@ on the first, and Kea on the second, which the DHCP relays send to.
   On dns-01 node-exporter's textfile collector also reads `/var/lib/node-exporter`.
 - `07-backup` (dns-01 only): nightly encrypted Technitium backup to R2; see "Backups" below.
 - `08-netbootxyz` (dns-01 only): netboot.xyz for PXE clients; see "Network boot" below.
+- `09-openbao-unseal` (dns-01 only): the OpenBao unlocker; see "OpenBao unlocker" below.
 
 ## Kea DHCP
 
@@ -249,12 +250,54 @@ Restore: download the newest object, `age -d -i <key file> -o backup.zip <object
 the console Settings → Backup Settings → Restore (or `/api/settings/restore`), choosing the
 parts to restore.
 
+## OpenBao unlocker
+
+A small OpenBao that does one thing: hold the transit key `nas-unseal`, with which the NAS
+OpenBao unseals itself (`seal "transit"`, `docs/plan.md`). The unlocker unseals itself with
+OpenBao's built-in `static` seal from a key file on this host, so after a power cut it comes up
+on its own and the NAS unseals through it, with nothing outside the house involved.
+
+- **Stack:** `09-openbao-unseal/openbao-unseal.yaml` and `config.hcl`. It is deployed by its
+  own document (`name: openbao-unseal`) in `.doco-cd.yaml`; the compose file's name is not a
+  default one, so auto-discovery skips the directory and the stack inherits none of the
+  base document's external secrets. It reads nothing from 1Password or OpenBao at deploy time.
+- **Network:** host networking, like Technitium and Kea, so firewalld's public zone applies
+  (a port Docker publishes would be open to everyone). The API listens with TLS on
+  `10.1.20.23:8200`, admitted only from the NAS (`10.1.20.12`, its VLAN 20 address); the
+  seal connects by address, so unsealing needs no DNS. A second listener on `10.1.20.23:9201`
+  serves only `/v1/sys/metrics` (unauthenticated, plain HTTP), admitted only from the cluster
+  node (`10.1.20.10`); the API listener refuses metrics. Raft, one node, binds cluster ports
+  8201 and 9202, which stay closed.
+- **Files**, placed by `ansible/dns/playbook.yaml` (tag `openbao-unseal`, dns-01 only) in
+  `/var/opt/openbao-unseal`, owned by the image's `openbao` user (uid 100): `static.key`,
+  `tls.crt` and `tls.key`, from documents in the owner's 1Password vault `OpenBao`, which no
+  service account reads, so each `op` call in the run prompts. The playbook restarts the
+  unlocker when they change.
+- **TLS:** a private CA (20 years) signs the certificate (10 years; SANs
+  `dns-01.internal.greyrock.io` and `10.1.20.23`). The NAS OpenBao pins that CA. Making and
+  re-issuing them, and every break-glass item: [scripts/openbao/README.md](../../scripts/openbao/README.md).
+- **Inside:** one recovery key and the root token (break-glass), the `transit` engine with
+  `nas-unseal` (exportable, plaintext backup allowed; its backup is in break-glass), the
+  `nas-unseal` policy and one orphan periodic token (`768h`) with it, which the NAS seal uses
+  and renews.
+- **Health:** `docker ps` shows the container healthy only when it is unsealed
+  (`bao status`). From the host:
+
+  ```sh
+  sudo docker exec openbao-unseal bao status -address=https://10.1.20.23:8200 -tls-skip-verify
+  ```
+
+- **If dns-01 is lost:** a new unlocker on any host the NAS reaches restores `nas-unseal` from
+  the break-glass backup and gets a new seal token; the NAS seal config's address and token
+  change. No secret is lost.
+
 ## Firewall
 
 The playbook opens SSH, DNS, DHCP and DHCPv6 in the public zone, Technitium's HTTPS API
 (53443) only to the other node's address, for clustering, and Kea's HA port (8005)
 only to the other node's two addresses: its main one, which the HA traffic actually comes
-from, and its Kea address. node-exporter's 9100 is open to everyone, as on nas. Traefik's 80/443 and
+from, and its Kea address. On dns-01 the OpenBao unlocker's API (8200) is open only to the NAS
+and its metrics listener (9201) only to the cluster node. node-exporter's 9100 is open to everyone, as on nas. Traefik's 80/443 and
 netboot.xyz's TFTP (69/udp, dns-01 only) are published by Docker, whose firewalld zone accepts them; the playbook does not open them.
 
 ## SSH

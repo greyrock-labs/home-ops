@@ -31,3 +31,11 @@ working_dir: ./docker/dns-01/.doco-cd
 compose_files:
   - docker-compose.app.yaml
 timeout: 120
+---
+# The OpenBao unlocker (README.md, "OpenBao unlocker"). Its own document, without
+# auto_discovery, so it inherits none of the external secrets above; its compose file has a
+# non-default name, so auto-discovery skips the directory.
+name: openbao-unseal
+working_dir: ./docker/dns-01/09-openbao-unseal
+compose_files:
+  - openbao-unseal.yaml

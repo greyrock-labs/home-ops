@@ -2,6 +2,7 @@
 # The two DNS hosts reboot into staged updates on different days so one is
 # always answering. Technitium listens on each host's first address and Kea
 # DHCP on its second; the cluster peers reach each other's API on 53443.
+# dns-01 also runs the OpenBao unlocker (docker/dns-01/README.md, "OpenBao unlocker").
 all:
   hosts:
     dns-01:
@@ -15,6 +16,7 @@ all:
         - 10.1.20.30
       dns_lan_interface: enp85s0
       dns_reboot_calendar: Tue *-*-* 04:00:00
+      openbao_unlocker: true
     dns-02:
       ansible_host: dns-02.internal.greyrock.io
       dns_address: 10.1.20.25/24

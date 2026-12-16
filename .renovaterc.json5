@@ -12,5 +12,10 @@
     "local>greyrock-labs/home-ops//.renovate/apps/cloudnative-pg.json5",
     "local>greyrock-labs/home-ops//.renovate/apps/scrypted.json5",
     "local>greyrock-labs/home-ops//.renovate/apps/unimus.json5",
-  ]
+  ],
+  // The OpenBao stacks' compose files have non-default names (docker/dns-01/README.md,
+  // "OpenBao unlocker"), which the docker-compose manager's default pattern misses.
+  "docker-compose": {
+    managerFilePatterns: ["/^docker/[^/]+/[^/]+/openbao[^/]*\\.ya?ml$/"],
+  },
 }

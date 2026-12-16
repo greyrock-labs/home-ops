@@ -1,0 +1,34 @@
+---
+# The OpenBao unlocker (../README.md, "OpenBao unlocker"). Deployed by its own document in
+# ../.doco-cd.yaml: the file name is not a default compose name, so auto-discovery skips it
+# and it inherits no external secrets. Host networking, so firewalld's public zone limits who
+# reaches 8200 (the NAS) and 9201 (the cluster nodes). The static key and the TLS files come
+# from the dns playbook, never from doco-cd.
+services:
+  openbao-unseal:
+    command:
+      - bao
+      - server
+      - -config=/openbao/config/config.hcl
+    container_name: openbao-unseal
+    environment:
+      TZ: America/New_York
+    healthcheck:
+      # Exits 0 only when initialised and unsealed.
+      test:
+        - CMD
+        - bao
+        - status
+        - -address=https://10.1.20.23:8200
+        - -tls-skip-verify
+      interval: 30s
+      start_period: 30s
+    image: ghcr.io/openbao/openbao:2.7.3
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./config.hcl:/openbao/config/config.hcl:ro,z
+      - /var/opt/openbao-unseal:/openbao/secrets:ro,z
+      - data:/openbao/file
+volumes:
+  data:

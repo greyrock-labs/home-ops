@@ -24,8 +24,10 @@ This plan is deleted when its last item is done.
   (#1562); agents may soft-delete and undelete, never destroy or change metadata (#1563); the
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's.
-- **In flight:** nothing. Nothing live has changed yet.
-- **Next step:** stage 2, the unlocker on dns-01.
+- **In flight:** stage 2, the unlocker on dns-01: the build PR (tooling in `scripts/openbao/`,
+  `ansible/dns`, `docker/dns-01/09-openbao-unseal`). Nothing live has changed yet.
+  Key material is in break-glass and the dns playbook has run on dns-01.
+- **Next step:** merging the build PR, which deploys the unlocker, then initialising it.
 - **Break-glass vault:** `OpenBao` in the owner's 1Password. No service account may have
   access to it.
 - **Open questions for the owner:** none (end of this file).
@@ -333,11 +335,18 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
 
 ### 2. The unlocker on dns-01
 
-- [ ] The private CA and the unlocker's certificate (SANs as in Topology); the CA key and
-      certificate into break-glass
-- [ ] `ansible/dns`, dns-01 only: the static key file (from break-glass), the certificate,
+- [x] The private CA and the unlocker's certificate (SANs as in Topology); the CA key and
+      certificate into break-glass (2026-12-16): made with `scripts/openbao/unlocker-keys.sh`
+      in a tmpfs directory on the workstation; CA valid to 2046-12-11, certificate to
+      2036-12-13 with `DNS:dns-01.internal.greyrock.io, IP:10.1.20.23`. The owner stored the
+      CA key and certificate, the static key and the TLS key and certificate as documents in
+      `OpenBao`; the local copies were deleted. `op-sa` lists five vaults, not `OpenBao`.
+- [x] `ansible/dns`, dns-01 only: the static key file (from break-glass), the certificate,
       firewalld admitting `8200/tcp` only from `10.1.20.12` and the metrics port only from the
-      cluster nodes
+      cluster nodes (2026-12-16, run by the owner, no failures): rich rules for 8200/tcp from
+      `10.1.20.12` and 9201/tcp (the metrics listener) from `10.1.20.10`, kerfuffle, the only
+      node; `/var/opt/openbao-unseal` 0700 and `static.key`, `tls.crt`, `tls.key` 0400, owned by
+      uid 100, each matching the stored copy by SHA-256.
 - [ ] The `openbao-unseal` stack in `docker/dns-01`: `network_mode: host`, a compose file with a
       non-default name and its own named document in `.doco-cd.yaml`, so it inherits no
       external secrets

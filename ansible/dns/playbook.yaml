@@ -16,6 +16,13 @@
       - docker-compose
       - moby-engine
       - python3-requests
+    # The OpenBao unlocker (docker/dns-01/README.md): its API only for the NAS's VLAN 20
+    # address, its metrics only for the cluster nodes.
+    openbao_unseal_api_sources:
+      - 10.1.20.12
+    openbao_unseal_dir: /var/opt/openbao-unseal
+    openbao_unseal_metrics_sources:
+      - 10.1.20.10
     # Hybrid post-quantum key exchange only.
     ssh_pq_kex_algorithms:
       - mlkem768x25519-sha256
@@ -51,6 +58,30 @@
         doco_webhook_secret: "{{ secrets_raw.results[2].stdout }}"
         todd_ssh_public_key: "{{ secrets_raw.results[3].stdout }}"
       no_log: true
+
+    # From the owner's OpenBao vault, which no service account can read: each call prompts.
+    - name: Read the OpenBao unlocker's files from 1Password
+      tags:
+        - openbao-unseal
+      ansible.builtin.command:
+        argv:
+          - op
+          - document
+          - get
+          - Unlocker {{ inventory_hostname }} - {{ item }}
+          - --vault
+          - OpenBao
+      delegate_to: localhost
+      become: false
+      loop:
+        - static key
+        - TLS certificate
+        - TLS key
+      check_mode: false
+      changed_when: false
+      no_log: true
+      register: openbao_unseal_raw
+      when: openbao_unlocker | default(false)
 
     - name: users
       tags:
@@ -280,6 +311,29 @@
             state: enabled
           loop: "{{ dns_kea_peers }}"
 
+        # The OpenBao unlocker runs on the host network: the NAS OpenBao's transit seal
+        # reaches 8200, Prometheus the metrics-only listener on 9201. Its Raft cluster
+        # ports (8201, 9202) stay closed.
+        - name: firewall | Allow the OpenBao unlocker's API from the NAS
+          ansible.posix.firewalld:
+            zone: public
+            rich_rule: rule family="ipv4" source address="{{ item }}" port port="8200" protocol="tcp" accept
+            permanent: true
+            immediate: true
+            state: enabled
+          loop: "{{ openbao_unseal_api_sources }}"
+          when: openbao_unlocker | default(false)
+
+        - name: firewall | Allow the OpenBao unlocker's metrics from the cluster nodes
+          ansible.posix.firewalld:
+            zone: public
+            rich_rule: rule family="ipv4" source address="{{ item }}" port port="9201" protocol="tcp" accept
+            permanent: true
+            immediate: true
+            state: enabled
+          loop: "{{ openbao_unseal_metrics_sources }}"
+          when: openbao_unlocker | default(false)
+
         # node-exporter runs on the host network, so Prometheus needs 9100
         # open; smartctl-exporter's 9633 is published by Docker.
         - name: firewall | Allow node-exporter
@@ -300,6 +354,39 @@
             enabled: true
             state: started
           when: not ansible_check_mode
+
+    # The files docker/dns-01/09-openbao-unseal mounts, owned by the image's openbao user
+    # (uid 100, gid 1000). The static key has no trailing newline: OpenBao rejects it otherwise.
+    - name: openbao-unseal
+      tags:
+        - openbao-unseal
+      when: openbao_unlocker | default(false)
+      block:
+        - name: openbao-unseal | Create directory
+          ansible.builtin.file:
+            path: "{{ openbao_unseal_dir }}"
+            state: directory
+            owner: "100"
+            group: "1000"
+            mode: "0700"
+
+        - name: openbao-unseal | Install the static key and TLS files
+          ansible.builtin.copy:
+            dest: "{{ openbao_unseal_dir }}/{{ item.name }}"
+            content: "{{ item.content }}"
+            owner: "100"
+            group: "1000"
+            mode: "0400"
+          diff: false
+          no_log: true
+          loop:
+            - name: static.key
+              content: "{{ openbao_unseal_raw.results[0].stdout }}"
+            - name: tls.crt
+              content: "{{ openbao_unseal_raw.results[1].stdout }}\n"
+            - name: tls.key
+              content: "{{ openbao_unseal_raw.results[2].stdout }}\n"
+          notify: Restart the OpenBao unlocker
 
     - name: doco-cd
       tags:
@@ -405,6 +492,15 @@
           when: not ansible_check_mode
 
   handlers:
+    # A new certificate or key is read only at start. Before the stack's first deploy there is
+    # no container to restart.
+    - name: Restart the OpenBao unlocker
+      ansible.builtin.shell: |
+        if docker container inspect openbao-unseal >/dev/null 2>&1; then
+          docker restart openbao-unseal
+        fi
+      changed_when: true
+
     - name: Restart sshd
       ansible.builtin.service:
         name: sshd
