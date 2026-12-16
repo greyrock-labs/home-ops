@@ -1,0 +1,125 @@
+---
+# Unit tests for kubernetes/apps/observability/kube-prometheus-stack/app/prometheusrules/openbao.yaml
+# (scripts/openbao/README.md, "Alert tests").
+rule_files: [rules.yaml]  # the rule groups, extracted by the command in README.md
+evaluation_interval: 1m
+tests:
+  # Sealed: the live series drops to 0; a series left from before init (cluster="") stays 0
+  # beside a live 1 and must not alert on its own.
+  - interval: 1m
+    input_series:
+      - series: 'vault_core_unsealed{job="openbao",openbao="nas",cluster=""}'
+        values: '0x30'
+      - series: 'vault_core_unsealed{job="openbao",openbao="nas",cluster="c1"}'
+        values: '1x10 0x20'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: OpenBaoSealed
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: OpenBaoSealed
+        exp_alerts:
+          - exp_labels: {openbao: nas, severity: critical}
+            exp_annotations:
+              summary: OpenBao nas is sealed
+              description: >-
+                The NAS OpenBao unseals through the unlocker on dns-01, the unlocker from its
+                key file (docker/nas/README.md and docker/dns-01/README.md, "OpenBao").
+  # Down: the metrics listener stops answering for 10 minutes.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="openbao",openbao="unlocker",instance="10.1.20.23:9201"}'
+        values: '1x5 0x15'
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: OpenBaoDown
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: OpenBaoDown
+        exp_alerts:
+          - exp_labels: {job: openbao, openbao: unlocker, instance: '10.1.20.23:9201', severity: critical}
+            exp_annotations: {summary: OpenBao unlocker is not answering on its metrics listener}
+  # Audit: a counter that appears at its first failure, already at 1.
+  - interval: 1m
+    input_series:
+      - series: 'vault_audit_log_request_failure{job="openbao",openbao="nas"}'
+        values: '_x5 1x20'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: OpenBaoAuditFailing
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: OpenBaoAuditFailing
+        exp_alerts:
+          - exp_labels: {job: openbao, openbao: nas, severity: critical}
+            exp_annotations: {summary: OpenBao nas cannot write to its audit device}
+      - eval_time: 20m
+        alertname: OpenBaoAuditFailing
+        exp_alerts: []
+  # Audit: a later failure on an existing counter.
+  - interval: 1m
+    input_series:
+      - series: 'vault_audit_log_response_failure{job="openbao",openbao="nas"}'
+        values: '0x15 1x10'
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: OpenBaoAuditFailing
+        exp_alerts: []
+      - eval_time: 17m
+        alertname: OpenBaoAuditFailing
+        exp_alerts:
+          - exp_labels: {job: openbao, openbao: nas, severity: critical}
+            exp_annotations: {summary: OpenBao nas cannot write to its audit device}
+  # Snapshot: stale after 26 h, and missing altogether.
+  - interval: 10m
+    input_series:
+      - series: 'openbao_snapshot_last_success_timestamp_seconds{instance="nas.internal.greyrock.io:9100"}'
+        values: '0x200'
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: OpenBaoSnapshotMissing
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: OpenBaoSnapshotMissing
+        exp_alerts:
+          - exp_labels: {instance: 'nas.internal.greyrock.io:9100', severity: warning}
+            exp_annotations: {summary: No OpenBao snapshot from the NAS has reached R2 in over 26 hours}
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter"}'
+        values: '1x60'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: OpenBaoSnapshotMissing
+        exp_alerts:
+          - exp_labels: {instance: 'nas.internal.greyrock.io:9100', severity: warning}
+            exp_annotations: {summary: No OpenBao snapshot from the NAS has reached R2 in over 26 hours}
+  # Unlocker certificate: 89 days left, 91 days left, and no metric.
+  - interval: 1m
+    input_series:
+      - series: 'openbao_unseal_tls_not_after_seconds{instance="nas.internal.greyrock.io:9100"}'
+        values: '7689600x60'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: OpenBaoUnlockerCertExpiring
+        exp_alerts:
+          - exp_labels: {instance: 'nas.internal.greyrock.io:9100', severity: warning}
+            exp_annotations: {summary: The OpenBao unlocker's TLS certificate expires in less than 90 days}
+  - interval: 1m
+    input_series:
+      - series: 'openbao_unseal_tls_not_after_seconds{instance="nas.internal.greyrock.io:9100"}'
+        values: '7862400x60'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: OpenBaoUnlockerCertExpiring
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter"}'
+        values: '1x60'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: OpenBaoUnlockerCertExpiring
+        exp_alerts:
+          - exp_labels: {instance: 'nas.internal.greyrock.io:9100', severity: warning}
+            exp_annotations: {summary: The OpenBao unlocker's TLS certificate expires in less than 90 days}

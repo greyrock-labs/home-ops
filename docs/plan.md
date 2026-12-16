@@ -28,30 +28,43 @@ This plan is deleted when its last item is done.
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
   the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
-- **In flight:** stage 3, OpenBao on the NAS: deployed (#1570) and initialised.
-- **Next step:** the alert test, then the owner's logins (OIDC through Kanidm, userpass) and
-  revoking the root token, each after the owner's go.
-- **For stage 3, learned in stage 2:**
-  - The seal token no longer lapses: the NAS seal renews it (since 2026-12-16). It would only
-    if the NAS OpenBao stayed off for over 32 days; then make a new one on the unlocker with
-    its root token (`unlocker-init.sh` shows the command) and store it the same way.
-  - The NAS seal needs the token (`Unlocker dns-01 - seal token`, `seal-token.json`, field
-    `auth.client_token`) and the CA (`Unseal CA - certificate`), both documents in
-    `OpenBao`. The NAS stack may not read them through doco-cd, so the nas playbook places
-    them, run by the owner; `ansible/nas` has no such step yet.
-  - Break-glass made on a host goes to a root-only tmpfs directory, never to stdout; the
-    owner pipes each file from the host into `op document create - --vault OpenBao`, the
-    hashes are compared, then the directory is removed (`scripts/openbao/README.md`).
-  - OpenBao 2.7.3: no `file` storage (Raft only here) and no `disable_mlock`; a static key
-    file with a trailing newline is refused; `metrics_only` listeners work; the image runs as
-    uid 100, gid 1000, so mounted files need that owner. A compose file named
-    `openbao*.yaml` under `docker/<host>/<stack>/` is already in Renovate's pattern.
-  - The NAS stacks keep data under `/mnt/tank/apps/<app>/`.
-  - The unlocker's metrics: `http://10.1.20.23:9201/v1/sys/metrics?format=prometheus`, only
-    from kerfuffle; nothing scrapes it yet.
+- **In flight:** stage 3, OpenBao on the NAS (#1570, #1572 to #1576): deployed, initialised,
+  unseal tests, snapshot and restore drill, alert test done. Left: the owner's logins and
+  revoking the root token (last item of stage 3).
+- **Next step:** the owner answers the open question below; then the Kanidm OAuth2 client
+  and OpenBao's `oidc` and `userpass` methods, each after the owner's go; then the root
+  token revoked. Then stage 4.
+- **For the rest of stage 3 (logins):**
+  - Kanidm OAuth2 clients are `KanidmOAuth2Client` objects (kaniop), like Zot's in
+    `kubernetes/apps/security/kanidm-operator/instance/oauth2-zot.yaml`; groups come from the
+    separate `kanidm-provision` repository. OpenBao needs the client secret once, in
+    `auth/oidc/config`, so it can come straight from the Secret the operator writes, with no
+    1Password item. Redirect URIs: `https://bao.greyrock.io/ui/vault/auth/oidc/oidc/callback`
+    for the UI, `http://localhost:8250/oidc/callback` for `bao login -method=oidc` (whether
+    Kanidm accepts a localhost redirect for this client is unchecked).
+  - Only the owner holds the NAS root token (`NAS OpenBao - init` in `OpenBao`), so the
+    OpenBao side is a committed script the owner runs, taking the token at a silent prompt
+    (as the unlocker's restore drill does). The owner policy is a committed file. Test both
+    logins before `bao token revoke -self`; a new root token comes from the recovery key.
+- **For stage 4, learned in stage 3:**
+  - `bao.greyrock.io` answers only while OpenBao is unsealed (Traefik skips unhealthy
+    containers). OpenBao trusts `X-Forwarded-For` from the `apps` network, so AppRole
+    `secret_id_bound_cidrs` see the real client address. Commands on the NAS run through
+    `docker exec openbao bao … -address=http://127.0.0.1:8200`.
+  - OpenBao 2.7 refuses API changes to audit devices (declared in `config.hcl` only), and
+    after a snapshot restore seals itself if a declared audit device differs from the restored
+    one, even in its description. Right after the first unseal it refuses requests for a
+    moment ("error fetching salt"): scripts wait for an audited request first.
+  - Policies and roles go in as committed files applied by a documented command (stage 4's
+    second item); with the root token revoked, that command runs with the owner's login.
+  - doco-cd's default reconciliation restarts unhealthy containers; documents for OpenBao set
+    `reconciliation: false`. Without the unlocker at start, the NAS OpenBao exits and Docker
+    restarts it until the unlocker answers (`OpenBaoDown`).
+  - Tooling and docs: `scripts/openbao/README.md` (init, restore drill, alert tests),
+    `docker/nas/README.md` ("OpenBao"), `docs/monitoring/alerting.md`.
 - **Break-glass vault:** `OpenBao` in the owner's 1Password. No service account may have
   access to it.
-- **Open questions for the owner:** none (end of this file).
+- **Open questions for the owner:** one (end of this file).
 
 ## Design
 
@@ -464,12 +477,20 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
       two runs sealed after the restore: 2.7 refuses a declared audit device that differs from
       the restored one, even in its description; the drill now copies the running config's
       audit stanza (README).
-- [ ] Metrics scraped; the alerts above firing in a test
+- [x] Metrics scraped; the alerts above firing in a test
       - Metrics (2026-12-16): Prometheus scrapes both instances (`up` 1, `vault_core_unsealed`
         on both). `OpenBaoAuditFailing` did not fire when OpenBao refused two requests it
         could not audit (17:23): OpenBao creates each failure counter at its first failure,
         already at 1, which `increase()` does not count. The rule now also counts a newly
         appeared counter (#1575; promtool unit test and a backtest on that afternoon's data).
+      - Unit tests (2026-12-16, `scripts/openbao/alert-tests.yaml`, run as in its README): all
+        five alerts, 15 checks, pass against the deployed rules, including the "metric missing"
+        branches and the cases that must stay quiet; a deliberately wrong expectation fails.
+      - Live (2026-12-16): the unlocker stopped at 17:47:55; `OpenBaoDown{openbao="unlocker"}`
+        pending 17:49:15, firing 17:59:18, active in Alertmanager on the `pushover` receiver;
+        Alertmanager's Pushover sends rose by two (firing, resolved), no failures. Unlocker
+        started 17:59:54, unsealed itself; the alert resolved. The NAS OpenBao stayed unsealed
+        throughout (start time and restart count unchanged).
 - [ ] OIDC login through Kanidm for the owner, a userpass fallback, then the root token revoked
 
 ### 4. Policies and tools
@@ -569,4 +590,6 @@ For each host:
 
 ## Open questions for the owner
 
-- None.
+- Which Kanidm group may log in to OpenBao through OIDC: a new group (for example
+  `openbao_admins`, added in `kanidm-provision`) or an existing one? Its members get the owner
+  policy.
