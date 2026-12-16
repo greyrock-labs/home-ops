@@ -29,8 +29,8 @@ This plan is deleted when its last item is done.
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
   the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
 - **In flight:** stage 3, OpenBao on the NAS: deployed (#1570) and initialised.
-- **Next step:** the unseal tests, then the snapshot and its restore drill, the alert test,
-  and the owner's logins, each after the owner's go.
+- **Next step:** the snapshot and its restore drill, then the alert test and the owner's
+  logins, each after the owner's go.
 - **For stage 3, learned in stage 2:**
   - The seal token no longer lapses: the NAS seal renews it (since 2026-12-16). It would only
     if the NAS OpenBao stayed off for over 32 days; then make a new one on the unlocker with
@@ -69,8 +69,8 @@ This plan is deleted when its last item is done.
   `seal "transit"` with that key at `https://10.1.20.23:8200`, an address rather than a name, so
   unsealing needs no DNS (Technitium runs on the same host).
 - **When the unlocker is away:** a running NAS OpenBao is unaffected; it needs the unlocker only
-  to unseal. If dns-01 is down when the NAS OpenBao starts, it stays sealed until dns-01
-  returns, and the sealed alert fires. If dns-01 is lost, a new unlocker on any host the NAS
+  to unseal. If dns-01 is down when the NAS OpenBao starts, it cannot configure its seal and
+  exits; Docker restarts it until dns-01 returns, and `OpenBaoDown` fires (stage 3 tests). If dns-01 is lost, a new unlocker on any host the NAS
   reaches restores `nas-unseal` from the break-glass backup, gets a new seal token, and the NAS
   seal config's address and token change; no secret is lost.
 - **The unseal path has no extra dependencies:** the unlocker serves TLS itself, not through
@@ -438,9 +438,21 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
       `init.json` as `NAS OpenBao - init` in `OpenBao`; its SHA-256 matched the host's
       (`a2b3b995…6066`); `/run/openbao-init` removed. The root token is not revoked yet (last
       item).
-- [ ] Unseal tests: NAS OpenBao restarted with the unlocker up (unseals), then with the unlocker
+- [x] Unseal tests: NAS OpenBao restarted with the unlocker up (unseals), then with the unlocker
       stopped (stays sealed, unseals once it returns), then with dns-01 rebooted while the NAS
-      OpenBao runs (stays unsealed)
+      OpenBao runs (stays unsealed) (2026-12-16):
+      - Unlocker up, `docker restart openbao` (17:27): unsealed with the stored key about 1 s
+        after start, healthy, audit records written.
+      - Unlocker stopped (17:34:03), `docker restart openbao`: it does not stay sealed: the
+        transit seal's start-up test encrypt fails ("Error configuring seal transit … dial
+        tcp 10.1.20.23:8200") and the process exits; Docker restarted it 4 times. Unlocker
+        started (17:34:45): it unsealed itself, and the NAS OpenBao was unsealed at 17:34:50
+        on its next restart. While it loops, its metrics listener is down, so `OpenBaoDown`
+        fires rather than `OpenBaoSealed`. Design and NAS README corrected.
+      - dns-01 rebooted (17:35:44, back about 17:37, every container up, the unlocker unsealed
+        from its key file): the NAS OpenBao stayed up and unsealed; its start time
+        (17:34:38) and restart count did not change, and its log has no error or warning in
+        that window.
 - [ ] Snapshot job to R2; a restore into a scratch instance tested
 - [ ] Metrics scraped; the alerts above firing in a test
 - [ ] OIDC login through Kanidm for the owner, a userpass fallback, then the root token revoked

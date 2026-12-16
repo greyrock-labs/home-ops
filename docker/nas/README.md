@@ -59,8 +59,10 @@ through Traefik (the wildcard certificate; dexd writes the record).
   ansible-playbook -i nas.internal.greyrock.io, ansible/nas/playbook.yaml --tags openbao
   ```
 
-  If the unlocker is down when OpenBao starts, it stays sealed and unseals once the unlocker
-  answers; a running OpenBao does not need it.
+  If the unlocker is down when OpenBao starts, the seal cannot be configured and OpenBao exits;
+  Docker restarts it until the unlocker answers, and it then unseals within seconds
+  (`OpenBaoDown` fires meanwhile). A running OpenBao does not need the unlocker: it stayed
+  unsealed through a reboot of dns-01.
 - **Routing:** Traefik's docker provider routes only to healthy containers, and the
   healthcheck passes only while OpenBao is unsealed, so `bao.greyrock.io` answers 404 while it
   is sealed (the blackbox probe fails beside `OpenBaoSealed`). Commands on the NAS go through
