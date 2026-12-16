@@ -76,14 +76,19 @@ spec:
         passwordKey: nextcloud-password
       host: &host files.greyrock.io
       mail:
-        enabled: false
+        enabled: true
+        domain: greyrock.io
+        fromAddress: no-reply
+        smtp:
+          authtype: LOGIN
+          port: 465
+          secure: ssl
       configs:
         proxy.config.php: |-
           <?php
           $CONFIG = array (
             'check_data_directory_permissions' => false,
             'forwarded_for_headers' => array('HTTP_X_FORWARDED_FOR'),
-            'mail_smtpmode' => 'null',
             'skeletondirectory' => '',
             'trusted_proxies' => array(
               0 => '127.0.0.1',
