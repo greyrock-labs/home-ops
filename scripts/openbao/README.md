@@ -10,6 +10,7 @@ the NAS ([docker/nas/README.md](../../docker/nas/README.md#openbao)).
 | `unlocker-init.sh` | the unlocker's host, as root | initialises the unlocker, creates `nas-unseal`, its backup, the seal policy and token |
 | `unlocker-restore-check.sh` | the owner's workstation (podman) | proves a `nas-unseal` backup decrypts what the unlocker encrypted |
 | `nas-init.sh` | the NAS, as root | initialises the NAS OpenBao and creates the snapshot job's token |
+| `nas-restore-check.sh` | the NAS, as root | restores a snapshot into a throwaway OpenBao that unseals through the unlocker |
 
 None of them prints key material. Everything they make that is secret goes only into the
 `OpenBao` vault in the owner's 1Password, which no service account can read, never into the
@@ -156,3 +157,29 @@ then revoked; a new one comes from the recovery key (`bao operator generate-root
 If the snapshot token lapses (the NAS OpenBao or the job stopped for more than 768 hours),
 `OpenBaoSnapshotMissing` fires; make a new one with the same `bao token create` line in
 `nas-init.sh`, logged in as the owner, and write it to the same file.
+
+## Restore drill
+
+Proves a snapshot in R2 restores: the newest object is decrypted on the workstation (the age
+key is in `op://Docker/OpenBao Backups - age`), streamed to a root-only file in `/run` on the
+NAS, and `nas-restore-check.sh` restores it into a throwaway OpenBao there with the NAS seal.
+That instance unseals again only if `nas-unseal` on the unlocker unwraps the restored root key,
+and the snapshot job's token, which exists only in the NAS OpenBao, must renew against it. The
+script then removes the instance, its data and the snapshot file. In bash:
+
+```sh
+nas=nas.internal.greyrock.io bucket=r2:home-ops-openbao-backups
+object=$(ssh $nas sudo docker exec openbao-backup rclone lsf "$bucket" 2>/dev/null | sort | tail -n 1)
+ssh $nas sudo docker exec openbao-backup rclone cat "$bucket/$object" 2>/dev/null |
+  age -d -i <(op read 'op://Docker/OpenBao Backups - age/password') |
+  ssh $nas 'sudo sh -c "umask 077; cat > /run/openbao-restore.snap"'
+ssh $nas sudo bash -s < scripts/openbao/nas-restore-check.sh
+```
+
+The key is post-quantum (`age1pq1…`), so `age` must be 1.3.0 or newer (`mise x age@1.4.0 -- age`).
+A real recovery restores the same way into the rebuilt `openbao` container
+(`bao operator raft snapshot restore -force`), logged in with a root token made from the
+recovery key. Its `config.hcl` must declare the same audit device as the snapshot's, down to
+the description: otherwise OpenBao seals itself right after the restore ("modifications to
+audit devices are not allowed"). The drill copies the stanza from the running config for that
+reason.

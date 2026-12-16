@@ -29,8 +29,8 @@ This plan is deleted when its last item is done.
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
   the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
 - **In flight:** stage 3, OpenBao on the NAS: deployed (#1570) and initialised.
-- **Next step:** the snapshot and its restore drill, then the alert test and the owner's
-  logins, each after the owner's go.
+- **Next step:** the alert test, then the owner's logins (OIDC through Kanidm, userpass) and
+  revoking the root token, each after the owner's go.
 - **For stage 3, learned in stage 2:**
   - The seal token no longer lapses: the NAS seal renews it (since 2026-12-16). It would only
     if the NAS OpenBao stayed off for over 32 days; then make a new one on the unlocker with
@@ -453,7 +453,17 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
         from its key file): the NAS OpenBao stayed up and unsealed; its start time
         (17:34:38) and restart count did not change, and its log has no error or warning in
         that window.
-- [ ] Snapshot job to R2; a restore into a scratch instance tested
+- [x] Snapshot job to R2; a restore into a scratch instance tested (2026-12-16):
+      `backup.sh now` uploaded `nas-20261216T223840Z.snap.age` (19,993 bytes before
+      encryption, 21,652 in R2); the snapshot age and the unlocker certificate's expiry
+      (2036-12-13, 3,650 days) reached Prometheus and the two pending alerts cleared. Drill
+      (`nas-restore-check.sh`): the object decrypted on the workstation (hash equal on both
+      ends) and restored into a throwaway OpenBao on the NAS with the NAS seal; it unsealed
+      again with the restored data (the root key unwrapped by `nas-unseal`), its own root
+      token was gone and the snapshot job's token renewed against it; then removed. The first
+      two runs sealed after the restore: 2.7 refuses a declared audit device that differs from
+      the restored one, even in its description; the drill now copies the running config's
+      audit stanza (README).
 - [ ] Metrics scraped; the alerts above firing in a test
 - [ ] OIDC login through Kanidm for the owner, a userpass fallback, then the root token revoked
 
