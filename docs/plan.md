@@ -15,16 +15,20 @@ This plan is deleted when its last item is done.
 
 ## Current state
 
-- **Done:** stage 0 (this plan, #1559); stage 1, the checks (2026-12-16). The checks changed
-  the design: the unlocker on the host network, a seal token that may renew itself, `kv/` laid
-  out by consumer instead of by 1Password vault, and how the values are copied. Afterwards the owner
-  chose one unlocker, on dns-01, instead of two (2026-12-16: two felt fragile), which drops the
-  hosts-file failover, the shared token ID and the second renewer.
-- **In flight:** nothing.
+- **Done:** stage 0 (this plan, #1559); stage 1, the checks (2026-12-16, #1560). The checks
+  changed the design: the unlocker on the host network, a seal token that may renew itself,
+  `kv/` laid out by consumer instead of by 1Password vault, and how the values are copied.
+- **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
+  values copied item by item from 1Password straight into `kv/`, no export file, 111 items;
+  `op-sa` goes away and agents use `bao` with their own AppRole; the dotfiles move too
+  (#1562); agents may soft-delete and undelete, never destroy or change metadata (#1563); the
+  `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
+  (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's.
+- **In flight:** nothing. Nothing live has changed yet.
 - **Next step:** stage 2, the unlocker on dns-01.
-- **Break-glass vault:** `OpenBao` in the owner's 1Password (owner, 2026-12-16). No service
-  account may have access to it.
-- **Open questions for the owner:** see the end of this file.
+- **Break-glass vault:** `OpenBao` in the owner's 1Password. No service account may have
+  access to it.
+- **Open questions for the owner:** none (end of this file).
 
 ## Design
 
