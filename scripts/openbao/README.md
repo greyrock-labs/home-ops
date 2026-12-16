@@ -105,6 +105,19 @@ op document get 'Unlocker dns-01 - nas-unseal backup' --vault OpenBao |
 ```
 
 `<ciphertext>` is one the unlocker made of `unlocker restore check` (`unlocker-init.sh` writes
-it to `check.ciphertext`; it is not secret). A rebuilt unlocker restores the backup the same
-way: `bao secrets enable transit`, then `bao write transit/restore/nas-unseal backup=-` with the
-backup on stdin.
+it to `check.ciphertext`; it is not secret). For a later drill, make a new one in a shell on
+dns-01: paste the root token from `Unlocker dns-01 - init` at the silent prompt (exported, so
+`sudo` can pass it on), then encrypt:
+
+```sh
+read -rs BAO_TOKEN && export BAO_TOKEN
+sudo --preserve-env=BAO_TOKEN docker exec -e BAO_ADDR=https://10.1.20.23:8200 \
+  -e BAO_SKIP_VERIFY=true -e BAO_TOKEN openbao-unseal \
+  bao write -field=ciphertext transit/encrypt/nas-unseal plaintext=dW5sb2NrZXIgcmVzdG9yZSBjaGVjaw==
+unset BAO_TOKEN
+```
+
+It prints the ciphertext (`vault:v1:…`); pass it, quoted, as `<ciphertext>` above.
+
+A rebuilt unlocker restores the backup the same way: `bao secrets enable transit`, then
+`bao write transit/restore/nas-unseal backup=-` with the backup on stdin.

@@ -24,10 +24,13 @@ This plan is deleted when its last item is done.
   (#1562); agents may soft-delete and undelete, never destroy or change metadata (#1563); the
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's.
-- **In flight:** stage 2, the unlocker on dns-01: the build PR (tooling in `scripts/openbao/`,
-  `ansible/dns`, `docker/dns-01/09-openbao-unseal`). Nothing live has changed yet.
-  Key material is in break-glass and the dns playbook has run on dns-01.
-- **Next step:** merging the build PR, which deploys the unlocker, then initialising it.
+- **Done (2026-12-16):** stage 2, the unlocker on dns-01 (#1567): running, initialised,
+  unseals itself; `nas-unseal`, its policy and the seal token exist; every break-glass item
+  is in `OpenBao`.
+- **In flight:** nothing.
+- **Next step:** stage 3, OpenBao on the NAS. The seal token lapses about 2027-01-17 if the
+  NAS OpenBao is not using it by then; after that, stage 3 creates a new one with the root
+  token.
 - **Break-glass vault:** `OpenBao` in the owner's 1Password. No service account may have
   access to it.
 - **Open questions for the owner:** none (end of this file).
@@ -347,15 +350,32 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
       `10.1.20.12` and 9201/tcp (the metrics listener) from `10.1.20.10`, kerfuffle, the only
       node; `/var/opt/openbao-unseal` 0700 and `static.key`, `tls.crt`, `tls.key` 0400, owned by
       uid 100, each matching the stored copy by SHA-256.
-- [ ] The `openbao-unseal` stack in `docker/dns-01`: `network_mode: host`, a compose file with a
+- [x] The `openbao-unseal` stack in `docker/dns-01`: `network_mode: host`, a compose file with a
       non-default name and its own named document in `.doco-cd.yaml`, so it inherits no
-      external secrets
-- [ ] Initialised; transit enabled; `nas-unseal` created with `exportable=true` and
+      external secrets (2026-12-16, #1567): `09-openbao-unseal`, deployed after a doco-cd
+      restart; OpenBao 2.7.3, static seal `dns-01-1`, single-node Raft (2.7 has no `file`
+      storage), listening on `10.1.20.23:8200` (TLS) and `:9201` (metrics only). No other
+      container on dns-01 restarted. From the workstation (10.1.10.15) both ports refuse.
+- [x] Initialised; transit enabled; `nas-unseal` created with `exportable=true` and
       `allow_plaintext_backup=true` and backed up into break-glass; the backup restored into a
-      scratch OpenBao decrypts what the unlocker encrypted
-- [ ] The seal policy and the orphan periodic token (`768h`)
-- [ ] Restarted: unseals by itself
-- [ ] NetBox: nothing changes for a container; record what was checked
+      scratch OpenBao decrypts what the unlocker encrypted (2026-12-16, `unlocker-init.sh`):
+      one recovery key; `nas-unseal` aes256-gcm96, exportable, plaintext backup allowed. The
+      owner stored `init.json` (recovery key and root token), `nas-unseal.backup` and
+      `seal-token.json` in `OpenBao` straight from dns-01; his SHA-256 of each stored document
+      matched the host's. `unlocker-restore-check.sh` restored the backup from dns-01 into a
+      throwaway local dev server, which decrypted the unlocker's ciphertext. The root token is
+      kept, not revoked. `/run/openbao-unseal-init` was then removed.
+- [x] The seal policy and the orphan periodic token (`768h`) (2026-12-16): policy
+      `nas-unseal` with update on `transit/encrypt/nas-unseal`, `transit/decrypt/nas-unseal`
+      and `auth/token/renew-self`; the token is orphan, renewable, period 2764800 s (768h),
+      policies `nas-unseal` only (no `default`). Unused until stage 3, it lapses about
+      2027-01-17 unless the NAS OpenBao starts using it by then. The same policy unsealed a
+      transit-sealed local test instance and renewed without errors (#1567).
+- [x] Restarted: unseals by itself (2026-12-16): after `docker restart openbao-unseal`,
+      initialised and unsealed, seal type static; the container healthy.
+- [x] NetBox: nothing changes for a container; record what was checked (2026-12-16): dns-01
+      has no services recorded in NetBox (none for Technitium, Kea or Traefik either), and the
+      unlocker uses the host's address 10.1.20.23, already recorded on enp85s0. No change.
 
 ### 3. OpenBao on the NAS
 
