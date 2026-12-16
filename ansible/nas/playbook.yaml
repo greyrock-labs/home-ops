@@ -105,6 +105,13 @@
             - name: webhook_secret
               content: "{{ doco_webhook_secret }}"
 
+        # External so the doco-cd stack in the repo, which doco-cd deploys
+        # itself, reuses this volume (repo cache and self-update journal).
+        - name: doco-cd | Create data volume
+          community.docker.docker_volume:
+            name: doco-cd_data
+            state: present
+
         - name: doco-cd | Run docker-compose
           community.docker.docker_compose_v2:
             project_src: "{{ dococd_config_dir }}"

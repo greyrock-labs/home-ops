@@ -22,8 +22,14 @@ services:
           interval: 3600
       SECRET_PROVIDER: 1password
       SECRET_PROVIDER_ACCESS_TOKEN_FILE: /run/secrets/1pw_token
+      SELF_UPDATE_ENABLED: "true"
       TZ: America/New_York
       WEBHOOK_SECRET_FILE: /run/secrets/webhook_secret
+    healthcheck:
+      interval: 10s
+      retries: 3
+      start_period: 15s
+      timeout: 5s
     image: ghcr.io/kimdre/doco-cd:0.140.1@sha256:86ef44617bb1280930a6a1edf6e74ac8f73139a5485151a30cabd94ab7fe4bb2
     restart: unless-stopped
     secrets:
@@ -34,7 +40,9 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - data:/data
 volumes:
-  data: {}
+  data:
+    external: true
+    name: doco-cd_data
 networks:
   default:
     name: edge
