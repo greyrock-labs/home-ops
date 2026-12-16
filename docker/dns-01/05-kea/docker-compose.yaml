@@ -46,7 +46,7 @@ services:
         - import urllib.request; urllib.request.urlopen("http://10.1.20.29:8090/healthz", timeout=5)
       interval: 30s
       start_period: 60s
-    image: docker.io/library/python:3.15.3-alpine@sha256:79defbca72fb1a8063ec7d9e3da7d071d90ffffcb6b4672d3f86f49c3bafd161
+    image: docker.io/library/python:3.15.3-alpine@sha256:93eab76ffab2e66f6de1d23462282416ab6f0d99938f18d5f2d2ba4fc3845b23
     network_mode: host
     restart: unless-stopped
     volumes:
