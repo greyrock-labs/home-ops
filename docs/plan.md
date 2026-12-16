@@ -121,11 +121,16 @@ This plan is deleted when its last item is done.
   v2 secret unless its metadata carries `custom_metadata` `managed-by=external-secrets`
   (`providers/v1/vault/client_push.go`). The import tool sets that on every PushSecret target it
   copies, so the cluster can keep writing them.
-- **KV v2 keeps versions.** An overwritten value is recovered by rolling back to an earlier
-  version, a soft-deleted one by undelete; a destroyed version is gone. Agents can neither
-  delete nor destroy, so an agent write that replaces an existing value can be rolled back. A
-  write that creates a new secret has no earlier version: undoing it is a delete, which agents
-  cannot do, so the owner removes it. An audit device (file, on the NAS dataset) records every
+- **KV v2 keeps versions, and a delete goes to a trash can.** `bao kv delete` is a soft
+  delete: the version is marked deleted, its data stays in storage, and `bao kv undelete`
+  restores it. An overwritten value is recovered by rolling back to an earlier version. Data is
+  gone for good only through `bao kv destroy` (a version), `bao kv metadata delete` (every
+  version and the metadata), or when a key has more than `max_versions` versions (the oldest
+  is then removed; 10 when unset). So agents may write, soft-delete and undelete, including
+  deleting a secret they created by mistake, but never destroy, delete metadata, or change
+  metadata: `max_versions` and `delete_version_after` are metadata, and lowering them would
+  erase history without a destroy. The mount keeps `max_versions=100`, so a burst of writes
+  cannot push a good version out. An audit device (file, on the NAS dataset) records every
   request.
 
 ### Auth and policies
@@ -136,7 +141,7 @@ This plan is deleted when its last item is done.
 | doco-cd on that host | the host's token file | doco-cd's `openbao` provider takes only a token (`SECRET_PROVIDER_ACCESS_TOKEN_FILE`) and re-reads the file on every call (`internal/secretprovider/openbao/token_file.go`), so an OpenBao Agent beside it logs in with the AppRole and keeps the file current. doco-cd exits at start if the file is missing or empty, but does not contact OpenBao then, so the agent must write the file before doco-cd's first start and OpenBao may be down |
 | External Secrets | Kubernetes auth, role `external-secrets`; OpenBao sends the client's own JWT to the TokenReview API (no reviewer token stored), so the `external-secrets` service account needs a `system:auth-delegator` binding (none exists today) | Read `kv/cluster/*`; read, create and update `kv/cluster-push/*` and the two Kanidm paths in `kv/admin/`, on both `data/` and `metadata/` (PushSecret reads and writes the metadata) |
 | Talos rendering, Ansible | the owner's own login (OIDC through Kanidm, a userpass fallback) | Owner policy |
-| Agents (Claude Code, Hermes) | Claude Code: the `bao` CLI directly, logged in with its own AppRole (a new `role_id` and `secret_id` in the keyring; no wrapper, `op-sa` goes away); Hermes: Kubernetes auth | Create, read, update and list on `kv/` except `kv/admin/`; no delete, no destroy, no metadata delete. Written rules for writes in `.agents/instructions/openbao.instructions.md` |
+| Agents (Claude Code, Hermes) | Claude Code: the `bao` CLI directly, logged in with its own AppRole (a new `role_id` and `secret_id` in the keyring; no wrapper, `op-sa` goes away); Hermes: Kubernetes auth | On `kv/` except `kv/admin/`: create, read, update and delete on `data/` (the delete is soft); update on `delete/` and `undelete/`; read and list on `metadata/`. `kv/destroy/*` carries an explicit `deny`, which overrides any broader grant added later; `metadata/` gets no update or delete (a deny there would also block the read and list). Stage 10 tests `bao kv destroy` and `bao kv metadata put` as denied. Written rules for writes and deletes in `.agents/instructions/openbao.instructions.md` |
 | NAS → unlocker | one orphan periodic token, period `87600h` after `auth/token` is tuned to `max-lease-ttl=87600h` (the period is capped at that mount's maximum, 768h by default) | `transit/encrypt/nas-unseal`, `transit/decrypt/nas-unseal` and `auth/token/renew-self` (without it the seal logs "unable to renew token" and stops renewing) |
 
 No credential in this design expires on a timer that nobody renews: the host AppRole
@@ -341,7 +346,8 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
       copy tool (each 1Password item read once and written straight to its `kv/` paths by the
       committed mapping file, nothing on disk), and the inject tool for Talos
 - [ ] Policies and roles for the hosts, External Secrets, agents and the owner, as committed
-      files applied by a documented command
+      files applied by a documented command; the `kv/` mount configured with
+      `max_versions=100`
 - [ ] `kv/admin/` list confirmed with the owner
 
 ### 5. Values
@@ -400,7 +406,8 @@ For each host:
 - [ ] Claude Code: its own AppRole credential, created for it and stored in the keyring; the
       `bao` CLI used directly, with a documented login command (no wrapper); `op-sa` and its
       token removed from the workstation (owner, 2026-12-16); the agent
-      policy tested: reads and writes `kv/`, cannot read `kv/admin/`, cannot delete
+      policy tested: reads, writes, soft-deletes and undeletes on `kv/`; cannot read `kv/admin/`,
+      destroy a version, delete metadata or change `max_versions`
 - [ ] Dotfiles (`greyrock-labs/dotfiles`, chezmoi): `[secret] command = "bao"` in place of
       `[onepassword]`; every `onepasswordRead` replaced by `secretJSON` on `kv/workstation/`
       (the mise GitHub token, in both `config.toml.tmpl`'s `credential_command` and
@@ -409,8 +416,8 @@ For each host:
       --dry-run` shows no change to the rendered files
 - [ ] Hermes: a token through Kubernetes auth with the agent policy (its service account bound
       to `system:auth-delegator`); its PVC has no 1Password access to replace (stage 1)
-- [ ] `.agents/instructions/openbao.instructions.md`: when an agent may write, and what it
-      reports after a write
+- [ ] `.agents/instructions/openbao.instructions.md`: when an agent may write or delete, and
+      what it reports after each (path, version, and how to undo it)
 - [ ] Docs and commands that use `op-sa` (`docs/backups/restore-from-r2.md`,
       `docker/dns-01/README.md`, others found by search) changed
 
