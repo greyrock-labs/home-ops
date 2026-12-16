@@ -15,9 +15,12 @@ This plan is deleted when its last item is done.
 
 ## Current state
 
-- **Done:** nothing.
-- **In flight:** this plan.
-- **Next step:** stage 1, the checks.
+- **Done:** stage 0 (this plan, #1559); stage 1, the checks (2026-12-16). The checks changed
+  the design: one seal address that fails over through two hosts-file entries, the unlockers on
+  the host network, a seal token that may renew itself and a named renewer for both copies,
+  `kv/` laid out by consumer instead of by 1Password vault, and the 1PUX export.
+- **In flight:** nothing.
+- **Next step:** stage 2, the unlockers on dns-01 and dns-02.
 - **Open questions for the owner:** see the end of this file.
 
 ## Design
@@ -28,15 +31,50 @@ This plan is deleted when its last item is done.
   dataset, behind the NAS Traefik at `bao.greyrock.io` (`10.1.25.21`, the wildcard certificate,
   dexd writes the record). It holds every secret and is the source of truth: values are
   created and changed there.
+- **Image:** `ghcr.io/openbao/openbao`, the 2.7 line. The `transit` and `static` seals are
+  built into the standalone binary; 2.7 dropped only vendor KMS seals to plugins.
 - **Unlockers on dns-01 and dns-02** (an `openbao-unseal` stack on each, next free number): one independent
   OpenBao each, no Raft between them, running only the transit engine. Each unseals itself with
   the built-in `static` seal from a key file on its own disk. Both hold the **same** transit
   key (`nas-unseal`), created on dns-01 and copied to dns-02 by transit backup and restore. The
   NAS OpenBao uses `seal "transit"` with that key. Either unlocker can unseal the NAS.
-- **The unseal path has no extra dependencies:** the unlockers serve TLS themselves with a
-  certificate from a small self-signed CA (created once, long-lived, its CA pinned in the NAS's
-  seal config with `tls_ca_cert`), not through Traefik or ACME. firewalld on dns-01 and dns-02
-  admits the unlocker port only from the NAS (`10.1.20.12`).
+- **One seal address that fails over:** `seal "transit"` takes a single `address`. It is
+  `https://openbao-unseal.internal.greyrock.io:8200`, a name that exists only in the NAS
+  OpenBao container's hosts file (`extra_hosts`, two entries: dns-01 `10.1.20.23` and dns-02
+  `10.1.20.25`). Go's dialer tries the next address when one fails: tested with a first address
+  that refuses (stage 1); a first address that does not answer at all is tested in stage 3. No
+  DNS, proxy or extra container sits in the unseal path. An unlocker that is up
+  but sealed answers 503 and gets no failover; the static seal makes that a fault of the
+  unlocker itself, and the sealed alert reports it.
+- **The unseal path has no extra dependencies:** the unlockers serve TLS themselves, not
+  through Traefik or ACME. They run with `network_mode: host`, like Technitium and Kea: a port
+  Docker publishes lands in Docker's firewalld zone, which accepts it from anywhere
+  (`docker/dns-01/README.md`, Firewall), so only a host-network listener is limited by the
+  public zone. A rich rule there admits `8200/tcp` only from the NAS (`10.1.20.12`, the
+  address its traffic to VLAN 20 leaves from). Metrics get a second listener on their own port
+  with `unauthenticated_metrics_access`, admitted only from the cluster nodes' addresses.
+- **The unlockers' TLS:** a private CA, created once (valid 20 years), signs one certificate per
+  unlocker, valid 10 years, with the shared name `openbao-unseal.internal.greyrock.io`, the
+  host's own name and its address as SANs. The NAS OpenBao trusts only that CA: it is pinned
+  in the seal config (`seal "transit"` → `tls_ca_cert`). Prometheus alerts on the
+  certificates' expiry 90 days ahead. Re-issuing signs a new certificate with the same CA, so
+  the NAS seal config does not change; the dns playbook installs it and the unlocker is
+  restarted. The command, run on the owner's machine with the CA files restored from
+  break-glass into a temporary directory (documented again beside the tooling under
+  `scripts/openbao/`):
+
+  ```sh
+  umask 077
+  host=dns-01 addr=10.1.20.23
+  openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
+    -keyout "$host-unseal.key" -subj "/CN=$host.internal.greyrock.io" \
+    -addext "subjectAltName=DNS:openbao-unseal.internal.greyrock.io,DNS:$host.internal.greyrock.io,IP:$addr" |
+    openssl x509 -req -CA unseal-ca.crt -CAkey unseal-ca.key -CAcreateserial \
+      -days 3650 -copy_extensions copy -out "$host-unseal.crt"
+  chmod 600 "$host-unseal.key"
+  ```
+
+  The CA key lives in the owner's 1Password break-glass vault, never on a host.
 - **Cold start without the internet:** after a power cut the unlockers unseal from their key
   files, then the NAS unseals through either of them. Nothing outside the house is involved.
 - **Neither unlocker may depend on the NAS OpenBao:** their stacks read no external secrets,
@@ -45,49 +83,81 @@ This plan is deleted when its last item is done.
 
 ### Layout in OpenBao
 
-- One KV v2 mount, `kv/`. Paths keep the 1Password vault and item, slugged (lowercase, spaces
-  to `-`): `op://Docker/Technitium - dexd - dns-01/token` becomes `kv/docker/technitium-dexd-dns-01`
-  field `token`. Prefixes by source vault: `kv/docker/`, `kv/automation/` (Infrastructure -
-  Automation), `kv/kubernetes/`. The mapping is mechanical and generated by the import tool,
-  which also writes the table of every old reference to its new path.
+- One KV v2 mount, `kv/`, laid out by **consumer**, not by 1Password vault, so each policy is
+  a prefix and grants only what its consumer uses (owner's decision, 2026-12-16: the vaults
+  need not map one to one as long as every secret is covered). Item names are slugged
+  (lowercase, spaces to `-`):
+  - `kv/hosts/<host>/<item>`: values exactly one Docker host's stacks use.
+    `op://Docker/Technitium - dexd - dns-01/token` becomes `kv/hosts/dns-01/technitium-dexd`
+    field `token`. An item whose fields serve different hosts is split per host
+    (`Google Trust Services - EAB` field `nas hmac` becomes `kv/hosts/nas/google-trust-services-eab`
+    field `hmac`).
+  - `kv/shared/<item>`: values more than one host uses, granted path by path. A value the
+    cluster pushes and a host reads (`Kanidm - Zot`, read by the NAS's Zot) stays in
+    `kv/cluster-push/` and that host's policy grants the one path.
+  - `kv/cluster/<item>`: the ExternalSecrets' sources.
+  - `kv/cluster-push/<item>`: the PushSecrets' targets, the only non-admin paths External
+    Secrets can write.
+  - `kv/ansible/<host>/<item>`: values only the playbooks use (WireGuard keys, doco-cd's API and
+    webhook secrets, the hosts' AppRole credentials).
+  - `kv/admin/<item>`: below.
+
+  The mapping (every old reference to its new path and key) is a committed file under
+  `scripts/openbao/`, generated by rule (one consumer → its prefix, several → `kv/shared/`) and
+  reviewed before the import; the import tool reads it. The 1Password Connect credentials and
+  the seven doco-cd service-account tokens are not copied: they end with 1Password. The
+  owner's SSH public key (`op://Developer/Personal SSH Key/public key`) is not a secret and goes
+  into the repository in stage 9.
+- doco-cd references are `kv:<mount>:<path>:<key>`, so `kv:kv:hosts/dns-01/technitium-dexd:token`;
+  a path may contain `/`, no part may contain `:` (none of today's items or fields does).
 - **Restricted paths, `kv/admin/`:** secrets that grant or change access, which no agent
   policy can read. Starting candidates, to confirm with the owner: the Talos PKI and tokens
-  (`op://infrastructure/talos`), `Kanidm (admin)` and `Kanidm (idm_admin)` (pushed by
-  `kubernetes/apps/security/kanidm-operator/instance/pushsecret.yaml`), and anything the owner
-  adds. The mechanism matters more than the first list.
+  (`op://infrastructure/talos`, as `kv/admin/talos`), `Kanidm (admin)` and `Kanidm (idm_admin)`
+  (pushed by `kubernetes/apps/security/kanidm-operator/instance/pushsecret.yaml`, so External
+  Secrets writes exactly those two paths), and anything the owner adds. The mechanism matters
+  more than the first list.
+- **PushSecret targets must be marked:** External Secrets refuses to overwrite an existing KV
+  v2 secret unless its metadata carries `custom_metadata` `managed-by=external-secrets`
+  (`providers/v1/vault/client_push.go`). The import tool sets that on every PushSecret target it
+  copies, so the cluster can keep writing them.
 - **KV v2 keeps versions.** An overwritten value is recovered by rolling back to an earlier
   version, a soft-deleted one by undelete; a destroyed version is gone. Agents can neither
-  delete nor destroy, so every agent write can be rolled back. An audit device (file, on the
-  NAS dataset) records every request.
+  delete nor destroy, so an agent write that replaces an existing value can be rolled back. A
+  write that creates a new secret has no earlier version: undoing it is a delete, which agents
+  cannot do, so the owner removes it. An audit device (file, on the NAS dataset) records every
+  request.
 
 ### Auth and policies
 
 | Consumer | Auth | Policy |
 | --- | --- | --- |
-| Each Docker host | AppRole per host; `secret_id` without TTL, bound to the host's source address (`secret_id_bound_cidrs`, `token_bound_cidrs`); short token TTL | Read exactly the paths its `.doco-cd.yaml` references. Generated from those files by a committed script, so a new reference updates the policy in the same PR |
-| doco-cd on that host | the host's token file | doco-cd's `openbao` provider takes only a token (`SECRET_PROVIDER_ACCESS_TOKEN_FILE`) and re-reads the file on every call (`internal/secretprovider/openbao/token_file.go`), so an OpenBao Agent beside it logs in with the AppRole and keeps the file current |
-| External Secrets | Kubernetes auth, role `external-secrets` | Read `kv/kubernetes/*`, `kv/automation/*` and the `kv/admin/` paths the cluster needs; write for the PushSecret paths |
+| Each Docker host | AppRole per host; `secret_id` without TTL, bound to the host's source address (`secret_id_bound_cidrs`, `token_bound_cidrs`); short token TTL | Read `kv/hosts/<host>/*` and the `kv/shared/` paths its `.doco-cd.yaml` references. The shared list is generated from those files by a committed script, so a new reference updates the policy in the same PR |
+| doco-cd on that host | the host's token file | doco-cd's `openbao` provider takes only a token (`SECRET_PROVIDER_ACCESS_TOKEN_FILE`) and re-reads the file on every call (`internal/secretprovider/openbao/token_file.go`), so an OpenBao Agent beside it logs in with the AppRole and keeps the file current. doco-cd exits at start if the file is missing or empty, but does not contact OpenBao then, so the agent must write the file before doco-cd's first start and OpenBao may be down |
+| External Secrets | Kubernetes auth, role `external-secrets`; OpenBao sends the client's own JWT to the TokenReview API (no reviewer token stored), so the `external-secrets` service account needs a `system:auth-delegator` binding (none exists today) | Read `kv/cluster/*`; read, create and update `kv/cluster-push/*` and the two Kanidm paths in `kv/admin/`, on both `data/` and `metadata/` (PushSecret reads and writes the metadata) |
 | Talos rendering, Ansible | the owner's own login (OIDC through Kanidm, a userpass fallback) | Owner policy |
 | Agents (Claude Code, Hermes) | Claude Code: AppRole, `secret_id` in the keyring (replaces op-sa's token); Hermes: Kubernetes auth | Create, read, update and list on `kv/` except `kv/admin/`; no delete, no destroy, no metadata delete. Written rules for writes in `.agents/instructions/openbao.instructions.md` |
-| NAS → unlockers | one periodic token per unlocker with the same token ID, limited to `transit/encrypt/nas-unseal` and `transit/decrypt/nas-unseal` | — |
+| NAS → unlockers | one orphan periodic token per unlocker with the same token ID (`-id`, set with the root token at setup; no `.` allowed), period `87600h` after `auth/token` is tuned to `max-lease-ttl=87600h` (the period is capped at that mount's maximum, 768h by default) | `transit/encrypt/nas-unseal`, `transit/decrypt/nas-unseal` and `auth/token/renew-self` (without it the seal logs "unable to renew token" and stops renewing) |
 
 No credential in this design expires on a timer that nobody renews: the host AppRole
 `secret_id`s have no TTL and are bound to an address, tokens are short and renewed by the agent
-that holds them, and each periodic token has a named renewer (stage 1 checks that the transit
-seal renews its own).
+that holds them, and the seal token has named renewers. The transit seal renews the copy on
+the unlocker it reached, at start and from then on; the copy on the other unlocker is renewed
+by a daily job on the NAS (beside the snapshot job) that renews the token against each unlocker
+by address, so neither copy ages even if the NAS never fails over.
 
 ### Backups and monitoring
 
 - Raft snapshots from a scheduled job on the NAS, encrypted with age and copied to R2 like the
   Technitium backups (`docker/dns-01/07-backup`), never only on the NAS.
 - Break-glass in the owner's 1Password, read by no automation: the unlockers' static keys, the
-  recovery keys, the first root token (revoked after setup), the self-signed CA key, and a
-  transit backup of `nas-unseal`.
+  recovery keys, the first root token (revoked after setup), the unlockers' CA key and
+  certificate, and a transit backup of `nas-unseal` (a key backs up only when created with
+  `exportable=true` and `allow_plaintext_backup=true`).
 - A restore is tested before stage 6: a snapshot restored into a scratch OpenBao that unseals
   through an unlocker.
 - Prometheus scrapes OpenBao's metrics on all three. Alerts: any instance sealed, snapshot
-  older than a day, certificate expiry (`bao.greyrock.io` and the unlockers' certificates),
-  audit device failing.
+  older than a day, seal-token renewal job failing, certificate expiry (`bao.greyrock.io` and
+  the unlockers' certificates, 90 days ahead), audit device failing.
 
 ## How the work runs
 
@@ -108,56 +178,142 @@ seal renews its own).
 
 ### 0. This plan
 
-- [ ] This plan
+- [x] This plan: merged in #1559 (2026-12-16)
 
 ### 1. Checks before building
 
 No live changes. Each answer goes into this file, and the design changes where it is wrong.
+Tests ran against throwaway local OpenBao 2.7.3 dev servers (podman, removed afterwards) and
+the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house changed.
 
-- [ ] The OpenBao image and version to run, and whether the `transit` seal is built in or an
-      external KMS plugin in it (2.6 moved some seals to plugins; `static` is built in)
-- [ ] Transit backup and restore of a key with `allow_plaintext_backup` works in OpenBao, and
-      a restored key decrypts what the original encrypted
-- [ ] Whether the transit seal takes more than one address. If not: a small TCP proxy beside
-      the NAS OpenBao with both unlockers as backends, or a name that fails over. Also whether a
-      token can be created with a fixed ID on both unlockers, and whether the seal renews it
-- [ ] doco-cd: whether the `name: doco-cd` document in `.doco-cd.yaml` inherits the base
-      `external_secrets`, and how to give a stack its own document without them (for the
-      OpenBao stacks and the OpenBao Agent)
-- [ ] doco-cd's `openbao` reference format, `kv:<engine>:<path>:<key>`, against a test path,
-      including a path with `/`
-- [ ] External Secrets' Vault provider against OpenBao: KV v2 reads, PushSecret writes, and
-      Kubernetes auth with the client's own JWT as reviewer (no long-lived reviewer token)
-- [ ] The VPS hosts reach `10.1.25.21`: today their WireGuard `AllowedIPs` carry only a few
-      home addresses (`ansible/dns-upstream/templates/wg-home.conf.j2`,
-      `ansible/fluxer/templates/wg-home.conf.j2`, `ansible/public-edge/templates/public-edge.conf.j2`).
-      List the tunnel and router firewall changes; the source address each VPS arrives with is
-      what its AppRole is bound to
-- [ ] How to copy the values out of 1Password without the API limit: a desktop-app export
-      (1PUX) of the four vaults, or the owner's `op` session with item IDs (one request each).
-      Count the items first
-- [ ] Every automated 1Password consumer, by search of this repository, the Hermes PVC and the
-      hosts (cron jobs, scripts), so none is found after stage 11
+- [x] The OpenBao image and version (2026-12-16): `ghcr.io/openbao/openbao`, the 2.7 line
+      (2.7.3 is the latest release; 2.6.6 is the maintained older line). The seal docs at the
+      v2.7.3 tag say `transit` and `static` are "built into OpenBao and [do] not require an
+      external KMS provider plugin"; 2.7 moved only vendor KMS seals to plugins. Design updated
+      (Topology, Image).
+- [x] Transit backup and restore (2026-12-16): a key created on one instance, backed up from
+      `transit/backup/` and restored on the other through `transit/restore/`; each instance
+      decrypted the other's ciphertext. A backup needs `exportable=true` as well as
+      `allow_plaintext_backup=true`: a key with only the latter refused to back up. Design
+      updated (break-glass).
+- [x] The seal's address, fixed token IDs and renewal (2026-12-16):
+      - `seal "transit"` takes one `address` (the go-kms-wrapping transit wrapper builds one API
+        client). Tested instead: a name with two hosts-file entries, the first refusing; the
+        client fell through to the second in either order. Chosen over a proxy (no extra
+        container in the unseal path). Design updated (One seal address that fails over).
+      - The same token ID was created on both instances with `token create -id=…` as root, and
+        encrypted on both. An ID with `.` is refused; OpenBao warns that a custom ID is hashed
+        with SHA1.
+      - The seal renews its token at start and with a lifetime watcher, through renew-self. A
+        token limited to encrypt and decrypt got 403 on renew-self, so the policy needs
+        `auth/token/renew-self`. The period is capped at the token mount's maximum (768h by
+        default; `-period=87600h` gave 768h until `auth tune -max-lease-ttl=87600h token/`).
+        The seal renews only the unlocker it reached, so the other copy needs its own renewer.
+        Design updated (Auth and policies, Backups and monitoring).
+- [x] doco-cd document inheritance (2026-12-16): a document without `auto_discovery` is kept
+      as written and inherits nothing (`GetConfigsWithOrigins` in `internal/config/deploy/deploy.go`),
+      so `name: doco-cd` gets no base `external_secrets`. Discovered stacks clone the base
+      document, and a stack's own `.doco-cd.yaml` is merged into it key by key
+      (`mergeConfig` in `auto_discovery.go`): it can add or replace secrets, never remove
+      them. Auto-discovery only picks directories with a default compose name (`compose.yaml`,
+      `compose.yml`, `docker-compose.yml`, `docker-compose.yaml`), which is why `.doco-cd/`
+      with `docker-compose.app.yaml` is skipped. So the OpenBao stacks get a compose file with a
+      non-default name and their own named document, like `name: doco-cd`; the OpenBao Agent
+      lives in doco-cd's own stack, which already inherits nothing.
+- [x] doco-cd's reference format (2026-12-16): `kv:kv:docker/technitium-dexd-dns-01:token`,
+      `kv:root:kv:…` (explicit namespace), a top-level path and a leading `/` all resolved
+      through the provider's `GetSecret` against a local server; a missing path fails with
+      "secret not found". The parser splits on `:` only (`parseReference` in `client.go`), so
+      `/` in paths is fine and `:` cannot appear; none of the 85 `op://` references has one.
+- [x] External Secrets' Vault provider against OpenBao (2026-12-16, from source, not run
+      against the cluster): KV v2 reads with `version: v2`; Kubernetes auth with the
+      controller's own projected token or a TokenRequest for `serviceAccountRef`
+      (`auth_kubernetes.go`); OpenBao's Kubernetes auth uses that client JWT as the reviewer
+      when `token_reviewer_jwt` is omitted, and each client service account then needs
+      `system:auth-delegator`. Live: only `metrics-server` and `prometheus-adapter` have that
+      binding. PushSecret writes `custom_metadata managed-by=external-secrets` to the
+      metadata path and refuses an existing secret without it (`client_push.go`). The NAS
+      reaches the API server (`k8s.internal.greyrock.io:6443`) on the LAN, which the router
+      does not filter. Design updated (Layout, Auth and policies). The end-to-end test is
+      stage 7's first item.
+- [x] The VPS hosts reaching `10.1.25.21` (2026-12-16, router read over SSH, nothing changed).
+      The router has no source NAT for the tunnels (only WAN masquerade and the LAN DNS
+      redirect), so each VPS arrives with its tunnel address, which its AppRole is bound to:
+      resolver-01 `10.254.53.2`, resolver-02 `10.254.53.6`, public-edge `10.254.45.2`, fluxer
+      `10.254.46.2`. Changes for stage 6:
+      - resolver-01 and resolver-02: `10.1.25.21/32` in `AllowedIPs`
+        (`ansible/dns-upstream/templates/wg-home.conf.j2`, a new variable rather than
+        `wg_home_sources`, which lists home sources); on the router a forward accept for new
+        tcp/443 to `10.1.25.21` from `wg-resolver-01` / `wg-resolver-02`, before the
+        "upstream dns: drop new from wg-resolver-0x" rules.
+      - fluxer: `10.1.25.21/32` in `ansible/fluxer/templates/wg-home.conf.j2`; a router accept
+        before "fluxer: drop new from wg-fluxer".
+      - public-edge: `10.1.25.21/32` in `ansible/public-edge/templates/public-edge.conf.j2`, and
+        a route for it in `public-edge-route.service` (the tunnel has `Table = off`); a router
+        accept before "public edge: drop everything else". The router rules go into
+        `docs/network/tools/gen_office_gw.py` too, which so far carries only public-edge's.
+      - Each VPS's doco-cd resolves `bao.greyrock.io` to `10.1.25.21` through `extra_hosts`:
+        the record lives only in the internal zone.
+- [x] Copying the values out (2026-12-16): the 1Password desktop app's 1PUX export. It needs no
+      service-account requests, and 1Password 8 exports the whole account (it cannot pick
+      vaults), Private vault included, in plaintext. So the owner exports to a tmpfs
+      directory, the import tool reads only the items in the mapping file, and the file is
+      deleted right after. Not chosen: the owner's `op` session, which costs a request per
+      item and whose daily limits 1Password does not document for user sessions; Connect,
+      which has no request limit after its first fetch but sees only Kubernetes and
+      Infrastructure - Automation. Items referenced today: Docker 26, Infrastructure 13 (seven
+      are doco-cd service-account tokens, not copied), Infrastructure - Automation 4 and
+      Kubernetes 3 by `op://` (one is the Connect credential, not copied), 75 item names in
+      ExternalSecrets across Kubernetes and Infrastructure - Automation, Developer 1 (a public
+      key). Vault totals were not counted: `op-sa` was still rate-limited (15:53 "Too many
+      requests"), and counting through Connect was refused in this session. The import checks
+      referenced items, so stage 5 no longer compares vault totals.
+- [x] Every automated 1Password consumer (2026-12-16):
+      - Repository: doco-cd on the seven hosts with secrets (`SECRET_PROVIDER_ACCESS_TOKEN_FILE`
+        pointing at `1pw_token`); the playbooks' `op read` in `ansible/dns`, `dns-upstream`,
+        `fluxer`, `nas`, `public-edge`, `scrypted-worker` and `tailscale-exit-01`, run by hand;
+        `.justfile`'s `op inject` (Talos); the `onepassword-connect` ClusterSecretStore with
+        its ExternalSecrets (also inside the prowlarr, radarr, sabnzbd, sonarr, recyclarr and
+        kopia HelmRelease values) and nine PushSecret targets; the bootstrap secret
+        `kubernetes/bootstrap/kustomize/external-secrets/secret.yaml`; `op-sa` in
+        `docs/backups/restore-from-r2.md` and `docker/dns-01/README.md`.
+      - Hermes PVC (`/opt/data`, `/etc/hermes`, skipping repository checkouts and caches): no
+        `op` binary, no `OP_` variables, no script or skill calling 1Password; the only hits
+        are the Ansible collection's own onepassword plugins.
+      - Hosts (nas, dns-01, dns-02, resolver-01, resolver-02, public-edge, fluxer,
+        scrypted-worker, tailscale-exit-01; cron, systemd units, `/usr/local`, `/opt`, home
+        directories, as root): no `op` binary and no reference on any of them.
+      - Not searched: the owner's Mac and other Forgejo repositories; stage 11 asks again.
 
 ### 2. Unlockers on dns-01 and dns-02
 
-- [ ] The self-signed CA and the unlockers' certificates; the CA key into break-glass
+- [ ] The private CA and the unlockers' certificates (SANs as in Topology); the CA key and
+      certificate into break-glass
 - [ ] `ansible/dns`: the static key file (from break-glass), the certificate, firewalld
-      admitting the port only from `10.1.20.12`
-- [ ] The `openbao-unseal` stacks in `docker/dns-01` and `docker/dns-02`, with no external
-      secrets
-- [ ] Initialised; transit enabled; `nas-unseal` created on dns-01, backed up into
-      break-glass, restored on dns-02; a value encrypted on one decrypts on the other
+      admitting `8200/tcp` only from `10.1.20.12` and the metrics port only from the cluster
+      nodes
+- [ ] The `openbao-unseal` stacks in `docker/dns-01` and `docker/dns-02`: `network_mode: host`,
+      a compose file with a non-default name and its own named document in `.doco-cd.yaml`,
+      so they inherit no external secrets
+- [ ] Initialised; transit enabled; `nas-unseal` created on dns-01 with `exportable=true` and
+      `allow_plaintext_backup=true`, backed up into break-glass, restored on dns-02; a value
+      encrypted on one decrypts on the other
+- [ ] `auth/token` tuned to `max-lease-ttl=87600h`; the seal policy and the fixed-ID orphan
+      token on both
 - [ ] Each restarted: unseals by itself
 - [ ] NetBox: nothing changes for a container; record what was checked
 
 ### 3. OpenBao on the NAS
 
-- [ ] `docker/nas/07-openbao`: Raft on a dataset, `seal "transit"` to the unlockers, behind
-      Traefik at `bao.greyrock.io`, audit device on
+- [ ] `docker/nas/07-openbao`: Raft on a dataset, `seal "transit"` to
+      `openbao-unseal.internal.greyrock.io` (two `extra_hosts` entries) with the CA pinned,
+      behind Traefik at `bao.greyrock.io`, audit device on; a non-default compose name and
+      its own document, as for the unlockers
+- [ ] The daily job renewing the seal token on both unlockers
 - [ ] Initialised with auto-unseal; recovery keys and root token into break-glass
 - [ ] Unseal tests: NAS OpenBao restarted with dns-01 stopped (unseals through dns-02), then with
-      dns-02 stopped, then with both stopped (stays sealed, unseals once one returns)
+      dns-02 stopped, then with dns-01 silently dropping the NAS's packets (falls through after
+      the dial timeout), then with both stopped (stays sealed, unseals once one returns)
 - [ ] Snapshot job to R2; a restore into a scratch instance tested
 - [ ] Metrics scraped; the alerts above firing in a test
 - [ ] OIDC login through Kanidm for the owner, a userpass fallback, then the root token revoked
@@ -173,8 +329,9 @@ No live changes. Each answer goes into this file, and the design changes where i
 
 ### 5. Values
 
-- [ ] Export from 1Password by the method chosen in stage 1; imported; the export file deleted
-- [ ] Every referenced item present: counts per vault match, values match by hash
+- [ ] 1PUX export to tmpfs; imported by the mapping file; PushSecret targets marked
+      `managed-by=external-secrets`; the export file deleted
+- [ ] Every referenced item present, values match by hash
 - [ ] The reference table committed beside the tools
 
 ### 6. Docker hosts
@@ -189,14 +346,17 @@ For each host:
       it needs no external secrets), writing the token file doco-cd reads
 - [ ] `SECRET_PROVIDER: openbao`, `SECRET_PROVIDER_SITE_URL`, the token file; every `op://`
       in `.doco-cd.yaml` replaced by its `kv:` reference
-- [ ] VPS only: tunnel `AllowedIPs` and router firewall from stage 1
+- [ ] VPS only: tunnel `AllowedIPs`, public-edge's route, router firewall and `extra_hosts`,
+      as listed in stage 1
 - [ ] Checked: every stack deploys on the next poll, no container recreated, doco-cd logs no
       secret errors
 - [ ] Per host: nas, dns-02, dns-01, resolver-02, resolver-01, public-edge, fluxer
 
 ### 7. Cluster
 
-- [ ] ClusterSecretStore `openbao` beside `onepassword-connect`; the Kubernetes auth role
+- [ ] ClusterSecretStore `openbao` beside `onepassword-connect`; the Kubernetes auth role; a
+      `system:auth-delegator` ClusterRoleBinding for the `external-secrets` service account;
+      a test ExternalSecret and PushSecret against it
 - [ ] ExternalSecrets moved namespace by namespace (store name and key), including the
       components (`kubernetes/components/cnpg`, `kubernetes/components/kopiur`) and the
       ExternalSecrets inside HelmRelease values; each Ready, each target Secret's data unchanged
@@ -222,8 +382,8 @@ For each host:
 
 - [ ] Claude Code: a wrapper replacing `op-sa` (AppRole login from the keyring); the agent
       policy tested: reads and writes `kv/`, cannot read `kv/admin/`, cannot delete
-- [ ] Hermes: a token through Kubernetes auth with the agent policy, replacing any 1Password
-      access its tools on the PVC have
+- [ ] Hermes: a token through Kubernetes auth with the agent policy (its service account bound
+      to `system:auth-delegator`); its PVC has no 1Password access to replace (stage 1)
 - [ ] `.agents/instructions/openbao.instructions.md`: when an agent may write, and what it
       reports after a write
 - [ ] Docs and commands that use `op-sa` (`docs/backups/restore-from-r2.md`,
