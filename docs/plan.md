@@ -45,9 +45,9 @@ This plan is deleted when its last item is done.
   waits for his go.
 - **In flight:** none. Stage 6 is done for the nas (2026-12-17, #1594), dns-02
   (2026-12-17, #1597), dns-01 (2026-12-17, #1601), resolver-02 (2026-12-17, #1604) and
-  resolver-01 (2026-12-17, #1606), each checked after the merge: doco-cd reads every secret from OpenBao through its agent and
+  resolver-01 (2026-12-17, #1606) and public-edge (2026-12-17, #1610), each checked after the merge: doco-cd reads every secret from OpenBao through its agent and
   AppRole; nothing recreated.
-- **Next step:** stage 6, public-edge, in a new session.
+- **Next step:** stage 6, fluxer, in a new session.
 - **For stage 6, learned in stages 3 to 6:**
   - The nas is the pattern (#1594): `docker/nas/.doco-cd/docker-compose.app.yaml` (the agent,
     its config inline as a compose `configs:` content, `depends_on` healthy), the nas
@@ -90,37 +90,48 @@ This plan is deleted when its last item is done.
     more (`dococd_openbao`, the token task and the `1pw_token` item removed, as on the dns
     hosts); its router accept "upstream dns: resolver-01 doco-cd to NAS OpenBao" is before its
     drop rule and in `gen_office_gw.py`; its bridge reached OpenBao from `10.254.53.2`.
-  - public-edge is next, the second VPS pattern with its own playbook
-    (`ansible/public-edge/playbook.yaml`), which has no `openbao-agent` block yet:
+  - public-edge is done (#1610): its own playbook has the `openbao-agent` block
+    (`openbao_approle: public-edge`) and no 1Password doco-cd token; `10.1.25.21/32` is in the
+    tunnel's `AllowedIPs` with its route in `public-edge-route.service` (`--tags public-edge`
+    after the owner's go; public ingress dropped for a few seconds); the router accept "public
+    edge: public-edge doco-cd to NAS OpenBao" is before "public edge: drop everything else" and
+    in `gen_office_gw.py`; its `edge` bridge reached OpenBao from `10.254.45.2`. The owner asked
+    whether the tunnel exposes OpenBao: only the WireGuard peer `10.254.45.2/32` enters
+    `wg-public-edge`, the VPS's `public` zone does not forward to the tunnel, and Caddy L4 has
+    fixed upstreams; what is new is that anything running on the VPS reaches OpenBao's API,
+    with the AppRole bound to `10.254.45.2` and `host-public-edge` reading only its own values.
+    The generator's "public edge: public-edge to attic on builder", which the router does not
+    have, was reported and left.
+  - fluxer is next, the last host, a third VPS pattern with its own playbook
+    (`ansible/fluxer/playbook.yaml`, no inventory: `ansible-playbook -i fluxer.vps.greyrock.io,
+    ansible/fluxer/playbook.yaml`, `ansible/fluxer/README.md`):
     - `copy_items.py verify --op op` on its items (`mapping.yaml` `used_by`
-      `docker/public-edge/.doco-cd.yaml`: `Docker/Google Trust Services - EAB`,
-      `Docker/Pushover - Gatus`, `Docker/public-edge - ACME`, `Infrastructure - Automation/`
-      `CrowdSec`, `Gatus` and `Pushover`; plus `Infrastructure/Doco-CD`); 9 `op://` in its
+      `docker/fluxer/.doco-cd.yaml`: `Docker/Cloudflare - Email - Fluxer`,
+      `Docker/Google Trust Services - EAB`, `Docker/public-edge - ACME`,
+      `Infrastructure - Automation/CrowdSec`; plus `Infrastructure/Doco-CD`); 6 `op://` in its
       `.doco-cd.yaml`.
-    - Network (stage 1, "The VPS hosts reaching `10.1.25.21`"): `10.1.25.21/32` in
-      `AllowedIPs` in `ansible/public-edge/templates/public-edge.conf.j2` and a route line for
-      it in `public-edge-route.service` (`ip route replace 10.1.25.21/32 dev public-edge src
-      10.254.45.2`, with its `ExecStop`; the tunnel has `Table = off`), applied by
-      `--tags public-edge` (the playbook has no inventory: `ansible-playbook -i
-      public-edge.vps.greyrock.io, ansible/public-edge/playbook.yaml`,
-      `ansible/public-edge/README.md`). Its handler "Restart Public Edge" stops the routes and
-      restarts `wg-quick@public-edge`: public ingress (the route to envoy-external,
-      `10.1.25.41`) drops for a few seconds. That is beyond the resolvers' pattern, so state it
-      and wait for the owner's go. The router accept "public edge: public-edge doco-cd to NAS
-      OpenBao" (new tcp/443 to `10.1.25.21` from `wg-public-edge`) goes before "public edge:
-      drop everything else", and into `gen_office_gw.py`. The generator also lists "public
-      edge: public-edge to attic on builder", which the router does not have (read
-      2026-12-17): report it, do not fix it in this change.
-    - The playbook: the `openbao-agent` block from `ansible/dns-upstream/playbook.yaml`
-      (unconditional, one host; `openbao_approle: public-edge`, since `inventory_hostname` is
-      the FQDN there), `dococd_config_dir` in the play vars, and
-      `Infrastructure/1Password - Doco-CD - public-edge` dropped from the secrets loop (the
+    - Network: its tunnel is `wg-home` (`templates/wg-home.conf.j2`, `10.254.46.2`, router port
+      51833) without `Table = off`, so `10.1.25.21/32` in `AllowedIPs` is enough: wg-quick adds
+      the route itself. `--tags wireguard` restarts `wg-quick@wg-home` ("Restart wg-home"):
+      fluxer's public traffic does not use the tunnel, but node-exporter binds only the tunnel
+      address (`docker-after-wg.conf`), so check Prometheus's scrape of it after the restart. On
+      office-gw the accept "fluxer: fluxer doco-cd to NAS OpenBao" (new tcp/443 to
+      `10.1.25.21` from `wg-fluxer`) goes before "fluxer: drop new from wg-fluxer" (read
+      2026-12-17: `wg-fluxer` has only that drop and the input accept). `gen_office_gw.py` has
+      no `wg-fluxer` at all (interface, address, input accept, drop): report it; adding only the
+      new accept there would leave the generator half right.
+    - The playbook: the `openbao-agent` block as on public-edge (`openbao_approle: fluxer`),
+      `dococd_config_dir` moved from the doco-cd block to the play vars,
+      `Infrastructure/1Password - Doco-CD - fluxer` dropped from the secrets loop (the
       `results[n]` indexes shift), `doco_1pw_sa_token` and the `1pw_token` secret item removed.
-    - The compose file: resolver-01's with `public-edge` paths and names and `10.254.45.2` in
-      the comment, `extra_hosts` on both, no `label:disable` (Docker runs without SELinux
-      support, `docker-no-selinux.conf`). Its doco-cd is on the external `edge` network, not
-      `doco-cd_default`, so the 403 probe and the metrics container use `--network edge`; keep
-      its `networks:` block. Its AppRole is bound to `10.254.45.2`.
+      Its other `op read` (the WireGuard keys, the R2 backup credentials) stay until stage 9.
+    - The compose file: public-edge's with `fluxer` paths, names and `10.254.46.2`, the comment
+      about the tunnel saying `wg-home`; its doco-cd is on the external `edge` network too
+      (keep the `networks:` block, probe and metrics with `--network edge`), no `label:disable`
+      (its playbook installs `docker-no-selinux.conf`). Its AppRole is bound to `10.254.46.2`.
+    - Docs: `ansible/fluxer/README.md`, `docker/fluxer/README.md` ("doco-cd and OpenBao"),
+      `docs/operations.md`, `scripts/openbao/README.md` and the add-docker-app skill. With
+      fluxer moved, no doco-cd reads 1Password: `docs/operations.md`'s 1Password sentence goes.
     - The old token is `/var/opt/doco-cd/1pw_token`: add it to stage 11's cleanup list.
   - The old `1pw_token` files stay on the moved hosts (`/var/opt/doco-cd/1pw_token` on
     dns-02, the nas's in `~/.config/doco-cd`); the playbooks no longer write them and nothing
@@ -898,13 +909,27 @@ For each host:
         available" (0.142.0, #1603), no error; the agent's log shows the AppRole login and
         renewal, no warning or error. Audit log since the cutover: 2 AppRole logins, 2 renewals
         and 140 kv reads, all from `10.254.53.2` with `host-resolver-01`, none refused.
+      - public-edge (2026-12-17, #1610): the old doco-cd stopped at 11:40:24 Eastern, merge
+        `bead1aff`, then the playbook `--tags doco-cd` from `main` (the three write tasks
+        skipped, the credentials reused; only the compose file and `compose up` changed). The 5
+        app containers kept their IDs (Docker events since 11:39: only doco-cd, its agent and
+        the throwaway metrics container created or destroyed). doco-cd's first poll (11:41:32,
+        `secret provider initialized`) redeployed its own stack once: the agent recreated at
+        11:41:37, doco-cd itself "self service configuration is unchanged"; job completed.
+        Restarted at 11:42:13 to poll again: 6 `init` success, 6 `pre-deploy` skipped, the agent
+        not recreated. No warning or error in doco-cd's log; the agent's log shows the AppRole
+        login and renewal, no warning or error. Audit log since the cutover: 2 AppRole logins, 2
+        renewals and 90 kv reads (`kv/hosts/public-edge/*`, `kv/cluster/crowdsec`,
+        `kv/cluster/gatus`, `kv/cluster/pushover`, `kv/shared/public-edge-acme`,
+        `kv/shared/pushover-gatus`), all from `10.254.45.2` with `host-public-edge`, none
+        refused.
 - [ ] Per host:
   - [x] nas (2026-12-17, #1594)
   - [x] dns-02 (2026-12-17, #1597)
   - [x] dns-01 (2026-12-17, #1601)
   - [x] resolver-02 (2026-12-17, #1604)
   - [x] resolver-01 (2026-12-17, #1606)
-  - [ ] public-edge
+  - [x] public-edge (2026-12-17, #1610)
   - [ ] fluxer
 
 ### 7. Cluster
@@ -966,7 +991,8 @@ For each host:
   - [ ] The old doco-cd 1Password token files on every moved host: nas
         (`/home/truenas_admin/.config/doco-cd/1pw_token`), dns-02
         (`/var/opt/doco-cd/1pw_token`), dns-01 (`/var/opt/doco-cd/1pw_token`), resolver-02
-        (`/var/opt/doco-cd/1pw_token`), resolver-01 (`/var/opt/doco-cd/1pw_token`); each later
+        (`/var/opt/doco-cd/1pw_token`), resolver-01 (`/var/opt/doco-cd/1pw_token`), public-edge
+        (`/var/opt/doco-cd/1pw_token`); each later
         host's added when it moves
   - [ ] In the 1Password console (the owner's): the seven doco-cd service accounts and
         `op-sa` deleted with their tokens, the Connect server deleted, and the items holding
