@@ -12,8 +12,8 @@ notes live with each application under `kubernetes/apps/`.
   support matrix before changing the Kubernetes version.
 - Configuration is templated: `kubernetes/talos/cluster.yaml.j2` and `controlplane.yaml.j2` for
   everything shared, `kubernetes/talos/nodes/controlplane/<node>.yaml.j2` per node, and
-  `schematic.yaml` for the Talos image. Templates hold `op://` references resolved by
-  `op inject` when rendered.
+  `schematic.yaml` for the Talos image. Templates hold `kv:kv:admin/talos:<key>` references
+  resolved from OpenBao by `scripts/openbao/inject.py` when rendered (the owner's login).
 - Networking on the node: an active-backup bond with jumbo frames, VLAN interfaces for Internal
   (10) and Cameras (60), and dns-01 and dns-02 as resolvers.
 - Recipes: `just talos …` (render, apply, upgrade Talos, upgrade Kubernetes, reset, shutdown).
@@ -24,7 +24,8 @@ notes live with each application under `kubernetes/apps/`.
 `just k8s-bootstrap cluster` (`kubernetes/bootstrap/mod.just`) builds the cluster from bare
 Talos nodes, in this order:
 
-1. Apply Talos configuration and bootstrap etcd.
+1. Apply Talos configuration and bootstrap etcd. Rendering it needs the NAS OpenBao unsealed
+   and the owner's login (userpass while Kanidm is down).
 2. Fetch a kubeconfig.
 3. Apply the CRDs the apps need before Flux exists (`helmfile/crds.yaml`: Envoy Gateway,
    Grafana Operator, kopiur, kube-prometheus-stack, snapshot-controller).

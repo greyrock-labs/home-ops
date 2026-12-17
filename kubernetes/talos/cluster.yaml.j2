@@ -2,19 +2,19 @@
 version: v1alpha1
 machine:
   ca:
-    crt: op://infrastructure/talos/MACHINE_CA_CRT
+    crt: kv:kv:admin/talos:MACHINE_CA_CRT
   features:
     apidCheckExtKeyUsage: true
     diskQuotaSupport: true
     rbac: true
-  token: op://infrastructure/talos/MACHINE_TOKEN
+  token: kv:kv:admin/talos:MACHINE_TOKEN
 cluster:
   ca:
-    crt: op://infrastructure/talos/CLUSTER_CA_CRT
+    crt: kv:kv:admin/talos:CLUSTER_CA_CRT
   clusterName: home-ops
   controlPlane:
     endpoint: https://k8s.internal.greyrock.io:6443
-  token: op://infrastructure/talos/CLUSTER_TOKEN
+  token: kv:kv:admin/talos:CLUSTER_TOKEN
 ---
 apiVersion: v1alpha1
 kind: BondConfig
@@ -61,8 +61,8 @@ endpoint: https://discovery.talos.dev/
 ---
 apiVersion: v1alpha1
 kind: DiscoveryIdentityConfig
-clusterID: op://infrastructure/talos/CLUSTER_ID
-clusterSecret: op://infrastructure/talos/CLUSTER_SECRET
+clusterID: kv:kv:admin/talos:CLUSTER_ID
+clusterSecret: kv:kv:admin/talos:CLUSTER_SECRET
 ---
 apiVersion: v1alpha1
 kind: UnattendedInstallConfig

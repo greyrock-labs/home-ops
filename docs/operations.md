@@ -99,8 +99,9 @@ them. Each host has its own directory (`ansible/nas/`, `ansible/public-edge/`, `
 
 ### Talos (`kubernetes/talos/`)
 
-Templates are rendered with `minijinja-cli` and `op inject`, and applied by hand with the
-`just talos` recipes (`apply-node`, `upgrade-node`, `upgrade-k8s`, …), each of which asks for
+Templates are rendered with `minijinja-cli` and `scripts/openbao/inject.py`, which reads
+`kv/admin/talos` from OpenBao with the owner's login, and applied by hand with the `just talos`
+recipes (`apply-node`, `upgrade-node`, `upgrade-k8s`, …), each of which asks for
 confirmation. Versions are pinned in `kubernetes/talos/version.yaml` and updated by Renovate.
 Rendered output contains real credentials: never paste or commit it.
 

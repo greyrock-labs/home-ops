@@ -96,6 +96,30 @@ Verify that each pair matches with `rclone size r2:<r2-bucket> --fast-list` and
 
 ## 3. Bootstrap the cluster
 
+Rendering the Talos configuration reads `kv/admin/talos` from the NAS OpenBao, so first make
+sure it is up and unsealed and log in with userpass, since Kanidm runs in the cluster
+([Owner logins](../../scripts/openbao/README.md#owner-logins)). If the NAS
+OpenBao was lost too, restore it from its snapshots in R2 first; that needs the unlocker on
+dns-01. The NAS's `openbao-backup` container gets its R2 keys from OpenBao itself, so fetch the
+newest snapshot from the workstation with the bucket's keys in 1Password and decrypt it straight
+into a root-only file on the rebuilt NAS (bash, the owner's `op`, nothing is printed):
+
+```sh
+item='op://Docker/Cloudflare - R2 - OpenBao Backups'
+export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$(op read "$item/access_key_id")"
+export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(op read "$item/secret_access_key")"
+export RCLONE_CONFIG_R2_ENDPOINT="$(op read "$item/endpoint")"
+object=$(mise x rclone -- rclone lsf r2:home-ops-openbao-backups | sort | tail -n 1)
+mise x rclone -- rclone cat "r2:home-ops-openbao-backups/$object" |
+  mise x age@1.4.0 -- age -d -i <(op read 'op://Docker/OpenBao Backups - age/password') |
+  ssh nas.internal.greyrock.io 'sudo sh -c "umask 077; cat > /run/openbao-restore.snap"'
+```
+
+Then restore it into the rebuilt `openbao` container as the
+[restore drill](../../scripts/openbao/README.md#restore-drill) describes for a real recovery
+(skip the drill's own download, which goes through `openbao-backup`).
+
 ```sh
 just k8s-bootstrap cluster
 ```

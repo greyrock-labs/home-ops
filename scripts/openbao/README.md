@@ -364,4 +364,13 @@ each path once, and fails without output if any is missing:
 minijinja-cli kubernetes/talos/controlplane.yaml.j2 | scripts/openbao/inject.py | talosctl …
 ```
 
-The Talos values are in `kv/admin/talos`, which only the owner's login reads.
+`.justfile`'s `template` recipe is this pipe, so it runs whenever a `just talos` recipe renders
+configuration or a schematic.
+The Talos values are in `kv/admin/talos`, which only the owner's login reads: log in first
+("Owner logins").
+
+`talos_render_check.sh BASE` renders every node at a git ref and in the working tree and compares
+the two by hash; it prints only each node's size, unresolved references and verdict, and fails
+if the two trees have different nodes or a render fails. Stage 8 used it with BASE `9cf47ffb`,
+the last commit rendering through `op inject`, to prove the move changed no render; with a
+later BASE it compares two OpenBao renders.

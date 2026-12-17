@@ -65,7 +65,7 @@ through a pull request; merging to `main` is deploying.
 | `kubernetes/`      | Forgejo push-mirrors `main` to GitHub on every commit. A GitHub webhook calls the Flux `Receiver`, Flux fetches the new revision and every Kustomization reconciles. The 1-hour interval is only a fallback. |
 | `docker/<host>/`   | doco-cd on each host polls `main` and deploys the stacks one directory deep. Removing or renaming a stack directory removes the running stack.                  |
 | `ansible/`         | Playbooks are run by hand from a workstation.                                                                                                                   |
-| `kubernetes/talos/`| Rendered with `op inject` and applied by hand with the `just talos` recipes.                                                                                    |
+| `kubernetes/talos/`| Rendered with `scripts/openbao/inject.py` (OpenBao) and applied by hand with the `just talos` recipes.                                                          |
 | Network gear       | Changed by hand on the devices, then recorded in NetBox. DHCP reservations and DNS names flow the other way: from NetBox to Kea and Technitium.                 |
 
 Renovate opens dependency PRs and Forgejo merges each one kritika scores safe, except high-risk
@@ -81,8 +81,8 @@ required on `main` but fails below 5 on Renovate's pull requests only. Details:
   CloudNativePG streams base backups and WAL. Both are mirrored nightly to Cloudflare R2.
   Details: [Restoring from R2](backups/restore-from-r2.md).
 - **Secrets** are moving from 1Password to OpenBao on the NAS ([the plan](plan.md)). External
-  Secrets in the cluster and doco-cd on the Docker hosts read OpenBao; Talos templates and
-  Ansible still read 1Password with the 1Password CLI.
+  Secrets in the cluster, doco-cd on the Docker hosts and the Talos templates read OpenBao;
+  Ansible still reads 1Password with the 1Password CLI.
 
 ## Where to look when something is wrong
 

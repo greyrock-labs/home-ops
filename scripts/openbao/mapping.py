@@ -80,6 +80,8 @@ SKIP_FIELDS = {("Developer", "Personal SSH Key", "public key")}
 
 OP_REF = re.compile(r"op://([^/'\"\n]+)/([^/'\"\n]+)/([^'\"\n]+?)(?=['\"\s]|$)")
 KV_REF = re.compile(r"kv:kv:([^:]+):([^:]+)")
+# In a template, a reference ends at whitespace or a quote (scripts/openbao/inject.py).
+TALOS_KV_REF = re.compile(r"kv:kv:([^:\s'\"]+):([^:\s'\"]+)")
 
 
 def skipped(vault: str, item: str, field: str = "") -> bool:
@@ -204,12 +206,20 @@ def ansible_refs(refs: Refs) -> None:
                 refs.add(*m.groups(), f"ansible:{host}", str(play.relative_to(REPO)))
 
 
-def talos_refs(refs: Refs, vaults: dict[str, set[str]]) -> None:
-    names = {v.lower(): v for v in vaults}
+def talos_refs(refs: Refs) -> None:
+    """kv:kv: references (stage 8), read back through the committed mapping; op:// is refused,
+    since inject.py would leave it in the render."""
+    moved = moved_refs()
     for f in sorted(REPO.glob("kubernetes/talos/*.j2")):
-        for m in OP_REF.finditer(f.read_text()):
-            vault, item, field = m.groups()
-            refs.add(names.get(vault.lower(), vault), item, field, "talos", str(f.relative_to(REPO)))
+        text, origin_file = f.read_text(), str(f.relative_to(REPO))
+        m = OP_REF.search(text)
+        if m:
+            sys.exit(f"{origin_file}: {m.group(0)!r}: Talos renders through inject.py, use kv:kv:…")
+        for m in TALOS_KV_REF.finditer(text):
+            origin = moved_origin(moved, *m.groups())
+            if not origin:
+                sys.exit(f"{origin_file}: {m.group(0)!r} is not in mapping.yaml")
+            refs.add(*origin, "talos", origin_file)
 
 
 def store_vault(item: str, vaults: dict[str, set[str]]) -> str:
@@ -373,7 +383,7 @@ def main() -> None:
     refs = Refs()
     docker_refs(refs)
     ansible_refs(refs)
-    talos_refs(refs, vaults)
+    talos_refs(refs)
     cluster_refs(refs, render_cluster(args.externalsecrets), vaults)
     for vault, item, field, consumer, origin in EXTRA:
         refs.add(vault, item, field, consumer, origin)
