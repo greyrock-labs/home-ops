@@ -1,0 +1,15 @@
+{
+  "token_policies": [
+    "host-public-edge"
+  ],
+  "token_ttl": "1h",
+  "token_max_ttl": "4h",
+  "secret_id_ttl": "0",
+  "secret_id_num_uses": 0,
+  "secret_id_bound_cidrs": [
+    "10.254.45.2/32"
+  ],
+  "token_bound_cidrs": [
+    "10.254.45.2/32"
+  ]
+}

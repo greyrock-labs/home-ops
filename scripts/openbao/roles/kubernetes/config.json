@@ -1,0 +1,4 @@
+{
+  "kubernetes_host": "https://k8s.internal.greyrock.io:6443",
+  "disable_local_ca_jwt": true
+}

@@ -9,3 +9,4 @@ kubeconfig
 talosconfig
 .claude/settings.local.json
 .cloudflare/
+__pycache__/

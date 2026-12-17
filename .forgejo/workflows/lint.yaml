@@ -73,3 +73,20 @@ jobs:
           --config-file .yamllint.yaml
           --format github
           ${{ join(fromJSON(steps.changed-files.outputs.all_changed_files || '[]'), ' ') }}
+
+  openbao-host-policies:
+    name: OpenBao host policies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Each host's policy must match its .doco-cd.yaml (scripts/openbao/README.md).
+      - name: Check the host policies are current
+        shell: bash
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --quiet pyyaml
+          /tmp/venv/bin/python scripts/openbao/host_policies.py --check
