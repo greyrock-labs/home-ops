@@ -29,6 +29,8 @@ This plan is deleted when its last item is done.
   `scripts/openbao/`; `kv/`, the policies and the roles applied to the NAS OpenBao.
   Stage 5, values (2026-12-17): all 114 mapped items copied into 130 `kv/` paths (208 keys),
   equal to 1Password by hash, the 9 PushSecret targets marked.
+  Stage 6, Docker hosts (2026-12-17, #1594 to #1613): every doco-cd reads OpenBao through
+  its own agent and AppRole.
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
@@ -43,100 +45,52 @@ This plan is deleted when its last item is done.
   Kritika pass, the `doco-cd` tag and doco-cd restarts); anything risky or outside that pattern
   (a `DIFFERS` value, a failed check, a change beyond the host's pattern) is still stated and
   waits for his go.
-- **In flight:** none. Stage 6 is done for the nas (2026-12-17, #1594), dns-02
-  (2026-12-17, #1597), dns-01 (2026-12-17, #1601), resolver-02 (2026-12-17, #1604) and
-  resolver-01 (2026-12-17, #1606) and public-edge (2026-12-17, #1610), each checked after the merge: doco-cd reads every secret from OpenBao through its agent and
-  AppRole; nothing recreated.
-- **Next step:** stage 6, fluxer, in a new session.
-- **For stage 6, learned in stages 3 to 6:**
-  - The nas is the pattern (#1594): `docker/nas/.doco-cd/docker-compose.app.yaml` (the agent,
-    its config inline as a compose `configs:` content, `depends_on` healthy), the nas
-    playbook's `openbao-agent` block (credentials from `kv/admin/approle/<host>`, made once),
-    and `docker/nas/README.md`, "doco-cd and OpenBao". Per host, first: `copy_items.py verify
-    --op op` on its items, then measure the address its requests reach OpenBao from, from a
-    container on the network doco-cd will use (a 403 probe, `remote_address` from the audit
-    log, only paths and addresses read); the AppRole is bound to the address in "Auth and
-    policies". On the nas the bridge address came from OpenBao being on the same host
-    (traffic to a local published port keeps the bridge source); on the other hosts a bridge
-    container's traffic leaves masqueraded to the host's address, which is what the role is
-    bound to, but measure it all the same.
-  - Cutover order: the playbook `--tags openbao-agent` before the merge; `docker stop doco-cd`
-    right before the merge; the playbook `--tags doco-cd` from `main` after it. A poll by the
-    1Password doco-cd would fail on the `kv:` references, and a failed deploy is
-    force-recreated on the next poll. The playbook-started doco-cd self-updates once on its
-    first poll (and recreates the agent once); that is expected. The owner allows restarting
-    doco-cd to speed up a poll (2026-12-17); never restart the old one after the merge.
-  - The doco-cd log at `info` shows no per-stack lines for skipped stacks; its metrics on
-    port 9120 (`doco_cd_deployment_stage_duration_seconds_count` by outcome and stage) and the
-    audit log (path, address, error, policies) show what each poll did. On the nas they are
-    on `localhost:9120` (host network); on the dns hosts doco-cd stays on the
-    `doco-cd_default` bridge with no published port, so read them from a throwaway container
-    on that network (`wget -qO- http://doco-cd:9120/metrics`, the `ghcr.io/openbao/openbao`
-    image has `wget`).
-  - The dns hosts are done (#1597, #1601): `ansible/dns/playbook.yaml` runs its
-    `openbao-agent` block on both and reads no doco-cd 1Password token any more; dns-01's
-    unlocker stack was never touched. Both bridges reached OpenBao from the host's first
-    address (dns-01 `10.1.20.23`, not Kea's `10.1.20.29`).
-  - resolver-02 is done (#1604), the first VPS host: `ansible/dns-upstream/playbook.yaml` has
-    the `openbao-agent` block (only for `dococd_openbao` hosts), `dococd_config_dir` in the play
-    vars, and the 1Password token read as its own task, `Read doco-cd's 1Password token`,
-    skipped for a moved host. `wg_openbao_address` (inventory `all.vars`) puts `10.1.25.21/32`
-    in both resolvers' `AllowedIPs`; resolver-02's router accept is "upstream dns: resolver-02
-    doco-cd to NAS OpenBao", before its drop rule, and in `gen_office_gw.py`. Its compose file
-    is dns-01's plus `extra_hosts` `bao.greyrock.io:10.1.25.21` on doco-cd and the agent, and
-    no `label:disable` (Docker runs without SELinux support on the resolvers). Its bridge
-    reached OpenBao from the tunnel address `10.254.53.6`.
-  - resolver-01 is done (#1606): the resolvers' playbook has no 1Password doco-cd token any
-    more (`dococd_openbao`, the token task and the `1pw_token` item removed, as on the dns
-    hosts); its router accept "upstream dns: resolver-01 doco-cd to NAS OpenBao" is before its
-    drop rule and in `gen_office_gw.py`; its bridge reached OpenBao from `10.254.53.2`.
-  - public-edge is done (#1610): its own playbook has the `openbao-agent` block
-    (`openbao_approle: public-edge`) and no 1Password doco-cd token; `10.1.25.21/32` is in the
-    tunnel's `AllowedIPs` with its route in `public-edge-route.service` (`--tags public-edge`
-    after the owner's go; public ingress dropped for a few seconds); the router accept "public
-    edge: public-edge doco-cd to NAS OpenBao" is before "public edge: drop everything else" and
-    in `gen_office_gw.py`; its `edge` bridge reached OpenBao from `10.254.45.2`. The owner asked
-    whether the tunnel exposes OpenBao: only the WireGuard peer `10.254.45.2/32` enters
-    `wg-public-edge`, the VPS's `public` zone does not forward to the tunnel, and Caddy L4 has
-    fixed upstreams; what is new is that anything running on the VPS reaches OpenBao's API,
-    with the AppRole bound to `10.254.45.2` and `host-public-edge` reading only its own values.
-    The generator's "public edge: public-edge to attic on builder", which the router does not
-    have, was reported and left.
-  - fluxer is next, the last host, a third VPS pattern with its own playbook
-    (`ansible/fluxer/playbook.yaml`, no inventory: `ansible-playbook -i fluxer.vps.greyrock.io,
-    ansible/fluxer/playbook.yaml`, `ansible/fluxer/README.md`):
-    - `copy_items.py verify --op op` on its items (`mapping.yaml` `used_by`
-      `docker/fluxer/.doco-cd.yaml`: `Docker/Cloudflare - Email - Fluxer`,
-      `Docker/Google Trust Services - EAB`, `Docker/public-edge - ACME`,
-      `Infrastructure - Automation/CrowdSec`; plus `Infrastructure/Doco-CD`); 6 `op://` in its
-      `.doco-cd.yaml`.
-    - Network: its tunnel is `wg-home` (`templates/wg-home.conf.j2`, `10.254.46.2`, router port
-      51833) without `Table = off`, so `10.1.25.21/32` in `AllowedIPs` is enough: wg-quick adds
-      the route itself. `--tags wireguard` restarts `wg-quick@wg-home` ("Restart wg-home"):
-      fluxer's public traffic does not use the tunnel, but node-exporter binds only the tunnel
-      address (`docker-after-wg.conf`), so check Prometheus's scrape of it after the restart. On
-      office-gw the accept "fluxer: fluxer doco-cd to NAS OpenBao" (new tcp/443 to
-      `10.1.25.21` from `wg-fluxer`) goes before "fluxer: drop new from wg-fluxer" (read
-      2026-12-17: `wg-fluxer` has only that drop and the input accept). `gen_office_gw.py` has
-      no `wg-fluxer` at all (interface, address, input accept, drop): report it; adding only the
-      new accept there would leave the generator half right.
-    - The playbook: the `openbao-agent` block as on public-edge (`openbao_approle: fluxer`),
-      `dococd_config_dir` moved from the doco-cd block to the play vars,
-      `Infrastructure/1Password - Doco-CD - fluxer` dropped from the secrets loop (the
-      `results[n]` indexes shift), `doco_1pw_sa_token` and the `1pw_token` secret item removed.
-      Its other `op read` (the WireGuard keys, the R2 backup credentials) stay until stage 9.
-    - The compose file: public-edge's with `fluxer` paths, names and `10.254.46.2`, the comment
-      about the tunnel saying `wg-home`; its doco-cd is on the external `edge` network too
-      (keep the `networks:` block, probe and metrics with `--network edge`), no `label:disable`
-      (its playbook installs `docker-no-selinux.conf`). Its AppRole is bound to `10.254.46.2`.
-    - Docs: `ansible/fluxer/README.md`, `docker/fluxer/README.md` ("doco-cd and OpenBao"),
-      `docs/operations.md`, `scripts/openbao/README.md` and the add-docker-app skill. With
-      fluxer moved, no doco-cd reads 1Password: `docs/operations.md`'s 1Password sentence goes.
-    - The old token is `/var/opt/doco-cd/1pw_token`: add it to stage 11's cleanup list.
-  - The old `1pw_token` files stay on the moved hosts (`/var/opt/doco-cd/1pw_token` on
-    dns-02, the nas's in `~/.config/doco-cd`); the playbooks no longer write them and nothing
-    reads them. They are removed at the end, in stage 11's cleanup list (owner, 2026-12-17):
-    add each host's when it moves.
+- **In flight:** none. Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
+  (#1594), dns-02 (#1597), dns-01 (#1601), resolver-02 (#1604), resolver-01 (#1606),
+  public-edge (#1610) and fluxer (#1613), each checked after the merge: doco-cd reads every
+  secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
+  1Password; the old `1pw_token` files are on stage 11's cleanup list.
+- **Next step:** stage 7, the cluster, in a new session.
+- **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
+  and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
+  merge, start the new one), never a poll that mixes references; the audit log (path,
+  `remote_address`, error, policies) is how a move is proven, read only those fields.
+  `gen_office_gw.py` has no `wg-fluxer` at all (interface, address, input accept, drop, and
+  the OpenBao accept), reported to the owner 2026-12-17 and left; its "public edge:
+  public-edge to attic on builder", which the router does not have, also left. A
+  `mapping.py --check` failed once inside its `flate build` (exit 1) and passed on a rerun.
+- **For stage 7 (cluster):**
+  - The owner's stage 6 approval ("the proven steps run without a go per step") does not
+    cover the cluster: ask how stage 7 runs before the first live change.
+  - Live now (read 2026-12-17): ClusterSecretStore `onepassword-connect` (Ready), in
+    `kubernetes/apps/external-secrets/onepassword-connect/app/clustersecretstore.yaml`, named
+    in 93 places under `kubernetes/` (41 files with an ExternalSecret, ExternalSecrets inside
+    HelmRelease values, `kubernetes/components/cnpg` and `kopiur`); 7 PushSecret files (the
+    four agentgateway clients, `security/kanidm-operator/instance/pushsecret.yaml`,
+    `downloads/recyclarr/app/externalsecret.yaml`, `media/bookorbit/app/secret.yaml`). Service
+    account `external-secrets/external-secrets` exists; only `metrics-server` and
+    `prometheus-adapter` have `system:auth-delegator`, so the first item adds the binding.
+  - OpenBao side, already live: auth `kubernetes/` with role `external-secrets` (service
+    account `external-secrets/external-secrets`, policy `external-secrets`: read `kv/cluster/*`;
+    create, read and update `kv/cluster-push/*` and the two Kanidm paths in `kv/admin/`, data
+    and metadata) and `hermes`; the 9 PushSecret targets carry
+    `managed-by=external-secrets` (stage 5). The Kubernetes auth config
+    (`scripts/openbao/roles/kubernetes/config.json`) has the API server, `apply.py` adds the
+    cluster's CA; no reviewer token, so OpenBao reviews each client's own JWT (stage 1, Auth and
+    policies). Read `scripts/openbao/README.md` ("Layout, policies and roles") and the External
+    Secrets row of "Auth and policies" first.
+  - The store: Vault provider, `server: https://bao.greyrock.io`, `path: kv`, `version: v2`,
+    Kubernetes auth with `mountPath: kubernetes`, role `external-secrets` and the controller's
+    service account. Not checked yet: that pods resolve `bao.greyrock.io` (internal zone only)
+    and reach the NAS on 443; the test ExternalSecret proves it.
+  - Each ExternalSecret moves to `kv/cluster/<path>` with the key `mapping.yaml` gives (its
+    `used_by` names the ExternalSecret); before a namespace moves, `copy_items.py verify --op
+    op` on its items; after, the target Secret's data equal by hash (never printed) and the
+    ExternalSecret Ready. `mapping.py --check` must keep passing (it renders the cluster's
+    ExternalSecrets and PushSecrets through `flate`).
+  - Cluster changes go through a PR, merge is deploy (no `flux reconcile`); read the
+    Kustomization's conditions after the merge. `onepassword-connect` stays until the last
+    ExternalSecret and PushSecret moved (stage 7's last item).
   - The owner's OIDC token lasts about an hour: the one from 09:14 had expired by 10:10 on
     2026-12-17 (lookup-self `permission denied`), so a dry run failed until he logged in
     again. Check `ttl` with `auth/token/lookup-self` before a playbook run. His `op` locks
@@ -147,27 +101,18 @@ This plan is deleted when its last item is done.
     OpenBao credential until stage 10 (the `claude-code` AppRole exists, no `secret_id`):
     making a host's `secret_id`, and anything else that writes to the NAS OpenBao, runs with
     the owner's token. On 2026-12-17 the owner let the agent use the OIDC login in
-    `~/.vault-token` for the copy, and for the nas (verify, the AppRole credentials); ask
-    again per host.
+    `~/.vault-token` for the copy and for each stage 6 host; ask again per task, checking its
+    `ttl` first.
   - `kv/` holds 1Password as it was on 2026-12-17, each path at version 1. 1Password stays
-    the source until a consumer moves: before a host's cutover, run
+    the source until a consumer moves: before a consumer's cutover, run
     `scripts/openbao/copy_items.py verify --op op <its items>` (each item in `mapping.yaml`
     lists its `used_by`). A value changed in 1Password since shows as `DIFFERS`; `copy`
     never overwrites, so the owner writes the new value (a new version) after a go.
   - The owner's own `op` authorizes once per shell while 1Password is unlocked, not per call,
     and does not spend the service accounts' daily requests: the copy and the verify (about
     230 requests) used it. `op-sa` shares the Families account's 1,000 requests a day with
-    the seven doco-cd service accounts, which spend most of it (765 used by 09:24 on
-    2026-12-17); keep bulk reads off it.
-  - A host's references: `mapping.yaml` gives each `op://` its `kv:` path and key, and
-    `host_policies.py` already generates every host policy from them; replacing a host's
-    `op://` with `kv:kv:<path>:<key>` must leave `host_policies.py --check` passing with an
-    unchanged policy. The host's AppRole (`roles/approle/<host>.json`) is live, bound to the
-    addresses in "Auth and policies"; the NAS's from `10.1.25.21` (from the host network,
-    checked in stage 6), the VPS hosts by tunnel address once the stage 1 network
-    changes are in (stage 1, "The VPS hosts reaching `10.1.25.21`").
-  - doco-cd's `openbao` provider takes only a token file and exits at start if it is missing
-    or empty: the OpenBao Agent must write it before doco-cd starts (Auth and policies).
+    the other service accounts (the doco-cd ones no longer read since stage 6); keep bulk
+    reads off it.
   - Live now: `kv/` KV v2 with `max_versions=100` and the 130 paths; policies `owner`,
     `agent`, `external-secrets`, `host-<host>` (7), `openbao-snapshot`; auth `approle/`
     (seven hosts, `claude-code`) and `kubernetes/` (roles `external-secrets`, `hermes`).
@@ -702,7 +647,9 @@ tailscale-exit-01 read no external secrets; they change only in stage 9 (Ansible
 
 For each host:
 
-- [ ] AppRole and policy; `role_id` and `secret_id` placed by its playbook
+- [x] AppRole and policy; `role_id` and `secret_id` placed by its playbook
+      (2026-12-17, all seven hosts: nas #1594, dns-02 #1597, dns-01 #1601, resolver-02 #1604,
+      resolver-01 #1606, public-edge #1610, fluxer #1613)
       - nas (2026-12-17, #1594): policy `host-nas` unchanged (`host_policies.py --check`
         passed after the move). The playbook's `openbao-agent` tag, run with the owner's
         OIDC token after his go, made one `secret_id` (one accessor on the role), stored both in
@@ -758,8 +705,10 @@ For each host:
         one `secret_id` (one accessor on the role), stored both in `kv/admin/approle/fluxer`
         (version 1) and placed `openbao-approle/role_id` and `secret_id` (100:1000, 0400;
         directories 0700), equal to the stored values by hash.
-- [ ] OpenBao Agent beside doco-cd in `.doco-cd/docker-compose.app.yaml` (its own stack, so
+- [x] OpenBao Agent beside doco-cd in `.doco-cd/docker-compose.app.yaml` (its own stack, so
       it needs no external secrets), writing the token file doco-cd reads
+      (2026-12-17, all seven hosts: nas #1594, dns-02 #1597, dns-01 #1601, resolver-02 #1604,
+      resolver-01 #1606, public-edge #1610, fluxer #1613)
       - nas (2026-12-17, #1594): `doco-cd-openbao-agent` (OpenBao 2.7.3, `bao agent` as the
         image's `openbao` user), healthy once the token file exists; doco-cd depends on it.
         Tested first against a local dev server: bound AppRole login, token written, the
@@ -799,8 +748,11 @@ For each host:
         `networks:` block kept (doco-cd on `edge`). The source address, checked before the
         change (2026-12-17) with a throwaway container on `edge` (403 probe) and the audit log:
         `10.254.46.2`, the tunnel address the role is bound to; so both stay on `edge`.
-- [ ] `SECRET_PROVIDER: openbao`, `SECRET_PROVIDER_SITE_URL`, the token file; every `op://`
+- [x] `SECRET_PROVIDER: openbao`, `SECRET_PROVIDER_SITE_URL`, the token file; every `op://`
       in `.doco-cd.yaml` replaced by its `kv:` reference
+      (2026-12-17, all seven hosts: nas #1594, dns-02 #1597, dns-01 #1601, resolver-02 #1604,
+      resolver-01 #1606, public-edge #1610, fluxer #1613); no `op://` left in
+      `docker/*/.doco-cd.yaml`
       - nas (2026-12-17, #1594): all 12 references; `mapping.py` now traces a moved `kv:`
         reference back through `mapping.yaml`, so `--check` stays current (the old script
         failed on the change). Before the change, `copy_items.py verify --op op` on the nas's 8
@@ -836,8 +788,8 @@ For each host:
         `kv/shared/public-edge-acme`). Before the change (2026-12-17), `copy_items.py verify
         --op op` on its 5 items (the 4 its `.doco-cd.yaml` names and `Infrastructure/Doco-CD`):
         21 paths `same`, no `DIFFERS`, exit 0.
-- [ ] VPS only: tunnel `AllowedIPs`, public-edge's route, router firewall and `extra_hosts`,
-      as listed in stage 1
+- [x] VPS only: tunnel `AllowedIPs`, public-edge's route, router firewall and `extra_hosts`,
+      as listed in stage 1 (2026-12-17, the four VPS hosts)
       - resolver-02 (2026-12-17, after the owner's go): on office-gw the forward accept
         "upstream dns: resolver-02 doco-cd to NAS OpenBao" (new tcp/443 to `10.1.25.21` from
         `wg-resolver-02`) placed right before "upstream dns: drop new from wg-resolver-02", and
@@ -870,8 +822,12 @@ For each host:
         `extra_hosts` in the compose file. `gen_office_gw.py` has no `wg-fluxer` at all (no
         interface, address, input accept or drop), so the new accept is not in it either; left
         for the owner rather than half added.
-- [ ] Checked: every stack deploys on the next poll, no container recreated, doco-cd logs no
+- [x] Checked: every stack deploys on the next poll, no container recreated, doco-cd logs no
       secret errors
+      (2026-12-17, all seven hosts: nas #1594, dns-02 #1597, dns-01 #1601, resolver-02 #1604,
+      resolver-01 #1606, public-edge #1610, fluxer #1613): no app container recreated on any
+      host; only doco-cd's own stack changed, by design (the playbook's start, then one
+      redeploy of the agent on doco-cd's first poll), and the next poll recreated nothing
       - nas (2026-12-17): the 10 containers before the cutover kept their IDs (Docker events:
         no app container created, stopped or destroyed). Only doco-cd's own stack changed: the
         playbook's `compose up` (09:54:20 Eastern) created the agent and doco-cd, whose first
@@ -949,14 +905,27 @@ For each host:
         `kv/cluster/gatus`, `kv/cluster/pushover`, `kv/shared/public-edge-acme`,
         `kv/shared/pushover-gatus`), all from `10.254.45.2` with `host-public-edge`, none
         refused.
-- [ ] Per host:
+      - fluxer (2026-12-17, #1613): the old doco-cd stopped at 12:00:27 Eastern, merge
+        `642c5296`, then the playbook `--tags doco-cd` from `main` (the three write tasks
+        skipped, the credentials reused; only the compose file and `compose up` changed). The 5
+        app containers kept their IDs (Docker events since 11:59: only doco-cd, its agent and
+        the throwaway metrics container created or destroyed). doco-cd's first poll (12:01:31,
+        `secret provider initialized` with `openbao`) redeployed its own stack once: the agent
+        recreated, doco-cd itself "self service configuration is unchanged"; job completed.
+        Restarted at 12:02:06 to poll again: 6 `init` success, 6 `pre-deploy` skipped, the agent
+        not recreated. doco-cd's only warning is "new application version available", no
+        secret error; the agent's log shows the AppRole login and renewal, no warning or error.
+        Audit log since the cutover: 2 AppRole logins, 2 renewals and 60 kv reads
+        (`kv/hosts/fluxer/*`, `kv/cluster/crowdsec`, `kv/shared/public-edge-acme`), all from
+        `10.254.46.2` with `host-fluxer`, none refused.
+- [x] Per host:
   - [x] nas (2026-12-17, #1594)
   - [x] dns-02 (2026-12-17, #1597)
   - [x] dns-01 (2026-12-17, #1601)
   - [x] resolver-02 (2026-12-17, #1604)
   - [x] resolver-01 (2026-12-17, #1606)
   - [x] public-edge (2026-12-17, #1610)
-  - [ ] fluxer
+  - [x] fluxer (2026-12-17, #1613)
 
 ### 7. Cluster
 
@@ -1018,8 +987,7 @@ For each host:
         (`/home/truenas_admin/.config/doco-cd/1pw_token`), dns-02
         (`/var/opt/doco-cd/1pw_token`), dns-01 (`/var/opt/doco-cd/1pw_token`), resolver-02
         (`/var/opt/doco-cd/1pw_token`), resolver-01 (`/var/opt/doco-cd/1pw_token`), public-edge
-        (`/var/opt/doco-cd/1pw_token`); each later
-        host's added when it moves
+        (`/var/opt/doco-cd/1pw_token`), fluxer (`/var/opt/doco-cd/1pw_token`)
   - [ ] In the 1Password console (the owner's): the seven doco-cd service accounts and
         `op-sa` deleted with their tokens, the Connect server deleted, and the items holding
         their tokens (`Infrastructure/1Password - Doco-CD - <host>`, the Connect credentials and
