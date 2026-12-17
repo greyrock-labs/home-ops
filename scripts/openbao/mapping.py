@@ -21,8 +21,8 @@ An ExternalSecret's `dataFrom.extract` takes every field, so such an item maps `
 of the item, keyed by its label. Otherwise only the referenced fields are mapped; the copy tool
 names (labels only) the fields it leaves behind.
 
-Sources: docker/*/.doco-cd.yaml (op:// references, and kv: ones of a host already moved, traced
-back through the committed mapping.yaml), the playbooks' kv: references given to inject.py
+Sources: docker/*/.doco-cd.yaml (kv: references traced back through the committed mapping.yaml;
+`op://` there is refused, since stage 6 moved every host), the playbooks' kv: references given to inject.py
 (rendered per inventory host, traced back the same way; `op read` there is refused), kubernetes/talos/*.j2, the ExternalSecrets and PushSecrets as flate renders
 them (openbao references, traced back through the committed mapping.yaml like the kv: ones; a
 onepassword-connect reference is refused, since that store was removed in stage 7), and EXTRA
@@ -151,13 +151,9 @@ def docker_refs(refs: Refs) -> None:
         host = f.parent.name
         for doc in yaml.safe_load_all(f.read_text()):
             for value in ((doc or {}).get("external_secrets") or {}).values():
-                m = OP_REF.fullmatch(value)
-                if m:
-                    refs.add(*m.groups(), f"host:{host}", str(f.relative_to(REPO)))
-                    continue
                 k = KV_REF.fullmatch(value)
                 if not k:
-                    sys.exit(f"{f.relative_to(REPO)}: {value!r} is neither op:// nor kv:kv:…")
+                    sys.exit(f"{f.relative_to(REPO)}: {value!r} is not kv:kv:…; doco-cd reads only OpenBao")
                 origin = moved_origin(moved, *k.groups())
                 if not origin:
                     sys.exit(f"{f.relative_to(REPO)}: {value!r} is not in mapping.yaml")

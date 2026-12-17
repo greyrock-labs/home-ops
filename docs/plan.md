@@ -70,7 +70,10 @@ This plan is deleted when its last item is done.
   public-edge (#1610) and fluxer (#1613), each checked after the merge: doco-cd reads every
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
-- **Next step:** stage 11 (off 1Password). Stage 10 is done (2026-12-17, ticks below).
+- **Next step:** stage 11's cleanup list (the seven `1pw_token` files, the `op-sa` wrapper,
+  `kv/scratch/claude-code-stage10`'s metadata), each removal after the owner's go, and the
+  1Password items holding the deleted tokens. The search and the docs are done, and the owner
+  deleted every service account and the Connect server (2026-12-17, ticks below).
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
   merge, start the new one), never a poll that mixes references; the audit log (path,
@@ -111,8 +114,6 @@ This plan is deleted when its last item is done.
   - Search again for automated consumers (stage 11's first item), including the other Forgejo
     repositories, which stage 1 did not search; the dotfiles now use `bao` only (the 1Password
     app stays for its SSH agent).
-  - `~/.claude/CLAUDE.md` (the owner's own) still tells agents to use `op-sa`; the owner's to
-    change.
 - **Learned in stage 10, still useful:**
   - The login token file needs `umask 077` (it was 644 the first time; the documented command
     now sets it). A `bao` call without `BAO_TOKEN` silently uses `~/.vault-token`, the
@@ -1347,8 +1348,23 @@ For each host:
 
 ### 11. Off 1Password
 
-- [ ] Search again: no automated consumer left
+- [x] Search again: no automated consumer left
+      - 2026-12-17: this repository (every `op` call, `op://`, `OP_*`, `onepassword`), the nine
+        Docker hosts (token files, an `op` binary, `OP_*` env and 1Password mounts in every
+        running container, systemd, cron, doco-cd and container config), the cluster (stores,
+        secrets, `OP_*` env in every pod), the Hermes PVC (config, bin, cron, hooks, skills,
+        profiles; its secrets command reads a mounted file), the workstation (`~/.config`,
+        `~/.local/bin`, the Claude and Codex config, `OP_*` env; `~/.claude/CLAUDE.md` now
+        names OpenBao) and the other six Forgejo repositories with their Actions secrets.
+        Found only the cleanup list's seven `1pw_token` files and the `op-sa` wrapper; the
+        Hermes PVC's hits are caches and an old home-ops clone, the dotfiles' the 1Password
+        app and its SSH agent. `mapping.py` and `host_policies.py` now refuse `op://` in
+        `.doco-cd.yaml` (stage 11 PR).
 - [ ] Revoked: the seven doco-cd service accounts, op-sa, the Connect server and its token
+      - 2026-12-17: the owner deleted every 1Password service account and the Connect server.
+        Afterwards: every ExternalSecret and PushSecret Ready (96), store `openbao` valid,
+        Hermes' and Claude Code's logins give `agent`, doco-cd logs without an error on all
+        nine hosts, and the audit log has no denial but stage 10's expected test refusals.
 - [ ] Cleanup list (owner, 2026-12-17: everything left in place along the way is cleaned up
       here, each removal stated and done after the owner's go; one-time cleanup by hand, never
       as a playbook task):
@@ -1366,9 +1382,15 @@ For each host:
         its wrapper `~/.local/bin/op-sa` is still there
   - [ ] The NAS OpenBao: `kv/scratch/claude-code-stage10`'s metadata (both versions
         soft-deleted in stage 10; `bao kv metadata delete` with the owner's login)
-- [ ] Docs: CLAUDE.md/AGENTS.md secrets section, the add-app and add-docker-app skills,
+- [x] Docs: CLAUDE.md/AGENTS.md secrets section, the add-app and add-docker-app skills,
       `docs/platform.md`, `docs/operations.md`, READMEs; every `op://` left in the repository
       is in break-glass instructions only
+      - 2026-12-17, stage 11 PR: AGENTS.md's secrets and owner-commands lines, `docs/README.md`,
+        `docs/overview.md`, the dns-01, scrypted and forgejo-runner READMEs and
+        `scripts/openbao/README.md`; the skills, `docs/platform.md` and `docs/operations.md`
+        were already current. Every `op://` left is break-glass (the seal files, the userpass
+        fallback, the OpenBao restore's R2 and age keys), `copy_items.py` (the owner's `op`) or
+        the tools' refusal.
 - [ ] The copied items left in 1Password are the owner's to clean up (owner, 2026-12-16); this
       stage only removes every automated way to read them
 

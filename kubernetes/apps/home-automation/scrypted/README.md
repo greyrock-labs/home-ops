@@ -42,7 +42,7 @@ the same ones `camera-cert-updater-hikvision` uses). Use digest auth against the
 
 - `SCRYPTED_CLUSTER_MODE=server`, `SCRYPTED_CLUSTER_LABELS=storage`,
   `SCRYPTED_CLUSTER_ADDRESS=10.1.10.2`.
-- `SCRYPTED_CLUSTER_SECRET` from OpenBao `kv/cluster/scrypted` → `cluster-secret` (copied from 1Password `Kubernetes/scrypted`, which the worker's playbook still reads)
+- `SCRYPTED_CLUSTER_SECRET` from OpenBao `kv/cluster/scrypted` → `cluster-secret` (copied from 1Password `Kubernetes/scrypted`; the worker's playbook reads the same path)
   via `externalsecret.yaml`.
 - Workers connect to port **10556**. Scrypted requires server and workers on the same
   network with no NAT or firewall between them, which is why the worker is on VLAN 10 with
@@ -59,7 +59,7 @@ The host, its compose stack and its reinstall are in
    `SCRYPTED_CLUSTER_MODE=client`, `SCRYPTED_CLUSTER_SERVER=10.1.10.2`,
    `SCRYPTED_CLUSTER_LABELS=compute,transcode,@scrypted/openvino`,
    `SCRYPTED_CLUSTER_WORKER_NAME=scrypted-worker`. The secret is in the worker's volume
-   `.env`, written by its playbook from the same 1Password field. Keep the two image tags
+   `.env`, written by its playbook from the same OpenBao value. Keep the two image tags
    equal; Renovate bumps them in one PR.
 2. The server logs `Cluster client authenticated.` from the worker's address with labels
    `compute, transcode, @scrypted/openvino, x64, linux`, and **Plugins → Cluster Processes →

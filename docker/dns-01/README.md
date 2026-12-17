@@ -140,7 +140,7 @@ certificate to the primary.
 `greyrock.io` is a Forwarder zone (`this-server`, in the catalog) for `externaldns-technitium`
 (`kubernetes/apps/network/external-dns/technitium`): it holds only the records external-dns
 writes, and every other `greyrock.io` name resolves publicly. Its Technitium user
-`external-dns` (`op://Kubernetes/Technitium - External DNS`) has Zones: View and Modify (the
+`external-dns` (OpenBao `kv/cluster/technitium-external-dns`) has Zones: View and Modify (the
 webhook reads zone options, which needs section Modify) and View, Modify and Delete on
 `greyrock.io` only, so it cannot touch `internal.greyrock.io`.
 

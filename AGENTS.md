@@ -15,7 +15,7 @@ Canonical, agent-independent repository policy. `CLAUDE.md` and `.claude/skills`
 
 ## Secrets and operational safety
 
-- Never commit plaintext credentials, resolved secrets, kubeconfigs or Talos client config. App secrets come from External Secrets backed by 1Password, never inline Helm values. Talos templates hold `kv:kv:admin/talos:<key>` references resolved from OpenBao by `scripts/openbao/inject.py`; Docker-host and Ansible workflows use their own 1Password mechanisms.
+- Never commit plaintext credentials, resolved secrets, kubeconfigs or Talos client config. Secrets live in OpenBao on the NAS (`scripts/openbao/README.md`): app secrets come from External Secrets (ClusterSecretStore `openbao`), never inline Helm values; doco-cd, the Ansible playbooks and the Talos templates use `kv:kv:<path>:<key>` references (the last two resolved by `scripts/openbao/inject.py`). Nothing automated reads 1Password; it holds only OpenBao's break-glass material, which the owner reads.
 - Local template rendering can resolve real credentials: keep resolved output out of logs, responses and commits. Never run commands that dump config, environment or objects wholesale; query only needed fields. Agents read secrets through their own OpenBao login (`.agents/instructions/openbao.instructions.md`), never the owner's token without his go.
 - Persistent-volume changes, CloudNativePG bootstrap/recovery and object-store settings, backup policies, resource renames, and Flux `prune`/`suspend` changes risk data loss or availability: inspect consumers and rendered changes first. For CloudNativePG (`kubernetes/components/cnpg/`) read the cluster config and `just k8s seed-cnpg` first; never replace recovery with `initdb`.
 - Repository edits do not authorize live changes. Do not apply, reconcile, upgrade, delete, reset or seed infrastructure unless explicitly requested (one exception: stuck Flux objects, below).
@@ -67,7 +67,7 @@ Canonical, agent-independent repository policy. `CLAUDE.md` and `.claude/skills`
 
 ### Communicating with the owner
 
-- A message asking the owner to run something gives the exact commands in a code block, no commentary. The owner's shell is fish. That includes 1Password steps (restore a field, create a service account, store a token): exact `op` commands that print no secret, or the exact app path where the CLI cannot.
+- A message asking the owner to run something gives the exact commands in a code block, no commentary. The owner's shell is fish. That includes OpenBao and 1Password steps (store a token, restore a field): exact `bao` or `op` commands that print no secret, or the exact app path where the CLI cannot.
 - Do not go quiet during long work: report progress in short steps; never block for minutes without saying what you wait on.
 
 ## Validation

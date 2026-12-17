@@ -247,9 +247,9 @@ generated, never edited by hand:
 scripts/openbao/mapping.py
 ```
 
-It reads the `op://` references in `docker/*/.doco-cd.yaml` (a host already moved references
-`kv:kv:<path>:<key>`, whose 1Password origin it reads back from the committed `mapping.yaml`, so
-the mapping stays as copied), the playbooks' reads (rendered for each inventory host: the
+It reads the `kv:kv:<path>:<key>` references in `docker/*/.doco-cd.yaml` (their 1Password origin
+read back from the committed `mapping.yaml`, so the mapping stays as copied; an `op://` reference
+there is refused), the playbooks' reads (rendered for each inventory host: the
 `kv:kv:<path>:<key>` reference a task gives `inject.py` on stdin, read back the same way; an
 `op read` in a playbook is refused), `kubernetes/talos/*.j2`, the ExternalSecrets and PushSecrets as
 `flate build` renders them (HelmRelease values and components included; an ExternalSecret or
@@ -258,7 +258,7 @@ committed `mapping.yaml` the same way; a `onepassword-connect` reference is refu
 store is gone), and a short list of workstation values in the script. It reads nothing from
 1Password.
 The rule that picks each path is in the script's docstring. Not mapped: the doco-cd
-service-account tokens and the Connect credential, which end with 1Password, the owner's SSH
+service-account tokens and the Connect credential, deleted with their service accounts, the owner's SSH
 public key (committed as `ansible/todd.pub`), and any field no consumer reads (the backups' age private keys stay only in
 1Password: an OpenBao backup cannot depend on OpenBao).
 
@@ -274,8 +274,7 @@ Policies, in `policies/`, one per consumer; the file name is the policy name:
 A host policy must follow its `.doco-cd.yaml`: after changing a host's `external_secrets`, run
 `scripts/openbao/host_policies.py` and commit the result; `host_policies.py --check` fails while
 a policy is stale (the `Lint` workflow runs it), and refuses a reference to another host's
-prefix, `kv/admin/` or `kv/ansible/`. While a host still uses `op://`, its references are
-looked up in `mapping.yaml`.
+prefix, `kv/admin/`, `kv/ansible/` or any `op://` reference.
 
 Roles, in `roles/<method>/<name>.json`, each the body written to `auth/<method>/role/<name>`:
 

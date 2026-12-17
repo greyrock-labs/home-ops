@@ -68,8 +68,8 @@ sandbox for hostile code or a move to dedicated compute.
   Unix gRPC socket with the daemon and API-server exec transport to Jobs; it
   does not expose a controller callback listener on that port. Cache TCP
   8088/8089 remains allowed.
-- **Secrets:** the same ExternalSecret definition reads the existing 1Password
-  runner item and produces `forgejo-runner-secret` in the new namespace. The
+- **Secrets:** the same ExternalSecret definition reads the existing OpenBao
+  path `kv/cluster/forgejo-kubernetes-runner` and produces `forgejo-runner-secret` in the new namespace. The
   ClusterSecretStore has no namespace condition blocking this destination.
   No secret value is copied through Git, rotated, or re-registered. Do not run
   old and new controllers concurrently with the same registration identity.

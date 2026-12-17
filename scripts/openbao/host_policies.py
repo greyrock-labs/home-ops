@@ -3,9 +3,8 @@
 
 Each host reads kv/hosts/<host>/* and, path by path, every other kv/ path its .doco-cd.yaml
 references (kv/shared/, kv/cluster/, kv/cluster-push/): docs/plan.md, "Auth and policies".
-References are `kv:kv:<path>:<key>`; an `op://` reference not moved yet is looked up in
-mapping.yaml. A reference to another host's prefix, kv/admin/ or kv/ansible/ is refused, and
-so is an `op://` reference the mapping does not know (run mapping.py first).
+References are `kv:kv:<path>:<key>`. A reference to another host's prefix, kv/admin/ or
+kv/ansible/ is refused, and so is an `op://` reference (stage 6 moved every host off 1Password).
 
 doco-cd reads a value with a KV v2 get (GET kv/data/<path>), so `read` on data/ is all a host
 needs; its token renews itself through the default policy.
@@ -26,32 +25,17 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[2]
 POLICIES = REPO / "scripts/openbao/policies"
-MAPPING = REPO / "scripts/openbao/mapping.yaml"
 KV_REF = re.compile(r"kv:(?:[^:]+:)?kv:([^:]+):([^:]+)")
-OP_REF = re.compile(r"op://([^/]+)/([^/]+)/(.+)")
 
 
-def load_mapping() -> dict[tuple[str, str, str], str]:
-    out = {}
-    for item in yaml.safe_load(MAPPING.read_text())["items"]:
-        vault, name = item["op"].split("/", 1)
-        for field, dest in item["fields"].items():
-            out[(vault, name, field)] = dest.split(":")[0]
-    return out
-
-
-def host_paths(f: Path, mapping: dict) -> set[str]:
+def host_paths(f: Path) -> set[str]:
     host, paths = f.parent.name, set()
     for doc in yaml.safe_load_all(f.read_text()):
         for var, ref in ((doc or {}).get("external_secrets") or {}).items():
-            if m := KV_REF.fullmatch(ref):
-                path = m.group(1).strip("/")
-            elif m := OP_REF.fullmatch(ref):
-                path = mapping.get(m.groups())
-                if path is None:
-                    sys.exit(f"{f.relative_to(REPO)}: {var}: {ref} is not in mapping.yaml")
-            else:
-                sys.exit(f"{f.relative_to(REPO)}: {var}: {ref!r} is neither kv:kv:… nor op://…")
+            m = KV_REF.fullmatch(ref)
+            if not m:
+                sys.exit(f"{f.relative_to(REPO)}: {var}: {ref!r} is not kv:kv:…; doco-cd reads only OpenBao")
+            path = m.group(1).strip("/")
             if path.startswith(("admin/", "ansible/")) or (
                 path.startswith("hosts/") and not path.startswith(f"hosts/{host}/")
             ):
@@ -79,10 +63,9 @@ def main() -> None:
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
 
-    mapping = load_mapping()
     want = {}
     for f in sorted(REPO.glob("docker/*/.doco-cd.yaml")):
-        paths = host_paths(f, mapping)
+        paths = host_paths(f)
         if paths:
             want[POLICIES / f"host-{f.parent.name}.hcl"] = render(f.parent.name, paths)
     have = set(POLICIES.glob("host-*.hcl"))
