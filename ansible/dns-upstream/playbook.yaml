@@ -9,6 +9,7 @@
     ansible_user: todd
     ansible_python_interpreter: auto_silent
     ansible_ssh_use_tty: false
+    dococd_config_dir: /var/opt/doco-cd
     layered_packages:
       - docker-compose
       - firewalld
@@ -40,8 +41,6 @@
       delegate_to: localhost
       become: false
       loop:
-        - key: Infrastructure/1Password - Doco-CD - {{ inventory_hostname }}/password
-          var: doco_1pw_sa_token
         - key: Infrastructure/Doco-CD/api_secret_{{ inventory_hostname | replace('-', '_') }}
           var: doco_api_key
         - key: Infrastructure/Doco-CD/webhook_secret_{{ inventory_hostname | replace('-', '_') }}
@@ -57,16 +56,29 @@
       no_log: true
       register: secrets_raw
 
+    # Only for a host whose doco-cd still reads 1Password (dococd_openbao unset).
+    - name: Read doco-cd's 1Password token
+      tags:
+        - always
+      ansible.builtin.shell: "op read 'op://Infrastructure/1Password - Doco-CD - {{ inventory_hostname }}/password' < /dev/null"
+      delegate_to: localhost
+      become: false
+      check_mode: false
+      changed_when: false
+      no_log: true
+      register: doco_1pw_raw
+      when: not (dococd_openbao | default(false))
+
     - name: Set secret facts
       tags:
         - always
       ansible.builtin.set_fact:
-        doco_1pw_sa_token: "{{ secrets_raw.results[0].stdout }}"
-        doco_api_key: "{{ secrets_raw.results[1].stdout }}"
-        doco_webhook_secret: "{{ secrets_raw.results[2].stdout }}"
-        todd_ssh_public_key: "{{ secrets_raw.results[3].stdout }}"
-        wg_private_key: "{{ secrets_raw.results[4].stdout }}"
-        wg_server_public_key: "{{ secrets_raw.results[5].stdout }}"
+        doco_1pw_sa_token: "{{ doco_1pw_raw.stdout | default('') }}"
+        doco_api_key: "{{ secrets_raw.results[0].stdout }}"
+        doco_webhook_secret: "{{ secrets_raw.results[1].stdout }}"
+        todd_ssh_public_key: "{{ secrets_raw.results[2].stdout }}"
+        wg_private_key: "{{ secrets_raw.results[3].stdout }}"
+        wg_server_public_key: "{{ secrets_raw.results[4].stdout }}"
       no_log: true
 
     - name: users
@@ -403,11 +415,112 @@
             state: "{{ 'restarted' if docker_dropins is changed else 'started' }}"
           when: not ansible_check_mode
 
+    # doco-cd's OpenBao Agent logs in with the host's AppRole (docker/resolver-02/README.md,
+    # "doco-cd and OpenBao"). Its role_id and secret_id live in kv/admin/approle/<host>; the first
+    # run makes the secret_id and stores both there, later runs reuse them. Runs with the owner's
+    # OpenBao login (BAO_TOKEN or ~/.vault-token). Only for hosts with dococd_openbao.
+    - name: openbao-agent
+      tags:
+        - doco-cd
+        - openbao-agent
+      when: dococd_openbao | default(false)
+      vars:
+        openbao_addr: https://bao.greyrock.io
+        openbao_approle: "{{ inventory_hostname }}"
+        openbao_headers:
+          X-Vault-Token: >-
+            {{ lookup('ansible.builtin.env', 'BAO_TOKEN')
+               or lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') + '/.vault-token') }}
+      block:
+        - name: openbao-agent | Read the stored AppRole credentials
+          ansible.builtin.uri:
+            url: "{{ openbao_addr }}/v1/kv/data/admin/approle/{{ openbao_approle }}"
+            headers: "{{ openbao_headers }}"
+            status_code: [200, 404]
+          delegate_to: localhost
+          become: false
+          check_mode: false
+          no_log: true
+          register: openbao_stored
+
+        # Not in check mode: uri skips there, and the store task would read their missing results.
+        - name: openbao-agent | Make and store a secret_id
+          when: openbao_stored.status == 404 and not ansible_check_mode
+          delegate_to: localhost
+          become: false
+          no_log: true
+          block:
+            - name: openbao-agent | Read the role_id
+              ansible.builtin.uri:
+                url: "{{ openbao_addr }}/v1/auth/approle/role/{{ openbao_approle }}/role-id"
+                headers: "{{ openbao_headers }}"
+              register: openbao_role_id
+
+            - name: openbao-agent | Make a secret_id
+              changed_when: true
+              ansible.builtin.uri:
+                url: "{{ openbao_addr }}/v1/auth/approle/role/{{ openbao_approle }}/secret-id"
+                method: POST
+                headers: "{{ openbao_headers }}"
+                body_format: json
+                body: {}
+              register: openbao_secret_id
+
+            # cas 0: never replaces credentials another run stored meanwhile.
+            - name: openbao-agent | Store both in kv/admin/approle
+              changed_when: true
+              ansible.builtin.uri:
+                url: "{{ openbao_addr }}/v1/kv/data/admin/approle/{{ openbao_approle }}"
+                method: POST
+                headers: "{{ openbao_headers }}"
+                body_format: json
+                body:
+                  options:
+                    cas: 0
+                  data:
+                    role_id: "{{ openbao_role_id.json.data.role_id }}"
+                    secret_id: "{{ openbao_secret_id.json.data.secret_id }}"
+
+        # A first run in check mode has nothing to install: the secret_id is made only for real.
+        - name: openbao-agent | Set the credentials
+          when: openbao_stored.status == 200 or not ansible_check_mode
+          ansible.builtin.set_fact:
+            openbao_approle_creds: >-
+              {{ openbao_stored.json.data.data if openbao_stored.status == 200
+                 else {'role_id': openbao_role_id.json.data.role_id,
+                       'secret_id': openbao_secret_id.json.data.secret_id} }}
+          no_log: true
+
+        # The agent runs as the image's openbao user (uid 100, gid 1000). It reads the AppRole
+        # files and writes the token, which doco-cd (root) reads.
+        - name: openbao-agent | Create directories
+          ansible.builtin.file:
+            path: "{{ dococd_config_dir }}/{{ item }}"
+            state: directory
+            owner: "100"
+            group: "1000"
+            mode: "0700"
+          loop:
+            - openbao-approle
+            - openbao-token
+
+        - name: openbao-agent | Install the role_id and secret_id
+          when: openbao_approle_creds is defined
+          ansible.builtin.copy:
+            dest: "{{ dococd_config_dir }}/openbao-approle/{{ item }}"
+            content: "{{ openbao_approle_creds[item] }}"
+            owner: "100"
+            group: "1000"
+            mode: "0400"
+          diff: false
+          no_log: true
+          loop:
+            - role_id
+            - secret_id
+
     - name: doco-cd
       tags:
         - doco-cd
-      vars:
-        dococd_config_dir: /var/opt/doco-cd
       block:
         - name: doco-cd | Create directory
           ansible.builtin.file:
@@ -434,6 +547,7 @@
             group: todd
             mode: "0600"
           no_log: true
+          when: item.name != '1pw_token' or not (dococd_openbao | default(false))
           loop:
             - name: 1pw_token
               content: "{{ doco_1pw_sa_token }}"

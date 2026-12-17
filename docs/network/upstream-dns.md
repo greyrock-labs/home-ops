@@ -68,6 +68,7 @@ and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys a
 On the router (see [router-baseline.md](router-baseline.md#firewall)), new connections from
 the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver-02`). Above that,
 one rule per tunnel lets the VPS reach dns-01's Technitium API (10.1.20.23 tcp/443, for dexd),
+resolver-02 may reach the NAS OpenBao (10.1.25.21 tcp/443, for doco-cd's OpenBao Agent),
 and `dns to dns servers` lets them query dns-01 and dns-02 on 53 (Gatus's public-name checks).
 Replies to home's queries, and to Prometheus's scrapes and Alertmanager's heartbeat pushes, pass
 as established.
@@ -76,7 +77,9 @@ On each VPS (`ansible/dns-upstream/`):
 
 - `wg-home` (`/etc/wireguard/wg-home.conf`), dialling `home-wan.greyrock.io`, MTU 1420. `AllowedIPs` are
   the router side, dns-01, dns-02, kerfuffle (10.1.20.10, the blackbox probe source and
-  Prometheus) and Internal (10.1.10.0/24, for the consoles).
+  Prometheus), the NAS OpenBao (10.1.25.21, `wg_openbao_address`; doco-cd resolves
+  `bao.greyrock.io` to it through `extra_hosts`, since the record is only in the internal zone)
+  and Internal (10.1.10.0/24, for the consoles).
 - firewalld: public SSH (22/tcp) only. In the `wg-home` zone: 53 udp/tcp from dns-01, dns-02
   and kerfuffle; 443/tcp from Internal and from kerfuffle (Alertmanager's Watchdog heartbeat to
   Gatus); 9100/tcp (node-exporter) from kerfuffle.

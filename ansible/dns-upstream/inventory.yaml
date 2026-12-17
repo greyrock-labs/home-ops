@@ -19,6 +19,8 @@ all:
     # kerfuffle: Alertmanager pushes the Watchdog heartbeat to Gatus through Traefik.
     wg_heartbeat_sources:
       - 10.1.20.10
+    # The NAS OpenBao (bao.greyrock.io), which doco-cd's OpenBao Agent reaches through the tunnel.
+    wg_openbao_address: 10.1.25.21
   # update_reboot_time: Sunday reboot into a staged update, an hour apart so home
   # never loses both resolvers at once.
   hosts:
@@ -36,3 +38,6 @@ all:
       wg_router_port: 51832
       wg_item: resolver-02 - Wireguard - MikroTik
       update_reboot_time: "04:00:00"
+      # doco-cd reads its secrets from OpenBao through the AppRole resolver-02
+      # (docker/resolver-02/README.md, "doco-cd and OpenBao"), not from 1Password.
+      dococd_openbao: true

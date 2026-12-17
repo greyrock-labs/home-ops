@@ -33,8 +33,11 @@ The command changes the item only when `gcloud` succeeded and both values are pr
 (`jq -e` fails on a missing one), so a failed key creation leaves the old fields alone.
 gcloud also prints the new key on stderr; `2>/dev/null` keeps it off the terminal.
 
-The doco-cd service account (`Infrastructure/1Password - Doco-CD - <host>`) must be valid and
-read `Docker` and `Infrastructure - Automation`.
+resolver-01's doco-cd service account (`Infrastructure/1Password - Doco-CD - resolver-01`) must be
+valid and read `Docker` and `Infrastructure - Automation`. resolver-02 reads OpenBao instead
+(`dococd_openbao` in the inventory): the playbook places its AppRole credentials from
+`kv/admin/approle/resolver-02`, so run it with your OpenBao login
+([docker/resolver-02/README.md](../../docker/resolver-02/README.md#doco-cd-and-openbao)).
 
 RackNerd offers no Fedora IoT, and its Fedora images are too old to run `bootc`. So the VPS is
 first reinstalled with RackNerd's Debian 13 image, and Fedora IoT is installed over it with
