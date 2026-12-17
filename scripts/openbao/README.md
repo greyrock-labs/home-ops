@@ -250,7 +250,9 @@ It reads the `op://` references in `docker/*/.doco-cd.yaml` (a host already move
 `kv:kv:<path>:<key>`, whose 1Password origin it reads back from the committed `mapping.yaml`, so
 the mapping stays as copied), the playbooks' `op read` (rendered
 for each inventory host), `kubernetes/talos/*.j2`, the ExternalSecrets and PushSecrets as
-`flate build` renders them (HelmRelease values and components included), and a short list of
+`flate build` renders them (HelmRelease values and components included; an ExternalSecret
+already moved to the `openbao` store references `cluster/<path>` and a `property`, read back
+through the committed `mapping.yaml` the same way), and a short list of
 workstation values in the script. ExternalSecret items are looked up in the store's vaults in
 its order (Kubernetes, then Infrastructure - Automation), so it lists the item titles of the
 vaults through `op-sa` (titles only, five requests; `--titles` takes a saved list instead).

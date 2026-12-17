@@ -24,7 +24,8 @@ names (labels only) the fields it leaves behind.
 Sources: docker/*/.doco-cd.yaml (op:// references, and kv: ones of a host already moved, traced
 back through the committed mapping.yaml), the playbooks' `op read` (rendered per
 inventory host), kubernetes/talos/*.j2, the ExternalSecrets and PushSecrets as flate renders
-them, and EXTRA below. Item vaults for ExternalSecrets follow the onepassword-connect store's
+them (onepassword-connect references, and openbao ones of a namespace already moved, traced
+back through the committed mapping.yaml like the kv: ones), and EXTRA below. Item vaults for ExternalSecrets follow the onepassword-connect store's
 priority (Kubernetes, then Infrastructure - Automation), so the generator needs the item titles
 of those vaults: `--titles FILE` (JSON lines {vault: [titles]}) or, without it, `op item list`
 through OP (default op-sa), titles only.
@@ -50,6 +51,7 @@ import yaml
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "scripts/openbao/mapping.yaml"
 STORE = "onepassword-connect"
+BAO_STORE = "openbao"
 STORE_VAULTS = ["Kubernetes", "Infrastructure - Automation"]
 
 # Fixed paths under kv/admin/ (docs/plan.md, "Restricted paths"): no agent policy reads them.
@@ -136,6 +138,15 @@ def moved_refs() -> dict[tuple[str, str], tuple[str, str, str]]:
     return out
 
 
+def moved_origin(moved: dict, path: str, key: str) -> tuple[str, str, str] | None:
+    """(vault, item, field) of kv/<path> key <key> in the committed mapping, or None."""
+    if (path, key) in moved:
+        return moved[(path, key)]
+    if (path, "*") in moved:
+        return moved[(path, "*")][:2] + (key,)
+    return None
+
+
 def docker_refs(refs: Refs) -> None:
     moved = moved_refs()
     for f in sorted(REPO.glob("docker/*/.doco-cd.yaml")):
@@ -149,10 +160,7 @@ def docker_refs(refs: Refs) -> None:
                 k = KV_REF.fullmatch(value)
                 if not k:
                     sys.exit(f"{f.relative_to(REPO)}: {value!r} is neither op:// nor kv:kv:…")
-                path, key = k.groups()
-                origin = moved.get((path, key))
-                if not origin and (path, "*") in moved:
-                    origin = moved[(path, "*")][:2] + (key,)
+                origin = moved_origin(moved, *k.groups())
                 if not origin:
                     sys.exit(f"{f.relative_to(REPO)}: {value!r} is not in mapping.yaml")
                 refs.add(*origin, f"host:{host}", str(f.relative_to(REPO)))
@@ -212,26 +220,44 @@ def store_vault(item: str, vaults: dict[str, set[str]]) -> str:
 
 
 def cluster_refs(refs: Refs, objects: list[dict], vaults: dict[str, set[str]]) -> None:
+    """onepassword-connect references by item title; openbao ones (a namespace moved in stage 7)
+    by kv path, read back through the committed mapping so it stays as copied."""
+    moved = moved_refs()
+
+    def bao(name: str, path: str, key: str) -> tuple[str, str, str]:
+        origin = moved_origin(moved, path, key) if key != "*" else moved.get((path, "*"))
+        if not origin:
+            sys.exit(f"{name}: openbao {path!r} {key!r} is not in mapping.yaml")
+        return origin
+
     for o in objects:
         spec, name = o["spec"], f"{o['kind']} {o['metadata'].get('namespace', '')}/{o['metadata']['name']}"
         if o["kind"] == "ExternalSecret":
             default = (spec.get("secretStoreRef") or {}).get("name")
             for d in spec.get("data") or []:
                 store = ((d.get("sourceRef") or {}).get("storeRef") or {}).get("name", default)
+                r = d["remoteRef"]
                 if store == STORE:
-                    r = d["remoteRef"]
                     item = r["key"]
                     refs.add(store_vault(item, vaults), item, r.get("property") or "password", "cluster", name)
+                elif store == BAO_STORE:
+                    if not r.get("property"):
+                        sys.exit(f"{name}: an openbao reference without property returns the whole secret")
+                    refs.add(*bao(name, r["key"], r["property"]), "cluster", name)
             for d in spec.get("dataFrom") or []:
                 source = d.get("sourceRef") or {}
                 if "generatorRef" in source:
                     continue
-                if (source.get("storeRef") or {}).get("name", default) != STORE:
+                store = (source.get("storeRef") or {}).get("name", default)
+                if store not in (STORE, BAO_STORE):
                     continue
                 if "extract" not in d:
                     sys.exit(f"{name}: a dataFrom without extract is not mapped")
                 item = d["extract"]["key"]
-                refs.add(store_vault(item, vaults), item, "*", "cluster", name)
+                if store == STORE:
+                    refs.add(store_vault(item, vaults), item, "*", "cluster", name)
+                else:
+                    refs.add(*bao(name, item, "*"), "cluster", name)
         elif o["kind"] == "PushSecret":
             if not any(s.get("name") == STORE for s in spec.get("secretStoreRefs") or []):
                 continue

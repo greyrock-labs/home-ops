@@ -79,10 +79,10 @@ This plan is deleted when its last item is done.
     whole secret as JSON without one, so always write `property`. `dataFrom.extract.key`
     becomes `cluster/<path>` (a `"*"` mapping keeps the item's field labels as keys). Templates
     stay as they are when the keys keep their names.
-  - `mapping.py` maps only `onepassword-connect` references: a moved ExternalSecret drops its
-    items out of the mapping and `mapping.py --check` fails. The first namespace PR teaches
-    `cluster_refs` to read `openbao` references back through the committed mapping, like
-    `moved_refs` does for the Docker hosts, so the mapping stays as copied.
+  - `mapping.py`'s `cluster_refs` reads `openbao` references (`cluster/<path>` and
+    `property`) back through the committed mapping, like the Docker hosts' `kv:` ones, so the
+    mapping stays as copied (renovate's PR); an `openbao` reference without `property`, or one
+    the mapping does not know, fails the check.
   - Before a namespace's PR: `copy_items.py verify --op op <its items>` (all `same`), and each
     target Secret's data hashed (SHA-256 per key, never printed) into the scratchpad. After the
     merge: the namespace's Kustomization at the merge commit and Ready, every moved
