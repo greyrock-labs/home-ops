@@ -1,10 +1,35 @@
 ---
 # doco-cd deploys this stack itself (self-update, the `name: doco-cd`
 # document in ../.doco-cd.yaml). Ansible only bootstraps it on a new host.
+#
+# doco-cd reads its external secrets from OpenBao (../README.md, "doco-cd and OpenBao"). The
+# OpenBao Agent logs in with the nas AppRole, whose role_id and secret_id the playbook places in
+# openbao-approle, and keeps a current token in openbao-token, which doco-cd re-reads on every
+# call. Both run on the host network: the AppRole and its tokens are bound to 10.1.25.21, the
+# address the NAS's own requests reach OpenBao from; from a bridge network they arrive from the
+# bridge's gateway and are refused.
 
+configs:
+  openbao_agent:
+    content: |
+      vault {
+        address = "https://bao.greyrock.io"
+      }
+      auto_auth {
+        method "approle" {
+          config = {
+            role_id_file_path                   = "/openbao/approle/role_id"
+            secret_id_file_path                 = "/openbao/approle/secret_id"
+            remove_secret_id_file_after_reading = false
+          }
+        }
+        sink "file" {
+          config = {
+            path = "/openbao/token/token"
+          }
+        }
+      }
 secrets:
-  1pw_token:
-    file: /home/truenas_admin/.config/doco-cd/1pw_token
   api_keys:
     file: /home/truenas_admin/.config/doco-cd/api_keys
   webhook_secret:
@@ -12,6 +37,11 @@ secrets:
 services:
   app:
     container_name: doco-cd
+    # doco-cd exits at start without a token file; the agent is healthy once it wrote one.
+    # A token left from an earlier run counts: doco-cd then starts even while OpenBao is down.
+    depends_on:
+      openbao-agent:
+        condition: service_healthy
     environment:
       API_KEYS_FILE: /run/secrets/api_keys
       DEPLOY_CONFIG_BASE_DIR: ./docker/nas/
@@ -21,8 +51,9 @@ services:
         - url: https://github.com/greyrock-labs/home-ops.git
           reference: refs/heads/main
           interval: 3600
-      SECRET_PROVIDER: 1password
-      SECRET_PROVIDER_ACCESS_TOKEN_FILE: /run/secrets/1pw_token
+      SECRET_PROVIDER: openbao
+      SECRET_PROVIDER_ACCESS_TOKEN_FILE: /run/openbao/token
+      SECRET_PROVIDER_SITE_URL: https://bao.greyrock.io
       SELF_UPDATE_ENABLED: "true"
       TZ: America/New_York
       WEBHOOK_SECRET_FILE: /run/secrets/webhook_secret
@@ -32,16 +63,41 @@ services:
       start_period: 15s
       timeout: 5s
     image: ghcr.io/kimdre/doco-cd:0.141.1@sha256:491d4b4b9404c81ed98ef7e634b853de4c678e4d6df5444da009fbb85258ac57
-    ports:
-      - 8880:8880
+    network_mode: host
     restart: unless-stopped
     secrets:
-      - 1pw_token
       - api_keys
       - webhook_secret
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - /home/truenas_admin/.config/doco-cd/openbao-token:/run/openbao:ro
       - data:/data
+  openbao-agent:
+    command:
+      - agent
+      - -config=/openbao/agent.hcl
+    configs:
+      - source: openbao_agent
+        target: /openbao/agent.hcl
+    container_name: doco-cd-openbao-agent
+    environment:
+      TZ: America/New_York
+    healthcheck:
+      test:
+        - CMD
+        - test
+        - -s
+        - /openbao/token/token
+      interval: 10s
+      retries: 30
+      start_period: 10s
+      timeout: 5s
+    image: ghcr.io/openbao/openbao:2.7.3
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - /home/truenas_admin/.config/doco-cd/openbao-approle:/openbao/approle:ro
+      - /home/truenas_admin/.config/doco-cd/openbao-token:/openbao/token
 volumes:
   data:
     external: true

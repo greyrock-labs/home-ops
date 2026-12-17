@@ -246,7 +246,9 @@ generated, never edited by hand:
 scripts/openbao/mapping.py
 ```
 
-It reads the `op://` references in `docker/*/.doco-cd.yaml`, the playbooks' `op read` (rendered
+It reads the `op://` references in `docker/*/.doco-cd.yaml` (a host already moved references
+`kv:kv:<path>:<key>`, whose 1Password origin it reads back from the committed `mapping.yaml`, so
+the mapping stays as copied), the playbooks' `op read` (rendered
 for each inventory host), `kubernetes/talos/*.j2`, the ExternalSecrets and PushSecrets as
 `flate build` renders them (HelmRelease values and components included), and a short list of
 workstation values in the script. ExternalSecret items are looked up in the store's vaults in
@@ -278,9 +280,13 @@ Roles, in `roles/<method>/<name>.json`, each the body written to `auth/<method>/
   `secret_id` without TTL or use limit, bound with the token to the address the host's requests
   arrive from (`secret_id_bound_cidrs`, `token_bound_cidrs`). OpenBao sees the real client
   address through Traefik's `X-Forwarded-For`. The NAS's own requests arrive from `10.1.25.21`
-  (measured from the NAS's shell on 2026-12-16; stage 6 checks it from the OpenBao Agent's
-  container); the VPS hosts arrive with their tunnel addresses. The `role_id` and
-  `secret_id` are made and placed by each host's playbook in stage 6.
+  (measured from the NAS's shell on 2026-12-16, and from a host-network container on
+  2026-12-17); the VPS hosts arrive with their tunnel addresses. The `role_id` and
+  `secret_id` are made and placed by each host's playbook in stage 6, and kept in
+  `kv/admin/approle/<host>`: the nas playbook's `openbao-agent` tag
+  ([docker/nas/README.md](../../docker/nas/README.md#doco-cd-and-openbao)). From a bridge
+  network a NAS container arrives from `172.16.9.1`, so the nas's agent and doco-cd use the
+  host network.
 - `approle/claude-code`: Claude Code's login, policy `agent`, tokens 1h, at most 12h; its
   `secret_id` is made in stage 10.
 - `kubernetes/config.json`: the API server; `apply.py` adds the cluster's CA certificate from

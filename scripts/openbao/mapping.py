@@ -21,7 +21,8 @@ An ExternalSecret's `dataFrom.extract` takes every field, so such an item maps `
 of the item, keyed by its label. Otherwise only the referenced fields are mapped; the copy tool
 names (labels only) the fields it leaves behind.
 
-Sources: docker/*/.doco-cd.yaml (op:// references), the playbooks' `op read` (rendered per
+Sources: docker/*/.doco-cd.yaml (op:// references, and kv: ones of a host already moved, traced
+back through the committed mapping.yaml), the playbooks' `op read` (rendered per
 inventory host), kubernetes/talos/*.j2, the ExternalSecrets and PushSecrets as flate renders
 them, and EXTRA below. Item vaults for ExternalSecrets follow the onepassword-connect store's
 priority (Kubernetes, then Infrastructure - Automation), so the generator needs the item titles
@@ -76,6 +77,7 @@ SKIP_ITEM_PATTERNS = [("Infrastructure", re.compile(r"1Password - Doco-CD - .+")
 SKIP_FIELDS = {("Developer", "Personal SSH Key", "public key")}
 
 OP_REF = re.compile(r"op://([^/'\"\n]+)/([^/'\"\n]+)/([^'\"\n]+?)(?=['\"\s]|$)")
+KV_REF = re.compile(r"kv:kv:([^:]+):([^:]+)")
 
 
 def skipped(vault: str, item: str, field: str = "") -> bool:
@@ -115,7 +117,27 @@ class Refs:
         self.origins[(vault, item)].add(origin)
 
 
+def moved_refs() -> dict[tuple[str, str], tuple[str, str, str]]:
+    """kv path and key -> (vault, item, field), from the mapping.yaml committed now.
+
+    A host moved to OpenBao (stage 6) references kv:kv:<path>:<key>; its 1Password origin is
+    only in the mapping, so it is read back from there and the mapping stays as copied."""
+    if not OUT.exists():
+        return {}
+    out = {}
+    for entry in yaml.safe_load(OUT.read_text())["items"]:
+        vault, item = entry["op"].split("/", 1)
+        for label, target in entry["fields"].items():
+            if label == "*":
+                out[(target, "*")] = (vault, item, "*")
+            else:
+                path, key = target.rsplit(":", 1)
+                out[(path, key)] = (vault, item, label)
+    return out
+
+
 def docker_refs(refs: Refs) -> None:
+    moved = moved_refs()
     for f in sorted(REPO.glob("docker/*/.doco-cd.yaml")):
         host = f.parent.name
         for doc in yaml.safe_load_all(f.read_text()):
@@ -123,6 +145,17 @@ def docker_refs(refs: Refs) -> None:
                 m = OP_REF.fullmatch(value)
                 if m:
                     refs.add(*m.groups(), f"host:{host}", str(f.relative_to(REPO)))
+                    continue
+                k = KV_REF.fullmatch(value)
+                if not k:
+                    sys.exit(f"{f.relative_to(REPO)}: {value!r} is neither op:// nor kv:kv:…")
+                path, key = k.groups()
+                origin = moved.get((path, key))
+                if not origin and (path, "*") in moved:
+                    origin = moved[(path, "*")][:2] + (key,)
+                if not origin:
+                    sys.exit(f"{f.relative_to(REPO)}: {value!r} is not in mapping.yaml")
+                refs.add(*origin, f"host:{host}", str(f.relative_to(REPO)))
 
 
 def ansible_refs(refs: Refs) -> None:

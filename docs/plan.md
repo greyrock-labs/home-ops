@@ -37,9 +37,14 @@ This plan is deleted when its last item is done.
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
   the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
-- **In flight:** none. Stage 5, values, is done (2026-12-17, this file's update): every
-  mapped value is in `kv/` on the NAS OpenBao; nothing reads it yet.
-- **Next step:** stage 6, Docker hosts, in a new session, starting with the nas.
+- **In flight:** stage 6, the nas (2026-12-17): the OpenBao Agent beside doco-cd, the
+  AppRole credentials from the nas playbook (`openbao-agent` tag), `SECRET_PROVIDER: openbao`
+  and every nas reference moved to `kv:`. Before the change: `copy_items.py verify --op op` on
+  the nas's 8 items, all 37 paths `same`; from a bridge container the NAS reaches OpenBao from
+  `172.16.9.1`, from a host-network one from `10.1.25.21` (audit log), so doco-cd and the agent
+  use the host network. Results are ticked below once the cutover is checked.
+- **Next step:** finish the nas cutover (`docker/nas/README.md`, "doco-cd and OpenBao"), then
+  dns-02.
 - **For stage 6, learned in stages 3 to 5:**
   - Logins: the owner logs in with
     `env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao login -no-print -method=oidc role=owner-cli callbackmode=direct`

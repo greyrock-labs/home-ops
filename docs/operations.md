@@ -76,10 +76,12 @@ doco-cd updates itself: the `name: doco-cd` document in each `.doco-cd.yaml` dep
 `.doco-cd/docker-compose.app.yaml` with `SELF_UPDATE_ENABLED`, so a merged doco-cd bump is applied
 at the next poll. With `container_name` set it uses the `applier` strategy, a short restart per
 update. Ansible only bootstraps doco-cd on a new host. Each host has its own
-doco-cd credentials: a 1Password service account `1Password - Doco-CD - <host>` (in
-`Infrastructure`) with read access to only the vaults its `.doco-cd.yaml` uses, and its own API
-key and webhook secret (`api_secret_<host_>` and `webhook_secret_<host_>` in the `Doco-CD`
-item). tailscale-exit-01's and scrypted-worker's stacks read no secrets, so their doco-cd runs
+doco-cd credentials and its own API key and webhook secret (`api_secret_<host_>` and
+`webhook_secret_<host_>` in the `Doco-CD` item). The nas reads its secrets from OpenBao through
+its own AppRole ([docker/nas/README.md](../docker/nas/README.md#doco-cd-and-openbao)); the other
+hosts still use a 1Password service account `1Password - Doco-CD - <host>` (in `Infrastructure`)
+with read access to only the vaults their `.doco-cd.yaml` uses, until they move
+([docs/plan.md](plan.md), stage 6). tailscale-exit-01's and scrypted-worker's stacks read no secrets, so their doco-cd runs
 without a 1Password token.
 
 ### Hosts (`ansible/`)
