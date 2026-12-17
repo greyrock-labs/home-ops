@@ -6,7 +6,7 @@ restore path if HA gets blown away.
 
 ## What's in here
 
-- `hvac-automations/` — 20 JSON files, one per HVAC automation, named by alias
+- `hvac-automations/` — 23 JSON files, one per HVAC automation, named by alias
   slug (e.g. `hvac-apply-mode.json`, `hvac-office-ac-on.json`).
 - `hvac-dashboard/hvac-control.json` — the `hvac-control` Lovelace dashboard
   (Overview / Setpoints / Automations tabs).

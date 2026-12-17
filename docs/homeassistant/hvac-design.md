@@ -332,6 +332,68 @@ existing off automations (which restore the schedule setpoint or turn the
 room off) so there is exactly one place that knows how each override
 exits.
 
+### Overshoot guard: idle heads that keep blowing warm air
+
+On 2026-12-17 the kitchen mini-split reported `idle` (unit "operating" flag
+false, compressor frequency 0 Hz once switched off) while the room climbed
+from 66 F to about 82 F over eight hours against a 66 F setpoint. The kitchen
+head was blowing warm air with its indoor fan on `LOW`. The house has two
+outdoor compressors, and the main-floor heads (dining, game room, kitchen) are
+believed to share one that was running (16-17 Hz) for the dining and game
+room heads; that grouping is not confirmed. The unit's own reading, the
+Matter occupancy sensor and the remote temperature sensor all agreed on the
+room temperature, so this is not a sensor fault. ESPHome's `action` comes
+from the unit's operating flag, so HA showed `idle` throughout.
+
+The guard turns a head off when it overshoots and restores it afterwards.
+It does not edit Apply Mode.
+
+- `binary_sensor.hvac_overshoot_<head>` (template helpers, one per head) is
+  on when `input_select.hvac_season` is `Heat`, the head's mode is `heat`
+  and its `current_temperature` is at least 5 F above its `temperature`
+  setpoint, continuously for 30 minutes (`delay_on`). A head that is off, or
+  any other season, can never turn it on.
+- `automation.hvac_overshoot_guard_hold` reacts to a sensor turning on. It
+  sets the head to `off`, turns on `input_boolean.hvac_overshoot_hold_<head>`
+  and increments `counter.hvac_overshoot_count_<head>`. It does nothing if
+  the head is already held, the flag changed less than 30 minutes ago, or
+  the counter is at 4 (it raises a persistent notification instead).
+- `automation.hvac_overshoot_guard_release` runs every 5 minutes. For each
+  head whose hold flag is on: if the season is not Heat, oil heat is on, or
+  the head is no longer `off`, it only clears the flag and leaves the head
+  alone. Otherwise, once the flag has been on for 60 minutes and the room is
+  at or below the setpoint, it sets the head to `heat`, clears the flag and
+  increments the counter. A head whose flag is off is never touched.
+- `automation.hvac_overshoot_guard_daily_reset` zeroes the counters at
+  midnight.
+
+Anti-flapping comes from the 5 F band on, setpoint off, the 30-minute
+sustained condition, the 30-minute minimum before a new hold, the 60-minute
+minimum hold, and the 4-transitions-per-day cap. If Apply Mode sets a held
+head back to `heat` at a schedule boundary while the room is still hot, the
+guard holds it again after 30 minutes; the cap bounds that. The helpers are
+UI-created and not exported under `ha-config/`, so this section is their
+restore path. Per head `<slug>` (`kitchen`, `dining_room`, `game_room`,
+`master_bedroom`, `office`) and its climate entity `<climate>`
+(`climate.hvac_<room>_hvac_<room>`):
+
+- `template` binary sensor "HVAC Overshoot <Room>" (`device_class: heat`,
+  `delay_on` 30 minutes), state template:
+
+  ```jinja
+  {{ is_state('input_select.hvac_season','Heat') and is_state('<climate>','heat') and (state_attr('<climate>','current_temperature') | float(0) - state_attr('<climate>','temperature') | float(999)) >= 5 }}
+  ```
+
+- `input_boolean` "HVAC Overshoot Hold <Room>" (icon `mdi:thermometer-alert`),
+  no initial value.
+- `counter` "HVAC Overshoot Count <Room>" (initial 0, step 1, restore on).
+
+The entity IDs the automations use are `binary_sensor.hvac_overshoot_<slug>`,
+`input_boolean.hvac_overshoot_hold_<slug>` and
+`counter.hvac_overshoot_count_<slug>`. The thresholds were
+chosen from the kitchen's measured rise of about 1 F per 10 minutes and have
+not been tuned against the other heads.
+
 ## Heat/cool mutex
 
 The five mini-splits are single-inverter units — they cannot cool and heat
@@ -455,6 +517,10 @@ and flag the gap instead.
 
 ## History
 
+- **2026-12-17** — Added the overshoot guard (three automations, five
+  template binary sensors, five hold flags, five counters) after the kitchen
+  head blew warm air for eight hours while reporting idle. See "Overshoot
+  guard" under design decisions.
 - **2026-07-15 (part 4)** — Doc audit fixes. Added missing automation
   descriptions for `hvac_presence_any_home` (any_home maintainer with
   2-hour departure debounce) and `hvac_persist_season` (shadow writer
