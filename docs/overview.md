@@ -80,9 +80,9 @@ required on `main` but fails below 5 on Renovate's pull requests only. Details:
 - **Backups** go to S3 on `nas` (`s3.greyrock.io`): kopiur snapshots every app volume, and
   CloudNativePG streams base backups and WAL. Both are mirrored nightly to Cloudflare R2.
   Details: [Restoring from R2](backups/restore-from-r2.md).
-- **Secrets** live in 1Password. In the cluster, External Secrets reads them through
-  1Password Connect; Talos templates, Ansible and the Docker hosts read them with the
-  1Password CLI.
+- **Secrets** are moving from 1Password to OpenBao on the NAS ([the plan](plan.md)). External
+  Secrets in the cluster and doco-cd on the Docker hosts read OpenBao; Talos templates and
+  Ansible still read 1Password with the 1Password CLI.
 
 ## Where to look when something is wrong
 

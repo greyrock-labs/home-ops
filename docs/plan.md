@@ -54,17 +54,18 @@ This plan is deleted when its last item is done.
   PR, the merge once CI passes and the latest Kritika review is read, the checks after the
   merge, the docs PR); his token in `~/.vault-token` may be used for the rest of stage 7
   (owner, 2026-12-17), `ttl` checked first. A `DIFFERS`, a failed check or anything outside that pattern still waits for his go.
-- **In flight:** nothing. Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
+- **In flight:** stage 7's fourth item (Next step). Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
   (#1594), dns-02 (#1597), dns-01 (#1601), resolver-02 (#1604), resolver-01 (#1606),
   public-edge (#1610) and fluxer (#1613), each checked after the merge: doco-cd reads every
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
-- **Next step:** stage 7's fourth item: remove `onepassword-connect` and its bootstrap secret,
-  and document how External Secrets reaches OpenBao on a new cluster. Stage 7's second and
-  third items are done (2026-12-17, ticks below): 82 ExternalSecrets and all 8 PushSecrets use
-  `openbao`; only Connect's own two ExternalSecrets in `external-secrets` still use
-  `onepassword-connect`. Removing Connect is not covered by the owner's decisions so far: state
-  the change and wait for his go.
+- **Next step:** stage 7's fourth item, removing `onepassword-connect` (the owner's go,
+  2026-12-17): the PR deletes `kubernetes/apps/external-secrets/onepassword-connect/` and
+  `kubernetes/bootstrap/kustomize/`; the bootstrap applies the `openbao` store after External
+  Secrets instead (`docs/platform.md`, "Bootstrap"). After the merge: Kustomization
+  `onepassword-connect` and everything it applied gone, Connect's two Secrets gone, every
+  ExternalSecret and PushSecret still Ready. Then stage 8. Stage 7's second and third items
+  are done (2026-12-17, ticks below).
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
   merge, start the new one), never a poll that mixes references; the audit log (path,

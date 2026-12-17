@@ -26,13 +26,22 @@ Talos nodes, in this order:
 
 1. Apply Talos configuration and bootstrap etcd.
 2. Fetch a kubeconfig.
-3. Apply the base manifests (`kubernetes/bootstrap/kustomize/`, the 1Password Connect secret)
-   and the CRDs the apps need before Flux exists (`helmfile/crds.yaml`: Envoy Gateway, Grafana
-   Operator, kopiur, kube-prometheus-stack, snapshot-controller).
+3. Apply the CRDs the apps need before Flux exists (`helmfile/crds.yaml`: Envoy Gateway,
+   Grafana Operator, kopiur, kube-prometheus-stack, snapshot-controller).
 4. Install the minimum to run Flux (`helmfile/apps.yaml`): Cilium, CoreDNS, cert-manager,
-   External Secrets, 1Password Connect, Flux Operator and the Flux instance.
+   External Secrets with the `openbao` ClusterSecretStore and its `system:auth-delegator`
+   binding (`apps/external-secrets/openbao/app/`), Flux Operator and the Flux instance.
 
-From there Flux installs everything else from Git. Restoring data afterwards is covered in
+From there Flux installs everything else from Git.
+
+No secret is applied by hand. External Secrets logs in to OpenBao on the NAS with its own
+service-account token (Kubernetes auth, role `external-secrets`), and OpenBao checks that token
+against the API server at `k8s.internal.greyrock.io:6443` with the cluster CA it holds. A
+cluster rebuilt with its existing Talos secrets keeps that CA, so the store comes up Ready. A
+cluster with a new CA leaves the store not Ready (its login is refused) until the owner
+runs `scripts/openbao/apply.py roles` with his OpenBao login, which writes the new CA from the
+`kube-root-ca.crt` configmap ([scripts/openbao/README.md](../scripts/openbao/README.md)).
+OpenBao has to be unsealed first. Restoring data afterwards is covered in
 [Restoring from R2](backups/restore-from-r2.md).
 
 ## Flux
@@ -132,8 +141,7 @@ Secrets (`external-secrets/`) reads OpenBao's `kv/` on the NAS through the `Clus
 `openbao` (`external-secrets/openbao/`, Kubernetes auth, role `external-secrets`), at
 `cluster/<path>` with the key as `property` (`scripts/openbao/mapping.yaml` lists every path).
 PushSecrets write `kv/cluster-push/` (and the two Kanidm admin paths under `kv/admin/`) through
-the same store. Only 1Password Connect's own ExternalSecrets still use `onepassword-connect`,
-until stage 7 of [the OpenBao plan](plan.md) removes Connect.
+the same store. 1Password Connect is gone; nothing in the cluster reads 1Password.
 
 ## Storage
 

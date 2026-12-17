@@ -55,11 +55,6 @@ releases:
     namespace: external-secrets
     needs:
       - cert-manager/cert-manager
-
-  - name: onepassword-connect
-    namespace: external-secrets
-    needs:
-      - external-secrets/external-secrets
     hooks:
       - # Wait for CRDs to be available
         command: kubectl
@@ -71,13 +66,13 @@ releases:
         events:
           - postsync
         showlogs: true
-      - # Apply ClusterSecretStore
+      - # Apply the openbao ClusterSecretStore and its auth-delegator binding
         command: kubectl
         args:
           - apply
           - --server-side
           - --force-conflicts
-          - --filename=../../apps/external-secrets/onepassword-connect/app/clustersecretstore.yaml
+          - --kustomize=../../apps/external-secrets/openbao/app/
         events:
           - postsync
         showlogs: true
@@ -85,7 +80,7 @@ releases:
   - name: flux-operator
     namespace: flux-system
     needs:
-      - external-secrets/onepassword-connect
+      - external-secrets/external-secrets
 
   - name: flux-instance
     namespace: flux-system

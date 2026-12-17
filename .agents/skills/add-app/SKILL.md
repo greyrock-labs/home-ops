@@ -21,7 +21,7 @@ Ask the user (AskUserQuestion) for anything not already given:
 2. **Image** repository + tag (upstream's current release)
 3. **Port** the app listens on, and whether it gets a **route** (hostname); internal (`envoy-internal`, default) or public (`envoy-external`)
 4. **Persistence** — does the app store state? (→ kopiur backup component)
-5. **Secrets** — env vars from 1Password? (→ ExternalSecret). Get the 1Password item name AND its exact field names — never guess field names
+5. **Secrets** — env vars from OpenBao? (→ ExternalSecret). Get the `kv/cluster/<path>` AND its exact keys — never guess keys. The owner writes the value to that path first
 6. **Config files** — mounted config? (→ configMapGenerator + `resources/`)
 7. **Dependencies** — other Flux Kustomizations this app needs
 
@@ -250,7 +250,7 @@ spec:
   refreshInterval: 12h
   secretStoreRef:
     kind: ClusterSecretStore
-    name: onepassword-connect
+    name: openbao
   target:
     name: <app>-secret
     creationPolicy: Owner
@@ -259,14 +259,14 @@ spec:
         SOME_ENV_VAR: "{{ .<app>_field_name }}"
   dataFrom:
     - extract:
-        key: <1password-item>
+        key: cluster/<path>
       rewrite:
         - regexp:
             source: "(.*)"
             target: "<app>_$1"
 ```
 
-Convention: `metadata.name` is `<app>`, the generated Secret is `<app>-secret`, and `dataFrom.extract` + `rewrite` prefixes 1Password fields for use in `template.data` (see wotcher for a multi-item example). The `.<prefix>_<field>` references must use the item's real field names (from Step 1) — a wrong field name renders an empty value with no error. If the field names weren't provided and you can't ask, insert `<FIXME: 1password field name>` placeholders and call them out.
+Convention: `metadata.name` is `<app>`, the generated Secret is `<app>-secret`, and `dataFrom.extract` + `rewrite` prefixes the path's keys for use in `template.data` (see wotcher for a multi-item example). The `.<prefix>_<key>` references must use the path's real keys (from Step 1) — a wrong key renders an empty value with no error. A single value uses `data` with `remoteRef.key: cluster/<path>` and always a `property`: without one the store returns the whole secret as JSON. If the keys weren't provided and you can't ask, insert `<FIXME: openbao key>` placeholders and call them out.
 
 ## Step 3: Register in the namespace kustomization
 
