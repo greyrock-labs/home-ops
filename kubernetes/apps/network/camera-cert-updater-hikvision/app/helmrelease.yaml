@@ -68,24 +68,24 @@ spec:
         data:
           - secretKey: GARAGE_CAMERA_ANDY_PASSWORD
             remoteRef:
-              key: Garage Camera - Andy
+              key: cluster/garage-camera-andy
               property: password
           - secretKey: GARAGE_CAMERA_REAR_DRIVEWAY_PASSWORD
             remoteRef:
-              key: Garage Camera - Rear Driveway
+              key: cluster/garage-camera-rear-driveway
               property: password
           - secretKey: GARAGE_CAMERA_TODD_PASSWORD
             remoteRef:
-              key: Garage Camera - Todd
+              key: cluster/garage-camera-todd
               property: password
           - secretKey: SIDE_YARD_CAMERA_PASSWORD
             remoteRef:
-              key: Side Yard Camera
+              key: cluster/side-yard-camera
               property: password
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: onepassword-connect
+          name: openbao
     networkpolicies:
       camera-cert-updater-hikvision:
         type: cilium

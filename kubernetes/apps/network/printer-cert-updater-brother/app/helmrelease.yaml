@@ -15,15 +15,15 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: onepassword-connect
+          name: openbao
         data:
           - secretKey: BROTHER_PASSWORD
             remoteRef:
-              key: Cert Updater
+              key: cluster/cert-updater
               property: brother-password
           - secretKey: BROTHER_P12_PASSWORD
             remoteRef:
-              key: Cert Updater
+              key: cluster/cert-updater
               property: printer-p12-password
     networkpolicies:
       printer-cert-updater-brother:

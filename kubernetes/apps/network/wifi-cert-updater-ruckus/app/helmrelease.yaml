@@ -15,15 +15,15 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: onepassword-connect
+          name: openbao
         data:
           - secretKey: UPDATER_USERNAME
             remoteRef:
-              key: Cert Updater
+              key: cluster/cert-updater
               property: updater-username
           - secretKey: RUCKUS_PASSWORD
             remoteRef:
-              key: Cert Updater
+              key: cluster/cert-updater
               property: ruckus-unleashed-password
     networkpolicies:
       wifi-cert-updater-ruckus:

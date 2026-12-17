@@ -28,7 +28,7 @@ A Flux app `kubernetes/apps/network/bmc-cert-updater-supermicro/` parallel to `b
 - `app/ocirepository.yaml` — `oci://ghcr.io/bjw-s-labs/helm/app-template`
 - `app/kustomization.yaml` — resources + `configMapGenerator` over `config/push-certs-supermicro.sh` with `disableNameSuffixHash: true`
 - `app/helmrelease.yaml` — app-template:
-  - `externalSecrets` from ClusterSecretStore `onepassword-connect`, item `Cert Updater`: `UPDATER_USERNAME` ← `updater-username`, `HOMEASSISTANT_PASSWORD` ← `homeassistant-password`, `TAILSCALE_EXIT_01_PASSWORD` ← `tailscale-exit-01-password`
+  - `externalSecrets` from ClusterSecretStore `openbao`, `cluster/cert-updater` (copied from the 1Password item `Cert Updater`): `UPDATER_USERNAME` ← `updater-username`, `HOMEASSISTANT_PASSWORD` ← `homeassistant-password`, `TAILSCALE_EXIT_01_PASSWORD` ← `tailscale-exit-01-password`
   - Cilium `networkpolicies` egress to `10.1.20.14/32` and `10.1.20.21/32` TCP 443 only (DNS cluster-wide via `allow-dns-egress`); pod carries `egress.policy.home.arpa/block-all: "true"`
   - cronjob `0 12 * * *` (Eastern; at midday, because an update can leave the fans at full speed for a while), `backoffLimit: 0`, `concurrencyPolicy: Forbid`, image `docker.io/curlimages/curl`, persistence: `internal-greyrock-io-tls` at `/certs`, script, `/tmp`
 - `app/config/push-certs-supermicro.sh` — POSIX sh, iterates `TARGETS` (`name|host` pairs), `--self-test` mode

@@ -72,9 +72,9 @@ infrastructure in its own Flux Kustomization, mounted by all three cert-updater 
 ### 3. ExternalSecret `bmc-cert-updater-asrock`
 
 Follows the house pattern (`refreshInterval: 12h`, ClusterSecretStore
-`onepassword-connect`, `creationPolicy: Owner`), targeting Secret
-`bmc-cert-updater-asrock-secret` from a single 1Password item **`Cert Updater`** (must live in one
-of the ClusterSecretStore vaults: Kubernetes / Automation / Services):
+`openbao`, `creationPolicy: Owner`), targeting Secret
+`bmc-cert-updater-asrock-secret` from OpenBao `cluster/cert-updater`, the copy of the single
+1Password item **`Cert Updater`** (the kv keys are its field names):
 
 | secretKey (env var name) | 1Password item | property (field)      |
 | ------------------------ | -------------- | --------------------- |

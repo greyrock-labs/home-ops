@@ -65,13 +65,13 @@ spec:
       jetkvm-cert-updater:
         data:
           - remoteRef:
-              key: JetKVM - SSH Key
+              key: cluster/jetkvm-ssh-key
               property: private key
             secretKey: private-key
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: onepassword-connect
+          name: openbao
     networkpolicies:
       jetkvm-cert-updater:
         type: cilium

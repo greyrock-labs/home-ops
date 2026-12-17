@@ -62,13 +62,13 @@ spec:
       router-cert-updater-mikrotik:
         data:
           - remoteRef:
-              key: MikroTik - cert-updater
+              key: cluster/mikrotik-cert-updater
               property: private key
             secretKey: private-key
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: onepassword-connect
+          name: openbao
     networkpolicies:
       router-cert-updater-mikrotik:
         type: cilium

@@ -71,28 +71,28 @@ spec:
         data:
           - secretKey: FASTIRON_PASSWORD
             remoteRef:
-              key: ICX - netbox-inbound
+              key: cluster/icx-netbox-inbound
               property: password
           - secretKey: NETBOX_TOKEN
             remoteRef:
-              key: NetBox - netbox-inbound
+              key: cluster/netbox-netbox-inbound
               property: netbox token
           - secretKey: ROUTEROS_PASSWORD
             remoteRef:
-              key: MikroTik - netbox-inbound
+              key: cluster/mikrotik-netbox-inbound
               property: password
           - secretKey: UNLEASHED_PASSWORD
             remoteRef:
-              key: Unleashed - netbox-inbound
+              key: cluster/unleashed-netbox-inbound
               property: password
           - secretKey: UNLEASHED_USERNAME
             remoteRef:
-              key: Unleashed - netbox-inbound
+              key: cluster/unleashed-netbox-inbound
               property: username
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: onepassword-connect
+          name: openbao
     networkpolicies:
       netbox-inbound:
         type: cilium
