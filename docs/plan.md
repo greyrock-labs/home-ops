@@ -27,6 +27,8 @@ This plan is deleted when its last item is done.
   root token revoked; `NAS OpenBao - init` and `NAS OpenBao - userpass` are in `OpenBao`.
   Stage 4, policies and tools (2026-12-17): the mapping, copy, inject and policy tools in
   `scripts/openbao/`; `kv/`, the policies and the roles applied to the NAS OpenBao.
+  Stage 5, values (2026-12-17): all 114 mapped items copied into 130 `kv/` paths (208 keys),
+  equal to 1Password by hash, the 9 PushSecret targets marked.
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
@@ -35,36 +37,39 @@ This plan is deleted when its last item is done.
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
   the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
-- **In flight:** none. Stage 4, policies and tools, is done (2026-12-17; #1583 and this
-  file's update): `kv/`, the policies and the roles are live on the NAS OpenBao.
-- **Next step:** stage 5, values, in a new session.
-- **For stage 5, learned in stages 3 and 4:**
+- **In flight:** none. Stage 5, values, is done (2026-12-17, this file's update): every
+  mapped value is in `kv/` on the NAS OpenBao; nothing reads it yet.
+- **Next step:** stage 6, Docker hosts, in a new session, starting with the nas.
+- **For stage 6, learned in stages 3 to 5:**
   - Logins: the owner logs in with
     `env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao login -no-print -method=oidc role=owner-cli callbackmode=direct`
     or the userpass fallback (`scripts/openbao/README.md`, "Owner logins"). Agents have no
-    OpenBao credential until stage 10 (the `claude-code` AppRole exists, no `secret_id`), and
-    the copy writes `kv/admin/`, which the agent policy denies: the copy runs with the owner's
-    token. On 2026-12-17 the owner let the agent run `apply.py` with the owner's login in
-    `~/.vault-token` on the workstation; ask again before using it for the copy.
-  - The copy: `scripts/openbao/copy_items.py plan`, then `copy`, then `verify`
-    (README.md, "Copying values"). It goes by `scripts/openbao/mapping.yaml` (114 items,
-    130 paths, 9 PushSecret targets); if a `.doco-cd.yaml`, a playbook or an ExternalSecret
-    changed since #1583, regenerate it first (`mapping.py`, which lists the vaults' item
-    titles through `op-sa`, five requests) and review the diff. `mapping.yaml` with its
-    `fields` is the reference table of stage 5's third item.
-  - `op-sa` shares the Families account's 1,000 requests a day with the seven doco-cd service
-    accounts, which spend most of it (the 2026-12-16 outage): 114 more requests through
-    `op-sa` can exhaust it and fail every doco-cd deploy for the rest of the day. The owner's
-    own `op` (`--op op`, each call prompts) is not a service account. `--from '<item>'`
-    resumes a stopped run. The sops age keys item is addressed by vault and item UUID
-    (`roomryqkfvyrxb2pvzu7ut7ufu/7sqhfckjsg7bqzy6tabdp364ia`), a vault `op-sa` may not see.
-  - `copy` never overwrites: an existing path is compared by hash, and a difference (or a
-    soft-deleted latest version) fails the run without marking it. It lists, labels only, the
-    fields each item leaves behind; review them for anything a consumer needs.
-  - Live now: `kv/` KV v2 with `max_versions=100`; policies `owner`, `agent`,
-    `external-secrets`, `host-<host>` (7), `openbao-snapshot`; auth `approle/` (seven hosts,
-    `claude-code`) and `kubernetes/` (config with the cluster CA, roles `external-secrets`,
-    `hermes`). `scripts/openbao/apply.py plan` showed no change after each step.
+    OpenBao credential until stage 10 (the `claude-code` AppRole exists, no `secret_id`):
+    making a host's `secret_id`, and anything else that writes to the NAS OpenBao, runs with
+    the owner's token. On 2026-12-17 the owner let the agent use the OIDC login in
+    `~/.vault-token` for the copy; ask again for stage 6.
+  - `kv/` holds 1Password as it was on 2026-12-17, each path at version 1. 1Password stays
+    the source until a consumer moves: before a host's cutover, run
+    `scripts/openbao/copy_items.py verify --op op <its items>` (each item in `mapping.yaml`
+    lists its `used_by`). A value changed in 1Password since shows as `DIFFERS`; `copy`
+    never overwrites, so the owner writes the new value (a new version) after a go.
+  - The owner's own `op` authorizes once per shell while 1Password is unlocked, not per call,
+    and does not spend the service accounts' daily requests: the copy and the verify (about
+    230 requests) used it. `op-sa` shares the Families account's 1,000 requests a day with
+    the seven doco-cd service accounts, which spend most of it (765 used by 09:24 on
+    2026-12-17); keep bulk reads off it.
+  - A host's references: `mapping.yaml` gives each `op://` its `kv:` path and key, and
+    `host_policies.py` already generates every host policy from them; replacing a host's
+    `op://` with `kv:kv:<path>:<key>` must leave `host_policies.py --check` passing with an
+    unchanged policy. The host's AppRole (`roles/approle/<host>.json`) is live, bound to the
+    addresses in "Auth and policies"; the NAS's from `10.1.25.21` (from the agent's
+    container: still to check), the VPS hosts by tunnel address once the stage 1 network
+    changes are in (stage 1, "The VPS hosts reaching `10.1.25.21`").
+  - doco-cd's `openbao` provider takes only a token file and exits at start if it is missing
+    or empty: the OpenBao Agent must write it before doco-cd starts (Auth and policies).
+  - Live now: `kv/` KV v2 with `max_versions=100` and the 130 paths; policies `owner`,
+    `agent`, `external-secrets`, `host-<host>` (7), `openbao-snapshot`; auth `approle/`
+    (seven hosts, `claude-code`) and `kubernetes/` (roles `external-secrets`, `hermes`).
   - OpenBao applies only the most specific matching policy rule; a deny meant to beat a
     grant needs its own, more specific path (Auth and policies).
   - `bao.greyrock.io` answers only while OpenBao is unsealed. OpenBao 2.7 refuses API changes
@@ -73,7 +78,8 @@ This plan is deleted when its last item is done.
     `docs/monitoring/alerting.md`.
 - **Break-glass vault:** `OpenBao` in the owner's 1Password. No service account may have
   access to it.
-- **Open questions for the owner:** none (end of this file).
+- **Open questions for the owner:** one, for the end of the migration: the OIDC login in
+  the UI with Kanidm (end of this file).
 
 ## Design
 
@@ -562,10 +568,28 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
 
 ### 5. Values
 
-- [ ] Every mapped item copied by the copy tool (`op-sa`, then the owner's `op` for the rest);
+- [x] Every mapped item copied by the copy tool (`op-sa`, then the owner's `op` for the rest);
       PushSecret targets marked `managed-by=external-secrets`
-- [ ] Every referenced item present, values match by hash
-- [ ] The reference table committed beside the tools
+      - 2026-12-17, the owner's OIDC login and his own `op` for every item (the service
+        accounts had 235 of 1,000 requests left, which doco-cd needed): `mapping.py --check`
+        first, current (only image and chart versions had changed since #1583); `kv/` empty
+        before. `copy_items.py copy --op op`: 114 items, 130 paths written, none existing,
+        nothing differing, exit 0. The 208 mapped fields went to 208 keys; the four items
+        split by host (Google Trust Services - EAB, Doco-CD, Kea Sync, Gatus) hold 41
+        distinct values, compared by hash, so no value is in two places by the mapping.
+        Fields left behind, labels only: `notesPlain` on every item, and usernames, public
+        keys, certificate-style metadata (`expires`, `filename`, `hostname`, `type`,
+        `valid from`), `Pushover`'s `radarr_token` and `sonarr_token`, the cameras'
+        `scrypted`; none is referenced by a consumer (the GTS `kid` the cluster uses is in
+        `clusterissuer.yaml`). All 9 PushSecret targets read back with `custom_metadata`
+        `managed-by=external-secrets`, version 1.
+- [x] Every referenced item present, values match by hash
+      - 2026-12-17: `copy_items.py verify --op op`: 130 of 130 paths `same` by SHA-256, none
+        missing, none unmarked, exit 0.
+- [x] The reference table committed beside the tools
+      - 2026-12-17: `scripts/openbao/mapping.yaml` (#1583), with each item's `fields`
+        (1Password label to `kv` path and key) and `used_by`; `mapping.py --check` keeps it
+        current.
 
 ### 6. Docker hosts
 
@@ -648,4 +672,6 @@ For each host:
 
 ## Open questions for the owner
 
-- None.
+- After stage 11, before this plan is deleted: OIDC login in the OpenBao UI, blocked by
+  Kanidm's `Cross-Origin-Opener-Policy: same-origin` (`scripts/openbao/README.md`, "Owner
+  logins"; openbao/openbao#4524). The owner has more questions to discuss (2026-12-17).

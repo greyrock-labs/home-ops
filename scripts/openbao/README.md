@@ -318,9 +318,12 @@ scripts/openbao/copy_items.py verify
 difference fails the run, never overwritten. The PushSecret targets
 (`external_secrets_targets`) get `custom_metadata` `managed-by=external-secrets` once written or
 found equal; a differing one stays unmarked, so External Secrets cannot replace it. Fields the
-mapping leaves out are named, labels only. It reads 1Password through `op-sa`; after the
-service accounts' daily limit, `--op op --from '<item>'` carries on with the owner's own `op`
-(each call prompts). `verify` reads both sides again and compares by SHA-256.
+mapping leaves out are named, labels only. It reads 1Password through `op-sa` by default;
+`--op op` uses the owner's own `op`, which authorizes once per shell while 1Password is
+unlocked and does not spend the service accounts' daily requests (a full run is about 116).
+`--from '<item>'` resumes a stopped run. `verify` reads both sides again and compares by
+SHA-256; run it for a host's items before moving that host, since 1Password stays the source
+until then and `copy` never overwrites a value changed there since.
 
 ## Rendering Talos
 
