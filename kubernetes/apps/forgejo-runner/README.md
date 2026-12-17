@@ -158,12 +158,13 @@ No runner credential rotation or Forgejo database restore is part of rollback.
 
 ## Registration
 
-The runner's identity is the 1Password item `Forgejo - Kubernetes Runner` (fields `uuid`,
-`token`); in Forgejo it is the instance runner `home-ops-forgejo-runner`. It was registered again
+The runner's identity is OpenBao `kv/cluster/forgejo-kubernetes-runner` (keys `uuid`, `token`,
+copied from the 1Password item `Forgejo - Kubernetes Runner`; a new registration is written there
+as a new version with the owner's login); in Forgejo it is the instance runner `home-ops-forgejo-runner`. It was registered again
 in December 2026, when Forgejo returned to the cluster without the runner's record. To register it again, generate a new 40-hex secret and pass it on stdin to
 `forgejo forgejo-cli actions register --secret-stdin --name <name> --labels <labels>` in the
-Forgejo pod; the command prints the UUID. The `uuid` field is that UUID (the first 16 characters
-of the secret taken as bytes) and the `token` field is the whole secret. Keep the secret off
+Forgejo pod; the command prints the UUID. The `uuid` key is that UUID (the first 16 characters
+of the secret taken as bytes) and the `token` key is the whole secret. Keep the secret off
 command lines and out of logs.
 
 ## Implementation references

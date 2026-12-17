@@ -33,7 +33,7 @@ This plan is deleted when its last item is done.
   its own agent and AppRole.
   Stage 7's first item (2026-12-17, #1618, test removed in #1619): ClusterSecretStore `openbao`
   Ready beside `onepassword-connect`, a test read and push proven. Stage 7's second item has
-  begun: renovate (#1620), cert-manager (#1623) and crowdsec (#1625) moved (2026-12-17).
+  begun: renovate (#1620), cert-manager (#1623) and crowdsec (#1625) and home-automation (#1626) moved (2026-12-17).
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
@@ -61,7 +61,7 @@ This plan is deleted when its last item is done.
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
 - **Next step:** stage 7's second item, the next namespace ("For stage 7, moving the
-  ExternalSecrets" below); renovate, cert-manager and crowdsec are done.
+  ExternalSecrets" below); renovate, cert-manager, crowdsec and home-automation are done.
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
   merge, start the new one), never a poll that mixes references; the audit log (path,
@@ -100,8 +100,8 @@ This plan is deleted when its last item is done.
     `request.remote_address`, `auth.policies` and `error`, from the merge on.
   - References to `onepassword-connect` on 2026-12-17, files per namespace: ai 15, network 13,
     media 6, selfhosted 5, downloads 5, system 3, security 3, observability 3, flux-system 2,
-    dev 2, and one each in kguardian, home-automation, forgejo-runner (renovate, cert-manager
-    and crowdsec moved). An ExternalSecret that reads a PushSecret's item (kguardian's
+    dev 2, and one each in kguardian and forgejo-runner (renovate, cert-manager, crowdsec and
+    home-automation moved). An ExternalSecret that reads a PushSecret's item (kguardian's
     `agentgateway-kguardian`, the agentgateway clients in `ai`) moves with that PushSecret
     (third item): until then the PushSecret writes 1Password, and `kv/cluster-push/` would
     fall behind a regenerated value; the components `cnpg`, `kopiur` and `anubis` (a HelmRelease) move every
@@ -1039,6 +1039,16 @@ For each host:
         `onepassword-connect` store and Kustomization Ready; 90 of 90 ExternalSecrets Ready (80
         on `onepassword-connect`, 4 on `openbao`, 6 generators). Kritika 4/5, no findings.
         `docs/network/public-edge.md` names OpenBao as CrowdSec's source.
+      - [x] home-automation: 2026-12-17, #1626 (merge `c3a228d5`, 17:36:50 UTC). Before:
+        `copy_items.py verify --op op` on `Kubernetes/scrypted` `same`; `scrypted-secret`
+        hashed (1 key); both `--check`s passed. After: Kustomization `scrypted` Ready at the
+        merge commit; ExternalSecret `scrypted` Ready on `openbao` (synced 17:37:20 UTC);
+        `scrypted-secret` equal by hash; no scrypted pod restarted. Audit log from 17:36 UTC: 2
+        Kubernetes logins and the read of `kv/data/cluster/scrypted` from `10.1.20.10` with
+        policy `external-secrets`; 16 records, none with an error. `onepassword-connect` store
+        and Kustomization Ready; 90 of 90 ExternalSecrets Ready (79 on `onepassword-connect`, 5 on `openbao`, 6
+        generators). Kritika 5/5, no findings. The worker's playbook still reads 1Password
+        (stage 9).
 - [ ] PushSecrets (agentgateway clients, kanidm `sso-admin`, recyclarr, bookorbit) writing to
       `kv/`
 - [ ] `onepassword-connect` and its bootstrap secret
