@@ -142,8 +142,9 @@
           no_log: true
           register: openbao_stored
 
+        # Not in check mode: uri skips there, and the store task would read their missing results.
         - name: openbao-agent | Make and store a secret_id
-          when: openbao_stored.status == 404
+          when: openbao_stored.status == 404 and not ansible_check_mode
           delegate_to: localhost
           become: false
           no_log: true

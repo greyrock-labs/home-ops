@@ -28,3 +28,6 @@ all:
         - 10.1.20.29
       dns_lan_interface: enp85s0
       dns_reboot_calendar: Thu *-*-* 04:00:00
+      # doco-cd reads its secrets from OpenBao through the AppRole dns-02
+      # (docker/dns-01/README.md, "doco-cd and OpenBao"), not from 1Password.
+      dococd_openbao: true

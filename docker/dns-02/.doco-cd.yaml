@@ -5,13 +5,13 @@ auto_discovery:
   depth: 1
   delete: true
 external_secrets:
-  CF_DNS_API_TOKEN: op://Docker/Cloudflare - Traefik - dns-02/password
-  DEXD_TECHNITIUM_TOKEN: op://Docker/Technitium - dexd - dns-02/token
-  GTS_EAB_HMAC: op://Docker/Google Trust Services - EAB/dns-02 hmac
-  GTS_EAB_KID: op://Docker/Google Trust Services - EAB/dns-02 kid
-  KEA_SYNC_NETBOX_TOKEN: op://Docker/Kea Sync/netbox_token_dns_02
-  KEA_SYNC_WEBHOOK_SECRET: op://Docker/Kea Sync/webhook_secret_dns_02
-  TECHNITIUM_ADMIN_PASSWORD: op://Docker/Technitium/password
+  CF_DNS_API_TOKEN: kv:kv:hosts/dns-02/cloudflare-traefik:password
+  DEXD_TECHNITIUM_TOKEN: kv:kv:hosts/dns-02/technitium-dexd:token
+  GTS_EAB_HMAC: kv:kv:hosts/dns-02/google-trust-services-eab:hmac
+  GTS_EAB_KID: kv:kv:hosts/dns-02/google-trust-services-eab:kid
+  KEA_SYNC_NETBOX_TOKEN: kv:kv:hosts/dns-02/kea-sync:netbox_token
+  KEA_SYNC_WEBHOOK_SECRET: kv:kv:hosts/dns-02/kea-sync:webhook_secret
+  TECHNITIUM_ADMIN_PASSWORD: kv:kv:shared/technitium:password
 force_recreate: false
 reconciliation:
   enabled: true

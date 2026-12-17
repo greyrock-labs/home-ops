@@ -37,10 +37,10 @@ This plan is deleted when its last item is done.
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
   the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
-- **In flight:** none. Stage 6 is done for the nas (2026-12-17, #1594, checked after the
-  merge): doco-cd reads every secret from OpenBao through its agent and AppRole; nothing
-  recreated.
-- **Next step:** stage 6, dns-02, in a new session.
+- **In flight:** stage 6, dns-02 (2026-12-17). Done for the nas (2026-12-17, #1594, checked
+  after the merge): doco-cd reads every secret from OpenBao through its agent and AppRole;
+  nothing recreated.
+- **Next step:** finish dns-02 (cutover, checks after the merge).
 - **For stage 6, learned in stages 3 to 6:**
   - The nas is the pattern (#1594): `docker/nas/.doco-cd/docker-compose.app.yaml` (the agent,
     its config inline as a compose `configs:` content, `depends_on` healthy), the nas
@@ -627,6 +627,13 @@ For each host:
         `kv/admin/approle/nas` (version 1) and placed `openbao-approle/role_id` and `secret_id`
         (uid 100, gid 1000, 0400; directory 0700), equal to the stored values by hash. The
         second run (`--tags doco-cd`) reused them (the three write tasks skipped).
+      - dns-02: the dns playbook's `openbao-agent` block, for hosts with `dococd_openbao`
+        (inventory); dns-01 keeps its 1Password token until it moves. `host-dns-02` unchanged
+        (`host_policies.py --check` and `mapping.py --check` passed after the move). The
+        `openbao-agent` tag (`-l dns-02`), run with the owner's OIDC token after his go
+        (2026-12-17), made one `secret_id` (one accessor on the role), stored both in
+        `kv/admin/approle/dns-02` (version 1) and placed `openbao-approle/role_id` and
+        `secret_id` (100:1000, 0400; directories 0700), equal to the stored values by hash.
 - [ ] OpenBao Agent beside doco-cd in `.doco-cd/docker-compose.app.yaml` (its own stack, so
       it needs no external secrets), writing the token file doco-cd reads
       - nas (2026-12-17, #1594): `doco-cd-openbao-agent` (OpenBao 2.7.3, `bao agent` as the
@@ -638,6 +645,11 @@ For each host:
         bridge's gateway, refused by the binding), from the host network from `10.1.25.21`; so
         the agent and doco-cd use `network_mode: host`. After the cutover every AppRole login,
         token renewal and kv read came from `10.1.25.21` with `host-nas`, none refused.
+      - dns-02: the same agent, on the `doco-cd_default` bridge with `label:disable` (SELinux).
+        The source address, checked before the change (2026-12-17) with two throwaway
+        containers (403 probes) and the audit log: from `doco-cd_default` and from the host
+        network alike, `10.1.20.25`, the address the role is bound to; so both stay on the
+        bridge.
 - [ ] `SECRET_PROVIDER: openbao`, `SECRET_PROVIDER_SITE_URL`, the token file; every `op://`
       in `.doco-cd.yaml` replaced by its `kv:` reference
       - nas (2026-12-17, #1594): all 12 references; `mapping.py` now traces a moved `kv:`
@@ -646,6 +658,9 @@ For each host:
         items: 37 paths `same`, no `DIFFERS`. Cutover: `docker stop doco-cd` right before the
         merge (`4fcaac91`), then the playbook `--tags doco-cd` from `main`, so the 1Password
         doco-cd never read a `kv:` reference.
+      - dns-02: all 7 references. Before the change (2026-12-17), `copy_items.py verify --op op`
+        on its 6 items (the 5 its `.doco-cd.yaml` names and `Infrastructure/Doco-CD`): 22
+        paths `same`, no `DIFFERS`, exit 0.
 - [ ] VPS only: tunnel `AllowedIPs`, public-edge's route, router firewall and `extra_hosts`,
       as listed in stage 1
 - [ ] Checked: every stack deploys on the next poll, no container recreated, doco-cd logs no
