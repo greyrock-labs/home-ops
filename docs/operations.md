@@ -73,10 +73,11 @@ numbered for order (`01-traefik`, `02-technitium`, …). Deletion is on: removin
 stack directory removes the running stack.
 
 The `dns` (dns-01, dns-02), `dns-upstream` (resolver-01, resolver-02), `public-edge`, `fluxer`,
-`scrypted-worker` and `tailscale-exit-01` playbooks create two admin accounts with passwordless
-sudo: `todd` (key `ansible/todd.pub`) and `tank`, Claude Code's own account (key `ansible/tank.pub`,
-private half in OpenBao `kv/workstation/forgejo-tank`). The NAS is TrueNAS and manages its users in
-its own UI.
+`scrypted-worker` and `tailscale-exit-01` playbooks authorize two keys for `todd`: yours
+(`ansible/todd.pub`) and Claude Code's (`ansible/tank.pub`, private half in OpenBao
+`kv/workstation/forgejo-tank`). There is no separate account, so on the hosts Claude Code's
+actions appear as `todd`. On the NAS (TrueNAS, users managed in its UI) the key is saved on
+`truenas_admin`.
 
 doco-cd updates itself: the `name: doco-cd` document in each `.doco-cd.yaml` deploys
 `.doco-cd/docker-compose.app.yaml` with `SELF_UPDATE_ENABLED`, so a merged doco-cd bump is applied

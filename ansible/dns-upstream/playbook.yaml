@@ -82,26 +82,10 @@
             append: true
             shell: /bin/bash
 
-        - name: users | Create tank user
-          ansible.builtin.user:
-            name: tank
-            groups: wheel
-            append: true
-            shell: /bin/bash
-
         - name: users | Allow passwordless sudo
           ansible.builtin.copy:
             dest: /etc/sudoers.d/todd
             content: "todd ALL=(ALL) NOPASSWD: ALL\n"
-            owner: root
-            group: root
-            mode: "0440"
-            validate: /usr/sbin/visudo -cf %s
-
-        - name: users | Allow passwordless sudo for tank
-          ansible.builtin.copy:
-            dest: /etc/sudoers.d/tank
-            content: "tank ALL=(ALL) NOPASSWD: ALL\n"
             owner: root
             group: root
             mode: "0440"
@@ -113,9 +97,9 @@
             key: "{{ todd_ssh_public_key }}"
             state: present
 
-        - name: users | Authorize SSH key for tank
+        - name: users | Authorize Claude Code's SSH key for todd
           ansible.posix.authorized_key:
-            user: tank
+            user: todd
             key: "{{ tank_ssh_public_key }}"
             state: present
 
