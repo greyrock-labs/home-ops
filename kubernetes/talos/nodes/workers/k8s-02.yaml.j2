@@ -12,14 +12,24 @@ apiVersion: v1alpha1
 kind: HostnameConfig
 hostname: k8s-02
 ---
-# Container images, layers and job scratch space go to the SATA SSD, not the
-# consumer NVMe that holds Talos.
+# Container images and layers go to the SATA SSD, not the consumer NVMe that
+# holds Talos. The rest of the SSD is the miroir pool.
 apiVersion: v1alpha1
 kind: VolumeConfig
 name: EPHEMERAL
 provisioning:
   diskSelector:
     match: disk.transport == "sata"
+  maxSize: 150GiB
+---
+apiVersion: v1alpha1
+kind: RawVolumeConfig
+name: miroir
+provisioning:
+  diskSelector:
+    match: disk.transport == "sata"
+  grow: true
+  minSize: 1GiB
 ---
 apiVersion: v1alpha1
 kind: LinkAliasConfig
