@@ -15,7 +15,7 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: onepassword-connect
+          name: openbao
         target:
           template:
             data:
@@ -23,13 +23,13 @@ spec:
               BOOKBOSS__METADATA__HARDCOVER_API_TOKEN: "{{ .hardcover_password }}"
         dataFrom:
           - extract:
-              key: BookBoss
+              key: cluster/bookboss
             rewrite:
               - regexp:
                   source: "(.*)"
                   target: "bookboss_$1"
           - extract:
-              key: Hardcover - BookBoss
+              key: cluster/hardcover-bookboss
             rewrite:
               - regexp:
                   source: "(.*)"
