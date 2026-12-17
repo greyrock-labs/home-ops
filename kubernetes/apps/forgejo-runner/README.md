@@ -75,22 +75,21 @@ sandbox for hostile code or a move to dedicated compute.
   old and new controllers concurrently with the same registration identity.
 - **Storage, capacity, and scheduling:** the runner's `/data` (including its
   cache) uses a 50Gi PVC on the node-local `miroir-local` class and
-  persists across runner pod replacements; `/tmp` remains `emptyDir`. Each
-  DinD job gets a 25Gi `emptyDir` for `/var/lib/docker`, on the SATA SSD of
-  the CI worker node, which Kubernetes removes with the job pod. Renovate uses a 10Gi claim on the
-  same class for each per-run scratch volume. These volumes are node-local and
-  unreplicated; their contents are disposable. Workflow job pods (both podspecs) select the
-  `greyrock.io/workload=ci` node `k8s-02` and tolerate its taint, so CI no longer competes with
-  the apps on `kerfuffle`; Renovate's pods are unchanged. The runner's capacity is eight CI jobs
-  (eight saturated `kerfuffle` when it ran everything; on the dedicated node that only
-  costs job speed), plus Renovate's configured parallelism of five, so simultaneous jobs can
-  request up to 200Gi from the Miroir NVMe pool including the runner cache claim. Miroir
-  uses an LVM thin pool, so monitor physical pool and metadata usage as well as
-  PVC requests. Requests/limits, images, labels, scheduling, native-sidecar
-  ordering, and shutdown settings are otherwise unchanged. There was no
-  applicable ResourceQuota or LimitRange in `dev`; none is silently introduced
-  here. Namespace separation does not isolate CPU, memory, disk, or kernel
-  contention on the shared node.
+  persists across runner pod replacements; `/tmp` remains `emptyDir`. That PVC
+  is the only miroir volume left in CI, and it keeps the controller on
+  `kerfuffle`. Workflow job pods (both podspecs), Kritika's review runners and
+  Renovate's job pods select the `greyrock.io/workload=ci` node `k8s-02` and
+  tolerate its taint, so CI no longer competes with the apps on `kerfuffle`.
+  Their scratch space is `emptyDir` on that node's SATA SSD (a 25Gi
+  `/var/lib/docker` for each DinD job, a 10Gi scratch volume for each Renovate
+  run), removed with the pod; miroir has no storage on `k8s-02`. The runner's
+  capacity is eight CI jobs (eight saturated `kerfuffle` when it ran
+  everything; on the dedicated node that only costs job speed), plus Renovate's
+  configured parallelism of five. Requests/limits, images, labels,
+  native-sidecar ordering, and shutdown settings are otherwise unchanged.
+  There was no applicable ResourceQuota or LimitRange in `dev`; none is
+  silently introduced here. Namespace separation does not isolate CPU, memory,
+  disk, or kernel contention on a shared node.
 - **Other controllers:** Flux, External Secrets, reloader, log collection, and
   cluster monitoring are cluster-scoped in the reviewed setup. Flux error
   alerts are included in the new namespace. There is no runner PodMonitor or
