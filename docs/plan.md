@@ -1199,6 +1199,15 @@ For each host:
         ExternalSecrets Ready on `openbao`, Secrets equal by hash. Audit log: only reads of the
         path's data and metadata with policy `external-secrets`, none refused. Kritika's first
         run stopped with an error; the rerun scored 4/5, no findings.
+      - [x] claude-code, hermes and kritika clients: 2026-12-17, #1645 (merge `0424ddba`). The
+        three PushSecrets → `cluster-push/agent-gateway-{claude-code,hermes,kritika}`; readers
+        the three `ai/agentgateway-client-*`, `ai/agentgateway-hermes`,
+        `dev/agentgateway-kritika`. Before: each source Secret equal to its kv value by hash,
+        `verify` `same`, the 5 reader Secrets hashed, both `--check`s passed. After:
+        Kustomizations `agentgateway-config`, `hermes`, `kritika` Ready at the merge commit; the
+        3 PushSecrets Synced on `openbao`, each path still at version 1; the 5 ExternalSecrets
+        Ready on `openbao`, Secrets equal by hash. Audit log: only reads, policy
+        `external-secrets`, none refused. Kritika 5/5, no findings.
 - [ ] `onepassword-connect` and its bootstrap secret
       (`kubernetes/bootstrap/kustomize/external-secrets/secret.yaml`) removed; the bootstrap
       docs say how External Secrets reaches OpenBao on a new cluster
