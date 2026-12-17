@@ -76,11 +76,14 @@ sandbox for hostile code or a move to dedicated compute.
 - **Storage, capacity, and scheduling:** the runner's `/data` (including its
   cache) uses a 50Gi PVC on the node-local `miroir-local` class and
   persists across runner pod replacements; `/tmp` remains `emptyDir`. Each
-  DinD job gets a separate 25Gi generic ephemeral PVC for `/var/lib/docker`,
-  which Kubernetes removes with the job pod. Renovate uses a 10Gi claim on the
+  DinD job gets a 25Gi `emptyDir` for `/var/lib/docker`, on the SATA SSD of
+  the CI worker node, which Kubernetes removes with the job pod. Renovate uses a 10Gi claim on the
   same class for each per-run scratch volume. These volumes are node-local and
-  unreplicated; their contents are disposable. Capacity is four CI jobs (eight saturated the node),
-  plus Renovate's configured parallelism of five, so simultaneous jobs can
+  unreplicated; their contents are disposable. Workflow job pods (both podspecs) select the
+  `greyrock.io/workload=ci` node `k8s-02` and tolerate its taint, so CI no longer competes with
+  the apps on `kerfuffle`; Renovate's pods are unchanged. The runner's capacity is eight CI jobs
+  (eight saturated `kerfuffle` when it ran everything; on the dedicated node that only
+  costs job speed), plus Renovate's configured parallelism of five, so simultaneous jobs can
   request up to 200Gi from the Miroir NVMe pool including the runner cache claim. Miroir
   uses an LVM thin pool, so monitor physical pool and metadata usage as well as
   PVC requests. Requests/limits, images, labels, scheduling, native-sidecar

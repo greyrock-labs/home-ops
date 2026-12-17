@@ -46,6 +46,8 @@ not be recreated, so Flux never prunes it.
 
 The Forgejo Actions runner lives in its own namespace, `forgejo-runner`
 ([README](../kubernetes/apps/forgejo-runner/README.md)).
+Its job pods and Kritika's review runners run on the CI worker node `k8s-02`
+([platform](platform.md#node-and-operating-system)).
 
 ## downloads
 

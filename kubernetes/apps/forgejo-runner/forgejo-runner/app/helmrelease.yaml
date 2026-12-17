@@ -41,7 +41,7 @@ spec:
                     limits:
                       memory: 1Gi
             runner:
-              capacity: 4
+              capacity: 8
               labels:
                 - ubuntu-latest:k8s:///config/podspec-default.yaml
                 - ubuntu-26.04:k8s:///config/podspec-default.yaml
@@ -64,7 +64,14 @@ spec:
                   requests:
                     cpu: 100m
                     memory: 256Mi
+            nodeSelector:
+              greyrock.io/workload: ci
             restartPolicy: Never
+            tolerations:
+              - effect: NoSchedule
+                key: greyrock.io/workload
+                operator: Equal
+                value: ci
           podspec-dind.yaml: |-
             automountServiceAccountToken: false
             initContainers:
@@ -119,20 +126,20 @@ spec:
                   - name: docker-certs
                     mountPath: /certs
                     readOnly: true
+            nodeSelector:
+              greyrock.io/workload: ci
+            restartPolicy: Never
+            tolerations:
+              - effect: NoSchedule
+                key: greyrock.io/workload
+                operator: Equal
+                value: ci
             volumes:
               - name: docker-storage
-                ephemeral:
-                  volumeClaimTemplate:
-                    spec:
-                      accessModes:
-                        - ReadWriteOnce
-                      resources:
-                        requests:
-                          storage: 25Gi
-                      storageClassName: miroir-local
+                emptyDir:
+                  sizeLimit: 25Gi
               - name: docker-certs
                 emptyDir: {}
-            restartPolicy: Never
     controllers:
       forgejo-runner:
         type: deployment

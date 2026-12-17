@@ -93,6 +93,8 @@ spec:
     runner:
       podTemplate:
         spec:
+          nodeSelector:
+            greyrock.io/workload: ci
           runtimeClassName: gvisor
           resources:
             requests:
@@ -100,6 +102,11 @@ spec:
               memory: 128Mi
             limits:
               memory: 1Gi
+          tolerations:
+            - effect: NoSchedule
+              key: greyrock.io/workload
+              operator: Equal
+              value: ci
     httpRoute:
       enabled: true
       annotations:
