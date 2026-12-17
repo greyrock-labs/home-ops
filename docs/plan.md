@@ -70,78 +70,30 @@ This plan is deleted when its last item is done.
   the OpenBao accept), reported to the owner 2026-12-17 and left; its "public edge:
   public-edge to attic on builder", which the router does not have, also left. A
   `mapping.py --check` failed once inside its `flate build` (exit 1) and passed on a rerun.
-- **For stage 7, moving the ExternalSecrets (second item):**
-  - How the moves run: the owner's decision above (no go per namespace). Each namespace is its
-    own PR; merge once CI passes and the latest Kritika review is read; then a docs PR ticks
-    it here.
-  - The store works (first item): `openbao`, Vault provider, `kv` v2, Kubernetes auth role
-    `external-secrets` with the controller's own mounted token (no `serviceAccountRef`).
-    External Secrets' requests reach OpenBao from `10.1.20.10` (audit log, 2026-12-17).
-  - A reference changes like this: `secretStoreRef.name: openbao` (and any per-`data`
-    `sourceRef.storeRef`); `remoteRef.key: <1Password item title>` becomes
-    `key: cluster/<path>` and `property: <1Password field>` becomes the kv key, both from
-    `mapping.yaml` (`fields`: label → `cluster/<path>:<key>`). The 1Password store defaults a
-    missing `property` to `password` (as `mapping.py` assumes); the Vault provider returns the
-    whole secret as JSON without one, so always write `property`. `dataFrom.extract.key`
-    becomes `cluster/<path>` (a `"*"` mapping keeps the item's field labels as keys). Templates
-    stay as they are when the keys keep their names.
-  - `mapping.py`'s `cluster_refs` reads `openbao` references (`cluster/<path>` and
-    `property`) back through the committed mapping, like the Docker hosts' `kv:` ones, so the
-    mapping stays as copied (renovate's PR); an `openbao` reference without `property`, or one
-    the mapping does not know, fails the check.
-  - Before a namespace's PR: `copy_items.py verify --op op <its items>` (all `same`), and each
-    target Secret's data hashed (SHA-256 per key, never printed) into the scratchpad. After the
-    merge: the namespace's Kustomization at the merge commit and Ready, every moved
-    ExternalSecret Ready on `openbao`, each target Secret's data equal by hash to before, the
-    audit log's `kv/data/cluster/*` reads with policy `external-secrets` and none refused,
-    `onepassword-connect` still Ready.
-  - The audit log is read on the NAS (`/usr/bin/ssh nas.internal.greyrock.io`, `sudo -n jq`
-    on `/mnt/tank/apps/openbao/audit/audit.log`), only time, type, `request.path`,
-    `request.remote_address`, `auth.policies` and `error`, from the merge on.
-  - References to `onepassword-connect` left after the third item (2026-12-17): only
-    `external-secrets` (Connect itself) and the bootstrap (`kubernetes/bootstrap/`). An ExternalSecret that reads a PushSecret's item (kguardian's
-    `agentgateway-kguardian`, the agentgateway clients in `ai`) moves with that PushSecret
-    (third item): until then the PushSecret writes 1Password, and `kv/cluster-push/` would
-    fall behind a regenerated value; the components `cnpg`, `kopiur` and `anubis` (a HelmRelease) move every
-    consumer at once, so each is its own PR after the namespaces. Not moved here: the
-    `external-secrets` ExternalSecrets that feed Connect itself and the bootstrap
-    (`kubernetes/bootstrap/`), which go with `onepassword-connect` (fourth item); the
-    PushSecrets are the third item.
-  - Rollback is a revert of the namespace's PR: `onepassword-connect` and 1Password stay valid.
-- **For stage 7 (cluster), background:**
-  - Live now (read 2026-12-17): ClusterSecretStore `onepassword-connect` (Ready), in
-    `kubernetes/apps/external-secrets/onepassword-connect/app/clustersecretstore.yaml`, named
-    in 93 places under `kubernetes/` (41 files with an ExternalSecret, ExternalSecrets inside
-    HelmRelease values, `kubernetes/components/cnpg` and `kopiur`); 7 PushSecret files (the
-    four agentgateway clients, `security/kanidm-operator/instance/pushsecret.yaml`,
-    `downloads/recyclarr/app/externalsecret.yaml`, `media/bookorbit/app/secret.yaml`). Service
-    account `external-secrets/external-secrets` holds `system:auth-delegator` through
-    `external-secrets-auth-delegator` (first item).
-  - OpenBao side, already live: auth `kubernetes/` with role `external-secrets` (service
-    account `external-secrets/external-secrets`, policy `external-secrets`: read `kv/cluster/*`;
-    create, read and update `kv/cluster-push/*` and the two Kanidm paths in `kv/admin/`, data
-    and metadata) and `hermes`; the 9 PushSecret targets carry
-    `managed-by=external-secrets` (stage 5). The Kubernetes auth config
-    (`scripts/openbao/roles/kubernetes/config.json`) has the API server, `apply.py` adds the
-    cluster's CA; no reviewer token, so OpenBao reviews each client's own JWT (stage 1, Auth and
-    policies). Read `scripts/openbao/README.md` ("Layout, policies and roles") and the External
-    Secrets row of "Auth and policies" first.
-  - The store: Vault provider, `server: https://bao.greyrock.io`, `path: kv`, `version: v2`,
-    Kubernetes auth with `mountPath: kubernetes`, role `external-secrets` and the controller's
-    service account. Pods resolve `bao.greyrock.io` and reach the NAS on 443 (the first
-    item's test, 2026-12-17).
-  - Each ExternalSecret moves to `kv/cluster/<path>` with the key `mapping.yaml` gives (its
-    `used_by` names the ExternalSecret); before a namespace moves, `copy_items.py verify --op
-    op` on its items; after, the target Secret's data equal by hash (never printed) and the
-    ExternalSecret Ready. `mapping.py --check` must keep passing (it renders the cluster's
-    ExternalSecrets and PushSecrets through `flate`).
-  - Cluster changes go through a PR, merge is deploy (no `flux reconcile`); read the
-    Kustomization's conditions after the merge. `onepassword-connect` stays until the last
-    ExternalSecret and PushSecret moved (stage 7's last item).
-  - The owner's OIDC token lasts about an hour: the one from 09:14 had expired by 10:10 on
-    2026-12-17 (lookup-self `permission denied`), so a dry run failed until he logged in
-    again. Check `ttl` with `auth/token/lookup-self` before a playbook run. His `op` locks
-    while he is away: retry a failed `op read` (he allows retries, 2026-12-17).
+- **For stage 8 (Talos), background:**
+  - `.justfile`'s `template` recipe is `minijinja-cli "{{ file }}" {{ args }} | op inject`;
+    `kubernetes/talos/mod.just` renders the node configs through it (`cluster.yaml.j2`, the
+    role's `<role>.yaml.j2`, `nodes/<role>/<node>.yaml.j2`, patched with `talosctl
+    machineconfig patch`) and the schematic. The `op://` references are in `cluster.yaml.j2`
+    (6) and `controlplane.yaml.j2` (10), 14 distinct, all in 1Password `Infrastructure/talos`,
+    copied to `kv/admin/talos` (`scripts/openbao/mapping.yaml` gives each key).
+  - `scripts/openbao/inject.py` is the replacement (`kv:kv:<path>:<key>` references, each path
+    read once, no output if any is missing; README "Rendering Talos"). The
+    `kubernetes/bootstrap/` kustomize step that also used `just template` is gone (#1650).
+  - `kv/admin/` is readable only with the owner's login, so rendering a node and comparing the
+    old render with the new by hash (never printed, never written to a file in the
+    repository) runs with his token or by him. His stage 7 permission for `~/.vault-token`
+    ended with stage 7: ask before using it, `ttl` first.
+  - Stage 8's check: every node's render unchanged (by hash), so no node needs an apply.
+- **General, still useful:**
+  - The NAS OpenBao audit log is read on the NAS (`/usr/bin/ssh nas.internal.greyrock.io`,
+    `sudo -n jq` on `/mnt/tank/apps/openbao/audit/audit.log`), only time, type,
+    `request.path`, `request.remote_address`, `auth.policies` and `error`. External Secrets
+    comes from `10.1.20.10`, the owner's workstation from `10.1.10.15`.
+  - Stage 7's PushSecrets: External Secrets v2.15.0's Vault push needs
+    `managed-by=external-secrets` on an existing path and skips writing an equal value;
+    `IfNotExists` skips when the path holds the property
+    (`providers/v1/vault/client_push.go`, `client_get.go`).
   - Logins: the owner logs in with
     `env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao login -no-print -method=oidc role=owner-cli callbackmode=direct`
     or the userpass fallback (`scripts/openbao/README.md`, "Owner logins"). Agents have no
