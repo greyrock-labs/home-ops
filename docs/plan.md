@@ -32,7 +32,8 @@ This plan is deleted when its last item is done.
   Stage 6, Docker hosts (2026-12-17, #1594 to #1613): every doco-cd reads OpenBao through
   its own agent and AppRole.
   Stage 7's first item (2026-12-17, #1618, test removed in #1619): ClusterSecretStore `openbao`
-  Ready beside `onepassword-connect`, a test read and push proven.
+  Ready beside `onepassword-connect`, a test read and push proven. Stage 7's second item has
+  begun: renovate moved (2026-12-17, #1620).
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
@@ -47,6 +48,11 @@ This plan is deleted when its last item is done.
   Kritika pass, the `doco-cd` tag and doco-cd restarts); anything risky or outside that pattern
   (a `DIFFERS` value, a failed check, a change beyond the host's pattern) is still stated and
   waits for his go.
+  For stage 7's ExternalSecret moves after renovate (owner, 2026-12-17): the proven steps run
+  without a go per namespace (`copy_items.py verify --op op` with his `op`, the hashes, the
+  PR, the merge once CI passes and the latest Kritika review is read, the checks after the
+  merge, the docs PR); his token in `~/.vault-token` may be used for the verify after a `ttl`
+  check. A `DIFFERS`, a failed check or anything outside that pattern still waits for his go.
 - **In flight:** the throwaway `kv/cluster-push/openbao-test` (version 1, written by the stage
   7 test) waits for the owner's go to be removed (`bao kv metadata delete`, his token); tick
   it into stage 7's first item when gone. Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
@@ -54,8 +60,8 @@ This plan is deleted when its last item is done.
   public-edge (#1610) and fluxer (#1613), each checked after the merge: doco-cd reads every
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
-- **Next step:** stage 7's second item, the ExternalSecrets namespace by namespace, in a new
-  session ("For stage 7, moving the ExternalSecrets" below).
+- **Next step:** stage 7's second item, the next namespace ("For stage 7, moving the
+  ExternalSecrets" below); renovate is done.
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
   merge, start the new one), never a poll that mixes references; the audit log (path,
@@ -65,9 +71,9 @@ This plan is deleted when its last item is done.
   public-edge to attic on builder", which the router does not have, also left. A
   `mapping.py --check` failed once inside its `flate build` (exit 1) and passed on a rerun.
 - **For stage 7, moving the ExternalSecrets (second item):**
-  - Ask the owner how the moves run (a go per namespace or per PR) before the first one; his
-    stage 6 approval does not cover the cluster. Each namespace is its own PR; merge once CI
-    passes and the latest Kritika review is read.
+  - How the moves run: the owner's decision above (no go per namespace). Each namespace is its
+    own PR; merge once CI passes and the latest Kritika review is read; then a docs PR ticks
+    it here.
   - The store works (first item): `openbao`, Vault provider, `kv` v2, Kubernetes auth role
     `external-secrets` with the controller's own mounted token (no `serviceAccountRef`).
     External Secrets' requests reach OpenBao from `10.1.20.10` (audit log, 2026-12-17).
@@ -89,10 +95,13 @@ This plan is deleted when its last item is done.
     ExternalSecret Ready on `openbao`, each target Secret's data equal by hash to before, the
     audit log's `kv/data/cluster/*` reads with policy `external-secrets` and none refused,
     `onepassword-connect` still Ready.
+  - The audit log is read on the NAS (`/usr/bin/ssh nas.internal.greyrock.io`, `sudo -n jq`
+    on `/mnt/tank/apps/openbao/audit/audit.log`), only time, type, `request.path`,
+    `request.remote_address`, `auth.policies` and `error`, from the merge on.
   - References to `onepassword-connect` on 2026-12-17, files per namespace: ai 15, network 13,
     media 6, selfhosted 5, downloads 5, system 3, security 3, observability 3, flux-system 2,
-    dev 2, and one each in renovate, kguardian, home-automation, forgejo-runner, crowdsec,
-    cert-manager; the components `cnpg`, `kopiur` and `anubis` (a HelmRelease) move every
+    dev 2, and one each in kguardian, home-automation, forgejo-runner, crowdsec,
+    cert-manager (renovate moved); the components `cnpg`, `kopiur` and `anubis` (a HelmRelease) move every
     consumer at once, so each is its own PR after the namespaces. Not moved here: the
     `external-secrets` ExternalSecrets that feed Connect itself and the bootstrap
     (`kubernetes/bootstrap/`), which go with `onepassword-connect` (fourth item); the
@@ -988,6 +997,19 @@ For each host:
       components (`kubernetes/components/cnpg`, `kubernetes/components/kopiur`) and the
       ExternalSecrets inside HelmRelease values; each Ready, each target Secret's data unchanged
       by hash
+      - [x] renovate: 2026-12-17, #1620 (merge `65ff6259`), which also taught `mapping.py` to
+        read `openbao` references back. Before: `copy_items.py verify --op op` on its 3 items
+        all `same`; `renovate-secret` hashed (3 keys); `mapping.py --check` and
+        `host_policies.py --check` passed. After: Kustomization `renovate-operator-jobs` Ready
+        at the merge commit; ExternalSecret `renovate` Ready on `openbao` (synced 17:21:36
+        UTC); `renovate-secret` equal by hash (3 keys). Audit log from 17:20 UTC: a Kubernetes
+        login and the reads of `kv/data/cluster/forgejo-renovate`, `github-renovate` and
+        `renovate` from `10.1.20.10` with policy `external-secrets` (plus the owner's verify
+        reads from `10.1.10.15`); 28 records, none with an error. `onepassword-connect` store
+        and Kustomization Ready; 90 of 90 ExternalSecrets Ready (83 on `onepassword-connect`,
+        1 on `openbao`, 6 without a store, generators). Kritika 4/5, no findings; its note
+        that the OpenBao values were unverified answered on the PR (the verify hashes both
+        sides).
 - [ ] PushSecrets (agentgateway clients, kanidm `sso-admin`, recyclarr, bookorbit) writing to
       `kv/`
 - [ ] `onepassword-connect` and its bootstrap secret
