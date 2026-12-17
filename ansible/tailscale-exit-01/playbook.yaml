@@ -22,22 +22,29 @@
       - mlkem768x25519-sha256
       - sntrup761x25519-sha512
       - sntrup761x25519-sha512@openssh.com
+    # Not a secret: committed beside the playbooks.
+    todd_ssh_public_key: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../todd.pub') }}"
 
   tasks:
     - name: Check host connectivity
       ansible.builtin.ping:
 
-    - name: Read secrets from 1Password
+    # From OpenBao through scripts/openbao/inject.py, with the owner's login
+    # (scripts/openbao/README.md, "Owner logins"). Only doco-cd uses them.
+    - name: Read secrets from OpenBao
       tags:
-        - always
-      ansible.builtin.shell: "op read 'op://{{ item }}' < /dev/null"
+        - doco-cd
+      ansible.builtin.command:
+        argv:
+          - "{{ playbook_dir }}/../../scripts/openbao/inject.py"
+        stdin: "{{ item }}"
+        stdin_add_newline: false
       delegate_to: localhost
       become: false
       run_once: true
       loop:
-        - Infrastructure/Doco-CD/api_secret_tailscale_exit_01
-        - Infrastructure/Doco-CD/webhook_secret_tailscale_exit_01
-        - Developer/Personal SSH Key/public key
+        - kv:kv:ansible/tailscale-exit-01/doco-cd:api_secret
+        - kv:kv:ansible/tailscale-exit-01/doco-cd:webhook_secret
       check_mode: false
       changed_when: false
       no_log: true
@@ -45,11 +52,10 @@
 
     - name: Set secret facts
       tags:
-        - always
+        - doco-cd
       ansible.builtin.set_fact:
         doco_api_key: "{{ secrets_raw.results[0].stdout }}"
         doco_webhook_secret: "{{ secrets_raw.results[1].stdout }}"
-        todd_ssh_public_key: "{{ secrets_raw.results[2].stdout }}"
       no_log: true
 
     # A fresh install may have only root, so the first run goes in as root

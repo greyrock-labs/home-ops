@@ -196,7 +196,7 @@ def ansible_refs(refs: Refs) -> None:
             if isinstance(node, dict):
                 command = node.get("ansible.builtin.command")
                 if command is not None and "inject.py" in json.dumps(command):
-                    stdin = node.get("stdin")
+                    stdin = command.get("stdin") if isinstance(command, dict) else None
                     if not isinstance(stdin, str):
                         sys.exit(f"{play}: an inject.py task without a kv:kv: reference on stdin")
                     kv_templates.extend(loop_refs(node, stdin))

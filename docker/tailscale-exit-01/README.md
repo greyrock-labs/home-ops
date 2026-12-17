@@ -14,11 +14,11 @@ Deployed by doco-cd from this directory (see [How things operate](../../docs/ope
 | `01-exporters` | node-exporter and smartctl-exporter, scraped by the cluster's Prometheus.                         |
 | `02-tailscale` | Tailscale on the host network. Advertises the exit node and the home prefixes (VLANs 10, 20, 30, 50, 60, 99 and the load-balancer pool `10.1.25.0/24`), with source NAT. The `state` volume (`02-tailscale_state`) holds the node's identity. |
 
-Tailscale DNS is not accepted on the host (`TS_ACCEPT_DNS=false`). The stacks read no secrets
-from 1Password, so doco-cd runs without a 1Password service-account token. doco-cd still has
-its own API key and webhook secret (`api_secret_tailscale_exit_01` and
-`webhook_secret_tailscale_exit_01` in `Infrastructure/Doco-CD`), which the playbook reads on
-every run and writes to `/var/opt/doco-cd`.
+Tailscale DNS is not accepted on the host (`TS_ACCEPT_DNS=false`). The stacks read no secrets,
+so doco-cd runs without a secret provider. doco-cd still has its own API key and webhook
+secret (`kv/ansible/tailscale-exit-01/doco-cd`, keys `api_secret` and `webhook_secret`), which
+the playbook reads from OpenBao with the owner's login (`scripts/openbao/README.md`, "Owner
+logins") on every run of the `doco-cd` tag and writes to `/var/opt/doco-cd`.
 
 ## Host configuration
 
@@ -31,7 +31,7 @@ node-exporter, forwarding for the subnet routes), Docker and doco-cd in `/var/op
 ansible-playbook -i tailscale-exit-01.internal.greyrock.io, ansible/tailscale-exit-01/playbook.yaml
 ```
 
-It creates `todd` (passwordless sudo, key from 1Password), disables root and password SSH
+It creates `todd` (passwordless sudo, the key in `ansible/todd.pub`), disables root and password SSH
 logins and allows only post-quantum SSH key exchange.
 
 ## Reinstall
