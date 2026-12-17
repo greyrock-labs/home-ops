@@ -36,6 +36,8 @@ For cadshosting.com, see [cadshosting.com](#cadshostingcom).
 
 Keys come from 1Password, `Infrastructure/public-edge - Wireguard - MikroTik`:
 `private_key` and `public_key` are public-edge's, and `server_public_key` is the router's.
+The playbook reads `private_key` and `server_public_key` from their OpenBao copy,
+`kv/ansible/public-edge/wireguard-mikrotik`, with the owner's login.
 The router's `public-edge` peer must carry the same `public_key`; public-edge's pair was rotated
 on 2026-11-20.
 
