@@ -33,7 +33,7 @@ This plan is deleted when its last item is done.
   its own agent and AppRole.
   Stage 7's first item (2026-12-17, #1618, test removed in #1619): ClusterSecretStore `openbao`
   Ready beside `onepassword-connect`, a test read and push proven. Stage 7's second item has
-  begun: renovate (#1620) and cert-manager (#1623) moved (2026-12-17).
+  begun: renovate (#1620), cert-manager (#1623) and crowdsec (#1625) moved (2026-12-17).
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
@@ -61,7 +61,7 @@ This plan is deleted when its last item is done.
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
 - **Next step:** stage 7's second item, the next namespace ("For stage 7, moving the
-  ExternalSecrets" below); renovate and cert-manager are done.
+  ExternalSecrets" below); renovate, cert-manager and crowdsec are done.
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
   merge, start the new one), never a poll that mixes references; the audit log (path,
@@ -100,8 +100,11 @@ This plan is deleted when its last item is done.
     `request.remote_address`, `auth.policies` and `error`, from the merge on.
   - References to `onepassword-connect` on 2026-12-17, files per namespace: ai 15, network 13,
     media 6, selfhosted 5, downloads 5, system 3, security 3, observability 3, flux-system 2,
-    dev 2, and one each in kguardian, home-automation, forgejo-runner, crowdsec (renovate and
-    cert-manager moved); the components `cnpg`, `kopiur` and `anubis` (a HelmRelease) move every
+    dev 2, and one each in kguardian, home-automation, forgejo-runner (renovate, cert-manager
+    and crowdsec moved). An ExternalSecret that reads a PushSecret's item (kguardian's
+    `agentgateway-kguardian`, the agentgateway clients in `ai`) moves with that PushSecret
+    (third item): until then the PushSecret writes 1Password, and `kv/cluster-push/` would
+    fall behind a regenerated value; the components `cnpg`, `kopiur` and `anubis` (a HelmRelease) move every
     consumer at once, so each is its own PR after the namespaces. Not moved here: the
     `external-secrets` ExternalSecrets that feed Connect itself and the bootstrap
     (`kubernetes/bootstrap/`), which go with `onepassword-connect` (fourth item); the
@@ -1024,6 +1027,18 @@ For each host:
         (81 on `onepassword-connect`, 3 on `openbao`, 6 generators); ClusterIssuer `gts`
         Ready. Kritika 3/5 with one finding, that the token note in Current state was too
         broad; answered on the thread (it records the owner's own words).
+      - [x] crowdsec: 2026-12-17, #1625 (merge `3e0caaef`). Before: `copy_items.py verify
+        --op op` on `Infrastructure - Automation/CrowdSec` `same` (10 keys; the owner's `op`
+        prompt was dismissed twice while 1Password was locked, passed once unlocked);
+        `crowdsec-secret` hashed (10 keys); `mapping.py --check` and `host_policies.py
+        --check` passed. After: Kustomization `crowdsec` Ready at the merge commit;
+        ExternalSecret `crowdsec` Ready on `openbao` (synced 17:35:12 UTC); `crowdsec-secret`
+        equal by hash (10 keys); no crowdsec pod restarted. Audit log from 17:34:30 UTC: a
+        Kubernetes login and 10 reads of `kv/data/cluster/crowdsec` (one per `data` entry) from
+        `10.1.20.10` with policy `external-secrets`; 26 records, none with an error.
+        `onepassword-connect` store and Kustomization Ready; 90 of 90 ExternalSecrets Ready (80
+        on `onepassword-connect`, 4 on `openbao`, 6 generators). Kritika 4/5, no findings.
+        `docs/network/public-edge.md` names OpenBao as CrowdSec's source.
 - [ ] PushSecrets (agentgateway clients, kanidm `sso-admin`, recyclarr, bookorbit) writing to
       `kv/`
 - [ ] `onepassword-connect` and its bootstrap secret

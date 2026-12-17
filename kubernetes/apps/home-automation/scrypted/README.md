@@ -42,7 +42,7 @@ the same ones `camera-cert-updater-hikvision` uses). Use digest auth against the
 
 - `SCRYPTED_CLUSTER_MODE=server`, `SCRYPTED_CLUSTER_LABELS=storage`,
   `SCRYPTED_CLUSTER_ADDRESS=10.1.10.2`.
-- `SCRYPTED_CLUSTER_SECRET` from 1Password `scrypted` → `cluster-secret` (Kubernetes vault)
+- `SCRYPTED_CLUSTER_SECRET` from OpenBao `kv/cluster/scrypted` → `cluster-secret` (copied from 1Password `Kubernetes/scrypted`, which the worker's playbook still reads)
   via `externalsecret.yaml`.
 - Workers connect to port **10556**. Scrypted requires server and workers on the same
   network with no NAT or firewall between them, which is why the worker is on VLAN 10 with
