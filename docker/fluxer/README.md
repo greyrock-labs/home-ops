@@ -83,12 +83,16 @@ watcher missed. R2 deletes objects after 30 days.
 After each upload the sweep pushes `success=true` to the cadshosting Gatus external endpoint
 `fluxer backup` (group `external`), and `success=false` if any step fails. A failure, or no
 push for 25 hours, sends a Pushover alert. The token is `Kubernetes/Gatus - Fluxer Backup
-Heartbeat` (`token`), read by Gatus through `gatus-cadshosting-secret` and by Ansible for the box.
+Heartbeat` (`token`), copied to OpenBao `kv/cluster/gatus-fluxer-backup-heartbeat`, read by Gatus
+through `gatus-cadshosting-secret` and by Ansible for the box.
 
 | 1Password (`Docker` vault)         | Holds                                                                             |
 | ---------------------------------- | --------------------------------------------------------------------------------- |
 | `Cloudflare - R2 - Fluxer Backups` | R2 endpoint and token (Object Read & Write on the bucket, limited to 192.3.55.67) |
 | `Fluxer Backups - age`             | age private key (`password`) and `public_key`; only the public key is on the box  |
+
+The playbook's `backup` tag reads the R2 endpoint and token from their OpenBao copy,
+`kv/ansible/fluxer/cloudflare-r2-fluxer-backups`, with the owner's login.
 
 Run a backup by hand:
 
