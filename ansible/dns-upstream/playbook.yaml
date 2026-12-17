@@ -23,6 +23,8 @@
       - mlkem768x25519-sha256
       - sntrup761x25519-sha512
       - sntrup761x25519-sha512@openssh.com
+    # Not a secret: committed beside the playbooks.
+    todd_ssh_public_key: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../todd.pub') }}"
 
   tasks:
     - name: Check host connectivity
@@ -34,23 +36,24 @@
       ansible.builtin.hostname:
         name: "{{ inventory_hostname }}"
 
-    - name: Read secrets from 1Password
+    # From OpenBao through scripts/openbao/inject.py, with the owner's login
+    # (scripts/openbao/README.md, "Owner logins"). Only doco-cd and wireguard use them.
+    - name: Read secrets from OpenBao
       tags:
-        - always
-      ansible.builtin.shell: "op read 'op://{{ item.key }}' < /dev/null"
+        - doco-cd
+        - wireguard
+      ansible.builtin.command:
+        argv:
+          - "{{ playbook_dir }}/../../scripts/openbao/inject.py"
+        stdin: "{{ item }}"
+        stdin_add_newline: false
       delegate_to: localhost
       become: false
       loop:
-        - key: Infrastructure/Doco-CD/api_secret_{{ inventory_hostname | replace('-', '_') }}
-          var: doco_api_key
-        - key: Infrastructure/Doco-CD/webhook_secret_{{ inventory_hostname | replace('-', '_') }}
-          var: doco_webhook_secret
-        - key: Developer/Personal SSH Key/public key
-          var: todd_ssh_public_key
-        - key: "Infrastructure/{{ wg_item }}/private_key"
-          var: wg_private_key
-        - key: "Infrastructure/{{ wg_item }}/server_public_key"
-          var: wg_server_public_key
+        - kv:kv:ansible/{{ inventory_hostname }}/doco-cd:api_secret
+        - kv:kv:ansible/{{ inventory_hostname }}/doco-cd:webhook_secret
+        - kv:kv:ansible/{{ inventory_hostname }}/wireguard-mikrotik:private_key
+        - kv:kv:ansible/{{ inventory_hostname }}/wireguard-mikrotik:server_public_key
       check_mode: false
       changed_when: false
       no_log: true
@@ -58,13 +61,13 @@
 
     - name: Set secret facts
       tags:
-        - always
+        - doco-cd
+        - wireguard
       ansible.builtin.set_fact:
         doco_api_key: "{{ secrets_raw.results[0].stdout }}"
         doco_webhook_secret: "{{ secrets_raw.results[1].stdout }}"
-        todd_ssh_public_key: "{{ secrets_raw.results[2].stdout }}"
-        wg_private_key: "{{ secrets_raw.results[3].stdout }}"
-        wg_server_public_key: "{{ secrets_raw.results[4].stdout }}"
+        wg_private_key: "{{ secrets_raw.results[2].stdout }}"
+        wg_server_public_key: "{{ secrets_raw.results[3].stdout }}"
       no_log: true
 
     - name: users
@@ -590,8 +593,12 @@
       tags:
         - technitium
       block:
-        - name: technitium | Read admin password from 1Password
-          ansible.builtin.shell: "op read 'op://Docker/Technitium - {{ inventory_hostname }}/password' < /dev/null"
+        - name: technitium | Read admin password from OpenBao
+          ansible.builtin.command:
+            argv:
+              - "{{ playbook_dir }}/../../scripts/openbao/inject.py"
+            stdin: "kv:kv:hosts/{{ inventory_hostname }}/technitium:password"
+            stdin_add_newline: false
           delegate_to: localhost
           become: false
           check_mode: false
