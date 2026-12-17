@@ -727,6 +727,10 @@ For each host:
         support there). The source address, checked before the change (2026-12-17) with a
         throwaway container on `doco-cd_default` (403 probe) and the audit log: `10.254.53.6`,
         the tunnel address the role is bound to; so both stay on the bridge.
+      - resolver-01: resolver-02's compose file with `resolver-01` paths, names and address.
+        The source address, checked before the change (2026-12-17) with a throwaway container
+        on `doco-cd_default` (403 probe) and the audit log: `10.254.53.2`, the tunnel address
+        the role is bound to; so both stay on the bridge.
 - [ ] `SECRET_PROVIDER: openbao`, `SECRET_PROVIDER_SITE_URL`, the token file; every `op://`
       in `.doco-cd.yaml` replaced by its `kv:` reference
       - nas (2026-12-17, #1594): all 12 references; `mapping.py` now traces a moved `kv:`
@@ -750,6 +754,11 @@ For each host:
         change (2026-12-17), `copy_items.py verify --op op` on its 9 items (the 8 its
         `.doco-cd.yaml` names and `Infrastructure/Doco-CD`): 24 paths `same`, no `DIFFERS`,
         exit 0.
+      - resolver-01: all 10 references (`kv/hosts/resolver-01/*`, `kv/cluster/crowdsec`,
+        `kv/cluster/gatus`, `kv/cluster/pushover`, `kv/shared/pushover-gatus`). Before the
+        change (2026-12-17), `copy_items.py verify --op op` on its 9 items (the 8 its
+        `.doco-cd.yaml` names and `Infrastructure/Doco-CD`): 24 paths `same`, no `DIFFERS`,
+        exit 0.
 - [ ] VPS only: tunnel `AllowedIPs`, public-edge's route, router firewall and `extra_hosts`,
       as listed in stage 1
       - resolver-02 (2026-12-17, after the owner's go): on office-gw the forward accept
@@ -758,8 +767,13 @@ For each host:
         in `docs/network/tools/gen_office_gw.py`; `10.1.25.21/32` in the tunnel's `AllowedIPs`
         through `wg_openbao_address` (`--tags wireguard -l resolver-02`): `wg show` lists it, the
         handshake renewed after the restart, the route to it leaves `wg-home` from
-        `10.254.53.6`. `extra_hosts` in the compose file. resolver-01 gets `AllowedIPs` from the
-        same variable at its next run; its router accept comes with its move.
+        `10.254.53.6`. `extra_hosts` in the compose file.
+      - resolver-01 (2026-12-17): on office-gw the forward accept "upstream dns: resolver-01
+        doco-cd to NAS OpenBao" (new tcp/443 to `10.1.25.21` from `wg-resolver-01`) placed right
+        before "upstream dns: drop new from wg-resolver-01", and in `gen_office_gw.py`;
+        `--tags wireguard -l resolver-01`: `wg show` lists `10.1.25.21/32`, the handshake renewed
+        after the restart, the route to it leaves `wg-home` from `10.254.53.2`. `extra_hosts` in
+        the compose file.
 - [ ] Checked: every stack deploys on the next poll, no container recreated, doco-cd logs no
       secret errors
       - nas (2026-12-17): the 10 containers before the cutover kept their IDs (Docker events:

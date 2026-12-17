@@ -5,16 +5,16 @@ auto_discovery:
   depth: 1
   delete: true
 external_secrets:
-  CF_DNS_API_TOKEN: op://Docker/Cloudflare - Traefik - resolver-01/password
-  CROWDSEC_AGENT_PASSWORD: op://Infrastructure - Automation/CrowdSec/resolver_01_machine_password
-  CROWDSEC_BOUNCER_API_KEY: op://Infrastructure - Automation/CrowdSec/bouncer_key_resolver_01
-  DEXD_TECHNITIUM_TOKEN: op://Docker/Technitium - dexd - resolver-01/token
-  GATUS_HEARTBEAT_TOKEN: op://Infrastructure - Automation/Gatus/resolver_01_home_heartbeat_token
-  GATUS_PUSHOVER_KEY: op://Infrastructure - Automation/Pushover/userkey_todd
-  GATUS_PUSHOVER_TOKEN: op://Docker/Pushover - Gatus/password
-  GTS_EAB_HMAC: op://Docker/Google Trust Services - EAB/resolver-01 hmac
-  GTS_EAB_KID: op://Docker/Google Trust Services - EAB/resolver-01 kid
-  TECHNITIUM_ADMIN_PASSWORD: op://Docker/Technitium - resolver-01/password
+  CF_DNS_API_TOKEN: kv:kv:hosts/resolver-01/cloudflare-traefik:password
+  CROWDSEC_AGENT_PASSWORD: kv:kv:cluster/crowdsec:resolver_01_machine_password
+  CROWDSEC_BOUNCER_API_KEY: kv:kv:cluster/crowdsec:bouncer_key_resolver_01
+  DEXD_TECHNITIUM_TOKEN: kv:kv:hosts/resolver-01/technitium-dexd:token
+  GATUS_HEARTBEAT_TOKEN: kv:kv:cluster/gatus:resolver_01_home_heartbeat_token
+  GATUS_PUSHOVER_KEY: kv:kv:cluster/pushover:userkey_todd
+  GATUS_PUSHOVER_TOKEN: kv:kv:shared/pushover-gatus:password
+  GTS_EAB_HMAC: kv:kv:hosts/resolver-01/google-trust-services-eab:hmac
+  GTS_EAB_KID: kv:kv:hosts/resolver-01/google-trust-services-eab:kid
+  TECHNITIUM_ADMIN_PASSWORD: kv:kv:hosts/resolver-01/technitium:password
 force_recreate: false
 reconciliation:
   enabled: true

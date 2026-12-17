@@ -124,6 +124,7 @@ F = [
     'chain=forward comment="public edge: public-edge to attic on builder" connection-state=new dst-address=10.1.20.27 dst-port=8080 in-interface=wg-public-edge protocol=tcp action=accept',
     'chain=forward comment=fasttrack connection-state=established,related action=fasttrack-connection',
     'chain=forward comment="accept established,related, untracked" connection-state=established,related,untracked action=accept',
+    'chain=forward comment="upstream dns: resolver-01 doco-cd to NAS OpenBao" connection-state=new dst-address=10.1.25.21 dst-port=443 in-interface=wg-resolver-01 protocol=tcp action=accept',
     'chain=forward comment="upstream dns: resolver-02 doco-cd to NAS OpenBao" connection-state=new dst-address=10.1.25.21 dst-port=443 in-interface=wg-resolver-02 protocol=tcp action=accept',
     'chain=forward comment="public edge: drop everything else" in-interface=wg-public-edge action=drop',
     'chain=forward comment="drop invalid" connection-state=invalid log=yes log-prefix=fwd-invalid action=drop',

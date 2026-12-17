@@ -38,6 +38,3 @@ all:
       wg_router_port: 51832
       wg_item: resolver-02 - Wireguard - MikroTik
       update_reboot_time: "04:00:00"
-      # doco-cd reads its secrets from OpenBao through the AppRole resolver-02
-      # (docker/resolver-02/README.md, "doco-cd and OpenBao"), not from 1Password.
-      dococd_openbao: true
