@@ -14,6 +14,7 @@ Agents log in with their own credential and policy `agent`, never with the owner
   with the CLI directly, no wrapper, writing the token to a file on tmpfs:
 
   ```sh
+  umask 077
   install -d -m 700 "$XDG_RUNTIME_DIR/bao-claude-code"
   secret-tool lookup service openbao account claude-code-secret-id |
     bao write -address=https://bao.greyrock.io -field=token auth/approle/login \

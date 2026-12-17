@@ -42,13 +42,17 @@ This plan is deleted when its last item is done.
   Stage 9, Ansible (2026-12-17, #1663 to #1675): every playbook reads OpenBao through
   `scripts/openbao/inject.py`, `mapping.py` refuses `op read` in `ansible/`, the owner's SSH
   public key is `ansible/todd.pub`; nothing was applied to a host.
+  Stage 10, agents (2026-12-17, #1677 to #1679, dotfiles #14): Claude Code logs in with its
+  own AppRole (`secret_id` in the workstation's KWallet), Hermes with Kubernetes auth, both
+  with policy `agent`, tested; the dotfiles read OpenBao; op-sa's token is off the workstation.
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
   `op-sa` goes away and agents use `bao` with their own AppRole; the dotfiles move too
   (#1562); agents may soft-delete and undelete, never destroy or change metadata (#1563); the
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
-  (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
+  (#1565). `claude-code`'s `secret_id` and tokens are bound to the workstation
+  (`10.1.10.15`) and todds-desktop (`10.1.10.20`) (owner, 2026-12-17, stage 10). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
   the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
   For stage 6 on resolver-02 and every later host (owner, 2026-12-17): the proven steps run
   without a go per step (the verify, the stage 1 network changes, the address probe, the
@@ -66,8 +70,7 @@ This plan is deleted when its last item is done.
   public-edge (#1610) and fluxer (#1613), each checked after the merge: doco-cd reads every
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
-- **Next step:** stage 10 (agents). Stage 9 is done (2026-12-17, tick below): no playbook
-  reads 1Password except the two break-glass `op document get … --vault OpenBao` reads.
+- **Next step:** stage 11 (off 1Password). Stage 10 is done (2026-12-17, ticks below).
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
   merge, start the new one), never a poll that mixes references; the audit log (path,
@@ -95,23 +98,30 @@ This plan is deleted when its last item is done.
     parallel calls time out while one prompt is open. Batch every 1Password read into one
     `copy_items.py verify` call and say just before it runs (owner: too many prompts while he
     works).
-- **For stage 10 (agents), handoff:**
-  - Claude Code's AppRole `claude-code` exists with policy `agent`; it has no `secret_id`
-    (Auth and policies). Making one writes to the NAS OpenBao, so it runs with the owner's
-    token after a go; the `role_id` and `secret_id` go into the workstation keyring, never a
-    file in the repository. The tests (destroy, metadata put and `kv/admin/` denied; write,
-    soft-delete, undelete allowed) need a scratch path, removed by soft-delete.
-  - `op-sa` is still the default of `mapping.py` (`load_titles`, five `op item list` calls per
-    run, titles only) and `copy_items.py`, as `scripts/openbao/README.md` says, and appears in
-    `docs/backups/restore-from-r2.md`. Its token's removal from the workstation is the
-    owner's step.
-  - Docs that still read 1Password: `docs/backups/restore-from-r2.md` (`op read` of the
-    R2 keys and of the OpenBao backups' age key, which stays only in 1Password: an OpenBao
-    backup cannot depend on OpenBao), `docker/fluxer/README.md`'s restore (`op read` of
-    `Fluxer Backups - age`, copied to `kv/workstation/fluxer-backups-age`); search again
-    before the item is ticked.
-  - The dotfiles live in `greyrock-labs/dotfiles`, not here; `chezmoi apply` runs with the
-    owner's login only.
+- **For stage 11 (off 1Password), handoff:**
+  - Agents read OpenBao only with their own login (`.agents/instructions/openbao.instructions.md`):
+    Claude Code's token is in `$XDG_RUNTIME_DIR/bao-claude-code/token`, passed as `BAO_TOKEN`;
+    `~/.vault-token` is the owner's. todds-desktop is bound but has no `secret_id` yet: one is
+    made there, with the owner's token and go, when Claude Code first needs OpenBao on it.
+  - What still reads 1Password on purpose: the break-glass `op document get … --vault OpenBao`
+    reads (playbooks, `scripts/openbao/`), the userpass fallback login, the NAS OpenBao restore
+    (its R2 keys `Docker/Cloudflare - R2 - OpenBao Backups` and `Docker/OpenBao Backups - age`,
+    `docs/backups/restore-from-r2.md` step 1), and `copy_items.py` (the owner's `op`).
+    `mapping.py` reads no 1Password and refuses `onepassword-connect` references.
+  - Search again for automated consumers (stage 11's first item), including the other Forgejo
+    repositories, which stage 1 did not search; the dotfiles now use `bao` only (the 1Password
+    app stays for its SSH agent).
+  - `~/.claude/CLAUDE.md` (the owner's own) still tells agents to use `op-sa`; the owner's to
+    change.
+- **Learned in stage 10, still useful:**
+  - The login token file needs `umask 077` (it was 644 the first time; the documented command
+    now sets it). A `bao` call without `BAO_TOKEN` silently uses `~/.vault-token`, the
+    owner's login.
+  - A KV v2 `bao kv delete` without `-versions` soft-deletes only the latest version; removing
+    a path by soft-delete needs every version (`-versions=1,2,…`).
+  - Outside the repository `bao` is the mise shim, which has no version unless a global config
+    sets one: the dotfiles add `openbao` to the global mise tools. `chezmoi init` regenerates the
+    config after `.chezmoi.toml.tmpl` changes.
 - **Learned in stage 8, still useful:** `scripts/openbao/talos_render_check.sh BASE` compares
   every node's render at a ref with the working tree's by hash (BASE `9cf47ffb` is the last
   `op inject` one and reads no OpenBao); each OpenBao-backed render reads `kv/data/admin/talos`
@@ -128,10 +138,9 @@ This plan is deleted when its last item is done.
     (`providers/v1/vault/client_push.go`, `client_get.go`).
   - Logins: the owner logs in with
     `env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao login -no-print -method=oidc role=owner-cli callbackmode=direct`
-    or the userpass fallback (`scripts/openbao/README.md`, "Owner logins"). Agents have no
-    OpenBao credential until stage 10 (the `claude-code` AppRole exists, no `secret_id`):
-    making a host's `secret_id`, and anything else that writes to the NAS OpenBao, runs with
-    the owner's token. On 2026-12-17 the owner let the agent use the OIDC login in
+    or the userpass fallback (`scripts/openbao/README.md`, "Owner logins"). Agents log in with
+    their own credential and policy `agent` (stage 10); making a host's `secret_id`, and
+    anything else beyond the agent policy, runs with the owner's token. On 2026-12-17 the owner let the agent use the OIDC login in
     `~/.vault-token` for the copy and for each stage 6 host; ask again per task, checking its
     `ttl` first.
   - `kv/` holds 1Password as it was on 2026-12-17, each path at version 1. 1Password stays
@@ -141,9 +150,7 @@ This plan is deleted when its last item is done.
     never overwrites, so the owner writes the new value (a new version) after a go.
   - The owner's own `op` authorizes once per shell while 1Password is unlocked, not per call,
     and does not spend the service accounts' daily requests: the copy and the verify (about
-    230 requests) used it. `op-sa` shares the Families account's 1,000 requests a day with
-    the other service accounts (the doco-cd ones no longer read since stage 6); keep bulk
-    reads off it.
+    230 requests) used it. `op-sa` is gone from the workstation (stage 10).
   - Live now: `kv/` KV v2 with `max_versions=100` and the 130 paths; policies `owner`,
     `agent`, `external-secrets`, `host-<host>` (7), `openbao-snapshot`; auth `approle/`
     (seven hosts, `claude-code`) and `kubernetes/` (roles `external-secrets`, `hermes`).
@@ -1277,12 +1284,26 @@ For each host:
 
 ### 10. Agents
 
-- [ ] Claude Code: its own AppRole credential, created for it and stored in the keyring; the
+- [x] Claude Code: its own AppRole credential, created for it and stored in the keyring; the
       `bao` CLI used directly, with a documented login command (no wrapper); `op-sa` and its
       token removed from the workstation (owner, 2026-12-16); the agent
       policy tested: reads, writes, soft-deletes and undeletes on `kv/`; cannot read `kv/admin/`,
       destroy a version, delete metadata or change `max_versions`
-- [ ] Dotfiles (`greyrock-labs/dotfiles`, chezmoi): `[secret] command = "bao"` in place of
+      - 2026-12-17, #1677 (merge `fd6a7643`). After the owner's go, with his OIDC
+        token (`ttl` 4485 s): `apply.py plan` showed only `auth/approle/role/claude-code`
+        `secret_id_bound_cidrs` and `token_bound_cidrs` `[]` -> `10.1.10.15`, `10.1.10.20`;
+        `apply.py roles` applied it and planned no change after. One `secret_id` made; it and
+        the `role_id` went straight into KWallet (`secret-tool`, 36 bytes each), nothing
+        printed. The documented login gave a token with `agent`, ttl 3599 s, bound to both
+        addresses. On `kv/scratch/claude-code-stage10` with that token, 16 of 16 as expected:
+        write v1 and v2, read, metadata read, soft-delete v2 and undelete v2 allowed; destroy,
+        `metadata put -max-versions=1`, `metadata delete`, and read, list, metadata read,
+        delete, undelete and write under `kv/admin/` refused (403). The path was then
+        soft-deleted (versions 1 and 2, neither destroyed). The audit log shows every request
+        from `10.1.10.15` with policies `agent`, `default`, and `permission denied` on each
+        refused one. op-sa's KWallet token was removed by the owner (lookup returns 0 bytes);
+        the `~/.local/bin/op-sa` wrapper is on stage 11's cleanup list.
+- [x] Dotfiles (`greyrock-labs/dotfiles`, chezmoi): `[secret] command = "bao"` in place of
       `[onepassword]`; every `onepasswordRead` replaced by `secretJSON` on `kv/workstation/`
       (the mise GitHub token, in both `config.toml.tmpl`'s `credential_command` and
       `secrets.env.toml.tmpl`); the sops age keys from `kv/admin/sops-age-keys`;
@@ -1290,13 +1311,39 @@ For each host:
       runs with the owner's OpenBao login, never an agent's: the agent policy cannot read
       `kv/admin/`, so an agent cannot render the age keys, by design. The owner's
       `chezmoi apply --dry-run` shows no change to the rendered files
-- [ ] Hermes: a token through Kubernetes auth with the agent policy (its service account bound
+      - [x] 2026-12-17, dotfiles #14 (merge `ba4e276`); the public key is
+        `.personal.ssh_public_key` (equal by hash to `ansible/todd.pub`), `openbao` a global
+        mise tool, the service-account mode gone. Rendered against a scratch config,
+        `~/.config/git/config` and `~/.ssh/allowed_signers` were identical by hash;
+        `kv/workstation/github-mise` equal by hash to the rendered `secrets.env.toml`. The
+        owner ran `chezmoi init`, `chezmoi apply ~/.config/mise/config.toml` and
+        `chezmoi status`: only `.config/kwinrulesrc` (KDE's own edits, from dotfiles #12) and
+        the mise-packages script (keyed to `config.toml.tmpl`'s hash) listed; no secret-bearing
+        file (age keys, `secrets.env.toml`, git config, `allowed_signers`, the sudo-key script)
+        differs. The owner then ran `chezmoi apply`: `keys.txt` and `secrets.env.toml` kept
+        their 2026-12-15 modification times (equal, not rewritten), mise's `credential_command`
+        is `bao`, and `bao` runs outside the repository.
+- [x] Hermes: a token through Kubernetes auth with the agent policy (its service account bound
       to `system:auth-delegator`); its PVC has no 1Password access to replace (stage 1)
-- [ ] `.agents/instructions/openbao.instructions.md`: when an agent may write or delete, and
-      what it reports after each (path, version, and how to undo it)
-- [ ] Docs and commands that read 1Password (`op-sa` in `docs/backups/restore-from-r2.md` and
+      - 2026-12-17, #1678 (merge `b66bdc4f`): Kustomization applied that revision, HelmRelease
+        upgraded, pod ready with the projected token at `/mnt/secrets/openbao/token` and
+        `BAO_ADDR`. `openbao = "2.7.3"` added to the PVC's `/opt/data/shared/mise.toml` and
+        installed. From the pod: login with `agent`, ttl 3600, renewable; metadata read of
+        `kv/cluster/kopiur` allowed, `kv/admin/talos` refused (403); the audit log shows them
+        from `10.1.20.10` with `agent`.
+- [x] `.agents/instructions/openbao.instructions.md`: when an agent may write or delete, and
+      what it reports after each (path, version, and how to undo it): #1677, Hermes' login
+      #1678, `umask 077` in this tick's PR
+- [x] Docs and commands that read 1Password (`op-sa` in `docs/backups/restore-from-r2.md` and
       `docker/dns-01/README.md`, `op read` in `docker/fluxer/README.md`'s restore, others found
       by search) changed to `bao`
+      - 2026-12-17, #1679 (merge `68c435d3`): `mapping.py` reads no 1Password (refuses
+        `onepassword-connect`), `copy_items.py` defaults to the owner's `op`, the R2 restore and
+        Fluxer restore read `bao`, the three EAB-key commands write
+        `kv/hosts/<host>/google-trust-services-eab`. After the merge `mapping.py --check` and
+        `host_policies.py --check` passed on main. A search afterwards found only break-glass
+        reads (the OpenBao restore's R2 keys and age key, the userpass fallback, `op document`
+        of the `OpenBao` vault) and `copy_items.py`.
 
 ### 11. Off 1Password
 
@@ -1315,7 +1362,10 @@ For each host:
         their tokens (`Infrastructure/1Password - Doco-CD - <host>`, the Connect credentials and
         token) deleted
   - [ ] op-sa's token removed from the workstation (stage 10) and the Connect bootstrap secret
-        from the cluster (stage 7), if either is still there
+        from the cluster (stage 7), if either is still there; op-sa's token is gone (2026-12-17),
+        its wrapper `~/.local/bin/op-sa` is still there
+  - [ ] The NAS OpenBao: `kv/scratch/claude-code-stage10`'s metadata (both versions
+        soft-deleted in stage 10; `bao kv metadata delete` with the owner's login)
 - [ ] Docs: CLAUDE.md/AGENTS.md secrets section, the add-app and add-docker-app skills,
       `docs/platform.md`, `docs/operations.md`, READMEs; every `op://` left in the repository
       is in break-glass instructions only
