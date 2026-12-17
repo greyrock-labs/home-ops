@@ -8,7 +8,7 @@ spec:
   refreshInterval: 30m
   secretStoreRef:
     kind: ClusterSecretStore
-    name: onepassword-connect
+    name: openbao
   target:
     name: forgejo-kanidm-provision
     template:
@@ -20,7 +20,7 @@ spec:
   data:
     - secretKey: privateKey
       remoteRef:
-        key: Forgejo - Kanidm Provision - Flux
+        key: cluster/forgejo-kanidm-provision-flux
         property: private_key
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/gitrepository_v1.json

@@ -8,22 +8,22 @@ spec:
   refreshInterval: 12h
   secretStoreRef:
     kind: ClusterSecretStore
-    name: onepassword-connect
+    name: openbao
   target:
     name: kanidm-backup-secret
     creationPolicy: Owner
   data:
     - secretKey: AWS_ACCESS_KEY_ID
       remoteRef:
-        key: TrueNAS S3 - kanidm
+        key: cluster/truenas-s3-kanidm
         property: username
     - secretKey: AWS_SECRET_ACCESS_KEY
       remoteRef:
-        key: TrueNAS S3 - kanidm
+        key: cluster/truenas-s3-kanidm
         property: password
     - secretKey: encryption-key
       remoteRef:
-        key: Kanidm
+        key: cluster/kanidm
         property: backup_encryption_key
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kaniop.rs/kanidmbackuprepository_v1alpha1.json
