@@ -77,16 +77,16 @@ doco-cd updates itself: the `name: doco-cd` document in each `.doco-cd.yaml` dep
 at the next poll. With `container_name` set it uses the `applier` strategy, a short restart per
 update. Ansible only bootstraps doco-cd on a new host. Each host has its own
 doco-cd credentials and its own API key and webhook secret (`api_secret_<host_>` and
-`webhook_secret_<host_>` in the `Doco-CD` item). The nas, dns-01, dns-02, resolver-01, resolver-02 and public-edge read their secrets from OpenBao
-through their own AppRoles ([docker/nas/README.md](../docker/nas/README.md#doco-cd-and-openbao),
+`webhook_secret_<host_>` in the `Doco-CD` item). The nas, dns-01, dns-02, resolver-01, resolver-02,
+public-edge and fluxer read their secrets from OpenBao through their own AppRoles
+([docker/nas/README.md](../docker/nas/README.md#doco-cd-and-openbao),
 [docker/dns-01/README.md](../docker/dns-01/README.md#doco-cd-and-openbao),
 [docker/resolver-01/README.md](../docker/resolver-01/README.md#doco-cd-and-openbao),
 [docker/resolver-02/README.md](../docker/resolver-02/README.md#doco-cd-and-openbao),
-[docker/public-edge/README.md](../docker/public-edge/README.md#doco-cd-and-openbao)); the other
-hosts still use a 1Password service account `1Password - Doco-CD - <host>` (in `Infrastructure`)
-with read access to only the vaults their `.doco-cd.yaml` uses, until they move
-([docs/plan.md](plan.md), stage 6). tailscale-exit-01's and scrypted-worker's stacks read no secrets, so their doco-cd runs
-without a 1Password token.
+[docker/public-edge/README.md](../docker/public-edge/README.md#doco-cd-and-openbao),
+[docker/fluxer/README.md](../docker/fluxer/README.md#doco-cd-and-openbao)); no doco-cd reads
+1Password. tailscale-exit-01's and scrypted-worker's stacks read no secrets, so their doco-cd
+has no secret provider.
 
 ### Hosts (`ansible/`)
 

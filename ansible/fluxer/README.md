@@ -4,7 +4,7 @@ fluxer is a RackNerd VPS (Dallas, 192.3.55.67) that runs Fedora IoT. It runs Flu
 `fluxer.cadshosting.com`, with doco-cd, CrowdSec, Caddy and node-exporter, from
 `docker/fluxer/` ([README](../../docker/fluxer/README.md)). Public traffic does not go through
 home; the WireGuard tunnel `wg-home` to office-gw carries only Prometheus's scrape of
-node-exporter.
+node-exporter and doco-cd's requests to the NAS's OpenBao.
 
 ## Files
 
@@ -28,8 +28,9 @@ Before you start:
 
   The command changes the item only when `gcloud` succeeded and both values are present.
   gcloud also prints the new key on stderr; `2>/dev/null` keeps it off the terminal.
-- The doco-cd service account (`Infrastructure/1Password - Doco-CD - fluxer`) must be valid and
-  read `Docker` and `Infrastructure - Automation`.
+- doco-cd reads OpenBao: the playbook places fluxer's AppRole credentials from
+  `kv/admin/approle/fluxer`, so run it with your OpenBao login
+  ([docker/fluxer/README.md](../../docker/fluxer/README.md#doco-cd-and-openbao)).
 - Take a backup and check it ([Backups](../../docker/fluxer/README.md#backups)). Stop doco-cd
   first, so it does not start Fluxer again, then stop Fluxer once the sweep has uploaded the
   archive, so nothing changes after it:
@@ -166,9 +167,10 @@ After a reinstall or a change to the stacks:
   with host networking and `NET_ADMIN`, as on public-edge. Its key is registered on the
   cluster's LAPI, not here.
 - `wg-home` (`10.254.46.2/32`) dials office-gw's `wg-fluxer` on port 51833 at
-  `home-wan.greyrock.io`. Only the router and kerfuffle are routed through it. It is in
-  firewalld's `wg-home` zone, which accepts only node-exporter (9100) from kerfuffle; office-gw
-  drops anything new that fluxer starts towards home.
+  `home-wan.greyrock.io`. Only the router, kerfuffle and the NAS's OpenBao (`10.1.25.21`) are
+  routed through it. It is in firewalld's `wg-home` zone, which accepts only node-exporter
+  (9100) from kerfuffle; office-gw drops anything new that fluxer starts towards home, except
+  tcp/443 to OpenBao ("fluxer: fluxer doco-cd to NAS OpenBao").
 - DNS is Quad9, set in the static network configuration. Nothing on the host depends on home DNS.
 - A systemd timer refreshes the GeoIP country blocks at boot and every Sunday.
 - The host follows the `quay.io/fedora/fedora-iot:44` tag. rpm-ostreed stages updates daily,

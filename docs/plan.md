@@ -749,6 +749,15 @@ For each host:
         one `secret_id` (one accessor on the role), stored both in
         `kv/admin/approle/public-edge` (version 1) and placed `openbao-approle/role_id` and
         `secret_id` (100:1000, 0400; directories 0700), equal to the stored values by hash.
+      - fluxer: public-edge's block in `ansible/fluxer/playbook.yaml`, with
+        `openbao_approle: fluxer` and `dococd_config_dir` in the play vars;
+        `Infrastructure/1Password - Doco-CD - fluxer`, `doco_1pw_sa_token` and the `1pw_token`
+        secret item are gone. With fluxer moved no doco-cd reads 1Password. `host-fluxer`
+        unchanged (`host_policies.py --check` and `mapping.py --check` passed after the move).
+        The `openbao-agent` tag, run with the owner's OIDC token after his go (2026-12-17), made
+        one `secret_id` (one accessor on the role), stored both in `kv/admin/approle/fluxer`
+        (version 1) and placed `openbao-approle/role_id` and `secret_id` (100:1000, 0400;
+        directories 0700), equal to the stored values by hash.
 - [ ] OpenBao Agent beside doco-cd in `.doco-cd/docker-compose.app.yaml` (its own stack, so
       it needs no external secrets), writing the token file doco-cd reads
       - nas (2026-12-17, #1594): `doco-cd-openbao-agent` (OpenBao 2.7.3, `bao agent` as the
@@ -786,6 +795,10 @@ For each host:
         address, checked before the change (2026-12-17) with a throwaway container on `edge`
         (403 probe) and the audit log: `10.254.45.2`, the tunnel address the role is bound to;
         so both stay on `edge`.
+      - fluxer: public-edge's compose file with `fluxer` paths, names and address, the
+        `networks:` block kept (doco-cd on `edge`). The source address, checked before the
+        change (2026-12-17) with a throwaway container on `edge` (403 probe) and the audit log:
+        `10.254.46.2`, the tunnel address the role is bound to; so both stay on `edge`.
 - [ ] `SECRET_PROVIDER: openbao`, `SECRET_PROVIDER_SITE_URL`, the token file; every `op://`
       in `.doco-cd.yaml` replaced by its `kv:` reference
       - nas (2026-12-17, #1594): all 12 references; `mapping.py` now traces a moved `kv:`
@@ -819,6 +832,10 @@ For each host:
         `kv/shared/pushover-gatus`). Before the change (2026-12-17), `copy_items.py verify --op
         op` on its 7 items (the 6 its `.doco-cd.yaml` names and `Infrastructure/Doco-CD`): 22
         paths `same`, no `DIFFERS`, exit 0.
+      - fluxer: all 6 references (`kv/hosts/fluxer/*`, `kv/cluster/crowdsec`,
+        `kv/shared/public-edge-acme`). Before the change (2026-12-17), `copy_items.py verify
+        --op op` on its 5 items (the 4 its `.doco-cd.yaml` names and `Infrastructure/Doco-CD`):
+        21 paths `same`, no `DIFFERS`, exit 0.
 - [ ] VPS only: tunnel `AllowedIPs`, public-edge's route, router firewall and `extra_hosts`,
       as listed in stage 1
       - resolver-02 (2026-12-17, after the owner's go): on office-gw the forward accept
@@ -844,6 +861,15 @@ For each host:
         HTTPS answered through the VPS again (git 200, idm 303). `extra_hosts` in the compose
         file. The generator also lists "public edge: public-edge to attic on builder", which the
         router does not have; left as it is.
+      - fluxer (2026-12-17): on office-gw the forward accept "fluxer: fluxer doco-cd to NAS
+        OpenBao" (new tcp/443 to `10.1.25.21` from `wg-fluxer`) placed right before "fluxer:
+        drop new from wg-fluxer"; `10.1.25.21/32` in `AllowedIPs` in `wg-home.conf.j2`
+        (`--tags wireguard`; wg-quick adds the route): `wg show` lists it, the handshake renewed
+        after the restart, the route to it leaves `wg-home` from `10.254.46.2`, and Prometheus
+        scraped `fluxer.internal.greyrock.io:9100` with `up` 1 right after the restart.
+        `extra_hosts` in the compose file. `gen_office_gw.py` has no `wg-fluxer` at all (no
+        interface, address, input accept or drop), so the new accept is not in it either; left
+        for the owner rather than half added.
 - [ ] Checked: every stack deploys on the next poll, no container recreated, doco-cd logs no
       secret errors
       - nas (2026-12-17): the 10 containers before the cutover kept their IDs (Docker events:
