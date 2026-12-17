@@ -36,6 +36,9 @@ This plan is deleted when its last item is done.
   (#1650): 1Password Connect and its bootstrap secret removed.
   Stage 7's second and third items (2026-12-17, the ticks under stage 7): every app
   ExternalSecret and every PushSecret uses `openbao`, each checked by hash after its merge.
+  Stage 8, Talos (2026-12-17, #1654): `.justfile`'s `template` recipe renders through
+  `scripts/openbao/inject.py`, the templates reference `kv:kv:admin/talos:<key>`, and
+  kerfuffle's render is unchanged by hash; nothing was applied to a node.
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
@@ -60,8 +63,9 @@ This plan is deleted when its last item is done.
   public-edge (#1610) and fluxer (#1613), each checked after the merge: doco-cd reads every
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
-- **Next step:** stage 8 (Talos: `.justfile`'s `op inject` replaced by the inject tool).
-  Stage 7 is done (2026-12-17, ticks below): nothing in the cluster reads 1Password.
+- **Next step:** stage 9 (Ansible: every `op read` in `ansible/` replaced). Stage 8 is done
+  (2026-12-17, ticks below): Talos rendering reads OpenBao, nothing in `kubernetes/` reads
+  1Password.
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
   merge, start the new one), never a poll that mixes references; the audit log (path,
@@ -70,23 +74,39 @@ This plan is deleted when its last item is done.
   the OpenBao accept), reported to the owner 2026-12-17 and left; its "public edge:
   public-edge to attic on builder", which the router does not have, also left. A
   `mapping.py --check` failed once inside its `flate build` (exit 1) and passed on a rerun.
-- **For stage 8 (Talos), background:**
-  - `.justfile`'s `template` recipe is `minijinja-cli "{{ file }}" {{ args }} | op inject`;
-    `kubernetes/talos/mod.just` renders the node configs through it (`cluster.yaml.j2`, the
-    role's `<role>.yaml.j2`, `nodes/<role>/<node>.yaml.j2`, patched with `talosctl
-    machineconfig patch`) and the schematic. The `op://` references are in `cluster.yaml.j2`
-    (6) and `controlplane.yaml.j2` (10), 14 distinct, all in 1Password `Infrastructure/talos`,
-    copied to `kv/admin/talos` (`scripts/openbao/mapping.yaml` gives each key).
-  - `scripts/openbao/inject.py` is the replacement (`kv:kv:<path>:<key>` references, each path
-    read once, no output if any is missing; README "Rendering Talos"). The
-    `kubernetes/bootstrap/` kustomize step that also used `just template` is gone (#1650).
-  - `kv/admin/talos` is readable only with the owner's login (of `kv/admin/`, only the two
-    Kanidm paths are open to External Secrets), so comparing a node's old render with its new
-    one by hash (never printed, never written to a file in the repository) needs both of his
-    logins: his `op` (1Password unlocked) for the old render through `op inject`, his OpenBao
-    token for the new one through `inject.py`. His stage 7 permission for `~/.vault-token`
-    ended with stage 7: ask before using it, `ttl` first.
-  - Stage 8's check: every node's render unchanged (by hash), so no node needs an apply.
+- **For stage 9 (Ansible), handoff:**
+  - Seven playbooks contain ten `ansible.builtin.shell` tasks that call `op read`: nine loops
+    over `item` or `item.key`, plus a standalone Technitium admin-password read in
+    `dns-upstream` (templated from `inventory_hostname`). The playbooks are `ansible/dns`,
+    `dns-upstream`, `fluxer`, `nas`, `public-edge`, `scrypted-worker` and `tailscale-exit-01`.
+    `mapping.py`'s `ansible_refs` renders those references per inventory host and
+    `mapping.yaml` gives each one's `kv/` path and key (`kv/ansible/<host>/…`,
+    `kv/hosts/<host>/…`, or a shared path).
+  - The `op read` loops read items in `Infrastructure`, `Docker`, `Developer` and `Kubernetes`
+    (doco-cd's API and webhook secrets, the owner's SSH public key, WireGuard keys, a Gatus
+    token, Scrypted's cluster secret). The break-glass files are
+    read differently, with `op document get … --vault OpenBao` (the dns playbook's
+    `openbao-unseal` tag, the nas playbook's `openbao` tag): they are not `op read`s, stay in
+    the `OpenBao` vault, and those tags run only by the owner (stage 2); agents never read it.
+    Both recovery runs must keep working while the main OpenBao is down: the ordinary secret
+    reads and fact setup are tagged `always` today, so moving them to OpenBao has to scope
+    them away from `--tags openbao` (nas) and `--tags openbao-unseal` (dns).
+  - `mapping.py`'s `ansible_refs` accepts only `op read 'op://…'`; it needs the same treatment
+    `docker_refs` and `talos_refs` got (a moved reference read back through `mapping.yaml`)
+    before the first playbook moves, or `mapping.py --check` fails.
+  - Stage 9's checks are two: each moved reference's value compared by hash between
+    1Password and OpenBao (read-only, never printed), since a consumer that check mode skips
+    (the Technitium login's `uri`, for one) proves nothing; and each playbook's `--check` run
+    showing no change on its host. They need the owner's OpenBao login (the agent credential
+    is not issued until stage 10) and, for the 1Password side, his `op`; ask how they run and
+    before using `~/.vault-token` (`ttl` first). Ansible runs are by hand, as written. An
+    agent's `--check` run skips `openbao-unseal` on dns and `openbao` on nas (their document
+    reads set `check_mode: false`); only the owner runs checks that include those tags.
+- **Learned in stage 8, still useful:** `scripts/openbao/talos_render_check.sh BASE` compares
+  every node's render at a ref with the working tree's by hash (BASE `9cf47ffb` is the last
+  `op inject` one and reads no OpenBao); each OpenBao-backed render reads `kv/data/admin/talos`
+  twice (cluster and role template).
+  `mapping.py` now refuses an `op://` reference in the Talos templates.
 - **General, still useful:**
   - The NAS OpenBao audit log is read on the NAS (`/usr/bin/ssh nas.internal.greyrock.io`,
     `sudo -n jq` on `/mnt/tank/apps/openbao/audit/audit.log`), only time, type,
@@ -1194,9 +1214,20 @@ For each host:
 
 ### 8. Talos
 
-- [ ] `.justfile`'s `op inject` replaced by the inject tool; the templates' `op://` references
-      replaced
-- [ ] The render of every node is unchanged (compared by hash, never printed)
+- [x] `.justfile`'s `op inject` replaced by the inject tool; the templates' `op://` references
+      replaced: 2026-12-17, #1654 (merge `a49611c5`). The `template` recipe pipes into
+      `scripts/openbao/inject.py`; the 16 references (6 in `cluster.yaml.j2`, 10 in
+      `controlplane.yaml.j2`) are `kv:kv:admin/talos:<key>`; `mapping.py` traces them through
+      `mapping.yaml` and refuses `op://` there; the bootstrap runbooks say OpenBao must be up
+      and unsealed first (userpass while Kanidm is down; a lost NAS OpenBao restored from R2
+      with the bucket keys in 1Password). After the merge `mapping.py --check` and
+      `host_policies.py --check` passed. Kritika 3/5 (seven findings, all fixed), 3/5 (one, the
+      snapshot fetch on a lost NAS, fixed), then 4/5 with none; each answered on its thread.
+- [x] The render of every node is unchanged (compared by hash, never printed): 2026-12-17,
+      `talos_render_check.sh 9cf47ffb` on main after the merge, kerfuffle (the only node):
+      16120 bytes both sides, 0 unresolved, `same`; the same before the merge. The audit log
+      shows 6 reads of `kv/data/admin/talos` (19:03 to 19:12 UTC, three renders), all from
+      `10.1.10.15` with `default,owner`, none refused. Nothing was applied to a node.
 
 ### 9. Ansible
 
