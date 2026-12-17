@@ -129,7 +129,9 @@ key exchange.
 
 External Secrets (`external-secrets/`) reads 1Password through 1Password Connect, via the
 `ClusterSecretStore` `onepassword-connect`. Every app secret is an `ExternalSecret`; values
-never appear in Helm values or in Git.
+never appear in Helm values or in Git. A second store, `openbao` (`external-secrets/openbao/`),
+reads OpenBao's `kv/` on the NAS through Kubernetes auth, role `external-secrets`; the
+ExternalSecrets move to it in stage 7 of [the OpenBao plan](plan.md).
 
 ## Storage
 

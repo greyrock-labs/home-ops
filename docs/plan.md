@@ -45,12 +45,16 @@ This plan is deleted when its last item is done.
   Kritika pass, the `doco-cd` tag and doco-cd restarts); anything risky or outside that pattern
   (a `DIFFERS` value, a failed check, a change beyond the host's pattern) is still stated and
   waits for his go.
-- **In flight:** none. Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
+- **In flight:** stage 7's first item: the `openbao` ClusterSecretStore, the
+  `external-secrets-auth-delegator` ClusterRoleBinding and a test ExternalSecret
+  (`kv/cluster/tmdb`, key `credential`) and PushSecret (throwaway `kv/cluster-push/openbao-test`,
+  key `value`) in `kubernetes/apps/external-secrets/openbao/`; the test resources and the
+  throwaway path are removed once checked. Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
   (#1594), dns-02 (#1597), dns-01 (#1601), resolver-02 (#1604), resolver-01 (#1606),
   public-edge (#1610) and fluxer (#1613), each checked after the merge: doco-cd reads every
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
-- **Next step:** stage 7, the cluster, in a new session.
+- **Next step:** check stage 7's first item after its merge, then remove the test.
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
   merge, start the new one), never a poll that mixes references; the audit log (path,
