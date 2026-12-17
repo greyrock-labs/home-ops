@@ -24,21 +24,18 @@ names (labels only) the fields it leaves behind.
 Sources: docker/*/.doco-cd.yaml (op:// references, and kv: ones of a host already moved, traced
 back through the committed mapping.yaml), the playbooks' kv: references given to inject.py
 (rendered per inventory host, traced back the same way; `op read` there is refused), kubernetes/talos/*.j2, the ExternalSecrets and PushSecrets as flate renders
-them (onepassword-connect references, and openbao ones of a namespace already moved, traced
-back through the committed mapping.yaml like the kv: ones), and EXTRA below. Item vaults for ExternalSecrets follow the onepassword-connect store's
-priority (Kubernetes, then Infrastructure - Automation), so the generator needs the item titles
-of those vaults: `--titles FILE` (JSON lines {vault: [titles]}) or, without it, `op item list`
-through OP (default op-sa), titles only.
+them (openbao references, traced back through the committed mapping.yaml like the kv: ones; a
+onepassword-connect reference is refused, since that store was removed in stage 7), and EXTRA
+below. It reads nothing from 1Password.
 
 Usage, from the repository root:
-  scripts/openbao/mapping.py [--titles FILE] [--externalsecrets FILE] [--check]
+  scripts/openbao/mapping.py [--externalsecrets FILE] [--check]
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import subprocess
 import sys
@@ -52,7 +49,6 @@ REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "scripts/openbao/mapping.yaml"
 STORE = "onepassword-connect"
 BAO_STORE = "openbao"
-STORE_VAULTS = ["Kubernetes", "Infrastructure - Automation"]
 
 # Fixed paths under kv/admin/ (docs/plan.md, "Restricted paths"): no agent policy reads them.
 ADMIN = {
@@ -238,16 +234,13 @@ def talos_refs(refs: Refs) -> None:
             refs.add(*origin, "talos", origin_file)
 
 
-def store_vault(item: str, vaults: dict[str, set[str]]) -> str:
-    for v in STORE_VAULTS:
-        if item in vaults.get(v, set()):
-            return v
-    sys.exit(f"ExternalSecret item {item!r} is in none of {STORE_VAULTS}")
+def removed_store(name: str) -> None:
+    sys.exit(f"{name}: {STORE} was removed (stage 7); reference the {BAO_STORE} store")
 
 
-def cluster_refs(refs: Refs, objects: list[dict], vaults: dict[str, set[str]]) -> None:
-    """onepassword-connect references by item title; openbao ones (moved in stage 7, ExternalSecrets
-    and PushSecrets) by kv path, read back through the committed mapping so it stays as copied."""
+def cluster_refs(refs: Refs, objects: list[dict]) -> None:
+    """openbao references (ExternalSecrets and PushSecrets, moved in stage 7) by kv path, read back
+    through the committed mapping so it stays as copied; onepassword-connect ones are refused."""
     moved = moved_refs()
 
     def bao(name: str, path: str, key: str) -> tuple[str, str, str]:
@@ -264,8 +257,7 @@ def cluster_refs(refs: Refs, objects: list[dict], vaults: dict[str, set[str]]) -
                 store = ((d.get("sourceRef") or {}).get("storeRef") or {}).get("name", default)
                 r = d["remoteRef"]
                 if store == STORE:
-                    item = r["key"]
-                    refs.add(store_vault(item, vaults), item, r.get("property") or "password", "cluster", name)
+                    removed_store(name)
                 elif store == BAO_STORE:
                     if not r.get("property"):
                         sys.exit(f"{name}: an openbao reference without property returns the whole secret")
@@ -281,7 +273,7 @@ def cluster_refs(refs: Refs, objects: list[dict], vaults: dict[str, set[str]]) -
                     sys.exit(f"{name}: a dataFrom without extract is not mapped")
                 item = d["extract"]["key"]
                 if store == STORE:
-                    refs.add(store_vault(item, vaults), item, "*", "cluster", name)
+                    removed_store(name)
                 else:
                     refs.add(*bao(name, item, "*"), "cluster", name)
         elif o["kind"] == "PushSecret":
@@ -291,8 +283,7 @@ def cluster_refs(refs: Refs, objects: list[dict], vaults: dict[str, set[str]]) -
             for d in spec.get("data") or []:
                 r = d["match"]["remoteRef"]
                 if STORE in stores:
-                    item = r["remoteKey"]
-                    refs.add(store_vault(item, vaults), item, r.get("property") or "password", "push", name)
+                    removed_store(name)
                 elif BAO_STORE in stores:
                     if not r.get("property"):
                         sys.exit(f"{name}: an openbao push without property replaces the whole secret")
@@ -353,20 +344,6 @@ def build(refs: Refs) -> dict:
     return {"items": items, "external_secrets_targets": sorted(pushed)}
 
 
-def load_titles(path: str | None, op: str) -> dict[str, set[str]]:
-    vaults: dict[str, set[str]] = {}
-    if path:
-        for line in Path(path).read_text().splitlines():
-            for v, titles in json.loads(line).items():
-                vaults[v] = set(titles)
-        return vaults
-    for v in ["Kubernetes", "Infrastructure - Automation", "Docker", "Infrastructure", "Developer"]:
-        out = subprocess.run([op, "item", "list", "--vault", v, "--format", "json"],
-                             check=True, capture_output=True, text=True).stdout
-        vaults[v] = {i["title"] for i in json.loads(out)}
-    return vaults
-
-
 def render_cluster(path: str | None) -> list[dict]:
     if path:
         return json.loads(Path(path).read_text())
@@ -389,18 +366,15 @@ HEADER = """\
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--titles", help="JSON lines {vault: [titles]}; default: op item list")
     ap.add_argument("--externalsecrets", help="flate's JSON render of ExternalSecrets and PushSecrets")
-    ap.add_argument("--op", default=os.environ.get("OP", "op-sa"))
     ap.add_argument("--check", action="store_true", help="fail if mapping.yaml is not current")
     args = ap.parse_args()
 
-    vaults = load_titles(args.titles, args.op)
     refs = Refs()
     docker_refs(refs)
     ansible_refs(refs)
     talos_refs(refs)
-    cluster_refs(refs, render_cluster(args.externalsecrets), vaults)
+    cluster_refs(refs, render_cluster(args.externalsecrets))
     for vault, item, field, consumer, origin in EXTRA:
         refs.add(vault, item, field, consumer, origin)
 

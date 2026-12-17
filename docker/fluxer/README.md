@@ -86,10 +86,10 @@ push for 25 hours, sends a Pushover alert. The token is `Kubernetes/Gatus - Flux
 Heartbeat` (`token`), copied to OpenBao `kv/cluster/gatus-fluxer-backup-heartbeat`, read by Gatus
 through `gatus-cadshosting-secret` and by Ansible for the box.
 
-| 1Password (`Docker` vault)         | Holds                                                                             |
-| ---------------------------------- | --------------------------------------------------------------------------------- |
-| `Cloudflare - R2 - Fluxer Backups` | R2 endpoint and token (Object Read & Write on the bucket, limited to 192.3.55.67) |
-| `Fluxer Backups - age`             | age private key (`password`) and `public_key`; only the public key is on the box  |
+| 1Password (`Docker` vault)         | Holds                                                                             | OpenBao copy                                   |
+| ---------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `Cloudflare - R2 - Fluxer Backups` | R2 endpoint and token (Object Read & Write on the bucket, limited to 192.3.55.67) | `kv/ansible/fluxer/cloudflare-r2-fluxer-backups` |
+| `Fluxer Backups - age`             | age private key (`password`) and `public_key`; only the public key is on the box  | `kv/workstation/fluxer-backups-age` (`password`) |
 
 The playbook's `backup` tag reads the R2 endpoint and token from their OpenBao copy,
 `kv/ansible/fluxer/cloudflare-r2-fluxer-backups`, with the owner's login.
@@ -107,18 +107,20 @@ Tested on 2026-12-02 (check, then a full restore into a throwaway volume that st
 healthy). A backup must come from the same Fluxer release or an earlier one. The private key
 stays on the workstation: the archive is pulled through the box, decrypted locally, and streamed back.
 Pick the object from `sudo rclone --config /etc/fluxer-backup/rclone.conf lsl r2:bonk-squad-fluxer/`.
+The private key comes from OpenBao, `kv/workstation/fluxer-backups-age`: run these from the
+repository with your OpenBao login (or an agent's, `BAO_TOKEN` set).
 
 Check a backup without changing anything:
 
 ```fish
-ssh fluxer.vps.greyrock.io 'sudo rclone --config /etc/fluxer-backup/rclone.conf cat r2:bonk-squad-fluxer/<object>' | mise exec age -- age -d -i (op read "op://Docker/Fluxer Backups - age/password" | psub) | ssh fluxer.vps.greyrock.io 'sudo docker exec -i fluxer fluxerd restore --check -'
+ssh fluxer.vps.greyrock.io 'sudo rclone --config /etc/fluxer-backup/rclone.conf cat r2:bonk-squad-fluxer/<object>' | mise exec age -- age -d -i (env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv get -mount=kv -field=password workstation/fluxer-backups-age | psub) | ssh fluxer.vps.greyrock.io 'sudo docker exec -i fluxer fluxerd restore --check -'
 ```
 
 Restore it. This replaces everything in `fluxer-data`, so stop Fluxer first
 (`sudo docker stop fluxer`), then:
 
 ```fish
-ssh fluxer.vps.greyrock.io 'sudo rclone --config /etc/fluxer-backup/rclone.conf cat r2:bonk-squad-fluxer/<object>' | mise exec age -- age -d -i (op read "op://Docker/Fluxer Backups - age/password" | psub) | ssh fluxer.vps.greyrock.io 'sudo docker run --rm -i -v fluxer-data:/var/lib/fluxer -e FLUXER_DOMAIN=fluxer.cadshosting.com -e FLUXER_INSTALL_METHOD=compose $(sudo docker inspect -f "{{.Config.Image}}" fluxer) restore -'
+ssh fluxer.vps.greyrock.io 'sudo rclone --config /etc/fluxer-backup/rclone.conf cat r2:bonk-squad-fluxer/<object>' | mise exec age -- age -d -i (env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv get -mount=kv -field=password workstation/fluxer-backups-age | psub) | ssh fluxer.vps.greyrock.io 'sudo docker run --rm -i -v fluxer-data:/var/lib/fluxer -e FLUXER_DOMAIN=fluxer.cadshosting.com -e FLUXER_INSTALL_METHOD=compose $(sudo docker inspect -f "{{.Config.Image}}" fluxer) restore -'
 ```
 
 Then `sudo docker start fluxer`. The restore stages the decrypted archive in the volume's

@@ -118,8 +118,9 @@ public-edge and fluxer (`acme_ca`/`acme_eab`), all from Google Trust Services
 week for the same set of names, and five hosts each requesting `*.greyrock.io` used that up
 after one key change and two rebuilds; GTS publishes only per-project hourly quotas. GTS
 requires a contact address (`acme@greyrock.io` on Traefik, the `public-edge - ACME` username on
-Caddy) and an external account binding: each host has its own key, the `<host> kid` and `<host>
-hmac` fields of 1Password `Docker/Google Trust Services - EAB`. A key binds one ACME account
+Caddy) and an external account binding: each host has its own key, `kid` and `hmac` in OpenBao
+`kv/hosts/<host>/google-trust-services-eab` (copied from 1Password `Docker/Google Trust Services -
+EAB`). A key binds one ACME account
 once and expires 7 days after it is created unused, so a rebuilt host whose account is lost
 needs a new key (`gcloud publicca external-account-keys create`). Neither Traefik nor Caddy can
 request a lifetime, so these certificates get GTS's default.

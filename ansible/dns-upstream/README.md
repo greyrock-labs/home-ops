@@ -22,15 +22,15 @@ uptime history, and Traefik requests a new certificate. The commands below name 
 for resolver-01 use its name.
 
 Before you start, create a new Google Trust Services EAB key: a key binds to the first ACME
-account registered with it, and the account is lost with Traefik's data volume. In fish, with
+account registered with it, and the account is lost with Traefik's data volume. In fish, with your OpenBao login and
 `<host>` the host's name:
 
 ```fish
-set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and set -l k (echo $j | jq -er .keyId); and set -l h (echo $j | jq -er .b64MacKey); and op item edit "Google Trust Services - EAB" --vault Docker "<host> kid=$k" "<host> hmac=$h" >/dev/null; set -e j k h
+set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and echo $j | jq -e '{kid: .keyId, hmac: .b64MacKey}' | env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv put -mount=kv hosts/<host>/google-trust-services-eab - >/dev/null; set -e j
 ```
 
-The command changes the item only when `gcloud` succeeded and both values are present
-(`jq -e` fails on a missing one), so a failed key creation leaves the old fields alone.
+The command writes `kv/hosts/<host>/google-trust-services-eab` (a new version) only when `gcloud` succeeded and both values are present
+(`jq -e` fails on a missing one), so a failed key creation leaves the old version current.
 gcloud also prints the new key on stderr; `2>/dev/null` keeps it off the terminal.
 
 doco-cd reads OpenBao: the playbook places each host's AppRole credentials from

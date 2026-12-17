@@ -11,8 +11,8 @@ hash verdicts.
   scripts/openbao/copy_items.py verify [ITEM ...]   compare 1Password with kv/ by SHA-256, write nothing
 
 ITEM is mapping.yaml's `op` value (`Docker/Zot`). `--from ITEM` starts at that item (after the
-daily request limit stopped a run). `--op CMD` chooses the 1Password CLI: op-sa (default, the
-read-only service account) or op (the owner's own, which prompts).
+daily request limit stopped a run). `--op CMD` chooses the 1Password CLI: op (default, the
+owner's own, which authorizes once per shell). Agents have no 1Password access (stage 10).
 
 copy writes a path only if it does not exist yet (check-and-set 0), so a value created or
 changed in OpenBao since is never overwritten: an existing path is compared by hash and
@@ -153,7 +153,7 @@ def main() -> None:
     ap.add_argument("mode", choices=["plan", "copy", "verify"])
     ap.add_argument("items", nargs="*")
     ap.add_argument("--from", dest="start")
-    ap.add_argument("--op", default=os.environ.get("OP", "op-sa"))
+    ap.add_argument("--op", default=os.environ.get("OP", "op"))
     args = ap.parse_args()
 
     items, managed = load()

@@ -20,13 +20,13 @@ new certificate.
 Before you start:
 
 - Create a new Google Trust Services EAB key: a key binds to the first ACME account registered
-  with it, and the account is lost with Caddy's data volume. In fish:
+  with it, and the account is lost with Caddy's data volume. In fish, with your OpenBao login:
 
   ```fish
-  set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and set -l k (echo $j | jq -er .keyId); and set -l h (echo $j | jq -er .b64MacKey); and op item edit "Google Trust Services - EAB" --vault Docker "fluxer kid=$k" "fluxer hmac=$h" >/dev/null; set -e j k h
+  set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and echo $j | jq -e '{kid: .keyId, hmac: .b64MacKey}' | env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv put -mount=kv hosts/fluxer/google-trust-services-eab - >/dev/null; set -e j
   ```
 
-  The command changes the item only when `gcloud` succeeded and both values are present.
+  The command writes `kv/hosts/fluxer/google-trust-services-eab` (a new version) only when `gcloud` succeeded and both values are present.
   gcloud also prints the new key on stderr; `2>/dev/null` keeps it off the terminal.
 - doco-cd reads OpenBao: the playbook places fluxer's AppRole credentials from
   `kv/admin/approle/fluxer`, so run it with your OpenBao login

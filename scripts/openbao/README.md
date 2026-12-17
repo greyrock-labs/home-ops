@@ -253,11 +253,10 @@ the mapping stays as copied), the playbooks' reads (rendered for each inventory 
 `kv:kv:<path>:<key>` reference a task gives `inject.py` on stdin, read back the same way; an
 `op read` in a playbook is refused), `kubernetes/talos/*.j2`, the ExternalSecrets and PushSecrets as
 `flate build` renders them (HelmRelease values and components included; an ExternalSecret or
-PushSecret already moved to the `openbao` store references `<path>` and a `property`, read
-back through the committed `mapping.yaml` the same way), and a short list of
-workstation values in the script. ExternalSecret items are looked up in the store's vaults in
-its order (Kubernetes, then Infrastructure - Automation), so it lists the item titles of the
-vaults through `op-sa` (titles only, five requests; `--titles` takes a saved list instead).
+PushSecret references the `openbao` store's `<path>` and a `property`, read back through the
+committed `mapping.yaml` the same way; a `onepassword-connect` reference is refused, since that
+store is gone), and a short list of workstation values in the script. It reads nothing from
+1Password.
 The rule that picks each path is in the script's docstring. Not mapped: the doco-cd
 service-account tokens and the Connect credential, which end with 1Password, the owner's SSH
 public key (committed as `ansible/todd.pub`), and any field no consumer reads (the backups' age private keys stay only in
@@ -347,9 +346,10 @@ scripts/openbao/copy_items.py verify
 difference fails the run, never overwritten. The PushSecret targets
 (`external_secrets_targets`) get `custom_metadata` `managed-by=external-secrets` once written or
 found equal; a differing one stays unmarked, so External Secrets cannot replace it. Fields the
-mapping leaves out are named, labels only. It reads 1Password through `op-sa` by default;
-`--op op` uses the owner's own `op`, which authorizes once per shell while 1Password is
-unlocked and does not spend the service accounts' daily requests (a full run is about 116).
+mapping leaves out are named, labels only. It reads 1Password through the owner's own `op`,
+which authorizes once per shell while 1Password is unlocked and spends none of the service
+accounts' daily requests (a full run is about 116); `--op` names another CLI. Agents have no
+1Password access, so only the owner runs it.
 `--from '<item>'` resumes a stopped run. `verify` reads both sides again and compares by
 SHA-256; run it for a host's items before moving that host, since 1Password stays the source
 until then and `copy` never overwrites a value changed there since.

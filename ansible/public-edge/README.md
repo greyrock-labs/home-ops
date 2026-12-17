@@ -18,18 +18,18 @@ nothing public answers from the reboot in step 3 until doco-cd has deployed the 
 certificates.
 
 Before you start, create a new Google Trust Services EAB key: a key binds to the first ACME
-account registered with it, and the account is lost with Caddy's data volume. In fish:
+account registered with it, and the account is lost with Caddy's data volume. In fish, with your OpenBao login:
 
 ```fish
-set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and set -l k (echo $j | jq -er .keyId); and set -l h (echo $j | jq -er .b64MacKey); and op item edit "Google Trust Services - EAB" --vault Docker "public-edge kid=$k" "public-edge hmac=$h" >/dev/null; set -e j k h
+set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and echo $j | jq -e '{kid: .keyId, hmac: .b64MacKey}' | env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv put -mount=kv hosts/public-edge/google-trust-services-eab - >/dev/null; set -e j
 ```
 
 doco-cd reads OpenBao: the playbook places public-edge's AppRole credentials from
 `kv/admin/approle/public-edge`, so run it with your OpenBao login
 ([docker/public-edge/README.md](../../docker/public-edge/README.md#doco-cd-and-openbao)).
 
-The command changes the item only when `gcloud` succeeded and both values are present
-(`jq -e` fails on a missing one), so a failed key creation leaves the old fields alone.
+The command writes `kv/hosts/public-edge/google-trust-services-eab` (a new version) only when `gcloud` succeeded and both values are present
+(`jq -e` fails on a missing one), so a failed key creation leaves the old version current.
 gcloud also prints the new key on stderr; `2>/dev/null` keeps it off the terminal.
 
 RackNerd offers no Fedora IoT, and its Fedora images are too old to run `bootc`. So the VPS is

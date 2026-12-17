@@ -81,8 +81,9 @@ required on `main` but fails below 5 on Renovate's pull requests only. Details:
   CloudNativePG streams base backups and WAL. Both are mirrored nightly to Cloudflare R2.
   Details: [Restoring from R2](backups/restore-from-r2.md).
 - **Secrets** are moving from 1Password to OpenBao on the NAS ([the plan](plan.md)). External
-  Secrets in the cluster, doco-cd on the Docker hosts and the Talos templates read OpenBao;
-  Ansible still reads 1Password with the 1Password CLI.
+  Secrets in the cluster, doco-cd on the Docker hosts, the Talos templates, the Ansible playbooks
+  and the agents read OpenBao; 1Password keeps OpenBao's break-glass material and the backups'
+  age keys.
 
 ## Where to look when something is wrong
 

@@ -24,16 +24,21 @@ cache volumes (`plex-cache`, `jellyfin-metadata`, `radarr-cache`,
 `sabnzbd-cache`), which rebuild themselves. `jellyfin-metadata` holds only
 extracted subtitles; Jellyfin's images are on the backed-up `jellyfin` volume.
 
-### Secrets you need (1Password, `Kubernetes` vault)
+### Secrets you need (OpenBao on the NAS)
 
-| Item                      | Fields                                           | Used for                        |
-| ------------------------- | ------------------------------------------------ | ------------------------------- |
-| `Cloudflare R2 - Backups` | `access_key_id`, `secret_access_key`, `endpoint` | Reading the R2 buckets          |
-| `Kopiur`                  | `repository_password`                            | Decrypting the Kopia repository |
-| `Kanidm`                  | `backup_encryption_key`                          | Decrypting Kanidm backups       |
-| `TrueNAS S3 - Kopiur`     | `username`, `password`                           | S3 keys for the `kopiur` bucket |
-| `TrueNAS S3 - CNPG`       | `username`, `password`                           | S3 keys for the `cnpg` bucket   |
-| `TrueNAS S3 - kanidm`     | `username`, `password`                           | S3 keys for the `kanidm` bucket |
+| Path (`kv/`)                    | Keys                                             | Used for                        |
+| ------------------------------- | ------------------------------------------------ | ------------------------------- |
+| `cluster/cloudflare-r2-backups` | `access_key_id`, `secret_access_key`, `endpoint` | Reading the R2 buckets          |
+| `cluster/kopiur`                | `repository_password`                            | Decrypting the Kopia repository |
+| `cluster/kanidm`                | `backup_encryption_key`                          | Decrypting Kanidm backups       |
+| `cluster/truenas-s3-kopiur`     | `username`, `password`                           | S3 keys for the `kopiur` bucket |
+| `cluster/truenas-s3-cnpg`       | `username`, `password`                           | S3 keys for the `cnpg` bucket   |
+| `cluster/truenas-s3-kanidm`     | `username`, `password`                           | S3 keys for the `kanidm` bucket |
+
+They are read with your OpenBao login, or an agent's with `BAO_TOKEN` set
+([.agents/instructions/openbao.instructions.md](../../.agents/instructions/openbao.instructions.md)).
+The NAS OpenBao itself restores without OpenBao: its R2 keys and age key are read from
+1Password (step 1).
 
 The R2 token is scoped to the three `home-ops-*` buckets with Object Read &
 Write. R2 storage is Standard class, so restores have no retrieval fee and no
@@ -65,44 +70,21 @@ step 2 is verified.
 1. Bring the S3 service back on `nas` so `https://s3.greyrock.io` answers
    (Traefik route: `docker/nas/02-traefik/docker-compose.yaml`).
 2. Create the buckets `kopiur`, `cnpg` and `kanidm`.
-3. Create one access key per bucket and store them in the three
-   `TrueNAS S3 - *` items (`username` = access key, `password` = secret key),
-   replacing the old values if they changed.
+3. Bring back the NAS OpenBao (below), then create one access key per bucket
+   and store them in OpenBao, `kv/cluster/truenas-s3-kopiur`, `-cnpg` and
+   `-kanidm` (`username` = access key, `password` = secret key), replacing the
+   old values if they changed (a new version).
 
-## 2. Copy R2 back into TrueNAS
+### OpenBao
 
-Run from the workstation in bash or zsh, not fish (rclone via mise; secrets come from `op-sa`, nothing is printed):
-
-```sh
-export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
-export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$(op-sa read 'op://Kubernetes/Cloudflare R2 - Backups/access_key_id')"
-export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(op-sa read 'op://Kubernetes/Cloudflare R2 - Backups/secret_access_key')"
-export RCLONE_CONFIG_R2_ENDPOINT="$(op-sa read 'op://Kubernetes/Cloudflare R2 - Backups/endpoint')"
-
-for pair in "Kopiur:kopiur:home-ops-kopiur-backups" "CNPG:cnpg:home-ops-cnpg-backups" "kanidm:kanidm:home-ops-kanidm-backups"; do
-  item="TrueNAS S3 - $(echo "$pair" | cut -d: -f1)"; bucket=$(echo "$pair" | cut -d: -f2); r2=$(echo "$pair" | cut -d: -f3)
-  RCLONE_CONFIG_T_TYPE=s3 RCLONE_CONFIG_T_PROVIDER=Other RCLONE_CONFIG_T_ENDPOINT=https://s3.greyrock.io RCLONE_CONFIG_T_FORCE_PATH_STYLE=true \
-  RCLONE_CONFIG_T_ACCESS_KEY_ID="$(op-sa read "op://Kubernetes/$item/username")" \
-  RCLONE_CONFIG_T_SECRET_ACCESS_KEY="$(op-sa read "op://Kubernetes/$item/password")" \
-    mise x rclone -- rclone copy "r2:$r2" "t:$bucket" --fast-list --transfers 8 --progress
-done
-```
-
-`copy` never deletes, so re-running it after an interruption is safe. Expect
-about 18 GB in total (Kopiur is most of it).
-
-Verify that each pair matches with `rclone size r2:<r2-bucket> --fast-list` and
-`rclone size t:<bucket> --fast-list`, using the same environment.
-
-## 3. Bootstrap the cluster
-
-Rendering the Talos configuration reads `kv/admin/talos` from the NAS OpenBao, so first make
-sure it is up and unsealed and log in with userpass, since Kanidm runs in the cluster
-([Owner logins](../../scripts/openbao/README.md#owner-logins)). If the NAS
-OpenBao was lost too, restore it from its snapshots in R2 first; that needs the unlocker on
-dns-01. The NAS's `openbao-backup` container gets its R2 keys from OpenBao itself, so fetch the
-newest snapshot from the workstation with the bucket's keys in 1Password and decrypt it straight
-into a root-only file on the rebuilt NAS (bash, the owner's `op`, nothing is printed):
+The next steps read their keys from the NAS OpenBao. If it was lost with TrueNAS,
+restore it from its snapshots in R2 first; that needs the unlocker on dns-01. The NAS's
+`openbao-backup` container gets its R2 keys from OpenBao itself, so fetch the newest snapshot
+from the workstation with the bucket's keys in 1Password and decrypt it straight into a
+root-only file on the rebuilt NAS (bash, the owner's `op`, nothing is printed). These two reads
+stay in 1Password on purpose, since an OpenBao restore cannot depend on OpenBao: when the
+bucket's token changes in `kv/hosts/nas/cloudflare-r2-openbao-backups`, change it in
+`Docker/Cloudflare - R2 - OpenBao Backups` too.
 
 ```sh
 item='op://Docker/Cloudflare - R2 - OpenBao Backups'
@@ -119,6 +101,38 @@ mise x rclone -- rclone cat "r2:home-ops-openbao-backups/$object" |
 Then restore it into the rebuilt `openbao` container as the
 [restore drill](../../scripts/openbao/README.md#restore-drill) describes for a real recovery
 (skip the drill's own download, which goes through `openbao-backup`).
+
+## 2. Copy R2 back into TrueNAS
+
+Run from the repository on the workstation in bash or zsh, not fish (rclone and `bao` via mise; secrets come from OpenBao with your login, userpass while Kanidm is down ([Owner logins](../../scripts/openbao/README.md#owner-logins)); nothing is printed):
+
+```sh
+export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$(mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field=access_key_id cluster/cloudflare-r2-backups)"
+export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field=secret_access_key cluster/cloudflare-r2-backups)"
+export RCLONE_CONFIG_R2_ENDPOINT="$(mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field=endpoint cluster/cloudflare-r2-backups)"
+
+for pair in "kopiur:home-ops-kopiur-backups" "cnpg:home-ops-cnpg-backups" "kanidm:home-ops-kanidm-backups"; do
+  bucket=$(echo "$pair" | cut -d: -f1); r2=$(echo "$pair" | cut -d: -f2); path="cluster/truenas-s3-$bucket"
+  RCLONE_CONFIG_T_TYPE=s3 RCLONE_CONFIG_T_PROVIDER=Other RCLONE_CONFIG_T_ENDPOINT=https://s3.greyrock.io RCLONE_CONFIG_T_FORCE_PATH_STYLE=true \
+  RCLONE_CONFIG_T_ACCESS_KEY_ID="$(mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field=username "$path")" \
+  RCLONE_CONFIG_T_SECRET_ACCESS_KEY="$(mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field=password "$path")" \
+    mise x rclone -- rclone copy "r2:$r2" "t:$bucket" --fast-list --transfers 8 --progress
+done
+```
+
+`copy` never deletes, so re-running it after an interruption is safe. Expect
+about 18 GB in total (Kopiur is most of it).
+
+Verify that each pair matches with `rclone size r2:<r2-bucket> --fast-list` and
+`rclone size t:<bucket> --fast-list`, using the same environment.
+
+## 3. Bootstrap the cluster
+
+Rendering the Talos configuration reads `kv/admin/talos` from the NAS OpenBao, so first make
+sure it is up and unsealed and log in with userpass, since Kanidm runs in the cluster
+([Owner logins](../../scripts/openbao/README.md#owner-logins)). If the NAS
+OpenBao was lost too, restore it first (step 1).
 
 ```sh
 just k8s-bootstrap cluster
@@ -201,11 +215,11 @@ again:
 
    ```sh
    D=$(mktemp -d); export KOPIA_CONFIG_PATH=$D/r2.config KOPIA_CACHE_DIRECTORY=$D/cache KOPIA_LOG_DIR=$D/logs
-   export KOPIA_PASSWORD="$(op-sa read 'op://Kubernetes/Kopiur/repository_password')"
+   export KOPIA_PASSWORD="$(mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field=repository_password cluster/kopiur)"
    mise x kopia@latest -- kopia repository connect s3 --readonly --bucket home-ops-kopiur-backups --region auto \
-     --endpoint "$(op-sa read 'op://Kubernetes/Cloudflare R2 - Backups/endpoint' | sed 's#https://##')" \
-     --access-key "$(op-sa read 'op://Kubernetes/Cloudflare R2 - Backups/access_key_id')" \
-     --secret-access-key "$(op-sa read 'op://Kubernetes/Cloudflare R2 - Backups/secret_access_key')"
+     --endpoint "$(mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field=endpoint cluster/cloudflare-r2-backups | sed 's#https://##')" \
+     --access-key "$(mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field=access_key_id cluster/cloudflare-r2-backups)" \
+     --secret-access-key "$(mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field=secret_access_key cluster/cloudflare-r2-backups)"
    mise x kopia@latest -- kopia snapshot list --all
    rm -rf "$D"
    ```
