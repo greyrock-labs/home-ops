@@ -28,6 +28,7 @@
       - sntrup761x25519-sha512@openssh.com
     # Not a secret: committed beside the playbooks.
     todd_ssh_public_key: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../todd.pub') }}"
+    tank_ssh_public_key: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../tank.pub') }}"
 
   tasks:
     - name: Check host connectivity
@@ -78,6 +79,13 @@
             append: true
             shell: /bin/bash
 
+        - name: users | Create tank user
+          ansible.builtin.user:
+            name: tank
+            groups: wheel
+            append: true
+            shell: /bin/bash
+
         - name: users | Allow passwordless sudo
           ansible.builtin.copy:
             dest: /etc/sudoers.d/todd
@@ -87,10 +95,25 @@
             mode: "0440"
             validate: /usr/sbin/visudo -cf %s
 
+        - name: users | Allow passwordless sudo for tank
+          ansible.builtin.copy:
+            dest: /etc/sudoers.d/tank
+            content: "tank ALL=(ALL) NOPASSWD: ALL\n"
+            owner: root
+            group: root
+            mode: "0440"
+            validate: /usr/sbin/visudo -cf %s
+
         - name: users | Authorize SSH key for todd
           ansible.posix.authorized_key:
             user: todd
             key: "{{ todd_ssh_public_key }}"
+            state: present
+
+        - name: users | Authorize SSH key for tank
+          ansible.posix.authorized_key:
+            user: tank
+            key: "{{ tank_ssh_public_key }}"
             state: present
 
     - name: network

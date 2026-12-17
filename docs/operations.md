@@ -72,6 +72,12 @@ It polls `main` every 5 minutes and deploys each stack directory one level deep.
 numbered for order (`01-traefik`, `02-technitium`, …). Deletion is on: removing or renaming a
 stack directory removes the running stack.
 
+The `dns` (dns-01, dns-02), `dns-upstream` (resolver-01, resolver-02), `public-edge`, `fluxer`,
+`scrypted-worker` and `tailscale-exit-01` playbooks create two admin accounts with passwordless
+sudo: `todd` (key `ansible/todd.pub`) and `tank`, Claude Code's own account (key `ansible/tank.pub`,
+private half in OpenBao `kv/workstation/forgejo-tank`). The NAS is TrueNAS and manages its users in
+its own UI.
+
 doco-cd updates itself: the `name: doco-cd` document in each `.doco-cd.yaml` deploys
 `.doco-cd/docker-compose.app.yaml` with `SELF_UPDATE_ENABLED`, so a merged doco-cd bump is applied
 at the next poll. With `container_name` set it uses the `applier` strategy, a short restart per

@@ -49,7 +49,7 @@ the worker fail with `connect EHOSTUNREACH 10.1.10.16:<port>`.
 ansible-playbook -i scrypted-worker.internal.greyrock.io, ansible/scrypted-worker/playbook.yaml
 ```
 
-It creates `todd` (passwordless sudo, the key in `ansible/todd.pub`) and disables root and password SSH
+It creates `todd` and `tank` (passwordless sudo, the keys in `ansible/todd.pub` and `ansible/tank.pub`) and disables root and password SSH
 logins.
 
 ## Checks

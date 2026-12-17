@@ -31,7 +31,7 @@ node-exporter, forwarding for the subnet routes), Docker and doco-cd in `/var/op
 ansible-playbook -i tailscale-exit-01.internal.greyrock.io, ansible/tailscale-exit-01/playbook.yaml
 ```
 
-It creates `todd` (passwordless sudo, the key in `ansible/todd.pub`), disables root and password SSH
+It creates `todd` and `tank` (passwordless sudo, the keys in `ansible/todd.pub` and `ansible/tank.pub`), disables root and password SSH
 logins and allows only post-quantum SSH key exchange.
 
 ## Reinstall
