@@ -33,7 +33,7 @@ This plan is deleted when its last item is done.
   its own agent and AppRole.
   Stage 7's first item (2026-12-17, #1618, test removed in #1619): ClusterSecretStore `openbao`
   Ready beside `onepassword-connect`, a test read and push proven. Stage 7's second item has
-  begun: renovate (#1620), cert-manager (#1623), crowdsec (#1625), home-automation (#1626), forgejo-runner (#1627), flux-system (#1628), dev (#1629) and system (#1630) moved (2026-12-17).
+  begun: renovate (#1620), cert-manager (#1623), crowdsec (#1625), home-automation (#1626), forgejo-runner (#1627), flux-system (#1628), dev (#1629), system (#1630) and security (#1631) moved (2026-12-17).
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
@@ -61,7 +61,7 @@ This plan is deleted when its last item is done.
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
 - **Next step:** stage 7's second item, the next namespace ("For stage 7, moving the
-  ExternalSecrets" below); renovate, cert-manager, crowdsec, home-automation, forgejo-runner, flux-system, dev and system are done; the
+  ExternalSecrets" below); renovate, cert-manager, crowdsec, home-automation, forgejo-runner, flux-system, dev, system and security are done; the
   owner asked for the rest without stopping unless something goes wrong (2026-12-17).
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
@@ -1091,6 +1091,14 @@ For each host:
         `kopiur`, `truenas-s3-cnpg`, `truenas-s3-kanidm`, `truenas-s3-kopiur` with policy
         `external-secrets`; none refused. 90 of 90 ExternalSecrets Ready (70, 14 on `openbao`, 6
         generators); `onepassword-connect` Ready. Kritika 5/5, no findings.
+      - [x] security: 2026-12-17, #1631 (merge `73b3fc37`). `move_es.py`: `kanidm-backup` and `forgejo-kanidm-provision`;
+        the Kanidm PushSecrets wait for the third item. Before: `verify` on the 3 items all `same`;
+        Secrets hashed; both `--check`s passed. After: Kustomization `kanidm-instance` Ready and
+        Healthy at the merge commit; both ExternalSecrets Ready on `openbao`, their Secrets equal by
+        hash. Audit log from 17:52 UTC: the reads of `kv/data/cluster/forgejo-kanidm-provision-flux`,
+        `kanidm`, `truenas-s3-kanidm` with policy `external-secrets`; 36 records, none with an error.
+        90 of 90 ExternalSecrets Ready (68, 16 on `openbao`, 6 generators); `onepassword-connect`
+        Ready. Kritika 4/5, no findings.
 - [ ] PushSecrets (agentgateway clients, kanidm `sso-admin`, recyclarr, bookorbit) writing to
       `kv/`
 - [ ] `onepassword-connect` and its bootstrap secret
