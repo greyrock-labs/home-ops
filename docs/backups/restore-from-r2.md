@@ -196,7 +196,7 @@ and new backups then land only in R2:
   and `secretRef: kopiur-r2-secret`.
 - `kubernetes/components/cnpg/base/`: set `CNPG_ENDPOINT` and `CNPG_BUCKET`
   (per app in `ks.yaml` or as component defaults), and point the objectstore
-  ExternalSecret at `Cloudflare R2 - Backups` (`access_key_id` /
+  ExternalSecret at `cluster/cloudflare-r2-backups` in the `openbao` store (`access_key_id` /
   `secret_access_key` instead of `username` / `password`).
 - `kubernetes/apps/security/kanidm-operator/instance/backup-repository.yaml`:
   set the endpoint, bucket and credentials to R2.
