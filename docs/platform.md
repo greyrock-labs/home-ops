@@ -7,11 +7,18 @@ notes live with each application under `kubernetes/apps/`.
 
 - One node, `kerfuffle` (`10.1.20.10`), running Talos as a control plane that also runs
   workloads. The cluster is `home-ops`; the API is `https://k8s.internal.greyrock.io:6443`.
+- A second node, `k8s-02` (`10.1.20.31`, Intel NUC), is a worker only: no etcd, labelled
+  `greyrock.io/workload=ci` and tainted `greyrock.io/workload=ci:NoSchedule` so that only
+  pods that select and tolerate it run there. Talos sits on its NVMe; its `EPHEMERAL` volume
+  (containerd data, image layers, `emptyDir` scratch) is on a SATA SSD. It is not part of
+  miroir storage, so nothing there can use a `miroir-*` volume. Cilium BGP skips it; the router
+  peers only with the control plane.
 - Versions are pinned in [`kubernetes/talos/version.yaml`](../kubernetes/talos/version.yaml)
   (Talos and the kubelet, both updated by Renovate). Check the specific Talos release's
   support matrix before changing the Kubernetes version.
-- Configuration is templated: `kubernetes/talos/cluster.yaml.j2` and `controlplane.yaml.j2` for
-  everything shared, `kubernetes/talos/nodes/controlplane/<node>.yaml.j2` per node, and
+- Configuration is templated: `kubernetes/talos/cluster.yaml.j2` for everything shared,
+  `controlplane.yaml.j2` or `workers.yaml.j2` per role, `kubernetes/talos/nodes/<role>/<node>.yaml.j2`
+  per node, and
   `schematic.yaml` for the Talos image. Templates hold `kv:kv:admin/talos:<key>` references
   resolved from OpenBao by `scripts/openbao/inject.py` when rendered (the owner's login).
 - Networking on the node: an active-backup bond with jumbo frames, VLAN interfaces for Internal
