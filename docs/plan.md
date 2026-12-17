@@ -39,6 +39,9 @@ This plan is deleted when its last item is done.
   Stage 8, Talos (2026-12-17, #1654): `.justfile`'s `template` recipe renders through
   `scripts/openbao/inject.py`, the templates reference `kv:kv:admin/talos:<key>`, and
   kerfuffle's render is unchanged by hash; nothing was applied to a node.
+  Stage 9, Ansible (2026-12-17, #1663 to #1675): every playbook reads OpenBao through
+  `scripts/openbao/inject.py`, `mapping.py` refuses `op read` in `ansible/`, the owner's SSH
+  public key is `ansible/todd.pub`; nothing was applied to a host.
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
@@ -63,9 +66,8 @@ This plan is deleted when its last item is done.
   public-edge (#1610) and fluxer (#1613), each checked after the merge: doco-cd reads every
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
-- **Next step:** stage 9 (Ansible: every `op read` in `ansible/` replaced). Stage 8 is done
-  (2026-12-17, ticks below): Talos rendering reads OpenBao, nothing in `kubernetes/` reads
-  1Password.
+- **Next step:** stage 10 (agents). Stage 9 is done (2026-12-17, tick below): no playbook
+  reads 1Password except the two break-glass `op document get … --vault OpenBao` reads.
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
   merge, start the new one), never a poll that mixes references; the audit log (path,
@@ -74,34 +76,42 @@ This plan is deleted when its last item is done.
   the OpenBao accept), reported to the owner 2026-12-17 and left; its "public edge:
   public-edge to attic on builder", which the router does not have, also left. A
   `mapping.py --check` failed once inside its `flate build` (exit 1) and passed on a rerun.
-- **For stage 9 (Ansible), handoff:**
-  - Seven playbooks contain ten `ansible.builtin.shell` tasks that call `op read`: nine loops
-    over `item` or `item.key`, plus a standalone Technitium admin-password read in
-    `dns-upstream` (templated from `inventory_hostname`). The playbooks are `ansible/dns`,
-    `dns-upstream`, `fluxer`, `nas`, `public-edge`, `scrypted-worker` and `tailscale-exit-01`.
-    `mapping.py`'s `ansible_refs` renders those references per inventory host and
-    `mapping.yaml` gives each one's `kv/` path and key (`kv/ansible/<host>/…`,
-    `kv/hosts/<host>/…`, or a shared path).
-  - The `op read` loops read items in `Infrastructure`, `Docker`, `Developer` and `Kubernetes`
-    (doco-cd's API and webhook secrets, the owner's SSH public key, WireGuard keys, a Gatus
-    token, Scrypted's cluster secret). The break-glass files are
-    read differently, with `op document get … --vault OpenBao` (the dns playbook's
-    `openbao-unseal` tag, the nas playbook's `openbao` tag): they are not `op read`s, stay in
-    the `OpenBao` vault, and those tags run only by the owner (stage 2); agents never read it.
-    Both recovery runs must keep working while the main OpenBao is down: the ordinary secret
-    reads and fact setup are tagged `always` today, so moving them to OpenBao has to scope
-    them away from `--tags openbao` (nas) and `--tags openbao-unseal` (dns).
-  - `mapping.py`'s `ansible_refs` accepts only `op read 'op://…'`; it needs the same treatment
-    `docker_refs` and `talos_refs` got (a moved reference read back through `mapping.yaml`)
-    before the first playbook moves, or `mapping.py --check` fails.
-  - Stage 9's checks are two: each moved reference's value compared by hash between
-    1Password and OpenBao (read-only, never printed), since a consumer that check mode skips
-    (the Technitium login's `uri`, for one) proves nothing; and each playbook's `--check` run
-    showing no change on its host. They need the owner's OpenBao login (the agent credential
-    is not issued until stage 10) and, for the 1Password side, his `op`; ask how they run and
-    before using `~/.vault-token` (`ttl` first). Ansible runs are by hand, as written. An
-    agent's `--check` run skips `openbao-unseal` on dns and `openbao` on nas (their document
-    reads set `check_mode: false`); only the owner runs checks that include those tags.
+- **Learned in stage 9, still useful:**
+  - A playbook reads OpenBao with an `ansible.builtin.command` task on localhost:
+    `argv: ["{{ playbook_dir }}/../../scripts/openbao/inject.py"]`, `stdin:` a
+    `kv:kv:<path>:<key>` reference (the loop item), `stdin_add_newline: false`, `no_log`,
+    `check_mode: false`. The read carries its consumers' tags, never `always`, so
+    `--tags openbao` (nas) and `--tags openbao-unseal` (dns) read nothing from the NAS
+    OpenBao (`--list-tasks` shows only the break-glass read and its two install tasks).
+    Playbooks run with `-i <fqdn>,` name their host in the path literally; `inventory_hostname`
+    is the FQDN there.
+  - `--check` runs are not all clean on main, and that drift predates stage 9: tailscale-exit-01
+    (the doco-cd compose file, two sshd tasks), scrypted-worker (the doco-cd compose file),
+    public-edge (`geo-block | Render update script`), resolver-02 (the weekly update reboot
+    timer), dns-01 and dns-02 (two sshd tasks). dns-upstream's `technitium | Apply settings`
+    fails in check mode on both resolvers, because the `uri` login is skipped under `--check`;
+    `--tags geo-block` checks what comes after it. None of these were changed.
+  - The owner's `op` asked for approval on almost every call this time (2026-12-17), and two
+    parallel calls time out while one prompt is open. Batch every 1Password read into one
+    `copy_items.py verify` call and say just before it runs (owner: too many prompts while he
+    works).
+- **For stage 10 (agents), handoff:**
+  - Claude Code's AppRole `claude-code` exists with policy `agent`; it has no `secret_id`
+    (Auth and policies). Making one writes to the NAS OpenBao, so it runs with the owner's
+    token after a go; the `role_id` and `secret_id` go into the workstation keyring, never a
+    file in the repository. The tests (destroy, metadata put and `kv/admin/` denied; write,
+    soft-delete, undelete allowed) need a scratch path, removed by soft-delete.
+  - `op-sa` is still the default of `mapping.py` (`load_titles`, five `op item list` calls per
+    run, titles only) and `copy_items.py`, as `scripts/openbao/README.md` says, and appears in
+    `docs/backups/restore-from-r2.md`. Its token's removal from the workstation is the
+    owner's step.
+  - Docs that still read 1Password: `docs/backups/restore-from-r2.md` (`op read` of the
+    R2 keys and of the OpenBao backups' age key, which stays only in 1Password: an OpenBao
+    backup cannot depend on OpenBao), `docker/fluxer/README.md`'s restore (`op read` of
+    `Fluxer Backups - age`, copied to `kv/workstation/fluxer-backups-age`); search again
+    before the item is ticked.
+  - The dotfiles live in `greyrock-labs/dotfiles`, not here; `chezmoi apply` runs with the
+    owner's login only.
 - **Learned in stage 8, still useful:** `scripts/openbao/talos_render_check.sh BASE` compares
   every node's render at a ref with the working tree's by hash (BASE `9cf47ffb` is the last
   `op inject` one and reads no OpenBao); each OpenBao-backed render reads `kv/data/admin/talos`
@@ -234,8 +244,8 @@ This plan is deleted when its last item is done.
   `kv/shared/`; `scripts/openbao/mapping.py`) and reviewed before the import; the import tool
   reads it. The 1Password Connect credentials and
   the seven doco-cd service-account tokens are not copied: they end with 1Password. The
-  owner's SSH public key (`op://Developer/Personal SSH Key/public key`) is not a secret and goes
-  into the repository in stage 9.
+  owner's SSH public key (`op://Developer/Personal SSH Key/public key`) is not a secret and is
+  in the repository as `ansible/todd.pub` (stage 9).
 - doco-cd references are `kv:<mount>:<path>:<key>`, so `kv:kv:hosts/dns-01/technitium-dexd:token`;
   a path may contain `/`, no part may contain `:` (none of today's items or fields does).
 - **Restricted paths, `kv/admin/`:** no agent policy can read them. The rule: a credential
@@ -1231,8 +1241,39 @@ For each host:
 
 ### 9. Ansible
 
-- [ ] Every `op read` in `ansible/` replaced; each playbook's `--check` run shows no change
-      on its host
+- [x] Every `op read` in `ansible/` replaced; each playbook's `--check` run shows no change
+      on its host: 2026-12-17, #1663 (`mapping.py` reads kv references, merge `69bcc4be`),
+      then one PR per playbook: tailscale-exit-01 #1668 (`033e84c3`), scrypted-worker #1669
+      (`84c073a6`), public-edge #1670 (`967ca18e`), fluxer #1672 (`7e9c1d68`), dns-upstream
+      #1673 (`25453d82`), dns #1674 (`43329f95`), nas #1675 (`961533b3`, which also makes
+      `mapping.py` refuse `op read` in `ansible/`). Each read goes through
+      `scripts/openbao/inject.py`, tagged with its consumers' tags in place of `always`; the
+      SSH public key is `ansible/todd.pub` (equal to the 1Password field by hash). The break-glass
+      `op document get … --vault OpenBao` reads are unchanged, and `--list-tasks` for
+      `--tags openbao` (nas) and `--tags openbao-unseal` (dns) shows no OpenBao read. After
+      each merge:
+      - Values: every moved reference equal by hash between 1Password and OpenBao
+        (`copy_items.py verify --op op`): `Infrastructure/Doco-CD` for all nine hosts (2 keys
+        each), the WireGuard items of fluxer, public-edge, resolver-01 and resolver-02 (2
+        each), `Docker/Technitium - resolver-01` and `- resolver-02`, `Docker/Cloudflare - R2 -
+        Fluxer Backups` (3), `Kubernetes/Gatus - Fluxer Backup Heartbeat` and
+        `Kubernetes/scrypted`; all `same`.
+      - `--check` on each host (agents skip `openbao-unseal` on dns and `openbao` on nas), run on
+        main before, on the branch and on main after: the same recap all three times. No
+        change from stage 9: tailscale-exit-01 `changed=3`, scrypted-worker 1, public-edge 1,
+        fluxer 0, resolver-01 0 and resolver-02 1, dns-01 2 and dns-02 2, nas 0 (the drift
+        under "Learned in stage 9"). The authorized key, doco-cd's secrets, the WireGuard
+        profiles, rclone config and the Scrypted cluster secret were `ok` everywhere.
+        dns-upstream stops at `technitium | Apply settings` in check mode on main as on the
+        branch; its `--tags geo-block` run shows `changed=0`.
+      - `mapping.py --check` and `host_policies.py --check` passed after every merge.
+      - Audit log: each after-merge run's reads, `kv/data/ansible/<host>/…`,
+        `kv/data/hosts/resolver-0N/technitium`, `kv/data/cluster/scrypted` and
+        `kv/data/cluster/gatus-fluxer-backup-heartbeat`, all from `10.1.10.15` with
+        `default,owner`; no record in any window carried an error (38, 40, 70, 218, 190, 72
+        and 148 records).
+      - Kritika errored on every PR (its ChatGPT limit). The owner allowed force-merging stage
+        9's PRs past that one check once every other check passed (2026-12-17).
 
 ### 10. Agents
 
