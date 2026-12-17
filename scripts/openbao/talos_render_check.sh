@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compare every Talos node's render at a base git ref with its render in the working tree.
 #
-# Stage 8 of docs/plan.md ran it with BASE 9cf47ffb, the last commit rendering through `op inject`
+# The move to OpenBao ran it with BASE 9cf47ffb, the last commit rendering through `op inject`
 # (1Password unlocked), against the working tree rendering through scripts/openbao/inject.py (an
 # OpenBao token with kv/admin/talos); with a later BASE both sides render through OpenBao. Each
 # render goes from `just talos render-config` straight into a hash; nothing is written to disk or

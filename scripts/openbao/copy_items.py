@@ -12,14 +12,14 @@ hash verdicts.
 
 ITEM is mapping.yaml's `op` value (`Docker/Zot`). `--from ITEM` starts at that item (after the
 daily request limit stopped a run). `--op CMD` chooses the 1Password CLI: op (default, the
-owner's own, which authorizes once per shell). Agents have no 1Password access (stage 10).
+owner's own, which authorizes once per shell). Agents have no 1Password access.
 
 copy writes a path only if it does not exist yet (check-and-set 0), so a value created or
 changed in OpenBao since is never overwritten: an existing path is compared by hash and
 reported as "same" or "DIFFERS", and the run fails at the end if any differs. A path under
 external_secrets_targets that was written, or exists with the same value, gets custom_metadata
 managed-by=external-secrets (a differing one is left unmarked), without
-which External Secrets refuses to overwrite them (docs/plan.md, "PushSecret targets must be
+which External Secrets refuses to overwrite them (README.md, "PushSecret targets must be
 marked"). Fields of an item that the mapping leaves out are named (labels only), never copied.
 An item mapped "*" takes every field, keyed by label, as an ExternalSecret's dataFrom.extract
 does; two fields with one label are refused, as External Secrets refuses them.

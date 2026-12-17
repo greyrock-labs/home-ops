@@ -72,7 +72,7 @@ policy (`scripts/openbao/README.md`).
 
 ## OpenBao
 
-The main OpenBao (`docs/plan.md`), one node with Raft storage, at `https://bao.greyrock.io`
+The main OpenBao ([scripts/openbao/README.md](../../scripts/openbao/README.md#design)), one node with Raft storage, at `https://bao.greyrock.io`
 through Traefik (the wildcard certificate; dexd writes the record).
 
 - **Stack:** `07-openbao/openbao.yaml` and `config.hcl`, deployed by its own document

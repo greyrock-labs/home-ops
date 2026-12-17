@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate mapping.yaml: every 1Password value an automated consumer reads, and its kv/ path.
 
-The rule (docs/plan.md, "Layout in OpenBao"), per field, by who reads it:
+The rule (README.md, "Layout in OpenBao"), per field, by who reads it:
 
 - a fixed admin path (ADMIN below) wins;
 - written by a PushSecret: kv/cluster-push/<item>;
@@ -22,10 +22,10 @@ of the item, keyed by its label. Otherwise only the referenced fields are mapped
 names (labels only) the fields it leaves behind.
 
 Sources: docker/*/.doco-cd.yaml (kv: references traced back through the committed mapping.yaml;
-`op://` there is refused, since stage 6 moved every host), the playbooks' kv: references given to inject.py
+`op://` there is refused, since every host moved), the playbooks' kv: references given to inject.py
 (rendered per inventory host, traced back the same way; `op read` there is refused), kubernetes/talos/*.j2, the ExternalSecrets and PushSecrets as flate renders
 them (openbao references, traced back through the committed mapping.yaml like the kv: ones; a
-onepassword-connect reference is refused, since that store was removed in stage 7), and EXTRA
+onepassword-connect reference is refused, since that store was removed), and EXTRA
 below. It reads nothing from 1Password.
 
 Usage, from the repository root:
@@ -50,7 +50,7 @@ OUT = REPO / "scripts/openbao/mapping.yaml"
 STORE = "onepassword-connect"
 BAO_STORE = "openbao"
 
-# Fixed paths under kv/admin/ (docs/plan.md, "Restricted paths"): no agent policy reads them.
+# Fixed paths under kv/admin/ (README.md, "Restricted paths"): no agent policy reads them.
 ADMIN = {
     ("Infrastructure", "talos"): "admin/talos",
     ("Kubernetes", "Kanidm (admin)"): "admin/kanidm-admin",
@@ -69,7 +69,7 @@ EXTRA = [
      "dotfiles: sops age keys"),
 ]
 
-# Not copied: they end with 1Password (docs/plan.md, "Layout in OpenBao"), or are not secret.
+# Not copied: they ended with 1Password (the Connect credential), or are not secret.
 SKIP_ITEMS = {("Kubernetes", "1Password Connect")}
 SKIP_ITEM_PATTERNS = [("Infrastructure", re.compile(r"1Password - Doco-CD - .+"))]
 SKIP_FIELDS = {("Developer", "Personal SSH Key", "public key")}
@@ -120,7 +120,7 @@ class Refs:
 def moved_refs() -> dict[tuple[str, str], tuple[str, str, str]]:
     """kv path and key -> (vault, item, field), from the mapping.yaml committed now.
 
-    A host moved to OpenBao (stage 6) references kv:kv:<path>:<key>; its 1Password origin is
+    A host on OpenBao references kv:kv:<path>:<key>; its 1Password origin is
     only in the mapping, so it is read back from there and the mapping stays as copied."""
     if not OUT.exists():
         return {}
@@ -174,7 +174,7 @@ def loop_refs(node: dict, ref: str) -> list[str]:
 def ansible_refs(refs: Refs) -> None:
     """The playbooks' reads, rendered per inventory host: a `kv:kv:<path>:<key>` reference given
     on stdin to a command task that runs scripts/openbao/inject.py, read back through the
-    committed mapping like docker_refs. `op read` is refused (stage 9 moved every one); the
+    committed mapping like docker_refs. `op read` is refused (every one moved); the
     break-glass `op document get … --vault OpenBao` reads are not references and stay."""
     env = jinja2.Environment(undefined=jinja2.StrictUndefined)
     moved = moved_refs()
@@ -215,7 +215,7 @@ def ansible_refs(refs: Refs) -> None:
 
 
 def talos_refs(refs: Refs) -> None:
-    """kv:kv: references (stage 8), read back through the committed mapping; op:// is refused,
+    """kv:kv: references in the Talos templates, read back through the committed mapping; op:// is refused,
     since inject.py would leave it in the render."""
     moved = moved_refs()
     for f in sorted(REPO.glob("kubernetes/talos/*.j2")):
@@ -231,11 +231,11 @@ def talos_refs(refs: Refs) -> None:
 
 
 def removed_store(name: str) -> None:
-    sys.exit(f"{name}: {STORE} was removed (stage 7); reference the {BAO_STORE} store")
+    sys.exit(f"{name}: {STORE} was removed; reference the {BAO_STORE} store")
 
 
 def cluster_refs(refs: Refs, objects: list[dict]) -> None:
-    """openbao references (ExternalSecrets and PushSecrets, moved in stage 7) by kv path, read back
+    """openbao references (ExternalSecrets and PushSecrets) by kv path, read back
     through the committed mapping so it stays as copied; onepassword-connect ones are refused."""
     moved = moved_refs()
 

@@ -11,7 +11,7 @@ Each step is idempotent and ends by planning itself again, which must show no ch
 removed: a live policy or role without a file is listed, for the owner to delete by hand.
 roles/kubernetes/config.json is written to auth/kubernetes/config with the cluster's CA
 certificate added (configmap kube-root-ca.crt, read with kubectl); no reviewer token is stored,
-so OpenBao reviews each client's own JWT (docs/plan.md, "Auth and policies").
+so OpenBao reviews each client's own JWT (README.md, "Auth and policies").
 
 The token comes from BAO_TOKEN or ~/.vault-token (the owner's login, README.md "Owner logins"),
 the address from BAO_ADDR (default https://bao.greyrock.io). Nothing secret is read or printed:
@@ -67,7 +67,7 @@ def kv_apply() -> None:
     if kv_mount() is None:
         api("POST", "sys/mounts/kv", {
             "type": "kv", "options": {"version": "2"},
-            "description": "Every secret, laid out by consumer (docs/plan.md, Layout in OpenBao)."})
+            "description": "Every secret, laid out by consumer (scripts/openbao/README.md)."})
     for _ in range(30):  # a new KV v2 mount upgrades itself for a moment
         try:
             api("POST", "kv/config", {"max_versions": MAX_VERSIONS})

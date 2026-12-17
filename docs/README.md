@@ -93,8 +93,8 @@ person or agent, making them.
 - [How things operate](operations.md): branches and PRs on Forgejo, AI review, merge is deploy
   (Flux for `kubernetes/`, doco-cd for `docker/`, Ansible run by hand), Renovate, and what to
   do when a deploy is stuck
-- [Plan: from 1Password to OpenBao](plan.md): the planned move of every automated secret
-  consumer to OpenBao, current state
+- [OpenBao](../scripts/openbao/README.md): where every machine reads its secrets, the design,
+  the break-glass items and the tooling
 - [AGENTS.md](../AGENTS.md): repository policy, including how agents are expected to work
 - Skills: [add an app](../.agents/skills/add-app/SKILL.md),
   [add a Docker app](../.agents/skills/add-docker-app/SKILL.md),

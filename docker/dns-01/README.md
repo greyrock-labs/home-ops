@@ -254,7 +254,7 @@ parts to restore.
 ## OpenBao unlocker
 
 A small OpenBao that does one thing: hold the transit key `nas-unseal`, with which the NAS
-OpenBao unseals itself (`seal "transit"`, `docs/plan.md`). The unlocker unseals itself with
+OpenBao unseals itself (`seal "transit"`, [scripts/openbao/README.md](../../scripts/openbao/README.md#design)). The unlocker unseals itself with
 OpenBao's built-in `static` seal from a key file on this host, so after a power cut it comes up
 on its own and the NAS unseals through it, with nothing outside the house involved.
 

@@ -32,7 +32,7 @@ case "$1" in
     [[ $# -eq 3 ]] || usage
     host=$2 addr=$3
     [[ -r unseal-ca.key && -r unseal-ca.crt ]] || { echo "unseal-ca.key and unseal-ca.crt must be here" >&2; exit 1; }
-    # The re-issue command in docs/plan.md and README.md, unchanged.
+    # The re-issue command in README.md, unchanged.
     openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
       -keyout "$host-unseal.key" -subj "/CN=$host.internal.greyrock.io" \
       -addext "subjectAltName=DNS:$host.internal.greyrock.io,IP:$addr" 2>/dev/null |

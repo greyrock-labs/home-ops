@@ -1,5 +1,5 @@
-# Agents (Claude Code through its own AppRole, Hermes through Kubernetes auth): docs/plan.md,
-# "Auth and policies", and .agents/instructions/openbao.instructions.md (stage 10).
+# Agents (Claude Code through its own AppRole, Hermes through Kubernetes auth): README.md,
+# "Auth and policies", and .agents/instructions/openbao.instructions.md.
 # Everything in kv/ except kv/admin/: write, soft-delete and undelete (a KV v2 delete keeps the
 # data and `bao kv undelete` restores it), read and list metadata. Never destroy a version,
 # delete metadata or change it: max_versions and delete_version_after are metadata, and
@@ -29,7 +29,7 @@ path "kv/destroy/*" {
   capabilities = ["deny"]
 }
 
-# kv/admin/: credentials that mint or change other access (docs/plan.md, "Restricted paths").
+# kv/admin/: credentials that mint or change other access (README.md, "Restricted paths").
 # One rule per endpoint: kv/+/admin/* would rank below kv/data/* and deny nothing.
 path "kv/data/admin/*" {
   capabilities = ["deny"]

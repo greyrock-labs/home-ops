@@ -2,9 +2,9 @@
 """Generate policies/host-<host>.hcl from docker/<host>/.doco-cd.yaml, one per host with secrets.
 
 Each host reads kv/hosts/<host>/* and, path by path, every other kv/ path its .doco-cd.yaml
-references (kv/shared/, kv/cluster/, kv/cluster-push/): docs/plan.md, "Auth and policies".
+references (kv/shared/, kv/cluster/, kv/cluster-push/): README.md, "Auth and policies".
 References are `kv:kv:<path>:<key>`. A reference to another host's prefix, kv/admin/ or
-kv/ansible/ is refused, and so is an `op://` reference (stage 6 moved every host off 1Password).
+kv/ansible/ is refused, and so is an `op://` reference (every host moved off 1Password).
 
 doco-cd reads a value with a KV v2 get (GET kv/data/<path>), so `read` on data/ is all a host
 needs; its token renews itself through the default policy.

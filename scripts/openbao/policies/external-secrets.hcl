@@ -1,4 +1,4 @@
-# External Secrets (Kubernetes auth, role external-secrets): docs/plan.md, "Auth and policies".
+# External Secrets (Kubernetes auth, role external-secrets): README.md, "Auth and policies".
 # ExternalSecrets read kv/cluster/ (and the PushSecret targets they also read back); PushSecrets
 # write kv/cluster-push/ and Kanidm's two admin accounts. PushSecret reads and writes each
 # target's metadata (custom_metadata managed-by=external-secrets), so the targets get the same

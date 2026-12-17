@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Move one namespace's ExternalSecrets from onepassword-connect to openbao (stage 7).
+"""Move one namespace's ExternalSecrets from onepassword-connect to openbao (the move off 1Password Connect).
 
 For every file under kubernetes/apps/<namespace>/ that names onepassword-connect, each
 top-level ExternalSecret document is rewritten by mapping.yaml: the store becomes openbao,
