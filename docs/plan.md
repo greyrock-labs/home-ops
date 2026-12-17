@@ -498,7 +498,9 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
         (19:52). Found on the way: the 2.7.3 CLI ignores `-address` in direct callback mode
         and needs a port in `BAO_ADDR`, and the server answers a direct login only for a role
         with `callback_mode=direct`, so the UI keeps the role `owner` and the CLI uses
-        `owner-cli`. The UI login is not tried yet.
+        `owner-cli`. OIDC in the UI fails (`window.opener is null`): Kanidm's
+        `Cross-Origin-Opener-Policy` breaks the UI's popup (openbao/openbao#4524); the owner
+        keeps Kanidm as it is and uses the CLI token or userpass in the UI.
 
 ### 4. Policies and tools
 

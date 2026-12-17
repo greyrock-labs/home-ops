@@ -194,7 +194,12 @@ revoked, and a new one is made only from the recovery key when needed
   to `callback_mode=direct`, which the UI cannot use: hence the UI's `owner` role (the default)
   and the CLI's `owner-cli`, with the same claim check and policy.
 
-  In the UI, choose OIDC (role empty) at `https://bao.greyrock.io`.
+  OIDC in the UI does not work: the UI logs in through a popup that hands the result back with
+  `window.opener.postMessage`, and Kanidm's `Cross-Origin-Opener-Policy: same-origin` cuts the
+  popup off from its opener (`window.opener is null`; upstream openbao/openbao#4524, same-tab
+  login #3251, both open). Kanidm is left as it is. In the UI, use the Token method with a
+  token from the CLI login (`wl-copy < ~/.vault-token`), or userpass. The `owner` role stays
+  for when the UI can use it.
 - `nas-owner-login.sh revoke-root` first proves both logins: it logs in with userpass itself
   and checks the `owner` policy, and requires the token in `~/.vault-token` to be an OIDC
   login with `owner`. Then it revokes the root token and checks it is refused.
