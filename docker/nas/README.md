@@ -89,7 +89,8 @@ through Traefik (the wildcard certificate; dexd writes the record).
   seal at every start and while it runs) and that CA are documents in the owner's 1Password
   vault `OpenBao`, which no service account reads; the playbook places them in
   `/home/truenas_admin/.config/openbao`, outside the dataset, and restarts OpenBao when they
-  change. Each `op` call in that run prompts:
+  change. That run reads nothing from this OpenBao, so it works while it is down. Each `op`
+  call in it prompts:
 
   ```sh
   ansible-playbook -i nas.internal.greyrock.io, ansible/nas/playbook.yaml --tags openbao

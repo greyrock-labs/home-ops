@@ -22,8 +22,8 @@ of the item, keyed by its label. Otherwise only the referenced fields are mapped
 names (labels only) the fields it leaves behind.
 
 Sources: docker/*/.doco-cd.yaml (op:// references, and kv: ones of a host already moved, traced
-back through the committed mapping.yaml), the playbooks' `op read` and their kv: references
-given to inject.py (rendered per inventory host, kv: ones traced back the same way), kubernetes/talos/*.j2, the ExternalSecrets and PushSecrets as flate renders
+back through the committed mapping.yaml), the playbooks' kv: references given to inject.py
+(rendered per inventory host, traced back the same way; `op read` there is refused), kubernetes/talos/*.j2, the ExternalSecrets and PushSecrets as flate renders
 them (onepassword-connect references, and openbao ones of a namespace already moved, traced
 back through the committed mapping.yaml like the kv: ones), and EXTRA below. Item vaults for ExternalSecrets follow the onepassword-connect store's
 priority (Kubernetes, then Infrastructure - Automation), so the generator needs the item titles
@@ -180,16 +180,19 @@ def loop_refs(node: dict, ref: str) -> list[str]:
 
 
 def ansible_refs(refs: Refs) -> None:
-    """The playbooks' reads, rendered per inventory host: `op read 'op://…'` in a shell task, or
-    (stage 9) a `kv:kv:<path>:<key>` reference given on stdin to a command task that runs
-    scripts/openbao/inject.py, read back through the committed mapping like docker_refs."""
+    """The playbooks' reads, rendered per inventory host: a `kv:kv:<path>:<key>` reference given
+    on stdin to a command task that runs scripts/openbao/inject.py, read back through the
+    committed mapping like docker_refs. `op read` is refused (stage 9 moved every one); the
+    break-glass `op document get … --vault OpenBao` reads are not references and stay."""
     env = jinja2.Environment(undefined=jinja2.StrictUndefined)
     moved = moved_refs()
     for play in sorted(REPO.glob("ansible/*/playbook.yaml")):
         inv = play.parent / "inventory.yaml"
         hosts = (yaml.safe_load(inv.read_text())["all"]["hosts"] if inv.exists()
                  else {play.parent.name: {}})
-        templates: list[str] = []
+        text = play.read_text()
+        if re.search(r"\bop read\b", text):
+            sys.exit(f"{play.relative_to(REPO)}: `op read`: playbooks read OpenBao through inject.py")
         kv_templates: list[str] = []
 
         def walk(node: object, loop: list | None = None) -> None:
@@ -200,26 +203,14 @@ def ansible_refs(refs: Refs) -> None:
                     if not isinstance(stdin, str):
                         sys.exit(f"{play}: an inject.py task without a kv:kv: reference on stdin")
                     kv_templates.extend(loop_refs(node, stdin))
-                shell = node.get("ansible.builtin.shell")
-                if isinstance(shell, str) and "op read" in shell:
-                    m = re.search(r"op read '(op://[^']+)'", shell)
-                    if not m:
-                        sys.exit(f"{play}: cannot read the op reference in {shell!r}")
-                    templates.extend(loop_refs(node, m.group(1)))
                 for v in node.values():
                     walk(v)
             elif isinstance(node, list):
                 for v in node:
                     walk(v)
 
-        walk(yaml.safe_load(play.read_text()))
+        walk(yaml.safe_load(text))
         for host, hostvars in hosts.items():
-            for t in templates:
-                ref = env.from_string(t).render(inventory_hostname=host, **(hostvars or {}))
-                m = OP_REF.fullmatch(ref)
-                if not m:
-                    sys.exit(f"{play}: {ref!r} is not an op:// reference")
-                refs.add(*m.groups(), f"ansible:{host}", str(play.relative_to(REPO)))
             for t in kv_templates:
                 ref = env.from_string(t).render(inventory_hostname=host, **(hostvars or {}))
                 k = KV_REF.fullmatch(ref)

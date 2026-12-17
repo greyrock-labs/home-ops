@@ -249,9 +249,9 @@ scripts/openbao/mapping.py
 
 It reads the `op://` references in `docker/*/.doco-cd.yaml` (a host already moved references
 `kv:kv:<path>:<key>`, whose 1Password origin it reads back from the committed `mapping.yaml`, so
-the mapping stays as copied), the playbooks' reads (rendered for each inventory host: an
-`op read`, or a `kv:kv:<path>:<key>` reference a task gives `inject.py` on stdin, read back the
-same way), `kubernetes/talos/*.j2`, the ExternalSecrets and PushSecrets as
+the mapping stays as copied), the playbooks' reads (rendered for each inventory host: the
+`kv:kv:<path>:<key>` reference a task gives `inject.py` on stdin, read back the same way; an
+`op read` in a playbook is refused), `kubernetes/talos/*.j2`, the ExternalSecrets and PushSecrets as
 `flate build` renders them (HelmRelease values and components included; an ExternalSecret or
 PushSecret already moved to the `openbao` store references `<path>` and a `property`, read
 back through the committed `mapping.yaml` the same way), and a short list of
@@ -260,7 +260,7 @@ its order (Kubernetes, then Infrastructure - Automation), so it lists the item t
 vaults through `op-sa` (titles only, five requests; `--titles` takes a saved list instead).
 The rule that picks each path is in the script's docstring. Not mapped: the doco-cd
 service-account tokens and the Connect credential, which end with 1Password, the owner's SSH
-public key, and any field no consumer reads (the backups' age private keys stay only in
+public key (committed as `ansible/todd.pub`), and any field no consumer reads (the backups' age private keys stay only in
 1Password: an OpenBao backup cannot depend on OpenBao).
 
 Policies, in `policies/`, one per consumer; the file name is the policy name:
