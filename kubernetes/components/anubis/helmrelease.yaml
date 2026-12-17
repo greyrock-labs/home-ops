@@ -15,14 +15,14 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: onepassword-connect
+          name: openbao
         target:
           template:
             data:
               ED25519_PRIVATE_KEY_HEX: "{{ .anubis_ed25519_private_key_hex }}"
         dataFrom:
           - extract:
-              key: Anubis
+              key: cluster/anubis
             rewrite:
               - regexp:
                   source: "[^a-zA-Z0-9-]"
