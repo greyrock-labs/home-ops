@@ -22,8 +22,8 @@ of the item, keyed by its label. Otherwise only the referenced fields are mapped
 names (labels only) the fields it leaves behind.
 
 Sources: docker/*/.doco-cd.yaml (op:// references, and kv: ones of a host already moved, traced
-back through the committed mapping.yaml), the playbooks' `op read` (rendered per
-inventory host), kubernetes/talos/*.j2, the ExternalSecrets and PushSecrets as flate renders
+back through the committed mapping.yaml), the playbooks' `op read` and their kv: references
+given to inject.py (rendered per inventory host, kv: ones traced back the same way), kubernetes/talos/*.j2, the ExternalSecrets and PushSecrets as flate renders
 them (onepassword-connect references, and openbao ones of a namespace already moved, traced
 back through the committed mapping.yaml like the kv: ones), and EXTRA below. Item vaults for ExternalSecrets follow the onepassword-connect store's
 priority (Kubernetes, then Infrastructure - Automation), so the generator needs the item titles
@@ -168,28 +168,44 @@ def docker_refs(refs: Refs) -> None:
                 refs.add(*origin, f"host:{host}", str(f.relative_to(REPO)))
 
 
+def loop_refs(node: dict, ref: str) -> list[str]:
+    """ref with each loop entry put in for `{{ item }}` / `{{ item.key }}`, or ref alone."""
+    if "{{ item" not in ref:
+        return [ref]
+    out = []
+    for entry in node.get("loop") or []:
+        key = entry["key"] if isinstance(entry, dict) else entry
+        out.append(ref.replace("{{ item.key }}", key).replace("{{ item }}", key))
+    return out
+
+
 def ansible_refs(refs: Refs) -> None:
+    """The playbooks' reads, rendered per inventory host: `op read 'op://…'` in a shell task, or
+    (stage 9) a `kv:kv:<path>:<key>` reference given on stdin to a command task that runs
+    scripts/openbao/inject.py, read back through the committed mapping like docker_refs."""
     env = jinja2.Environment(undefined=jinja2.StrictUndefined)
+    moved = moved_refs()
     for play in sorted(REPO.glob("ansible/*/playbook.yaml")):
         inv = play.parent / "inventory.yaml"
         hosts = (yaml.safe_load(inv.read_text())["all"]["hosts"] if inv.exists()
                  else {play.parent.name: {}})
         templates: list[str] = []
+        kv_templates: list[str] = []
 
         def walk(node: object, loop: list | None = None) -> None:
             if isinstance(node, dict):
+                command = node.get("ansible.builtin.command")
+                if command is not None and "inject.py" in json.dumps(command):
+                    stdin = node.get("stdin")
+                    if not isinstance(stdin, str):
+                        sys.exit(f"{play}: an inject.py task without a kv:kv: reference on stdin")
+                    kv_templates.extend(loop_refs(node, stdin))
                 shell = node.get("ansible.builtin.shell")
                 if isinstance(shell, str) and "op read" in shell:
                     m = re.search(r"op read '(op://[^']+)'", shell)
                     if not m:
                         sys.exit(f"{play}: cannot read the op reference in {shell!r}")
-                    ref = m.group(1)
-                    if "{{ item" in ref:
-                        for entry in node.get("loop") or []:
-                            key = entry["key"] if isinstance(entry, dict) else entry
-                            templates.append(ref.replace("{{ item.key }}", key).replace("{{ item }}", key))
-                    else:
-                        templates.append(ref)
+                    templates.extend(loop_refs(node, m.group(1)))
                 for v in node.values():
                     walk(v)
             elif isinstance(node, list):
@@ -204,6 +220,15 @@ def ansible_refs(refs: Refs) -> None:
                 if not m:
                     sys.exit(f"{play}: {ref!r} is not an op:// reference")
                 refs.add(*m.groups(), f"ansible:{host}", str(play.relative_to(REPO)))
+            for t in kv_templates:
+                ref = env.from_string(t).render(inventory_hostname=host, **(hostvars or {}))
+                k = KV_REF.fullmatch(ref)
+                if not k:
+                    sys.exit(f"{play}: {ref!r} is not a kv:kv:<path>:<key> reference")
+                origin = moved_origin(moved, *k.groups())
+                if not origin:
+                    sys.exit(f"{play}: {ref!r} is not in mapping.yaml")
+                refs.add(*origin, f"ansible:{host}", str(play.relative_to(REPO)))
 
 
 def talos_refs(refs: Refs) -> None:

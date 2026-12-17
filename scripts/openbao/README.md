@@ -249,8 +249,9 @@ scripts/openbao/mapping.py
 
 It reads the `op://` references in `docker/*/.doco-cd.yaml` (a host already moved references
 `kv:kv:<path>:<key>`, whose 1Password origin it reads back from the committed `mapping.yaml`, so
-the mapping stays as copied), the playbooks' `op read` (rendered
-for each inventory host), `kubernetes/talos/*.j2`, the ExternalSecrets and PushSecrets as
+the mapping stays as copied), the playbooks' reads (rendered for each inventory host: an
+`op read`, or a `kv:kv:<path>:<key>` reference a task gives `inject.py` on stdin, read back the
+same way), `kubernetes/talos/*.j2`, the ExternalSecrets and PushSecrets as
 `flate build` renders them (HelmRelease values and components included; an ExternalSecret or
 PushSecret already moved to the `openbao` store references `<path>` and a `property`, read
 back through the committed `mapping.yaml` the same way), and a short list of
