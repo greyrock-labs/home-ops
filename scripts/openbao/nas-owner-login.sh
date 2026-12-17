@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# The owner's logins on the NAS OpenBao: the owner policy, OIDC through Kanidm and a userpass
+# fallback (`setup`), then the root token revoked once both logins work (`revoke-root`).
+# Run by the owner on the workstation, from the repository root:
+#   scripts/openbao/nas-owner-login.sh setup
+#   scripts/openbao/nas-owner-login.sh revoke-root   (after logging in with OIDC; checks both logins)
+# The root token comes from `NAS OpenBao - init` and the userpass password from
+# `NAS OpenBao - userpass` in the owner's `OpenBao` vault, read with the owner's own `op`; the
+# OIDC client secret from the Secret the Kanidm operator writes. Nothing secret is printed or
+# passed on a command line. See README.md, "Owner logins".
+set -euo pipefail
+
+export BAO_ADDR=https://bao.greyrock.io
+issuer=https://idm.greyrock.io/oauth2/openid/openbao
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/../.." && pwd)
+# bao is pinned in the repository's .mise.toml, which mise reads only from inside it.
+bao() { mise -C "$repo" x -- bao "$@"; }
+
+root_token() {
+  op document get "NAS OpenBao - init" --vault OpenBao |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["root_token"])'
+}
+
+BAO_TOKEN=$(root_token)
+export BAO_TOKEN
+if ! bao token lookup >/dev/null 2>&1; then
+  echo "the root token from 'NAS OpenBao - init' is refused (revoked already?)" >&2
+  exit 1
+fi
+
+enabled() { bao auth list -format=json | python3 -c 'import json, sys; sys.exit(sys.argv[1] + "/" not in json.load(sys.stdin))' "$1"; }
+
+case "${1:-}" in
+setup)
+  bao policy write owner "$here/policies/owner.hcl"
+
+  enabled oidc || bao auth enable oidc
+  client_id=$(kubectl -n security get secret openbao-kanidm-oauth2-credentials -o jsonpath='{.data.CLIENT_ID}' | base64 -d)
+  kubectl -n security get secret openbao-kanidm-oauth2-credentials -o jsonpath='{.data.CLIENT_SECRET}' | base64 -d |
+    bao write auth/oidc/config \
+      oidc_discovery_url="$issuer" \
+      bound_issuer="$issuer" \
+      oidc_client_id="$client_id" \
+      oidc_client_secret=- \
+      jwt_supported_algs=ES256 \
+      default_role=owner >/dev/null
+  # Kanidm releases openbao_role only to members of openbao_admins (oauth2-openbao.yaml).
+  bao write auth/oidc/role/owner - >/dev/null <<'EOF'
+{
+  "role_type": "oidc",
+  "user_claim": "preferred_username",
+  "oidc_scopes": ["profile", "email", "groups"],
+  "bound_claims": {"openbao_role": "owner"},
+  "allowed_redirect_uris": [
+    "https://bao.greyrock.io/ui/vault/auth/oidc/oidc/callback",
+    "https://bao.greyrock.io/v1/auth/oidc/oidc/callback"
+  ],
+  "token_policies": ["owner"],
+  "token_ttl": "1h",
+  "token_max_ttl": "12h"
+}
+EOF
+
+  enabled userpass || bao auth enable userpass
+  op read "op://OpenBao/NAS OpenBao - userpass/password" | tr -d '\n' |
+    bao write auth/userpass/users/todd password=- token_policies=owner token_ttl=1h token_max_ttl=12h >/dev/null
+
+  echo "owner policy, oidc (role owner) and userpass (user todd) are set up; test both logins"
+  ;;
+revoke-root)
+  # Both logins must work first. userpass: log in here and check the policy. OIDC: the token
+  # the owner's last `bao login -method=oidc` left in ~/.vault-token must be an OIDC token
+  # with the owner policy.
+  has_owner='import json, sys; d = json.load(sys.stdin); d = d.get("auth") or d["data"]; sys.exit("owner" not in d["policies"] or not sys.argv[1] in d.get("path", sys.argv[1]))'
+  up=$(op read "op://OpenBao/NAS OpenBao - userpass/password" | tr -d '\n' |
+    BAO_TOKEN='' bao write -format=json auth/userpass/login/todd password=-) ||
+    { echo "userpass login as todd failed: run setup first" >&2; exit 1; }
+  printf '%s' "$up" | python3 -c "$has_owner" auth/userpass/ ||
+    { echo "the userpass login does not carry the owner policy" >&2; exit 1; }
+  BAO_TOKEN=$(printf '%s' "$up" | python3 -c 'import json, sys; print(json.load(sys.stdin)["auth"]["client_token"])') \
+    bao token revoke -self >/dev/null
+  stored=$(env -u BAO_TOKEN mise -C "$repo" x -- bao token lookup -format=json 2>/dev/null) || stored='{}'
+  printf '%s' "$stored" | python3 -c "$has_owner" auth/oidc/ 2>/dev/null ||
+    { echo "log in with OIDC first (README.md, \"Owner logins\"): the stored token is not an OIDC login with the owner policy" >&2; exit 1; }
+  echo "both logins verified; revoking the root token"
+  bao token revoke -self
+  if bao token lookup >/dev/null 2>&1; then
+    echo "the root token still works after revoke" >&2
+    exit 1
+  fi
+  echo "root token revoked; a new one comes from the recovery key (bao operator generate-root)"
+  ;;
+*)
+  echo "usage: $0 setup|revoke-root" >&2
+  exit 2
+  ;;
+esac

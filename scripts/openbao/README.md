@@ -11,6 +11,7 @@ the NAS ([docker/nas/README.md](../../docker/nas/README.md#openbao)).
 | `unlocker-restore-check.sh` | the owner's workstation (podman) | proves a `nas-unseal` backup decrypts what the unlocker encrypted |
 | `nas-init.sh` | the NAS, as root | initialises the NAS OpenBao and creates the snapshot job's token |
 | `nas-restore-check.sh` | the NAS, as root | restores a snapshot into a throwaway OpenBao that unseals through the unlocker |
+| `nas-owner-login.sh` | the owner's workstation | the owner policy, OIDC through Kanidm and userpass on the NAS OpenBao; then revokes the root token |
 
 None of them prints key material. Everything they make that is secret goes only into the
 `OpenBao` vault in the owner's 1Password, which no service account can read, never into the
@@ -31,6 +32,7 @@ Documents in the `OpenBao` vault:
 | `Unlocker dns-01 - nas-unseal backup` | `nas-unseal.backup` | the transit backup that rebuilds a lost unlocker |
 | `Unlocker dns-01 - seal token` | `seal-token.json` | the NAS seal's token; the nas playbook installs it |
 | `NAS OpenBao - init` | `init.json` | the NAS OpenBao's recovery key and first root token |
+| `NAS OpenBao - userpass` | (password item) | the owner's userpass fallback login (user `todd`) |
 
 ## Making the CA, certificate and static key
 
@@ -157,6 +159,38 @@ then revoked; a new one comes from the recovery key (`bao operator generate-root
 If the snapshot token lapses (the NAS OpenBao or the job stopped for more than 768 hours),
 `OpenBaoSnapshotMissing` fires; make a new one with the same `bao token create` line in
 `nas-init.sh`, logged in as the owner, and write it to the same file.
+
+## Owner logins
+
+The owner logs in to the NAS OpenBao with OIDC through Kanidm, or with userpass when Kanidm is
+down; both give the `owner` policy (`policies/owner.hcl`, everything). Then the root token is
+revoked, and a new one is made only from the recovery key when needed
+(`bao operator generate-root`).
+
+- Kanidm: the OAuth2 client `openbao`
+  (`kubernetes/apps/security/kanidm-operator/instance/oauth2-openbao.yaml`) releases tokens
+  only to the `openbao_admins` group (`kanidm-provision`), with the claim
+  `openbao_role: owner` that the OpenBao role requires. Kanidm signs with ES256 and allows
+  `localhost` redirects only for public clients, so the CLI logs in with
+  `callbackmode=direct` through `bao.greyrock.io`.
+- `nas-owner-login.sh setup` writes the policy, `auth/oidc/config` (client secret from the
+  `openbao-kanidm-oauth2-credentials` Secret, read from stdin), the `owner` role (tokens 1h,
+  at most 12h), and the userpass user `todd` (password from `NAS OpenBao - userpass`, read
+  from stdin). It reads the root token from `NAS OpenBao - init` with the owner's `op`, so
+  only the owner runs it. Running it again rewrites the same settings, for example after the
+  client secret changes.
+- Logins, from the repository (`bao` is pinned in `.mise.toml`); before `revoke-root`, OIDC
+  last, since `revoke-root` checks the stored token is an OIDC login:
+
+  ```sh
+  mise x -- bao login -address=https://bao.greyrock.io -method=userpass username=todd
+  mise x -- bao login -address=https://bao.greyrock.io -method=oidc callbackmode=direct
+  ```
+
+  In the UI, choose OIDC (role empty) at `https://bao.greyrock.io`.
+- `nas-owner-login.sh revoke-root` first proves both logins: it logs in with userpass itself
+  and checks the `owner` policy, and requires the token in `~/.vault-token` to be an OIDC
+  login with `owner`. Then it revokes the root token and checks it is refused.
 
 ## Restore drill
 

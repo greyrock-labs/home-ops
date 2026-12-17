@@ -31,17 +31,18 @@ This plan is deleted when its last item is done.
 - **In flight:** stage 3, OpenBao on the NAS (#1570, #1572 to #1576): deployed, initialised,
   unseal tests, snapshot and restore drill, alert test done. Left: the owner's logins and
   revoking the root token (last item of stage 3).
-- **Next step:** the owner answers the open question below; then the Kanidm OAuth2 client
-  and OpenBao's `oidc` and `userpass` methods, each after the owner's go; then the root
-  token revoked. Then stage 4.
+- **Next step:** the owner's logins (owner, 2026-12-16: a new Kanidm group `openbao_admins`):
+  merge `kanidm-provision` #4 (the group), then this repository's PR (the OAuth2 client,
+  `scripts/openbao/nas-owner-login.sh`), each after the owner's go; the owner runs `setup`,
+  tests both logins, then `revoke-root`. Then stage 4.
 - **For the rest of stage 3 (logins):**
   - Kanidm OAuth2 clients are `KanidmOAuth2Client` objects (kaniop), like Zot's in
     `kubernetes/apps/security/kanidm-operator/instance/oauth2-zot.yaml`; groups come from the
     separate `kanidm-provision` repository. OpenBao needs the client secret once, in
-    `auth/oidc/config`, so it can come straight from the Secret the operator writes, with no
-    1Password item. Redirect URIs: `https://bao.greyrock.io/ui/vault/auth/oidc/oidc/callback`
-    for the UI, `http://localhost:8250/oidc/callback` for `bao login -method=oidc` (whether
-    Kanidm accepts a localhost redirect for this client is unchecked).
+    `auth/oidc/config`, so it comes straight from the Secret the operator writes, with no
+    1Password item. Kanidm allows `localhost` redirects only for public clients, so the CLI
+    uses `callbackmode=direct` (`https://bao.greyrock.io/v1/auth/oidc/oidc/callback`); it
+    signs with ES256 only (`jwt_supported_algs=ES256`).
   - Only the owner holds the NAS root token (`NAS OpenBao - init` in `OpenBao`), so the
     OpenBao side is a committed script the owner runs, taking the token at a silent prompt
     (as the unlocker's restore drill does). The owner policy is a committed file. Test both
@@ -64,7 +65,7 @@ This plan is deleted when its last item is done.
     `docker/nas/README.md` ("OpenBao"), `docs/monitoring/alerting.md`.
 - **Break-glass vault:** `OpenBao` in the owner's 1Password. No service account may have
   access to it.
-- **Open questions for the owner:** one (end of this file).
+- **Open questions for the owner:** none (end of this file).
 
 ## Design
 
@@ -590,6 +591,4 @@ For each host:
 
 ## Open questions for the owner
 
-- Which Kanidm group may log in to OpenBao through OIDC: a new group (for example
-  `openbao_admins`, added in `kanidm-provision`) or an existing one? Its members get the owner
-  policy.
+- None.

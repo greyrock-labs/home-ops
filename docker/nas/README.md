@@ -98,7 +98,7 @@ through Traefik (the wildcard certificate; dexd writes the record).
   to `/mnt/tank/apps/openbao/backup/snapshot-token`.
 
   Run one now: `sudo docker exec openbao-backup /backup/backup.sh now`.
-- **Initialising and break-glass:** [scripts/openbao/README.md](../../scripts/openbao/README.md).
+- **Initialising, break-glass and the owner's logins:** [scripts/openbao/README.md](../../scripts/openbao/README.md).
 - **Health:** `docker ps` shows the container healthy only when it is unsealed:
 
   ```sh
