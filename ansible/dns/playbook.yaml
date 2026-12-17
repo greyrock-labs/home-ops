@@ -48,24 +48,10 @@
       no_log: true
       register: secrets_raw
 
-    # Only for a host whose doco-cd still reads 1Password (dococd_openbao unset).
-    - name: Read doco-cd's 1Password token
-      tags:
-        - always
-      ansible.builtin.shell: "op read 'op://Infrastructure/1Password - Doco-CD - {{ inventory_hostname }}/password' < /dev/null"
-      delegate_to: localhost
-      become: false
-      check_mode: false
-      changed_when: false
-      no_log: true
-      register: doco_1pw_raw
-      when: not (dococd_openbao | default(false))
-
     - name: Set secret facts
       tags:
         - always
       ansible.builtin.set_fact:
-        doco_1pw_sa_token: "{{ doco_1pw_raw.stdout | default('') }}"
         doco_api_key: "{{ secrets_raw.results[0].stdout }}"
         doco_webhook_secret: "{{ secrets_raw.results[1].stdout }}"
         todd_ssh_public_key: "{{ secrets_raw.results[2].stdout }}"
@@ -403,12 +389,11 @@
     # doco-cd's OpenBao Agent logs in with the host's AppRole (docker/dns-01/README.md, "doco-cd
     # and OpenBao"). Its role_id and secret_id live in kv/admin/approle/<host>; the first run makes
     # the secret_id and stores both there, later runs reuse them. Runs with the owner's OpenBao
-    # login (BAO_TOKEN or ~/.vault-token). Only for hosts with dococd_openbao.
+    # login (BAO_TOKEN or ~/.vault-token).
     - name: openbao-agent
       tags:
         - doco-cd
         - openbao-agent
-      when: dococd_openbao | default(false)
       vars:
         openbao_addr: https://bao.greyrock.io
         openbao_approle: "{{ inventory_hostname }}"
@@ -532,10 +517,7 @@
             group: todd
             mode: "0600"
           no_log: true
-          when: item.name != '1pw_token' or not (dococd_openbao | default(false))
           loop:
-            - name: 1pw_token
-              content: "{{ doco_1pw_sa_token }}"
             - name: api_keys
               content: |
                 - key: {{ doco_api_key }}

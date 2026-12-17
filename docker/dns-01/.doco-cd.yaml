@@ -5,21 +5,21 @@ auto_discovery:
   depth: 1
   delete: true
 external_secrets:
-  CF_DNS_API_TOKEN: op://Docker/Cloudflare - Traefik - dns-01/password
-  DEXD_TECHNITIUM_TOKEN: op://Docker/Technitium - dexd - dns-01/token
-  DNS_SYNC_NETBOX_TOKEN: op://Docker/NetBox - dns-sync/netbox token
-  DNS_SYNC_TECHNITIUM_TOKEN: op://Docker/Technitium - dns-sync/token
-  DNS_SYNC_WEBHOOK_SECRET: op://Docker/NetBox - dns-sync/password
-  GTS_EAB_HMAC: op://Docker/Google Trust Services - EAB/dns-01 hmac
-  GTS_EAB_KID: op://Docker/Google Trust Services - EAB/dns-01 kid
-  KEA_SYNC_NETBOX_TOKEN: op://Docker/Kea Sync/netbox_token_dns_01
-  KEA_SYNC_WEBHOOK_SECRET: op://Docker/Kea Sync/webhook_secret_dns_01
-  TECHNITIUM_ADMIN_PASSWORD: op://Docker/Technitium/password
-  TECHNITIUM_BACKUP_AGE_RECIPIENT: op://Docker/Technitium Backups - age/public_key
-  TECHNITIUM_BACKUP_R2_ACCESS_KEY_ID: op://Docker/Cloudflare - R2 - Technitium Backups/access_key_id
-  TECHNITIUM_BACKUP_R2_ENDPOINT: op://Docker/Cloudflare - R2 - Technitium Backups/endpoint
-  TECHNITIUM_BACKUP_R2_SECRET_ACCESS_KEY: op://Docker/Cloudflare - R2 - Technitium Backups/secret_access_key
-  TECHNITIUM_BACKUP_TOKEN: op://Docker/Technitium - backup/token
+  CF_DNS_API_TOKEN: kv:kv:hosts/dns-01/cloudflare-traefik:password
+  DEXD_TECHNITIUM_TOKEN: kv:kv:hosts/dns-01/technitium-dexd:token
+  DNS_SYNC_NETBOX_TOKEN: kv:kv:hosts/dns-01/netbox-dns-sync:netbox token
+  DNS_SYNC_TECHNITIUM_TOKEN: kv:kv:hosts/dns-01/technitium-dns-sync:token
+  DNS_SYNC_WEBHOOK_SECRET: kv:kv:hosts/dns-01/netbox-dns-sync:password
+  GTS_EAB_HMAC: kv:kv:hosts/dns-01/google-trust-services-eab:hmac
+  GTS_EAB_KID: kv:kv:hosts/dns-01/google-trust-services-eab:kid
+  KEA_SYNC_NETBOX_TOKEN: kv:kv:hosts/dns-01/kea-sync:netbox_token
+  KEA_SYNC_WEBHOOK_SECRET: kv:kv:hosts/dns-01/kea-sync:webhook_secret
+  TECHNITIUM_ADMIN_PASSWORD: kv:kv:shared/technitium:password
+  TECHNITIUM_BACKUP_AGE_RECIPIENT: kv:kv:hosts/dns-01/technitium-backups-age:public_key
+  TECHNITIUM_BACKUP_R2_ACCESS_KEY_ID: kv:kv:hosts/dns-01/cloudflare-r2-technitium-backups:access_key_id
+  TECHNITIUM_BACKUP_R2_ENDPOINT: kv:kv:hosts/dns-01/cloudflare-r2-technitium-backups:endpoint
+  TECHNITIUM_BACKUP_R2_SECRET_ACCESS_KEY: kv:kv:hosts/dns-01/cloudflare-r2-technitium-backups:secret_access_key
+  TECHNITIUM_BACKUP_TOKEN: kv:kv:hosts/dns-01/technitium-backup:token
 force_recreate: false
 reconciliation:
   enabled: true

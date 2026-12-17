@@ -77,7 +77,7 @@ doco-cd updates itself: the `name: doco-cd` document in each `.doco-cd.yaml` dep
 at the next poll. With `container_name` set it uses the `applier` strategy, a short restart per
 update. Ansible only bootstraps doco-cd on a new host. Each host has its own
 doco-cd credentials and its own API key and webhook secret (`api_secret_<host_>` and
-`webhook_secret_<host_>` in the `Doco-CD` item). The nas and dns-02 read their secrets from OpenBao
+`webhook_secret_<host_>` in the `Doco-CD` item). The nas, dns-01 and dns-02 read their secrets from OpenBao
 through their own AppRoles ([docker/nas/README.md](../docker/nas/README.md#doco-cd-and-openbao),
 [docker/dns-01/README.md](../docker/dns-01/README.md#doco-cd-and-openbao)); the other
 hosts still use a 1Password service account `1Password - Doco-CD - <host>` (in `Infrastructure`)

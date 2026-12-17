@@ -37,7 +37,8 @@ This plan is deleted when its last item is done.
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
   the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
-- **In flight:** none. Stage 6 is done for the nas (2026-12-17, #1594) and dns-02
+- **In flight:** stage 6 for dns-01: the AppRole credentials placed (2026-12-17), the change
+  in review; cutover and the checks after the merge next. Stage 6 is done for the nas (2026-12-17, #1594) and dns-02
   (2026-12-17, #1597), each checked after the merge: doco-cd reads every secret from OpenBao
   through its agent and AppRole; nothing recreated.
 - **Next step:** stage 6, dns-01, in a new session.
@@ -663,6 +664,14 @@ For each host:
         (2026-12-17), made one `secret_id` (one accessor on the role), stored both in
         `kv/admin/approle/dns-02` (version 1) and placed `openbao-approle/role_id` and
         `secret_id` (100:1000, 0400; directories 0700), equal to the stored values by hash.
+      - dns-01: the same block; with dns-01 moved no dns host reads 1Password for doco-cd, so
+        `dococd_openbao`, the `Read doco-cd's 1Password token` task, `doco_1pw_sa_token` and the
+        `1pw_token` secret item are gone. `host-dns-01` unchanged (`host_policies.py --check`
+        and `mapping.py --check` passed after the move). The `openbao-agent` tag (`-l dns-01`),
+        run with the owner's OIDC token after his go (2026-12-17), made one `secret_id` (one
+        accessor on the role), stored both in `kv/admin/approle/dns-01` (version 1) and placed
+        `openbao-approle/role_id` and `secret_id` (100:1000, 0400; directories 0700), equal to
+        the stored values by hash.
 - [ ] OpenBao Agent beside doco-cd in `.doco-cd/docker-compose.app.yaml` (its own stack, so
       it needs no external secrets), writing the token file doco-cd reads
       - nas (2026-12-17, #1594): `doco-cd-openbao-agent` (OpenBao 2.7.3, `bao agent` as the
@@ -681,6 +690,11 @@ For each host:
         containers (403 probes) and the audit log: from `doco-cd_default` and from the host
         network alike, `10.1.20.25`, the address the role is bound to; so both stay on the
         bridge.
+      - dns-01: dns-02's compose file with `dns-01` paths and names. The source address,
+        checked before the change (2026-12-17) with two throwaway containers (403 probes) and
+        the audit log: from `doco-cd_default` and from the host network alike, `10.1.20.23`
+        (the host's first address, not Kea's `10.1.20.29`), the address the role is bound to;
+        so both stay on the bridge.
 - [ ] `SECRET_PROVIDER: openbao`, `SECRET_PROVIDER_SITE_URL`, the token file; every `op://`
       in `.doco-cd.yaml` replaced by its `kv:` reference
       - nas (2026-12-17, #1594): all 12 references; `mapping.py` now traces a moved `kv:`
@@ -694,6 +708,11 @@ For each host:
         paths `same`, no `DIFFERS`, exit 0. Cutover: `docker stop doco-cd` right before the
         merge (`9dca3928`), then the playbook `--tags doco-cd -l dns-02` from `main`; the
         doco-cd log shows `secret provider initialized` with `openbao`.
+      - dns-01: all 15 references (`kv/hosts/dns-01/*`, `kv/shared/technitium`). Before the
+        change (2026-12-17), `copy_items.py verify --op op` on its 11 items (the 10 its
+        `.doco-cd.yaml` names and `Infrastructure/Doco-CD`): 26 paths `same`, no `DIFFERS`,
+        exit 0. doco-cd's parser splits a reference on `:` only, so the key `netbox token`
+        resolves as written (`internal/secretprovider/openbao/client.go`).
 - [ ] VPS only: tunnel `AllowedIPs`, public-edge's route, router firewall and `extra_hosts`,
       as listed in stage 1
 - [ ] Checked: every stack deploys on the next poll, no container recreated, doco-cd logs no
@@ -785,7 +804,8 @@ For each host:
       as a playbook task):
   - [ ] The old doco-cd 1Password token files on every moved host: nas
         (`/home/truenas_admin/.config/doco-cd/1pw_token`), dns-02
-        (`/var/opt/doco-cd/1pw_token`); each later host's added when it moves
+        (`/var/opt/doco-cd/1pw_token`), dns-01 (`/var/opt/doco-cd/1pw_token`); each later
+        host's added when it moves
   - [ ] In the 1Password console (the owner's): the seven doco-cd service accounts and
         `op-sa` deleted with their tokens, the Connect server deleted, and the items holding
         their tokens (`Infrastructure/1Password - Doco-CD - <host>`, the Connect credentials and

@@ -15,14 +15,14 @@ on the first, and Kea on the second, which the DHCP relays send to.
 ## Stacks
 
 - `01-traefik`: `*.greyrock.io` from Google Trust Services through Cloudflare DNS
-  (the host's own token in `op://Docker/Cloudflare - Traefik - <host>`; the host's EAB key in
-  `op://Docker/Google Trust Services - EAB`), listening on the host's first address. Routes
+  (the host's own token in `kv/hosts/<host>/cloudflare-traefik`; the host's EAB key in
+  `kv/hosts/<host>/google-trust-services-eab`), listening on the host's first address. Routes
   `<host>.greyrock.io` to the Technitium console. The routers are labels on
   the Traefik container (services stay in its file configs), so dexd can read them.
 - `02-technitium`: host networking, binding the host's first address. Its DHCP server stays
   off; Kea does DHCP. The stock `Default` scope was deleted on both nodes, so there is no
   scope to enable by mistake. The console listens on the first address only, and the firewall keeps 5380 closed, so it
-  is only reachable through Traefik. The admin password is `op://Docker/Technitium`. The
+  is only reachable through Traefik. The admin password is in `kv/shared/technitium`. The
   environment settings apply only on the first start. A `dns-sync` container keeps
   `internal.greyrock.io` in step with NetBox; see "DNS from NetBox" below. Filtering is done
   by Technitium's apps; see "Blocking" below.
@@ -31,7 +31,7 @@ on the first, and Kea on the second, which the DHCP relays send to.
 - `03-dexd`: creates this host's `greyrock.io` service records (`<host>`, `<host>-dns-sync`,
   `<host>-kea-sync`) from Traefik's `Host()` labels, pointing at the host's first address. Each DNS
   host runs its own (`TXT_OWNER=dexd-<host>`), each with its own API token `dexd-<host>` of the
-  Technitium user `dexd` (`op://Docker/Technitium - dexd - <host>`, field `token`) against dns-01's API, whose name is
+  Technitium user `dexd` (`kv/hosts/<host>/technitium-dexd`, key `token`) against dns-01's API, whose name is
   pinned in the container to dns-01's Traefik (10.1.20.23) because it is one of the records dexd
   creates.
 - `05-kea`: Kea DHCPv4, host networking, bound only to the host's Kea address. dns-01 is
@@ -72,8 +72,8 @@ checked against NetBox's HMAC signature). A changed config goes through Kea's `c
 on its Unix control socket (the shared `control` volume; Kea refuses an HTTP control socket
 without TLS or authentication) and is then reloaded with `config-reload`; a rejected config,
 or NetBox being unreachable, leaves the running config alone. Secrets come from
-`op://Docker/Kea Sync`, one pair per host: `netbox_token_<host_>` (read-only NetBox token
-`kea-sync <host>`) and `webhook_secret_<host_>` (also set on that host's NetBox webhook,
+`kv/hosts/<host>/kea-sync`: `netbox_token` (read-only NetBox token
+`kea-sync <host>`) and `webhook_secret` (also set on that host's NetBox webhook,
 `kea-sync <host>`). Its log: `docker logs kea-sync`.
 
 Edit a reservation in NetBox and both hosts have it within seconds; nothing is committed.
@@ -96,15 +96,16 @@ and `dns-sync-*` service names belong to dexd (ownership TXT records). A hand-ma
 NetBox unreachable or returning no names changes nothing, and a run that would delete more
 than 20 records skips the deletes and logs why.
 
-It uses an API token of the Technitium user `dns-sync` (`op://Docker/Technitium - dns-sync`,
-field `token`), which can
+It uses an API token of the Technitium user `dns-sync` (`kv/hosts/dns-01/technitium-dns-sync`,
+key `token`), which can
 modify only `internal.greyrock.io` and the reverse zones (a new reverse zone needs the same
 grant; zones it cannot see are left out). Its own read-only NetBox token and webhook secret are
-`op://Docker/NetBox - dns-sync` (`netbox token`, `password`). Its log: `docker logs dns-sync`. A dry run by hand:
+`kv/hosts/dns-01/netbox-dns-sync` (`netbox token`, `password`). Its log: `docker logs dns-sync`. A dry run by hand, with your OpenBao login:
 
 ```sh
-DRY_RUN=1 NETBOX_TOKEN="$(op-sa read 'op://Docker/NetBox - dns-sync/netbox token')" \
-  TECHNITIUM_TOKEN="$(op-sa read 'op://Docker/Technitium - dns-sync/token')" \
+export BAO_ADDR=https://bao.greyrock.io:443
+DRY_RUN=1 NETBOX_TOKEN="$(mise x -- bao kv get -mount=kv -field='netbox token' hosts/dns-01/netbox-dns-sync)" \
+  TECHNITIUM_TOKEN="$(mise x -- bao kv get -mount=kv -field=token hosts/dns-01/technitium-dns-sync)" \
   TECHNITIUM_URL=https://dns-01.greyrock.io \
   python3 docker/dns-01/02-technitium/dns-sync.py
 ```
@@ -235,11 +236,11 @@ blocked zones and apps (about 35 MB, mostly the apps' own packages). Logs, the Q
 app's database, stats and block list caches are left out.
 
 - Technitium user `backup` (Settings: View + Delete, which the backup API needs; token in
-  `op://Docker/Technitium - backup`).
-- Encrypted with age to the recipient in `op://Docker/Technitium Backups - age`; the private
-  key is only in 1Password.
+  `kv/hosts/dns-01/technitium-backup`).
+- Encrypted with age to the recipient in `kv/hosts/dns-01/technitium-backups-age`; the private
+  key is only in 1Password (`Docker/Technitium Backups - age`).
 - Uploaded to R2 bucket `home-ops-technitium-backups` as `dns-01-<UTC time>.zip.age`, with a
-  token limited to that bucket (`op://Docker/Cloudflare - R2 - Technitium Backups`).
+  token limited to that bucket (`kv/hosts/dns-01/cloudflare-r2-technitium-backups`).
 - After each upload it writes `technitium_backup_last_success_timestamp_seconds` to
   `/var/lib/node-exporter`; `TechnitiumBackupMissing` (warning) fires when that is over 26 h
   old or missing.
@@ -293,10 +294,9 @@ on its own and the NAS unseals through it, with nothing outside the house involv
 
 ## doco-cd and OpenBao
 
-dns-02's doco-cd reads the stacks' external secrets from the NAS OpenBao
-(`SECRET_PROVIDER: openbao`); dns-01's still reads 1Password until it moves (`docs/plan.md`,
-stage 6). The inventory's `dococd_openbao: true` marks a moved host. References in a moved
-host's `.doco-cd.yaml` are `kv:kv:<path>:<key>`; its policy `host-<host>`
+Each host's doco-cd reads the stacks' external secrets from the NAS OpenBao
+(`SECRET_PROVIDER: openbao`). References in a host's `.doco-cd.yaml` are
+`kv:kv:<path>:<key>`; its policy `host-<host>`
 (`scripts/openbao/policies/`, generated by `scripts/openbao/host_policies.py`) reads
 `kv/hosts/<host>/*` and each other path they name (`kv/shared/technitium`). A new secret is
 written to its path in OpenBao first, then referenced; after changing `external_secrets`, run
@@ -314,12 +314,13 @@ written to its path in OpenBao first, then referenced; after changing `external_
   the owner's OpenBao login (`BAO_TOKEN` or `~/.vault-token`):
 
   ```sh
-  ansible-playbook -i ansible/dns/inventory.yaml ansible/dns/playbook.yaml -l dns-02 --tags openbao-agent
+  ansible-playbook -i ansible/dns/inventory.yaml ansible/dns/playbook.yaml -l <host> --tags openbao-agent
   ```
 
-- **Address:** the `secret_id` and its tokens are bound to the host's address (`10.1.20.25` for
-  dns-02). Requests from the `doco-cd_default` bridge leave masqueraded to it (measured from the
-  audit log), so doco-cd and the agent stay on the bridge network.
+- **Address:** the `secret_id` and its tokens are bound to the host's first address
+  (`10.1.20.23` for dns-01, `10.1.20.25` for dns-02). Requests from the `doco-cd_default` bridge
+  leave masqueraded to it (measured from the audit log), so doco-cd and the agent stay on the
+  bridge network.
 - **A provider change** cannot happen in a poll (the old provider would read the new
   references), so it is applied by stopping doco-cd, merging, then running the playbook with
   `--tags doco-cd`, which starts the new one.
@@ -347,14 +348,14 @@ below lists what differs for dns-01.
 Before you start, create a new Google Trust Services EAB key (the account it binds to is lost
 with Traefik's data volume), with the command in
 [ansible/dns-upstream/README.md](../../ansible/dns-upstream/README.md#reinstall) and `<host>`
-set to `dns-02`, but store it in OpenBao, which dns-02 reads ("doco-cd and OpenBao"), instead
+set to `dns-02`, but store it in OpenBao, which the host reads ("doco-cd and OpenBao"), instead
 of 1Password (fish, with your OpenBao login; the values go over stdin):
 
 ```sh
 set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and echo $j | jq -e '{kid: .keyId, hmac: .b64MacKey}' | env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv put -mount=kv hosts/dns-02/google-trust-services-eab - >/dev/null; set -e j
 ```
 
-The playbook runs with your OpenBao login and reuses dns-02's AppRole credentials.
+The playbook runs with your OpenBao login and reuses the host's AppRole credentials.
 
 The NUC installs over UEFI HTTP boot, with no ISO: Kea's `HTTPClient` class sends it
 netboot.xyz (see "Network boot"), and the other host's Kea answers. netboot.xyz's Fedora
@@ -450,9 +451,9 @@ primary, so its reinstall adds these steps (done this way on 2026-12-12):
   `domain-name-servers`, `config-test`, `config-set`, then `ha-maintenance-start` again, as the
   new config resets HA); kea-sync's next write restores the repo's order.
 - **doco-cd resolves every secret before it deploys anything**, and dns-01's dexd token can
-  only be made on the restored Technitium. Create `Docker/Technitium - dexd - dns-01` with a
-  placeholder `token` first; after the restore, make the token (user `dexd`, name
-  `dexd-dns-01`), store it in `password` and `token`, and restart doco-cd.
+  only be made on the restored Technitium. If `kv/hosts/dns-01/technitium-dexd` has no
+  `token`, write a placeholder there first; after the restore, make the token (user `dexd`, name
+  `dexd-dns-01`), write it to `token` (a new version), and restart doco-cd.
 - After the install, put the new MAC in 10.1.20.23's reservation in NetBox. dns-02's paused
   kea-sync misses the webhook: unpause and restart it so it writes the reservation, reload Kea
   (`config-reload`), send `ha-maintenance-start` again, pause kea-sync again, and delete the
