@@ -49,7 +49,7 @@ carries PROXY v2, so Envoy and Forgejo see the real client address. Host SSH is 
 Requests public-edge makes to the public names arrive at Envoy as `104.168.59.58` from the
 host and as `172.18.0.1` (the Docker bridge gateway) from containers.
 
-doco-cd polls the GitHub mirror hourly. Restarting the `doco-cd` container applies a push
+doco-cd polls the GitHub mirror every 5 minutes. Restarting the `doco-cd` container applies a push
 immediately.
 
 ## office-gw

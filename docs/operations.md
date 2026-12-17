@@ -68,7 +68,7 @@ Flux-managed objects are reverted at the next reconcile.
 ### Docker hosts (`docker/<host>/`)
 
 Each host runs doco-cd (`docker/<host>/.doco-cd/`, configured by `docker/<host>/.doco-cd.yaml`).
-It polls `main` every hour and deploys each stack directory one level deep. Stack directories are
+It polls `main` every 5 minutes and deploys each stack directory one level deep. Stack directories are
 numbered for order (`01-traefik`, `02-technitium`, …). Deletion is on: removing or renaming a
 stack directory removes the running stack.
 

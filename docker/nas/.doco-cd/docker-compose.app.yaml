@@ -50,7 +50,7 @@ services:
       POLL_CONFIG: |-
         - url: https://github.com/greyrock-labs/home-ops.git
           reference: refs/heads/main
-          interval: 3600
+          interval: 300
       SECRET_PROVIDER: openbao
       SECRET_PROVIDER_ACCESS_TOKEN_FILE: /run/openbao/token
       SECRET_PROVIDER_SITE_URL: https://bao.greyrock.io

@@ -18,7 +18,7 @@ services:
       POLL_CONFIG: |-
         - url: https://github.com/greyrock-labs/home-ops.git
           reference: main
-          interval: 3600
+          interval: 300
       SELF_UPDATE_ENABLED: "true"
       TZ: America/New_York
       WEBHOOK_SECRET_FILE: /run/secrets/webhook_secret
