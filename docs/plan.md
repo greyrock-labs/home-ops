@@ -37,22 +37,39 @@ This plan is deleted when its last item is done.
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
   the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
-- **In flight:** stage 6, the nas (2026-12-17): the OpenBao Agent beside doco-cd, the
-  AppRole credentials from the nas playbook (`openbao-agent` tag), `SECRET_PROVIDER: openbao`
-  and every nas reference moved to `kv:`. Before the change: `copy_items.py verify --op op` on
-  the nas's 8 items, all 37 paths `same`; from a bridge container the NAS reaches OpenBao from
-  `172.16.9.1`, from a host-network one from `10.1.25.21` (audit log), so doco-cd and the agent
-  use the host network. Results are ticked below once the cutover is checked.
-- **Next step:** finish the nas cutover (`docker/nas/README.md`, "doco-cd and OpenBao"), then
-  dns-02.
-- **For stage 6, learned in stages 3 to 5:**
+- **In flight:** none. Stage 6 is done for the nas (2026-12-17, #1594, checked after the
+  merge): doco-cd reads every secret from OpenBao through its agent and AppRole; nothing
+  recreated.
+- **Next step:** stage 6, dns-02, in a new session.
+- **For stage 6, learned in stages 3 to 6:**
+  - The nas is the pattern (#1594): `docker/nas/.doco-cd/docker-compose.app.yaml` (the agent,
+    its config inline as a compose `configs:` content, `depends_on` healthy), the nas
+    playbook's `openbao-agent` block (credentials from `kv/admin/approle/<host>`, made once),
+    and `docker/nas/README.md`, "doco-cd and OpenBao". Per host, first: `copy_items.py verify
+    --op op` on its items, then measure the address its requests reach OpenBao from, from a
+    container on the network doco-cd will use (a 403 probe, `remote_address` from the audit
+    log, only paths and addresses read); the AppRole is bound to the address in "Auth and
+    policies". On the nas the bridge address came from OpenBao being on the same host
+    (traffic to a local published port keeps the bridge source); on the other hosts a bridge
+    container's traffic leaves masqueraded to the host's address, which is what the role is
+    bound to, but measure it all the same.
+  - Cutover order: the playbook `--tags openbao-agent` before the merge; `docker stop doco-cd`
+    right before the merge; the playbook `--tags doco-cd` from `main` after it. A poll by the
+    1Password doco-cd would fail on the `kv:` references, and a failed deploy is
+    force-recreated on the next poll. The playbook-started doco-cd self-updates once on its
+    first poll (and recreates the agent once); that is expected. The owner allows restarting
+    doco-cd to speed up a poll (2026-12-17); never restart the old one after the merge.
+  - The doco-cd log at `info` shows no per-stack lines for skipped stacks; its metrics on
+    `localhost:9120` (`doco_cd_deployment_stage_duration_seconds_count` by outcome and stage)
+    and the audit log (path, address, error, policies) show what each poll did.
   - Logins: the owner logs in with
     `env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao login -no-print -method=oidc role=owner-cli callbackmode=direct`
     or the userpass fallback (`scripts/openbao/README.md`, "Owner logins"). Agents have no
     OpenBao credential until stage 10 (the `claude-code` AppRole exists, no `secret_id`):
     making a host's `secret_id`, and anything else that writes to the NAS OpenBao, runs with
     the owner's token. On 2026-12-17 the owner let the agent use the OIDC login in
-    `~/.vault-token` for the copy; ask again for stage 6.
+    `~/.vault-token` for the copy, and for the nas (verify, the AppRole credentials); ask
+    again per host.
   - `kv/` holds 1Password as it was on 2026-12-17, each path at version 1. 1Password stays
     the source until a consumer moves: before a host's cutover, run
     `scripts/openbao/copy_items.py verify --op op <its items>` (each item in `mapping.yaml`
@@ -67,8 +84,8 @@ This plan is deleted when its last item is done.
     `host_policies.py` already generates every host policy from them; replacing a host's
     `op://` with `kv:kv:<path>:<key>` must leave `host_policies.py --check` passing with an
     unchanged policy. The host's AppRole (`roles/approle/<host>.json`) is live, bound to the
-    addresses in "Auth and policies"; the NAS's from `10.1.25.21` (from the agent's
-    container: still to check), the VPS hosts by tunnel address once the stage 1 network
+    addresses in "Auth and policies"; the NAS's from `10.1.25.21` (from the host network,
+    checked in stage 6), the VPS hosts by tunnel address once the stage 1 network
     changes are in (stage 1, "The VPS hosts reaching `10.1.25.21`").
   - doco-cd's `openbao` provider takes only a token file and exits at start if it is missing
     or empty: the OpenBao Agent must write it before doco-cd starts (Auth and policies).
@@ -604,15 +621,51 @@ tailscale-exit-01 read no external secrets; they change only in stage 9 (Ansible
 For each host:
 
 - [ ] AppRole and policy; `role_id` and `secret_id` placed by its playbook
+      - nas (2026-12-17, #1594): policy `host-nas` unchanged (`host_policies.py --check`
+        passed after the move). The playbook's `openbao-agent` tag, run with the owner's
+        OIDC token after his go, made one `secret_id` (one accessor on the role), stored both in
+        `kv/admin/approle/nas` (version 1) and placed `openbao-approle/role_id` and `secret_id`
+        (uid 100, gid 1000, 0400; directory 0700), equal to the stored values by hash. The
+        second run (`--tags doco-cd`) reused them (the three write tasks skipped).
 - [ ] OpenBao Agent beside doco-cd in `.doco-cd/docker-compose.app.yaml` (its own stack, so
       it needs no external secrets), writing the token file doco-cd reads
+      - nas (2026-12-17, #1594): `doco-cd-openbao-agent` (OpenBao 2.7.3, `bao agent` as the
+        image's `openbao` user), healthy once the token file exists; doco-cd depends on it.
+        Tested first against a local dev server: bound AppRole login, token written, the
+        `secret_id` file kept, the token file kept across an agent restart with OpenBao down.
+        The source address, checked before the change with two throwaway containers and the
+        audit log: from `doco-cd_default` the NAS reaches OpenBao from `172.16.9.1` (the `apps`
+        bridge's gateway, refused by the binding), from the host network from `10.1.25.21`; so
+        the agent and doco-cd use `network_mode: host`. After the cutover every AppRole login,
+        token renewal and kv read came from `10.1.25.21` with `host-nas`, none refused.
 - [ ] `SECRET_PROVIDER: openbao`, `SECRET_PROVIDER_SITE_URL`, the token file; every `op://`
       in `.doco-cd.yaml` replaced by its `kv:` reference
+      - nas (2026-12-17, #1594): all 12 references; `mapping.py` now traces a moved `kv:`
+        reference back through `mapping.yaml`, so `--check` stays current (the old script
+        failed on the change). Before the change, `copy_items.py verify --op op` on the nas's 8
+        items: 37 paths `same`, no `DIFFERS`. Cutover: `docker stop doco-cd` right before the
+        merge (`4fcaac91`), then the playbook `--tags doco-cd` from `main`, so the 1Password
+        doco-cd never read a `kv:` reference.
 - [ ] VPS only: tunnel `AllowedIPs`, public-edge's route, router firewall and `extra_hosts`,
       as listed in stage 1
 - [ ] Checked: every stack deploys on the next poll, no container recreated, doco-cd logs no
       secret errors
-- [ ] Per host: nas, dns-02, dns-01, resolver-02, resolver-01, public-edge, fluxer
+      - nas (2026-12-17): the 10 containers before the cutover kept their IDs (Docker events:
+        no app container created, stopped or destroyed). Only doco-cd's own stack changed: the
+        playbook's `compose up` (09:54:20 Eastern) created the agent and doco-cd, whose first
+        poll then redeployed its own stack once (compose-started containers carry neither
+        doco-cd's labels nor its paths): the agent recreated at 09:54:29, doco-cd self-updated
+        through the applier at 09:54:39. doco-cd restarted at 09:55:53 to poll again: all 9
+        deploy configs `init` success and `pre-deploy` skipped (secrets resolved from OpenBao,
+        unchanged), job completed; no warning or error in its log; agent log clean.
+- [ ] Per host:
+  - [x] nas (2026-12-17, #1594)
+  - [ ] dns-02
+  - [ ] dns-01
+  - [ ] resolver-02
+  - [ ] resolver-01
+  - [ ] public-edge
+  - [ ] fluxer
 
 ### 7. Cluster
 

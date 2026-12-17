@@ -65,7 +65,10 @@ policy (`scripts/openbao/README.md`).
   doco-cd and the agent use `network_mode: host`.
 - **Bootstrap or a provider change:** doco-cd cannot switch its own secret provider in a poll
   (the old one would read the new references), so such a change is applied by stopping doco-cd,
-  merging, then running the playbook with `--tags doco-cd`, which starts the new one.
+  merging, then running the playbook with `--tags doco-cd`, which starts the new one. Its first
+  poll redeploys doco-cd's own stack once (compose-started containers carry neither doco-cd's
+  labels nor its paths): the agent is recreated and doco-cd self-updates; other stacks are not
+  touched.
 
 ## OpenBao
 
