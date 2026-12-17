@@ -86,7 +86,10 @@ sandbox for hostile code or a move to dedicated compute.
   `kerfuffle` with its cache PVC. `k8s-02` has its own miroir pool on the SATA
   SSD, so the job volumes are provisioned there. The runner's capacity is eight
   CI jobs (eight saturated `kerfuffle` when it ran everything; on the dedicated
-  node that only costs job speed), plus Renovate's configured parallelism of
+  node that only costs job speed). The bound is memory: a DinD job is limited
+  to 6Gi (2Gi job plus 4Gi sidecar), so eight of them are 48 of the node's 64
+  GiB, leaving room for Renovate, Kritika and the system. Measured peak over
+  two hours of mostly lint jobs: 1.3 CPU cores and 1.5 GiB. Plus Renovate's configured parallelism of
   five, so simultaneous jobs can request up to 250Gi from the `k8s-02` pool
   (639 GB). Miroir uses an LVM thin pool, so monitor physical pool and metadata
   usage as well as PVC requests. Requests/limits, images, labels,

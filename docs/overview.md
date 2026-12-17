@@ -8,7 +8,7 @@ them. Every other page goes deeper into one part of this picture.
 | Piece                        | What it is                                                                         | Configured from                                                       |
 | ---------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Network                      | MikroTik router and switches, Ruckus ICX switches and Unleashed Wi-Fi              | By hand (and generators), recorded in NetBox                          |
-| `kerfuffle`                  | The Kubernetes cluster: a single Talos control-plane node, `10.1.20.10`            | `kubernetes/` through Flux                                            |
+| `kerfuffle`                  | The Kubernetes cluster: a Talos control-plane node, `10.1.20.10`, and the CI worker `k8s-02` (`10.1.20.31`) | `kubernetes/` through Flux                                            |
 | `nas`                        | TrueNAS SCALE NAS: storage, S3 for backups, a container registry                   | `docker/nas/` through doco-cd; `ansible/nas/`                         |
 | `dns-01`, `dns-02`           | Two Fedora IoT NUCs: DNS (Technitium) and DHCP (Kea), as a pair                    | `docker/dns-01/`, `docker/dns-02/`; `ansible/dns/`                    |
 | `tailscale-exit-01`          | Tailscale subnet router and exit node for remote access to the LAN                 | `docker/tailscale-exit-01/`; `ansible/tailscale-exit-01/`             |
@@ -76,7 +76,7 @@ required on `main` but fails below 5 on Renovate's pull requests only. Details:
 ## Where data lives
 
 - **Application volumes** use the miroir storage classes (`miroir-local`, `miroir-replicated`)
-  on `kerfuffle`.
+  on `kerfuffle`; `k8s-02` has its own pool for the CI job volumes.
 - **Backups** go to S3 on `nas` (`s3.greyrock.io`): kopiur snapshots every app volume, and
   CloudNativePG streams base backups and WAL. Both are mirrored nightly to Cloudflare R2.
   Details: [Restoring from R2](backups/restore-from-r2.md).

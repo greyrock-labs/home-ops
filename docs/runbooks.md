@@ -42,8 +42,9 @@ the node:
 just talos upgrade-node kerfuffle
 ```
 
-The node power-cycles into the new image (10-minute timeout). With a single node, the whole
-cluster is down until it is back. Afterwards, a Kustomization or HelmRelease that stays failed
+The node power-cycles into the new image (10-minute timeout). With a single control-plane node,
+the whole cluster is down until it is back. Upgrade the CI worker the same way
+(`just talos upgrade-node k8s-02`); while it reboots, CI jobs and Renovate wait. Afterwards, a Kustomization or HelmRelease that stays failed
 although its cause is gone is suspended and resumed (see below).
 
 If `upgrade-node` exits with an error while waiting for the node to become Ready, the node can
@@ -51,6 +52,28 @@ come back on the new version but still cordoned (`kubectl get node` shows `Sched
 and every pod stays Pending. Check the version with `talosctl -n kerfuffle version`, then run
 `kubectl uncordon kerfuffle`. Kustomizations that failed meanwhile are then suspended and resumed
 as below.
+
+## Rebuild the CI worker (k8s-02)
+
+`k8s-02` holds nothing that is not disposable: image layers, job scratch volumes and a miroir pool
+used only for CI job volumes. Its config is `kubernetes/talos/nodes/workers/k8s-02.yaml.j2`. From
+Talos maintenance mode:
+
+```sh
+just talos apply-node k8s-02 --insecure
+```
+
+A config change applied to the running node does not resize `EPHEMERAL` (changing its `maxSize`
+left it at the full disk). To re-create it at the configured size, and let Talos carve the
+`r-miroir` partition for the `MiroirNode` pool out of the rest of the SATA SSD, wipe only that
+volume:
+
+```sh
+talosctl -n k8s-02 reset --system-labels-to-wipe EPHEMERAL --graceful=false --reboot
+```
+
+The `MiroirNode` for `k8s-02` expects the `r-miroir` partition, so apply it only after the
+partition exists. Check with `talosctl -n k8s-02 get volumestatus`.
 
 ## Upgrade Kubernetes
 

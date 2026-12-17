@@ -7,7 +7,7 @@ see [Restoring from the Cloudflare R2 offsite copy](restore-from-r2.md).
 
 | Data                                   | Where                                                                   |
 | -------------------------------------- | ----------------------------------------------------------------------- |
-| App volumes (config, state)            | miroir volumes on `kerfuffle` (`miroir-local` storage class)            |
+| App volumes (config, state)            | miroir volumes on `kerfuffle` (`miroir-local` storage class); CI job scratch volumes on `k8s-02`'s pool are deleted with their pods |
 | Media and documents                    | `nas` pool `tank` over NFS (`/mnt/tank/media`, `/mnt/tank/apps/paperless`) |
 | PostgreSQL databases                   | CloudNativePG clusters on miroir volumes                                |
 | Backups                                | TrueNAS's S3 service on `nas` (`https://s3.greyrock.io`, pool `drone`), mirrored to Cloudflare R2 |
