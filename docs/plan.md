@@ -1186,6 +1186,19 @@ For each host:
         with the third item, and this item is ticked with it.
 - [ ] PushSecrets (agentgateway clients, kanidm `sso-admin`, recyclarr, bookorbit) writing to
       `kv/`, with the ExternalSecrets that read their targets
+      - [x] kguardian client: 2026-12-17, #1644 (merge `10393c77`), which also taught
+        `mapping.py` to read `openbao` PushSecrets back. PushSecret
+        `ai/agentgateway-client-kguardian` → `cluster-push/agent-gateway-kguardian`, its readers
+        `ai/agentgateway-client-kguardian` and `kguardian/agentgateway-kguardian` moved with it.
+        Before: the source Secret equal to the kv value by hash, `verify` `same`, both readers'
+        Secrets hashed, both `--check`s passed. External Secrets v2.15.0's Vault push
+        (`providers/v1/vault/client_push.go`) needs `managed-by=external-secrets` and skips a
+        write when the value is equal; `IfNotExists` skips when the path holds the property.
+        After: Kustomizations `agentgateway-config` and `kguardian` Ready at the merge commit;
+        PushSecret Synced on `openbao`; the path still at version 1 (nothing written); both
+        ExternalSecrets Ready on `openbao`, Secrets equal by hash. Audit log: only reads of the
+        path's data and metadata with policy `external-secrets`, none refused. Kritika's first
+        run stopped with an error; the rerun scored 4/5, no findings.
 - [ ] `onepassword-connect` and its bootstrap secret
       (`kubernetes/bootstrap/kustomize/external-secrets/secret.yaml`) removed; the bootstrap
       docs say how External Secrets reaches OpenBao on a new cluster
