@@ -33,7 +33,7 @@ This plan is deleted when its last item is done.
   its own agent and AppRole.
   Stage 7's first item (2026-12-17, #1618, test removed in #1619): ClusterSecretStore `openbao`
   Ready beside `onepassword-connect`, a test read and push proven. Stage 7's second item has
-  begun: renovate (#1620), cert-manager (#1623) and crowdsec (#1625), home-automation (#1626), forgejo-runner (#1627) and flux-system (#1628) moved (2026-12-17).
+  begun: renovate (#1620), cert-manager (#1623) and crowdsec (#1625), home-automation (#1626), forgejo-runner (#1627), flux-system (#1628) and dev (#1629) moved (2026-12-17).
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
@@ -61,7 +61,7 @@ This plan is deleted when its last item is done.
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
 - **Next step:** stage 7's second item, the next namespace ("For stage 7, moving the
-  ExternalSecrets" below); renovate, cert-manager, crowdsec, home-automation, forgejo-runner and flux-system are done; the
+  ExternalSecrets" below); renovate, cert-manager, crowdsec, home-automation, forgejo-runner, flux-system and dev are done; the
   owner asked for the rest without stopping unless something goes wrong (2026-12-17).
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
@@ -1070,6 +1070,18 @@ For each host:
         `kv/data/cluster/flux`, `forgejo-konflate` and `konflate` with policy
         `external-secrets`; 26 records, none with an error. `onepassword-connect` Ready; 90 of 90
         ExternalSecrets Ready (76, 8 on `openbao`, 6 generators). Kritika 5/5, no findings.
+      - [x] dev: 2026-12-17, #1629 (merge `7633e3ec`), the first made by
+        `scripts/openbao/move_es.py`. `forgejo-signing-key`, `forgejo-mailer` and `kritika`
+        moved; `agentgateway-kritika` left (reads a PushSecret target). Before: `verify` on
+        the 5 items all `same`; the 3 Secrets hashed; both `--check`s passed. After:
+        Kustomizations `forgejo` and `kritika` Ready at the merge commit; the 3 ExternalSecrets
+        Ready on `openbao`, their Secrets equal by hash. Audit log from 17:46 UTC: 4 Kubernetes
+        logins and the reads of `kv/data/cluster/cloudflare-email`, `forgejo`,
+        `forgejo-kritika`, `kritika-admin`, `openrouter-kritika` with policy
+        `external-secrets`; 40 records, none with an error. 90 of 90 ExternalSecrets Ready (73,
+        11 on `openbao`, 6 generators); `onepassword-connect` Ready. Kritika found that a
+        per-entry `sourceRef` naming the old store would have kept it; fixed in the PR (such an
+        ExternalSecret is left for a hand edit; none exists).
 - [ ] PushSecrets (agentgateway clients, kanidm `sso-admin`, recyclarr, bookorbit) writing to
       `kv/`
 - [ ] `onepassword-connect` and its bootstrap secret

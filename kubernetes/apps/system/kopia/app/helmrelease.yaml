@@ -15,19 +15,19 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: onepassword-connect
+          name: openbao
         data:
           - secretKey: AWS_ACCESS_KEY_ID
             remoteRef:
-              key: TrueNAS S3 - Kopiur
+              key: cluster/truenas-s3-kopiur
               property: username
           - secretKey: AWS_SECRET_ACCESS_KEY
             remoteRef:
-              key: TrueNAS S3 - Kopiur
+              key: cluster/truenas-s3-kopiur
               property: password
           - secretKey: KOPIA_PASSWORD
             remoteRef:
-              key: Kopiur
+              key: cluster/kopiur
               property: repository_password
     configMaps:
       config:

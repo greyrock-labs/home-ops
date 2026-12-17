@@ -15,35 +15,35 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: onepassword-connect
+          name: openbao
         data:
           - secretKey: RCLONE_CONFIG_R2_ACCESS_KEY_ID
             remoteRef:
-              key: Cloudflare R2 - Backups
+              key: cluster/cloudflare-r2-backups
               property: access_key_id
           - secretKey: RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
             remoteRef:
-              key: Cloudflare R2 - Backups
+              key: cluster/cloudflare-r2-backups
               property: secret_access_key
           - secretKey: RCLONE_CONFIG_R2_ENDPOINT
             remoteRef:
-              key: Cloudflare R2 - Backups
+              key: cluster/cloudflare-r2-backups
               property: endpoint
           - secretKey: RCLONE_CONFIG_TRUENASCNPG_ACCESS_KEY_ID
             remoteRef:
-              key: TrueNAS S3 - CNPG
+              key: cluster/truenas-s3-cnpg
               property: username
           - secretKey: RCLONE_CONFIG_TRUENASCNPG_SECRET_ACCESS_KEY
             remoteRef:
-              key: TrueNAS S3 - CNPG
+              key: cluster/truenas-s3-cnpg
               property: password
           - secretKey: RCLONE_CONFIG_TRUENASKANIDM_ACCESS_KEY_ID
             remoteRef:
-              key: TrueNAS S3 - kanidm
+              key: cluster/truenas-s3-kanidm
               property: username
           - secretKey: RCLONE_CONFIG_TRUENASKANIDM_SECRET_ACCESS_KEY
             remoteRef:
-              key: TrueNAS S3 - kanidm
+              key: cluster/truenas-s3-kanidm
               property: password
     controllers:
       offsite-sync:
