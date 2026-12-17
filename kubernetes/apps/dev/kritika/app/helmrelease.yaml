@@ -49,7 +49,7 @@ spec:
           apiKey:
             env: KRITIKA_LITELLM_API_KEY
       review:
-        model: chatgpt/~luna-latest
+        model: chatgpt/gpt-6.2-sol
       # Every PR is reviewed and scored, but only Renovate's fails Kritika / Review
       # below 5; branch protection holds it, and Forgejo automerges the ones that
       # pass (docs/operations.md). Other PRs show their score and pass.

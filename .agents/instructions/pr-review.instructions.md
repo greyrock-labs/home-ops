@@ -24,6 +24,11 @@ image changes. Use it when the source diff hides the real change, such as a char
 or a one-line values change. Treat a render failure as a blocker and surface cautions by
 severity. When konflate has not reported, rendered impact is unknown, not clean.
 
+Before claiming what a chart or Kustomization renders (a value that is or is not templated, a
+label or selector that does or does not match), render it with `flate` (`flate build all
+--path ./kubernetes/flux/cluster`) and read the output. A claim about rendered output that was
+not checked against a render is unverified; do not report it as a finding.
+
 ## Evidence
 
 For dependency and chart changes, check upstream release notes, changelogs or source
