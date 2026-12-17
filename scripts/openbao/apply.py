@@ -73,7 +73,7 @@ def kv_apply() -> None:
             api("POST", "kv/config", {"max_versions": MAX_VERSIONS})
             return
         except ApiError as e:
-            if "upgrad" not in e.message:
+            if "upgrad" not in e.message.lower():
                 raise
             time.sleep(1)
     sys.exit("kv/config: the mount did not finish upgrading")

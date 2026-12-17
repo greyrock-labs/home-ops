@@ -25,45 +25,52 @@ This plan is deleted when its last item is done.
   through the unlocker (all three unseal tests passed), nightly encrypted snapshots in R2 with
   a passed restore drill, alerts tested, the owner's logins (OIDC through Kanidm, userpass),
   root token revoked; `NAS OpenBao - init` and `NAS OpenBao - userpass` are in `OpenBao`.
+  Stage 4, policies and tools (2026-12-17): the mapping, copy, inject and policy tools in
+  `scripts/openbao/`; `kv/`, the policies and the roles applied to the NAS OpenBao.
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
-  values copied item by item from 1Password straight into `kv/`, no export file, 111 items;
+  values copied item by item from 1Password straight into `kv/`, no export file, 111 items
+(114 by the generator, stage 4);
   `op-sa` goes away and agents use `bao` with their own AppRole; the dotfiles move too
   (#1562); agents may soft-delete and undelete, never destroy or change metadata (#1563); the
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
   the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
-- **In flight:** stage 4, policies and tools: the tools, mapping, policies and roles are
-  committed and tested locally (first item done); applying them to the NAS OpenBao waits for
-  the owner (second item), one step at a time: `apply.py plan`, then `kv`, `policies`, `roles`.
-- **Next step:** the owner runs `scripts/openbao/apply.py plan` with an owner login; then each step
-  after the owner's go.
-- **For stage 4, learned in stage 3:**
-  - The NAS root token is revoked. The owner logs in with
-    `env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao login -method=oidc role=owner-cli callbackmode=direct`
-    or the userpass fallback (`scripts/openbao/README.md`, "Owner logins"); agents have no
-    OpenBao login until stage 4 makes their AppRole, so anything needing a token is the
-    owner's to run. A new root token only from the recovery key (`bao operator generate-root`).
-  - The owner policy is `scripts/openbao/policies/owner.hcl`, applied by
-    `nas-owner-login.sh setup`; the other policies belong beside it. `bao` is pinned in
-    `.mise.toml` and is used from the repository (`mise x -- bao`).
-  - The first nightly audit-log rotation (00:05, `docker/nas/07-openbao/start.sh`) has not
-    been seen yet: check for `audit-2026-12-16.log.gz` on the dataset. At 20:01 on 2026-12-16
-    the rotator was waiting for 00:05 (`sleep 23422` from the 17:34 start); not due yet.
-  - `bao.greyrock.io` answers only while OpenBao is unsealed (Traefik skips unhealthy
-    containers). OpenBao trusts `X-Forwarded-For` from the `apps` network, so AppRole
-    `secret_id_bound_cidrs` see the real client address. Commands on the NAS run through
-    `docker exec openbao bao … -address=http://127.0.0.1:8200`.
-  - OpenBao 2.7 refuses API changes to audit devices (declared in `config.hcl` only), and
-    after a snapshot restore seals itself if a declared audit device differs from the restored
-    one, even in its description. Right after the first unseal it refuses requests for a
-    moment ("error fetching salt"): scripts wait for an audited request first.
-  - Policies and roles go in as committed files applied by a documented command (stage 4's
-    second item); with the root token revoked, that command runs with the owner's login.
-  - doco-cd's default reconciliation restarts unhealthy containers; documents for OpenBao set
-    `reconciliation: false`. Without the unlocker at start, the NAS OpenBao exits and Docker
-    restarts it until the unlocker answers (`OpenBaoDown`).
-  - Tooling and docs: `scripts/openbao/README.md` (init, restore drill, alert tests),
-    `docker/nas/README.md` ("OpenBao"), `docs/monitoring/alerting.md`.
+- **In flight:** none. Stage 4, policies and tools, is done (2026-12-17; #1583 and this
+  file's update): `kv/`, the policies and the roles are live on the NAS OpenBao.
+- **Next step:** stage 5, values, in a new session.
+- **For stage 5, learned in stages 3 and 4:**
+  - Logins: the owner logs in with
+    `env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao login -no-print -method=oidc role=owner-cli callbackmode=direct`
+    or the userpass fallback (`scripts/openbao/README.md`, "Owner logins"). Agents have no
+    OpenBao credential until stage 10 (the `claude-code` AppRole exists, no `secret_id`), and
+    the copy writes `kv/admin/`, which the agent policy denies: the copy runs with the owner's
+    token. On 2026-12-17 the owner let the agent run `apply.py` with the owner's login in
+    `~/.vault-token` on the workstation; ask again before using it for the copy.
+  - The copy: `scripts/openbao/copy_items.py plan`, then `copy`, then `verify`
+    (README.md, "Copying values"). It goes by `scripts/openbao/mapping.yaml` (114 items,
+    130 paths, 9 PushSecret targets); if a `.doco-cd.yaml`, a playbook or an ExternalSecret
+    changed since #1583, regenerate it first (`mapping.py`, which lists the vaults' item
+    titles through `op-sa`, five requests) and review the diff. `mapping.yaml` with its
+    `fields` is the reference table of stage 5's third item.
+  - `op-sa` shares the Families account's 1,000 requests a day with the seven doco-cd service
+    accounts, which spend most of it (the 2026-12-16 outage): 114 more requests through
+    `op-sa` can exhaust it and fail every doco-cd deploy for the rest of the day. The owner's
+    own `op` (`--op op`, each call prompts) is not a service account. `--from '<item>'`
+    resumes a stopped run. The sops age keys item is addressed by vault and item UUID
+    (`roomryqkfvyrxb2pvzu7ut7ufu/7sqhfckjsg7bqzy6tabdp364ia`), a vault `op-sa` may not see.
+  - `copy` never overwrites: an existing path is compared by hash, and a difference (or a
+    soft-deleted latest version) fails the run without marking it. It lists, labels only, the
+    fields each item leaves behind; review them for anything a consumer needs.
+  - Live now: `kv/` KV v2 with `max_versions=100`; policies `owner`, `agent`,
+    `external-secrets`, `host-<host>` (7), `openbao-snapshot`; auth `approle/` (seven hosts,
+    `claude-code`) and `kubernetes/` (config with the cluster CA, roles `external-secrets`,
+    `hermes`). `scripts/openbao/apply.py plan` showed no change after each step.
+  - OpenBao applies only the most specific matching policy rule; a deny meant to beat a
+    grant needs its own, more specific path (Auth and policies).
+  - `bao.greyrock.io` answers only while OpenBao is unsealed. OpenBao 2.7 refuses API changes
+    to audit devices; the audit log rotates nightly at 00:05 (`audit-YYYY-MM-DD.log.gz`).
+  - Tooling and docs: `scripts/openbao/README.md`, `docker/nas/README.md` ("OpenBao"),
+    `docs/monitoring/alerting.md`.
 - **Break-glass vault:** `OpenBao` in the owner's 1Password. No service account may have
   access to it.
 - **Open questions for the owner:** none (end of this file).
@@ -526,7 +533,7 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
       failed without output on a missing path or key, and an `agent` token got 403 on
       `kv/admin/talos`. All five vaults' item titles came from `op-sa` (titles only, five
       requests); no value was read.
-- [ ] Policies and roles for the hosts, External Secrets, agents and the owner, as committed
+- [x] Policies and roles for the hosts, External Secrets, agents and the owner, as committed
       files applied by a documented command; the `kv/` mount configured with
       `max_versions=100`
       - Files and command (2026-12-16): `policies/` (owner, `agent`, `external-secrets`,
@@ -543,7 +550,15 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
         from the NAS's shell, read from the audit log; stage 6 checks it from the agent's
         container); dns-01 and dns-02 from their host addresses, the VPS hosts from their
         tunnel addresses (stage 1).
-      - On the NAS OpenBao (owner's login, one step at a time): `kv`, `policies`, `roles`.
+      - On the NAS OpenBao (2026-12-17, the owner's OIDC login, each step after the owner's
+        go): `apply.py plan` showed exactly the changes above (only `openbao-snapshot` live
+        without a file, kept). `kv` stopped after enabling the mount: the retry for the new
+        mount's upgrade matched "upgrad" case-sensitively and OpenBao says "Upgrading"
+        (fixed); run again, it set `max_versions=100`. `policies` wrote the nine new policies
+        (`owner` unchanged); `roles` enabled `approle/` and `kubernetes/` and wrote the
+        config and the eleven roles. A final `plan`: no change in kv, policies or roles.
+      - The first nightly audit-log rotation ran (2026-12-17): `audit-2026-12-16.log.gz`
+        written at 00:05, a fresh `audit.log`, no "rotation failed" in the OpenBao log.
 
 ### 5. Values
 
