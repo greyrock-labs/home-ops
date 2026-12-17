@@ -82,7 +82,8 @@ This plan is deleted when its last item is done.
     stack, and the playbook replaces the file.
   - The old `1pw_token` files stay on the moved hosts (`/var/opt/doco-cd/1pw_token` on
     dns-02, the nas's in `~/.config/doco-cd`); the playbooks no longer write them and nothing
-    reads them.
+    reads them. They are removed at the end, in stage 11's cleanup list (owner, 2026-12-17):
+    add each host's when it moves.
   - The owner's OIDC token lasts about an hour: the one from 09:14 had expired by 10:10 on
     2026-12-17 (lookup-self `permission denied`), so a dry run failed until he logged in
     again. Check `ttl` with `auth/token/lookup-self` before a playbook run. His `op` locks
@@ -299,6 +300,9 @@ The token lapses only if the NAS OpenBao stays off for more than 32 days.
 - Tooling (policy generator, import, inject) is committed under `scripts/openbao/` with its
   docs, never left in scratch space.
 - No secret value is printed, logged or committed. Values are compared by hash.
+- Anything left behind on purpose during a stage (an old file, credential, item or setting
+  no longer used) goes on stage 11's cleanup list when it is found, not only into a note; all
+  of it is cleaned up at the end of the plan (owner, 2026-12-17).
 
 ## Steps
 
@@ -776,6 +780,18 @@ For each host:
 
 - [ ] Search again: no automated consumer left
 - [ ] Revoked: the seven doco-cd service accounts, op-sa, the Connect server and its token
+- [ ] Cleanup list (owner, 2026-12-17: everything left in place along the way is cleaned up
+      here, each removal stated and done after the owner's go; one-time cleanup by hand, never
+      as a playbook task):
+  - [ ] The old doco-cd 1Password token files on every moved host: nas
+        (`/home/truenas_admin/.config/doco-cd/1pw_token`), dns-02
+        (`/var/opt/doco-cd/1pw_token`); each later host's added when it moves
+  - [ ] In the 1Password console (the owner's): the seven doco-cd service accounts and
+        `op-sa` deleted with their tokens, the Connect server deleted, and the items holding
+        their tokens (`Infrastructure/1Password - Doco-CD - <host>`, the Connect credentials and
+        token) deleted
+  - [ ] op-sa's token removed from the workstation (stage 10) and the Connect bootstrap secret
+        from the cluster (stage 7), if either is still there
 - [ ] Docs: CLAUDE.md/AGENTS.md secrets section, the add-app and add-docker-app skills,
       `docs/platform.md`, `docs/operations.md`, READMEs; every `op://` left in the repository
       is in break-glass instructions only
