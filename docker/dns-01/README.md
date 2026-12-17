@@ -273,7 +273,8 @@ on its own and the NAS unseals through it, with nothing outside the house involv
   `/var/opt/openbao-unseal`, owned by the image's `openbao` user (uid 100): `static.key`,
   `tls.crt` and `tls.key`, from documents in the owner's 1Password vault `OpenBao`, which no
   service account reads, so each `op` call in the run prompts. The playbook restarts the
-  unlocker when they change.
+  unlocker when they change. A `--tags openbao-unseal` run reads nothing from the NAS OpenBao,
+  so it works while that is down.
 - **TLS:** a private CA (20 years) signs the certificate (10 years; SANs
   `dns-01.internal.greyrock.io` and `10.1.20.23`). The NAS OpenBao pins that CA. Making and
   re-issuing them, and every break-glass item: [scripts/openbao/README.md](../../scripts/openbao/README.md).
