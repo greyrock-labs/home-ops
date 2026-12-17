@@ -21,6 +21,10 @@ This plan is deleted when its last item is done.
   The checks changed the design: the unlocker on the host network, a seal token that may
   renew itself, `kv/` laid out by consumer instead of by 1Password vault, and how the values
   are copied.
+  Stage 3, OpenBao on the NAS (2026-12-16): behind Traefik at `bao.greyrock.io`, unsealed
+  through the unlocker (all three unseal tests passed), nightly encrypted snapshots in R2 with
+  a passed restore drill, alerts tested, the owner's logins (OIDC through Kanidm, userpass),
+  root token revoked; `NAS OpenBao - init` and `NAS OpenBao - userpass` are in `OpenBao`.
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items;
   `op-sa` goes away and agents use `bao` with their own AppRole; the dotfiles move too
@@ -28,26 +32,20 @@ This plan is deleted when its last item is done.
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
   the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
-- **In flight:** stage 3, OpenBao on the NAS (#1570, #1572 to #1576): deployed, initialised,
-  unseal tests, snapshot and restore drill, alert test done. Left: the owner's logins and
-  revoking the root token (last item of stage 3).
-- **Next step:** the owner's logins (owner, 2026-12-16: a new Kanidm group `openbao_admins`):
-  merge `kanidm-provision` #4 (the group), then this repository's PR (the OAuth2 client,
-  `scripts/openbao/nas-owner-login.sh`), each after the owner's go; the owner runs `setup`,
-  tests both logins, then `revoke-root`. Then stage 4.
-- **For the rest of stage 3 (logins):**
-  - Kanidm OAuth2 clients are `KanidmOAuth2Client` objects (kaniop), like Zot's in
-    `kubernetes/apps/security/kanidm-operator/instance/oauth2-zot.yaml`; groups come from the
-    separate `kanidm-provision` repository. OpenBao needs the client secret once, in
-    `auth/oidc/config`, so it comes straight from the Secret the operator writes, with no
-    1Password item. Kanidm allows `localhost` redirects only for public clients, so the CLI
-    uses `callbackmode=direct` (`https://bao.greyrock.io/v1/auth/oidc/oidc/callback`); it
-    signs with ES256 only (`jwt_supported_algs=ES256`).
-  - Only the owner holds the NAS root token (`NAS OpenBao - init` in `OpenBao`), so the
-    OpenBao side is a committed script the owner runs, taking the token at a silent prompt
-    (as the unlocker's restore drill does). The owner policy is a committed file. Test both
-    logins before `bao token revoke -self`; a new root token comes from the recovery key.
+- **In flight:** none. Stage 3, OpenBao on the NAS, is done (2026-12-16; #1570, #1572 to
+  #1576, #1579, #1581).
+- **Next step:** stage 4, policies and tools, in a new session.
 - **For stage 4, learned in stage 3:**
+  - The NAS root token is revoked. The owner logs in with
+    `env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao login -method=oidc role=owner-cli callbackmode=direct`
+    or the userpass fallback (`scripts/openbao/README.md`, "Owner logins"); agents have no
+    OpenBao login until stage 4 makes their AppRole, so anything needing a token is the
+    owner's to run. A new root token only from the recovery key (`bao operator generate-root`).
+  - The owner policy is `scripts/openbao/policies/owner.hcl`, applied by
+    `nas-owner-login.sh setup`; the other policies belong beside it. `bao` is pinned in
+    `.mise.toml` and is used from the repository (`mise x -- bao`).
+  - The first nightly audit-log rotation (00:05, `docker/nas/07-openbao/start.sh`) has not
+    been seen yet: check for `audit-2026-12-16.log.gz` on the dataset.
   - `bao.greyrock.io` answers only while OpenBao is unsealed (Traefik skips unhealthy
     containers). OpenBao trusts `X-Forwarded-For` from the `apps` network, so AppRole
     `secret_id_bound_cidrs` see the real client address. Commands on the NAS run through
@@ -492,7 +490,15 @@ the doco-cd v0.141.1 and External Secrets v2.15.0 sources; nothing in the house 
         Alertmanager's Pushover sends rose by two (firing, resolved), no failures. Unlocker
         started 17:59:54, unsealed itself; the alert resolved. The NAS OpenBao stayed unsealed
         throughout (start time and restart count unchanged).
-- [ ] OIDC login through Kanidm for the owner, a userpass fallback, then the root token revoked
+- [x] OIDC login through Kanidm for the owner, a userpass fallback, then the root token revoked
+      - 2026-12-16 (#1579, #1581, `kanidm-provision` #4): Kanidm group `openbao_admins` and
+        client `openbao` Ready; the owner ran `nas-owner-login.sh setup`; userpass (`todd`)
+        and OIDC (role `owner-cli`, through Kanidm) each gave a token with the `owner`
+        policy; `revoke-root` checked both logins, revoked the root token and saw it refused
+        (19:52). Found on the way: the 2.7.3 CLI ignores `-address` in direct callback mode
+        and needs a port in `BAO_ADDR`, and the server answers a direct login only for a role
+        with `callback_mode=direct`, so the UI keeps the role `owner` and the CLI uses
+        `owner-cli`. The UI login is not tried yet.
 
 ### 4. Policies and tools
 

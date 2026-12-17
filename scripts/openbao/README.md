@@ -174,18 +174,25 @@ revoked, and a new one is made only from the recovery key when needed
   `localhost` redirects only for public clients, so the CLI logs in with
   `callbackmode=direct` through `bao.greyrock.io`.
 - `nas-owner-login.sh setup` writes the policy, `auth/oidc/config` (client secret from the
-  `openbao-kanidm-oauth2-credentials` Secret, read from stdin), the `owner` role (tokens 1h,
-  at most 12h), and the userpass user `todd` (password from `NAS OpenBao - userpass`, read
-  from stdin). It reads the root token from `NAS OpenBao - init` with the owner's `op`, so
-  only the owner runs it. Running it again rewrites the same settings, for example after the
-  client secret changes.
+  `openbao-kanidm-oauth2-credentials` Secret, read from stdin), the roles `owner` and
+  `owner-cli` (tokens 1h, at most 12h), and the userpass user `todd` (password from `NAS
+  OpenBao - userpass`, read from stdin). It reads the root token from `NAS OpenBao - init`
+  with the owner's `op`, so only the owner runs it. Running it again rewrites the same
+  settings, for example after the client secret changes.
 - Logins, from the repository (`bao` is pinned in `.mise.toml`); before `revoke-root`, OIDC
   last, since `revoke-root` checks the stored token is an OIDC login:
 
   ```sh
-  mise x -- bao login -address=https://bao.greyrock.io -method=userpass username=todd
-  mise x -- bao login -address=https://bao.greyrock.io -method=oidc callbackmode=direct
+  op read "op://OpenBao/NAS OpenBao - userpass/password" | tr -d '\n' |
+    mise x -- bao login -address=https://bao.greyrock.io -method=userpass username=todd password=-
+  BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao login -method=oidc role=owner-cli callbackmode=direct
   ```
+
+  The OIDC login needs `BAO_ADDR` with the port: in direct mode the CLI ignores `-address`
+  (it falls back to a `localhost` callback) and, without a port, builds
+  `https://bao.greyrock.io:/v1/…`. The server answers a direct-mode login only for a role set
+  to `callback_mode=direct`, which the UI cannot use: hence the UI's `owner` role (the default)
+  and the CLI's `owner-cli`, with the same claim check and policy.
 
   In the UI, choose OIDC (role empty) at `https://bao.greyrock.io`.
 - `nas-owner-login.sh revoke-root` first proves both logins: it logs in with userpass itself

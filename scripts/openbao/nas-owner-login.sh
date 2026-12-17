@@ -46,27 +46,39 @@ setup)
       jwt_supported_algs=ES256 \
       default_role=owner >/dev/null
   # Kanidm releases openbao_role only to members of openbao_admins (oauth2-openbao.yaml).
-  bao write auth/oidc/role/owner - >/dev/null <<'EOF'
-{
-  "role_type": "oidc",
-  "user_claim": "preferred_username",
-  "oidc_scopes": ["profile", "email", "groups"],
-  "bound_claims": {"openbao_role": "owner"},
-  "allowed_redirect_uris": [
-    "https://bao.greyrock.io/ui/vault/auth/oidc/oidc/callback",
-    "https://bao.greyrock.io/v1/auth/oidc/oidc/callback"
-  ],
-  "token_policies": ["owner"],
-  "token_ttl": "1h",
-  "token_max_ttl": "12h"
+  # Two roles, the same check and policy: `owner` for the UI (the default role), `owner-cli`
+  # for `bao login`, which must be a direct-callback role (Kanidm allows localhost redirects
+  # only for public clients). The CLI's direct callback always carries a port (`:443`);
+  # OpenBao compares redirects as strings, so that form is listed too.
+  role() {
+    python3 - "$@" <<'PY'
+import json, sys
+mode, *uris = sys.argv[1:]
+role = {
+    "role_type": "oidc",
+    "user_claim": "preferred_username",
+    "oidc_scopes": ["profile", "email", "groups"],
+    "bound_claims": {"openbao_role": "owner"},
+    "allowed_redirect_uris": uris,
+    "callback_mode": mode,
+    "token_policies": ["owner"],
+    "token_ttl": "1h",
+    "token_max_ttl": "12h",
 }
-EOF
+print(json.dumps(role))
+PY
+  }
+  role client https://bao.greyrock.io/ui/vault/auth/oidc/oidc/callback |
+    bao write auth/oidc/role/owner - >/dev/null
+  role direct https://bao.greyrock.io/v1/auth/oidc/oidc/callback \
+    https://bao.greyrock.io:443/v1/auth/oidc/oidc/callback |
+    bao write auth/oidc/role/owner-cli - >/dev/null
 
   enabled userpass || bao auth enable userpass
   op read "op://OpenBao/NAS OpenBao - userpass/password" | tr -d '\n' |
     bao write auth/userpass/users/todd password=- token_policies=owner token_ttl=1h token_max_ttl=12h >/dev/null
 
-  echo "owner policy, oidc (role owner) and userpass (user todd) are set up; test both logins"
+  echo "owner policy, oidc (roles owner, owner-cli) and userpass (user todd) are set up; test both logins"
   ;;
 revoke-root)
   # Both logins must work first. userpass: log in here and check the policy. OIDC: the token
