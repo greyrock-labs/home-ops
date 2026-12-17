@@ -15,7 +15,7 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: onepassword-connect
+          name: openbao
         target:
           template:
             data:
@@ -24,11 +24,11 @@ spec:
         data:
           - secretKey: SABNZBD_API_KEY
             remoteRef:
-              key: SABnzbd
+              key: cluster/sabnzbd
               property: api_key
           - secretKey: SABNZBD__NZB_KEY
             remoteRef:
-              key: SABnzbd
+              key: cluster/sabnzbd
               property: nzb_key
     controllers:
       sabnzbd:
