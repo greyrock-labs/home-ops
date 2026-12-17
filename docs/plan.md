@@ -37,10 +37,10 @@ This plan is deleted when its last item is done.
   `kv/admin/` list (#1564); the seal token keeps the default 768h period; both age keys move
   (#1565). Cleaning up the 1Password vaults after stage 11 is the owner's. Agents never read
   the `OpenBao` vault: the owner runs anything that does, playbooks included (stage 2).
-- **In flight:** stage 6, dns-02 (2026-12-17). Done for the nas (2026-12-17, #1594, checked
-  after the merge): doco-cd reads every secret from OpenBao through its agent and AppRole;
-  nothing recreated.
-- **Next step:** finish dns-02 (cutover, checks after the merge).
+- **In flight:** none. Stage 6 is done for the nas (2026-12-17, #1594) and dns-02
+  (2026-12-17, #1597), each checked after the merge: doco-cd reads every secret from OpenBao
+  through its agent and AppRole; nothing recreated.
+- **Next step:** stage 6, dns-01, in a new session.
 - **For stage 6, learned in stages 3 to 6:**
   - The nas is the pattern (#1594): `docker/nas/.doco-cd/docker-compose.app.yaml` (the agent,
     its config inline as a compose `configs:` content, `depends_on` healthy), the nas
@@ -60,8 +60,33 @@ This plan is deleted when its last item is done.
     first poll (and recreates the agent once); that is expected. The owner allows restarting
     doco-cd to speed up a poll (2026-12-17); never restart the old one after the merge.
   - The doco-cd log at `info` shows no per-stack lines for skipped stacks; its metrics on
-    `localhost:9120` (`doco_cd_deployment_stage_duration_seconds_count` by outcome and stage)
-    and the audit log (path, address, error, policies) show what each poll did.
+    port 9120 (`doco_cd_deployment_stage_duration_seconds_count` by outcome and stage) and the
+    audit log (path, address, error, policies) show what each poll did. On the nas they are
+    on `localhost:9120` (host network); on the dns hosts doco-cd stays on the
+    `doco-cd_default` bridge with no published port, so read them from a throwaway container
+    on that network (`wget -qO- http://doco-cd:9120/metrics`, the `ghcr.io/openbao/openbao`
+    image has `wget`).
+  - dns-02 is the pattern for dns-01 (#1597): both share `ansible/dns/playbook.yaml` and
+    `docker/dns-01/README.md` ("doco-cd and OpenBao"). The playbook's `openbao-agent` block
+    and the 1Password-token task and secret file are switched per host by `dococd_openbao`
+    in `ansible/dns/inventory.yaml`: set it on dns-01, and since then no dns host reads
+    1Password for doco-cd, remove the variable, the `Read doco-cd's 1Password token` task,
+    `doco_1pw_sa_token` and the `1pw_token` secret item (and the block's `when`) in the same
+    change. dns-01's compose file is dns-02's with `dns-01` paths and names. Also on dns-01:
+    the Reinstall dns-01 note in that README still has the dexd token placeholder made in
+    1Password (`Docker/Technitium - dexd - dns-01`); it moves to
+    `kv/hosts/dns-01/technitium-dexd`. dns-01 runs the OpenBao unlocker, whose stack reads no
+    external secrets and is not touched; never select the `openbao-unseal` tag (it reads the
+    `OpenBao` vault). dns-01's bootstrap copy `/var/opt/doco-cd/docker-compose.yaml` is stale
+    (doco-cd 0.140.1, the old header; seen 2026-12-17), harmless: doco-cd self-updates its
+    stack, and the playbook replaces the file.
+  - The old `1pw_token` files stay on the moved hosts (`/var/opt/doco-cd/1pw_token` on
+    dns-02, the nas's in `~/.config/doco-cd`); the playbooks no longer write them and nothing
+    reads them.
+  - The owner's OIDC token lasts about an hour: the one from 09:14 had expired by 10:10 on
+    2026-12-17 (lookup-self `permission denied`), so a dry run failed until he logged in
+    again. Check `ttl` with `auth/token/lookup-self` before a playbook run. His `op` locks
+    while he is away: retry a failed `op read` (he allows retries, 2026-12-17).
   - Logins: the owner logs in with
     `env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao login -no-print -method=oidc role=owner-cli callbackmode=direct`
     or the userpass fallback (`scripts/openbao/README.md`, "Owner logins"). Agents have no
@@ -645,7 +670,9 @@ For each host:
         bridge's gateway, refused by the binding), from the host network from `10.1.25.21`; so
         the agent and doco-cd use `network_mode: host`. After the cutover every AppRole login,
         token renewal and kv read came from `10.1.25.21` with `host-nas`, none refused.
-      - dns-02: the same agent, on the `doco-cd_default` bridge with `label:disable` (SELinux).
+      - dns-02: the same agent, on the `doco-cd_default` bridge with `label:disable` (SELinux),
+        healthy after the cutover (2026-12-17); its log shows the AppRole login and the renewal
+        process, no error.
         The source address, checked before the change (2026-12-17) with two throwaway
         containers (403 probes) and the audit log: from `doco-cd_default` and from the host
         network alike, `10.1.20.25`, the address the role is bound to; so both stay on the
@@ -660,7 +687,9 @@ For each host:
         doco-cd never read a `kv:` reference.
       - dns-02: all 7 references. Before the change (2026-12-17), `copy_items.py verify --op op`
         on its 6 items (the 5 its `.doco-cd.yaml` names and `Infrastructure/Doco-CD`): 22
-        paths `same`, no `DIFFERS`, exit 0.
+        paths `same`, no `DIFFERS`, exit 0. Cutover: `docker stop doco-cd` right before the
+        merge (`9dca3928`), then the playbook `--tags doco-cd -l dns-02` from `main`; the
+        doco-cd log shows `secret provider initialized` with `openbao`.
 - [ ] VPS only: tunnel `AllowedIPs`, public-edge's route, router firewall and `extra_hosts`,
       as listed in stage 1
 - [ ] Checked: every stack deploys on the next poll, no container recreated, doco-cd logs no
@@ -673,9 +702,21 @@ For each host:
         through the applier at 09:54:39. doco-cd restarted at 09:55:53 to poll again: all 9
         deploy configs `init` success and `pre-deploy` skipped (secrets resolved from OpenBao,
         unchanged), job completed; no warning or error in its log; agent log clean.
+      - dns-02 (2026-12-17, #1597): the old doco-cd stopped at 10:30 Eastern, merge
+        `9dca3928`, then the playbook `--tags doco-cd -l dns-02` from `main` (the three write
+        tasks skipped, the credentials reused, `api_keys` and `webhook_secret` unchanged).
+        The 7 app containers kept their IDs (Docker events since 10:29: only doco-cd, its
+        agent and the throwaway probe containers created or destroyed). doco-cd's first poll
+        (10:30:42) redeployed its own stack once: the agent recreated at 10:30:48, doco-cd
+        itself "self service configuration is unchanged"; 6 deploy configs `init` success, 5
+        `pre-deploy` skipped, job completed. Restarted at 10:31:59 to poll again: 6 `init`
+        success, 6 `pre-deploy` skipped, the agent not recreated. No warning or error in
+        doco-cd's log, none in the agent's. Audit log since the cutover: 2 AppRole logins,
+        2 renewals and 35 kv reads (`kv/hosts/dns-02/*`, `kv/shared/technitium`), all from
+        `10.1.20.25` with `host-dns-02`, none refused.
 - [ ] Per host:
   - [x] nas (2026-12-17, #1594)
-  - [ ] dns-02
+  - [x] dns-02 (2026-12-17, #1597)
   - [ ] dns-01
   - [ ] resolver-02
   - [ ] resolver-01
