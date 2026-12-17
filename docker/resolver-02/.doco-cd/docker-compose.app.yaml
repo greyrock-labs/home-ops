@@ -95,7 +95,7 @@ services:
       retries: 30
       start_period: 10s
       timeout: 5s
-    image: ghcr.io/openbao/openbao:2.7.3
+    image: ghcr.io/openbao/openbao:2.7.4
     restart: unless-stopped
     volumes:
       - /var/opt/doco-cd/openbao-approle:/openbao/approle:ro

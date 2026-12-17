@@ -23,7 +23,7 @@ services:
         - -tls-skip-verify
       interval: 30s
       start_period: 30s
-    image: ghcr.io/openbao/openbao:2.7.3
+    image: ghcr.io/openbao/openbao:2.7.4
     network_mode: host
     restart: unless-stopped
     volumes:
