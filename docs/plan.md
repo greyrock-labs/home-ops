@@ -32,7 +32,8 @@ This plan is deleted when its last item is done.
   Stage 6, Docker hosts (2026-12-17, #1594 to #1613): every doco-cd reads OpenBao through
   its own agent and AppRole.
   Stage 7's first item (2026-12-17, #1618, test removed in #1619): ClusterSecretStore `openbao`
-  Ready beside `onepassword-connect`, a test read and push proven.
+  Ready beside `onepassword-connect`, a test read and push proven. Stage 7's fourth item
+  (#1650): 1Password Connect and its bootstrap secret removed.
   Stage 7's second and third items (2026-12-17, the ticks under stage 7): every app
   ExternalSecret and every PushSecret uses `openbao`, each checked by hash after its merge.
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
@@ -54,18 +55,13 @@ This plan is deleted when its last item is done.
   PR, the merge once CI passes and the latest Kritika review is read, the checks after the
   merge, the docs PR); his token in `~/.vault-token` may be used for the rest of stage 7
   (owner, 2026-12-17), `ttl` checked first. A `DIFFERS`, a failed check or anything outside that pattern still waits for his go.
-- **In flight:** stage 7's fourth item (Next step). Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
+- **In flight:** nothing. Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
   (#1594), dns-02 (#1597), dns-01 (#1601), resolver-02 (#1604), resolver-01 (#1606),
   public-edge (#1610) and fluxer (#1613), each checked after the merge: doco-cd reads every
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
-- **Next step:** stage 7's fourth item, removing `onepassword-connect` (the owner's go,
-  2026-12-17): the PR deletes `kubernetes/apps/external-secrets/onepassword-connect/` and
-  `kubernetes/bootstrap/kustomize/`; the bootstrap applies the `openbao` store after External
-  Secrets instead (`docs/platform.md`, "Bootstrap"). After the merge: Kustomization
-  `onepassword-connect` and everything it applied gone, Connect's two Secrets gone, every
-  ExternalSecret and PushSecret still Ready. Then stage 8. Stage 7's second and third items
-  are done (2026-12-17, ticks below).
+- **Next step:** stage 8 (Talos: `.justfile`'s `op inject` replaced by the inject tool).
+  Stage 7 is done (2026-12-17, ticks below): nothing in the cluster reads 1Password.
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
   merge, start the new one), never a poll that mixes references; the audit log (path,
@@ -1228,9 +1224,19 @@ For each host:
         providers unchanged"), both paths still at version 1; both ExternalSecrets Ready on
         `openbao`, Secrets equal by hash. Audit log: only reads, none refused. Kritika 4/5, no
         findings. All 8 PushSecrets now push to `openbao`; 82 ExternalSecrets read it.
-- [ ] `onepassword-connect` and its bootstrap secret
+- [x] `onepassword-connect` and its bootstrap secret
       (`kubernetes/bootstrap/kustomize/external-secrets/secret.yaml`) removed; the bootstrap
       docs say how External Secrets reaches OpenBao on a new cluster
+      - 2026-12-17, #1650 (merge `d864771f`), the owner's go. Before: Connect's access log
+        showed every item last read before or at its move's merge, then only the store's vault
+        checks; `flate diff` removed only Connect's 9 documents; both `--check`s passed. The
+        bootstrap applies the `openbao` store and binding after External Secrets
+        (`docs/platform.md`, "Bootstrap"). After: Kustomizations `cluster-apps`,
+        `external-secrets` and `openbao` Ready at the merge commit; Kustomization
+        `onepassword-connect` and its HelmRelease, OCIRepository, Deployment, Service,
+        ServiceMonitor, ClusterSecretStore, ExternalSecrets and Secrets gone; store `openbao`
+        Ready, 82 of 82 ExternalSecrets and 8 of 8 PushSecrets Ready; no Kustomization or
+        HelmRelease not Ready. Kritika 5/5, no findings.
 
 ### 8. Talos
 
