@@ -136,8 +136,15 @@ spec:
                 value: ci
             volumes:
               - name: docker-storage
-                emptyDir:
-                  sizeLimit: 25Gi
+                ephemeral:
+                  volumeClaimTemplate:
+                    spec:
+                      accessModes:
+                        - ReadWriteOnce
+                      resources:
+                        requests:
+                          storage: 25Gi
+                      storageClassName: miroir-local
               - name: docker-certs
                 emptyDir: {}
     controllers:

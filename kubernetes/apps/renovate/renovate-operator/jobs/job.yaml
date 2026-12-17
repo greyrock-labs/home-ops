@@ -29,6 +29,8 @@ spec:
           }
         ]
   image: ghcr.io/renovatebot/renovate:45.40.2
+  nodeSelector:
+    greyrock.io/workload: ci
   parallelism: 5
   provider:
     name: forgejo
@@ -50,6 +52,11 @@ spec:
           storageClassName: miroir-local
   schedule: 0 * * * *
   secretRef: renovate-secret
+  tolerations:
+    - effect: NoSchedule
+      key: greyrock.io/workload
+      operator: Equal
+      value: ci
   webhook:
     enabled: true
     authentication:
