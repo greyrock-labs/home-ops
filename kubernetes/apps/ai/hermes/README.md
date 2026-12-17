@@ -163,6 +163,16 @@ Forge Toolkit files are operator-maintained on the PVC and are not refreshed by
 pod startup. Git and Python remain available from the Hermes image and mise
 shims on `PATH`.
 
+## OpenBao
+
+Hermes reads and writes the NAS OpenBao with Kubernetes auth: role `hermes`, policy `agent`
+(`scripts/openbao/roles/kubernetes/hermes.json`). The pod does not automount a service-account
+token, so a projected one (1h, renewed by the kubelet) is mounted at
+`/mnt/secrets/openbao/token`; `clusterrolebinding.yaml` gives the `hermes` service account
+`system:auth-delegator`, because OpenBao sends that token to the TokenReview API. `BAO_ADDR` is
+set in the pod and the `bao` CLI comes from the shared mise install. The login and the rules for
+writes and deletes are in `.agents/instructions/openbao.instructions.md`.
+
 ## Deployment checks
 
 Before merging, confirm a usable backup of the Hermes PVC: this changes the

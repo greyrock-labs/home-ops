@@ -177,6 +177,8 @@ spec:
               FORGE_IDENTITIES_FILE: /opt/data/shared/forge-identities.json
               FORGE_REPOS_ROOT: /opt/data/workspace/repos
               SEARXNG_URL: http://searxng.selfhosted.svc.cluster.local:8080
+              # OpenBao: Kubernetes auth, role hermes, policy agent (.agents/instructions/openbao.instructions.md)
+              BAO_ADDR: https://bao.greyrock.io
             envFrom:
               - secretRef:
                   name: hermes
@@ -260,6 +262,20 @@ spec:
           hermes:
             app:
               - path: /mnt/secrets/agentgateway
+                readOnly: true
+      # The service account's token for OpenBao's Kubernetes auth; the pod does not automount one.
+      openbao-token:
+        type: custom
+        volumeSpec:
+          projected:
+            sources:
+              - serviceAccountToken:
+                  expirationSeconds: 3600
+                  path: token
+        advancedMounts:
+          hermes:
+            app:
+              - path: /mnt/secrets/openbao
                 readOnly: true
       mise:
         type: image

@@ -33,6 +33,15 @@ Agents log in with their own credential and policy `agent`, never with the owner
   Never run `bao login`, and never call `bao` without `BAO_TOKEN`: both use
   `~/.vault-token`, which holds the owner's login. Using the owner's token needs his go for
   that task, its `ttl` checked first.
+- Hermes, in the cluster: Kubernetes auth, role `hermes`, with the service-account token
+  mounted at `/mnt/secrets/openbao/token`:
+
+  ```sh
+  export BAO_TOKEN="$(bao write -field=token auth/kubernetes/login role=hermes \
+    jwt=@/mnt/secrets/openbao/token)"
+  ```
+
+  `BAO_ADDR` is set in the pod.
 
 ## What the agent policy allows
 
