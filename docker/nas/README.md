@@ -122,10 +122,10 @@ through Traefik (the wildcard certificate; dexd writes the record).
 - **Backups:** `07-openbao/openbao-backup.yaml` and `backup.sh`, deployed by the
   `openbao-backup` document, which lists only its own secrets. Every night at 08:45 UTC it
   renews its token, takes a Raft snapshot over the `apps` network, encrypts it with age to the
-  recipient in `op://Docker/OpenBao Backups - age` (a post-quantum hybrid key, `age1pq1…`, so
+  recipient in `op://OpenBao/OpenBao Backups - age` (a post-quantum hybrid key, `age1pq1…`, so
   decrypting needs age 1.3.0 or newer; the private key is only in 1Password) and
   uploads it to R2 bucket `home-ops-openbao-backups` as `nas-<UTC time>.snap.age`, with a
-  token limited to that bucket (`op://Docker/Cloudflare - R2 - OpenBao Backups`). It writes
+  token limited to that bucket (`op://OpenBao/Cloudflare - R2 - OpenBao Backups`). It writes
   `openbao_snapshot_last_success_timestamp_seconds` to `/mnt/tank/apps/node-exporter`, which
   node-exporter reads as textfiles. The same run checks the certificate the unlocker serves
   against the CA and writes `openbao_unseal_tls_not_after_seconds`: Prometheus cannot reach

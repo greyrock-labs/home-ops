@@ -45,6 +45,10 @@ This plan is deleted when its last item is done.
   Stage 10, agents (2026-12-17, #1677 to #1679, dotfiles #14): Claude Code logs in with its
   own AppRole (`secret_id` in the workstation's KWallet), Hermes with Kubernetes auth, both
   with policy `agent`, tested; the dotfiles read OpenBao; op-sa's token is off the workstation.
+  Stage 11, off 1Password (2026-12-17, #1683 and this stage's cleanup PR): nothing automated
+  reads 1Password; the owner deleted every service account, the Connect server and the
+  `Docker` vault; the leftovers (seven `1pw_token` files, the `op-sa` wrapper, the stage 10
+  scratch path) are removed.
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
@@ -65,15 +69,9 @@ This plan is deleted when its last item is done.
   PR, the merge once CI passes and the latest Kritika review is read, the checks after the
   merge, the docs PR); his token in `~/.vault-token` may be used for the rest of stage 7
   (owner, 2026-12-17), `ttl` checked first. A `DIFFERS`, a failed check or anything outside that pattern still waits for his go.
-- **In flight:** nothing. Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
-  (#1594), dns-02 (#1597), dns-01 (#1601), resolver-02 (#1604), resolver-01 (#1606),
-  public-edge (#1610) and fluxer (#1613), each checked after the merge: doco-cd reads every
-  secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
-  1Password; the old `1pw_token` files are on stage 11's cleanup list.
-- **Next step:** stage 11's cleanup list (the seven `1pw_token` files, the `op-sa` wrapper,
-  `kv/scratch/claude-code-stage10`'s metadata), each removal after the owner's go, and the
-  1Password items holding the deleted tokens. The search and the docs are done, and the owner
-  deleted every service account and the Connect server (2026-12-17, ticks below).
+- **In flight:** nothing. Stages 0 to 11 are done (2026-12-17).
+- **Next step:** stage 12 (this plan deleted), when the owner says so: he has more questions to
+  discuss first (open questions below).
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
   merge, start the new one), never a poll that mixes references; the audit log (path,
@@ -97,23 +95,29 @@ This plan is deleted when its last item is done.
     timer), dns-01 and dns-02 (two sshd tasks). dns-upstream's `technitium | Apply settings`
     fails in check mode on both resolvers, because the `uri` login is skipped under `--check`;
     `--tags geo-block` checks what comes after it. None of these were changed.
-  - The owner's `op` asked for approval on almost every call this time (2026-12-17), and two
-    parallel calls time out while one prompt is open. Batch every 1Password read into one
-    `copy_items.py verify` call and say just before it runs (owner: too many prompts while he
-    works).
-- **For stage 11 (off 1Password), handoff:**
-  - Agents read OpenBao only with their own login (`.agents/instructions/openbao.instructions.md`):
-    Claude Code's token is in `$XDG_RUNTIME_DIR/bao-claude-code/token`, passed as `BAO_TOKEN`;
-    `~/.vault-token` is the owner's. todds-desktop is bound but has no `secret_id` yet: one is
-    made there, with the owner's token and go, when Claude Code first needs OpenBao on it.
-  - What still reads 1Password on purpose: the break-glass `op document get … --vault OpenBao`
-    reads (playbooks, `scripts/openbao/`), the userpass fallback login, the NAS OpenBao restore
-    (its R2 keys `Docker/Cloudflare - R2 - OpenBao Backups` and `Docker/OpenBao Backups - age`,
-    `docs/backups/restore-from-r2.md` step 1), and `copy_items.py` (the owner's `op`).
-    `mapping.py` reads no 1Password and refuses `onepassword-connect` references.
-  - Search again for automated consumers (stage 11's first item), including the other Forgejo
-    repositories, which stage 1 did not search; the dotfiles now use `bao` only (the 1Password
-    app stays for its SSH agent).
+  - Agents run `op` (or anything calling it, `copy_items.py --op op` included) only with the
+    owner's explicit go for that call (owner, 2026-12-17, after stage 11); then one batched
+    call, never parallel, said just before it runs.
+- **For stage 12 (this plan deleted), handoff:**
+  - 14 files still point at `docs/plan.md`, most of them in `scripts/openbao/` (docstrings,
+    the policies' comments, `host_policies.py`'s "Auth and policies") plus `docs/README.md`,
+    the add-docker-app skill and the nas and dns-01 READMEs (`git grep -l plan.md`). Move what
+    they rely on (the auth and policy design, the `kv/` layout rule, the break-glass list) into
+    `scripts/openbao/README.md` first, then delete the plan and fix every reference in the same
+    PR; keep the "still useful" lessons that are not already there.
+  - What still reads 1Password on purpose, all by the owner: the `OpenBao` vault (seal files,
+    NAS init, userpass fallback, the unlocker backup), and since 2026-12-17 the three items moved
+    there from `Docker` (`Cloudflare - R2 - OpenBao Backups`, `OpenBao Backups - age`,
+    `Technitium Backups - age`); `copy_items.py` with his `op`. `scripts/openbao/mapping.yaml`
+    still names the `Docker` vault as the origin of copied items: a record of the copy, not a
+    reference.
+  - The owner's review of Infrastructure, Infrastructure - Automation, Kubernetes and Developer
+    (2026-12-17, labels only): items only in 1Password are human ones (`Ruckus Unleashed`, the
+    office-gw backup and export, `Personal SSH key`, which the 1Password SSH agent loads from
+    `Developer`, the cosign keys, the keymaker login) and dead ones (the opnix tokens, removed
+    providers). Docs naming the vault of a moved item (`docs/network/tools/README.md`,
+    `docs/network/wifi-baseline.md`, `unleashed_airtime.sh`) follow when he moves them.
+  - Open: OIDC login in the OpenBao UI (below).
 - **Learned in stage 10, still useful:**
   - The login token file needs `umask 077` (it was 644 the first time; the documented command
     now sets it). A `bao` call without `BAO_TOKEN` silently uses `~/.vault-token`, the
@@ -1360,28 +1364,38 @@ For each host:
         Hermes PVC's hits are caches and an old home-ops clone, the dotfiles' the 1Password
         app and its SSH agent. `mapping.py` and `host_policies.py` now refuse `op://` in
         `.doco-cd.yaml` (stage 11 PR).
-- [ ] Revoked: the seven doco-cd service accounts, op-sa, the Connect server and its token
+- [x] Revoked: the seven doco-cd service accounts, op-sa, the Connect server and its token
       - 2026-12-17: the owner deleted every 1Password service account and the Connect server.
         Afterwards: every ExternalSecret and PushSecret Ready (96), store `openbao` valid,
         Hermes' and Claude Code's logins give `agent`, doco-cd logs without an error on all
         nine hosts, and the audit log has no denial but stage 10's expected test refusals.
-- [ ] Cleanup list (owner, 2026-12-17: everything left in place along the way is cleaned up
+- [x] Cleanup list (owner, 2026-12-17: everything left in place along the way is cleaned up
       here, each removal stated and done after the owner's go; one-time cleanup by hand, never
       as a playbook task):
-  - [ ] The old doco-cd 1Password token files on every moved host: nas
+  - [x] The old doco-cd 1Password token files on every moved host: nas
         (`/home/truenas_admin/.config/doco-cd/1pw_token`), dns-02
         (`/var/opt/doco-cd/1pw_token`), dns-01 (`/var/opt/doco-cd/1pw_token`), resolver-02
         (`/var/opt/doco-cd/1pw_token`), resolver-01 (`/var/opt/doco-cd/1pw_token`), public-edge
         (`/var/opt/doco-cd/1pw_token`), fluxer (`/var/opt/doco-cd/1pw_token`)
-  - [ ] In the 1Password console (the owner's): the seven doco-cd service accounts and
+        - 2026-12-17, after the owner's go: removed by hand on all seven (`sudo rm`), a
+          `test -e` afterwards finds none.
+  - [x] In the 1Password console (the owner's): the seven doco-cd service accounts and
         `op-sa` deleted with their tokens, the Connect server deleted, and the items holding
         their tokens (`Infrastructure/1Password - Doco-CD - <host>`, the Connect credentials and
         token) deleted
-  - [ ] op-sa's token removed from the workstation (stage 10) and the Connect bootstrap secret
+        - 2026-12-17: the owner deleted every service account and the Connect server; the
+          owner's labels-only listing of Infrastructure and Kubernetes the same day has no
+          `1Password - Doco-CD` or `1Password Connect` item left. op-sa's token item is in his
+          `Private` vault, which agents do not read.
+  - [x] op-sa's token removed from the workstation (stage 10) and the Connect bootstrap secret
         from the cluster (stage 7), if either is still there; op-sa's token is gone (2026-12-17),
         its wrapper `~/.local/bin/op-sa` is still there
-  - [ ] The NAS OpenBao: `kv/scratch/claude-code-stage10`'s metadata (both versions
+        - 2026-12-17, after the owner's go: the wrapper removed; the Connect bootstrap secret
+          was already gone (no secret matching `onepassword` or `connect` in the cluster).
+  - [x] The NAS OpenBao: `kv/scratch/claude-code-stage10`'s metadata (both versions
         soft-deleted in stage 10; `bao kv metadata delete` with the owner's login)
+        - 2026-12-17, after the owner's go, with his token (`ttl` 3436 s): deleted; a
+          metadata read finds no value at the path.
 - [x] Docs: CLAUDE.md/AGENTS.md secrets section, the add-app and add-docker-app skills,
       `docs/platform.md`, `docs/operations.md`, READMEs; every `op://` left in the repository
       is in break-glass instructions only
@@ -1391,8 +1405,11 @@ For each host:
         were already current. Every `op://` left is break-glass (the seal files, the userpass
         fallback, the OpenBao restore's R2 and age keys), `copy_items.py` (the owner's `op`) or
         the tools' refusal.
-- [ ] The copied items left in 1Password are the owner's to clean up (owner, 2026-12-16); this
+- [x] The copied items left in 1Password are the owner's to clean up (owner, 2026-12-16); this
       stage only removes every automated way to read them
+      - 2026-12-17: the owner moved the three break-glass items out of `Docker` into `OpenBao`
+        and deleted `Docker`; a labels-only review of the other four vaults (with his go)
+        is in the stage 12 handoff.
 
 ### 12. This plan deleted
 

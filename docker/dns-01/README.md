@@ -238,7 +238,7 @@ app's database, stats and block list caches are left out.
 - Technitium user `backup` (Settings: View + Delete, which the backup API needs; token in
   `kv/hosts/dns-01/technitium-backup`).
 - Encrypted with age to the recipient in `kv/hosts/dns-01/technitium-backups-age`; the private
-  key is only in 1Password (`Docker/Technitium Backups - age`).
+  key is only in 1Password (`OpenBao/Technitium Backups - age`).
 - Uploaded to R2 bucket `home-ops-technitium-backups` as `dns-01-<UTC time>.zip.age`, with a
   token limited to that bucket (`kv/hosts/dns-01/cloudflare-r2-technitium-backups`).
 - After each upload it writes `technitium_backup_last_success_timestamp_seconds` to

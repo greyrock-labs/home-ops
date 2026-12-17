@@ -213,7 +213,7 @@ revoked, and a new one is made only from the recovery key when needed
 ## Restore drill
 
 Proves a snapshot in R2 restores: the newest object is decrypted on the workstation (the age
-key is in `op://Docker/OpenBao Backups - age`), streamed to a root-only file in `/run` on the
+key is in `op://OpenBao/OpenBao Backups - age`), streamed to a root-only file in `/run` on the
 NAS, and `nas-restore-check.sh` restores it into a throwaway OpenBao there with the NAS seal.
 That instance unseals again only if `nas-unseal` on the unlocker unwraps the restored root key,
 and the snapshot job's token, which exists only in the NAS OpenBao, must renew against it. The
@@ -223,7 +223,7 @@ script then removes the instance, its data and the snapshot file. In bash:
 nas=nas.internal.greyrock.io bucket=r2:home-ops-openbao-backups
 object=$(ssh $nas sudo docker exec openbao-backup rclone lsf "$bucket" 2>/dev/null | sort | tail -n 1)
 ssh $nas sudo docker exec openbao-backup rclone cat "$bucket/$object" 2>/dev/null |
-  age -d -i <(op read 'op://Docker/OpenBao Backups - age/password') |
+  age -d -i <(op read 'op://OpenBao/OpenBao Backups - age/password') |
   ssh $nas 'sudo sh -c "umask 077; cat > /run/openbao-restore.snap"'
 ssh $nas sudo bash -s < scripts/openbao/nas-restore-check.sh
 ```

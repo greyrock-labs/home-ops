@@ -84,17 +84,17 @@ from the workstation with the bucket's keys in 1Password and decrypt it straight
 root-only file on the rebuilt NAS (bash, the owner's `op`, nothing is printed). These two reads
 stay in 1Password on purpose, since an OpenBao restore cannot depend on OpenBao: when the
 bucket's token changes in `kv/hosts/nas/cloudflare-r2-openbao-backups`, change it in
-`Docker/Cloudflare - R2 - OpenBao Backups` too.
+`OpenBao/Cloudflare - R2 - OpenBao Backups` too.
 
 ```sh
-item='op://Docker/Cloudflare - R2 - OpenBao Backups'
+item='op://OpenBao/Cloudflare - R2 - OpenBao Backups'
 export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
 export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$(op read "$item/access_key_id")"
 export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(op read "$item/secret_access_key")"
 export RCLONE_CONFIG_R2_ENDPOINT="$(op read "$item/endpoint")"
 object=$(mise x rclone -- rclone lsf r2:home-ops-openbao-backups | sort | tail -n 1)
 mise x rclone -- rclone cat "r2:home-ops-openbao-backups/$object" |
-  mise x age@1.4.0 -- age -d -i <(op read 'op://Docker/OpenBao Backups - age/password') |
+  mise x age@1.4.0 -- age -d -i <(op read 'op://OpenBao/OpenBao Backups - age/password') |
   ssh nas.internal.greyrock.io 'sudo sh -c "umask 077; cat > /run/openbao-restore.snap"'
 ```
 
