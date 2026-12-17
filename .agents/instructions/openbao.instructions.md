@@ -34,6 +34,11 @@ Agents log in with their own credential and policy `agent`, never with the owner
   Never run `bao login`, and never call `bao` without `BAO_TOKEN`: both use
   `~/.vault-token`, which holds the owner's login. Using the owner's token needs his go for
   that task, its `ttl` checked first.
+
+  Claude Code's own Forgejo account is `tank` (team `Agents`, write on every repository). Its
+  password, API token, SSH key and commit-signing key are in `kv/workstation/forgejo-tank`
+  (`password`, `token`, `ssh_private_key`, `signing_private_key`); git and `fjo` use them in
+  place of the owner's 1Password-backed key, and commits are signed with the signing key.
 - Hermes, in the cluster: Kubernetes auth, role `hermes`, with the service-account token
   mounted at `/mnt/secrets/openbao/token`:
 
