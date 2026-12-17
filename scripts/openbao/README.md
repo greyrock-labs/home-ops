@@ -16,6 +16,7 @@ the NAS ([docker/nas/README.md](../../docker/nas/README.md#openbao)).
 | `host_policies.py` | the workstation, CI | generates `policies/host-<host>.hcl` from each host's `.doco-cd.yaml` |
 | `apply.py` | the owner's workstation | applies the `kv/` mount, `policies/` and `roles/` to the NAS OpenBao; `plan` shows the changes first |
 | `copy_items.py` | the owner's workstation | copies each mapped 1Password item into `kv/`, nothing on disk; `verify` compares by hash |
+| `move_es.py` | the workstation | rewrites one namespace's ExternalSecrets from `onepassword-connect` to `openbao` by `mapping.yaml` (stage 7) |
 | `inject.py` | the owner's workstation | the `op inject` of the Talos templates: replaces `kv:kv:<path>:<key>` with values from OpenBao |
 
 None of them prints key material or a secret value. Everything they make that is secret goes only into the
@@ -338,6 +339,21 @@ unlocked and does not spend the service accounts' daily requests (a full run is 
 `--from '<item>'` resumes a stopped run. `verify` reads both sides again and compares by
 SHA-256; run it for a host's items before moving that host, since 1Password stays the source
 until then and `copy` never overwrites a value changed there since.
+
+## Moving ExternalSecrets
+
+`move_es.py <namespace>` rewrites the ExternalSecrets in `kubernetes/apps/<namespace>/` that
+use `onepassword-connect`, top-level ones and those in a HelmRelease's app-template values
+(`values.externalSecrets.<name>`): the store becomes `openbao`, an
+item title becomes `cluster/<path>` and the field the kv key from `mapping.yaml` (a missing
+`property` was the 1Password store's `password` and is written out, since the Vault provider
+returns the whole secret without one), and a `dataFrom.extract` key becomes `cluster/<path>`.
+It edits lines in place, so formatting and comments stay. It leaves an ExternalSecret that
+reads a PushSecret target (it moves with its PushSecret) or has a per-entry `sourceRef`, and
+names anything else that uses the store (PushSecrets) for a hand edit. It prints, as JSON, the
+ExternalSecrets moved with their target Secrets and the items to `verify`; `--dry-run` writes
+nothing. `mapping.py --check` afterwards proves every new reference resolves to the item it
+replaced.
 
 ## Rendering Talos
 

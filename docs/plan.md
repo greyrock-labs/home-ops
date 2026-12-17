@@ -33,7 +33,7 @@ This plan is deleted when its last item is done.
   its own agent and AppRole.
   Stage 7's first item (2026-12-17, #1618, test removed in #1619): ClusterSecretStore `openbao`
   Ready beside `onepassword-connect`, a test read and push proven. Stage 7's second item has
-  begun: renovate (#1620), cert-manager (#1623) and crowdsec (#1625), home-automation (#1626) and forgejo-runner (#1627) moved (2026-12-17).
+  begun: renovate (#1620), cert-manager (#1623) and crowdsec (#1625), home-automation (#1626), forgejo-runner (#1627) and flux-system (#1628) moved (2026-12-17).
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
@@ -61,7 +61,8 @@ This plan is deleted when its last item is done.
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
 - **Next step:** stage 7's second item, the next namespace ("For stage 7, moving the
-  ExternalSecrets" below); renovate, cert-manager, crowdsec, home-automation and forgejo-runner are done.
+  ExternalSecrets" below); renovate, cert-manager, crowdsec, home-automation, forgejo-runner and flux-system are done; the
+  owner asked for the rest without stopping unless something goes wrong (2026-12-17).
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
   merge, start the new one), never a poll that mixes references; the audit log (path,
@@ -1060,6 +1061,15 @@ For each host:
         `external-secrets`; 10 records, none with an error. `onepassword-connect` store and
         Kustomization Ready; 90 of 90 ExternalSecrets Ready (78 on `onepassword-connect`, 6
         on `openbao`, 6 generators). Kritika 4/5, no findings.
+      - [x] flux-system: 2026-12-17, #1628 (merge `56806750`). Before: `verify` on `Flux`,
+        `Forgejo - Konflate`, `Konflate` all `same`; `konflate-secret` (2 keys) and
+        `github-webhook-token-secret` (1 key) hashed; both `--check`s passed. After:
+        Kustomizations `konflate` and `flux-instance` Ready at the merge commit;
+        ExternalSecrets `konflate` and `github-webhook-token` Ready on `openbao`; both Secrets
+        equal by hash. Audit log from 17:40 UTC: 3 Kubernetes logins and the reads of
+        `kv/data/cluster/flux`, `forgejo-konflate` and `konflate` with policy
+        `external-secrets`; 26 records, none with an error. `onepassword-connect` Ready; 90 of 90
+        ExternalSecrets Ready (76, 8 on `openbao`, 6 generators). Kritika 5/5, no findings.
 - [ ] PushSecrets (agentgateway clients, kanidm `sso-admin`, recyclarr, bookorbit) writing to
       `kv/`
 - [ ] `onepassword-connect` and its bootstrap secret
