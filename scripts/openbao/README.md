@@ -283,14 +283,15 @@ Roles, in `roles/<method>/<name>.json`, each the body written to `auth/<method>/
   (measured from the NAS's shell on 2026-12-16, and from a host-network container on
   2026-12-17); dns-01's from `10.1.20.23` and dns-02's from `10.1.20.25`, from the host network and
   from their `doco-cd_default` bridges alike (2026-12-17); the VPS hosts arrive with their tunnel
-  addresses (resolver-01 from `10.254.53.2` and resolver-02 from `10.254.53.6`, from their `doco-cd_default` bridges, 2026-12-17). The `role_id` and `secret_id` are made and placed by each host's playbook in
-  stage 6, and kept in `kv/admin/approle/<host>`: the `openbao-agent` tag of the nas, dns and
-  dns-upstream playbooks ([docker/nas/README.md](../../docker/nas/README.md#doco-cd-and-openbao),
+  addresses (resolver-01 from `10.254.53.2` and resolver-02 from `10.254.53.6`, from their `doco-cd_default` bridges, and public-edge from `10.254.45.2`, from its `edge` bridge, 2026-12-17). The `role_id` and `secret_id` are made and placed by each host's playbook in
+  stage 6, and kept in `kv/admin/approle/<host>`: the `openbao-agent` tag of the nas, dns,
+  dns-upstream and public-edge playbooks ([docker/nas/README.md](../../docker/nas/README.md#doco-cd-and-openbao),
   [docker/dns-01/README.md](../../docker/dns-01/README.md#doco-cd-and-openbao),
   [docker/resolver-01/README.md](../../docker/resolver-01/README.md#doco-cd-and-openbao),
-  [docker/resolver-02/README.md](../../docker/resolver-02/README.md#doco-cd-and-openbao)). From a
+  [docker/resolver-02/README.md](../../docker/resolver-02/README.md#doco-cd-and-openbao),
+  [docker/public-edge/README.md](../../docker/public-edge/README.md#doco-cd-and-openbao)). From a
   bridge network a NAS container arrives from `172.16.9.1`, so the nas's agent and doco-cd use
-  the host network; dns-01's, dns-02's, resolver-01's and resolver-02's stay on the bridge.
+  the host network; dns-01's, dns-02's, resolver-01's, resolver-02's and public-edge's stay on their bridge.
 - `approle/claude-code`: Claude Code's login, policy `agent`, tokens 1h, at most 12h; its
   `secret_id` is made in stage 10.
 - `kubernetes/config.json`: the API server; `apply.py` adds the cluster's CA certificate from

@@ -24,8 +24,9 @@ account registered with it, and the account is lost with Caddy's data volume. In
 set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and set -l k (echo $j | jq -er .keyId); and set -l h (echo $j | jq -er .b64MacKey); and op item edit "Google Trust Services - EAB" --vault Docker "public-edge kid=$k" "public-edge hmac=$h" >/dev/null; set -e j k h
 ```
 
-The doco-cd service account (`Infrastructure/1Password - Doco-CD - public-edge`) must be valid and
-read `Docker` and `Infrastructure - Automation`.
+doco-cd reads OpenBao: the playbook places public-edge's AppRole credentials from
+`kv/admin/approle/public-edge`, so run it with your OpenBao login
+([docker/public-edge/README.md](../../docker/public-edge/README.md#doco-cd-and-openbao)).
 
 The command changes the item only when `gcloud` succeeded and both values are present
 (`jq -e` fails on a missing one), so a failed key creation leaves the old fields alone.

@@ -729,6 +729,15 @@ For each host:
         (2026-12-17), made one `secret_id` (one accessor on the role), stored both in
         `kv/admin/approle/resolver-01` (version 1) and placed `openbao-approle/role_id` and
         `secret_id` (100:1000, 0400; directories 0700), equal to the stored values by hash.
+      - public-edge: the resolvers' block in `ansible/public-edge/playbook.yaml`, unconditional,
+        with `openbao_approle: public-edge` (`inventory_hostname` is the FQDN there) and
+        `dococd_config_dir` in the play vars; `Infrastructure/1Password - Doco-CD - public-edge`,
+        `doco_1pw_sa_token` and the `1pw_token` secret item are gone. `host-public-edge`
+        unchanged (`host_policies.py --check` and `mapping.py --check` passed after the move).
+        The `openbao-agent` tag, run with the owner's OIDC token after his go (2026-12-17), made
+        one `secret_id` (one accessor on the role), stored both in
+        `kv/admin/approle/public-edge` (version 1) and placed `openbao-approle/role_id` and
+        `secret_id` (100:1000, 0400; directories 0700), equal to the stored values by hash.
 - [ ] OpenBao Agent beside doco-cd in `.doco-cd/docker-compose.app.yaml` (its own stack, so
       it needs no external secrets), writing the token file doco-cd reads
       - nas (2026-12-17, #1594): `doco-cd-openbao-agent` (OpenBao 2.7.3, `bao agent` as the
@@ -761,6 +770,11 @@ For each host:
         The source address, checked before the change (2026-12-17) with a throwaway container
         on `doco-cd_default` (403 probe) and the audit log: `10.254.53.2`, the tunnel address
         the role is bound to; so both stay on the bridge.
+      - public-edge: resolver-01's compose file with `public-edge` paths, names and address,
+        and its `networks:` block kept (doco-cd on the external `edge` network). The source
+        address, checked before the change (2026-12-17) with a throwaway container on `edge`
+        (403 probe) and the audit log: `10.254.45.2`, the tunnel address the role is bound to;
+        so both stay on `edge`.
 - [ ] `SECRET_PROVIDER: openbao`, `SECRET_PROVIDER_SITE_URL`, the token file; every `op://`
       in `.doco-cd.yaml` replaced by its `kv:` reference
       - nas (2026-12-17, #1594): all 12 references; `mapping.py` now traces a moved `kv:`
@@ -789,6 +803,11 @@ For each host:
         change (2026-12-17), `copy_items.py verify --op op` on its 9 items (the 8 its
         `.doco-cd.yaml` names and `Infrastructure/Doco-CD`): 24 paths `same`, no `DIFFERS`,
         exit 0.
+      - public-edge: all 9 references (`kv/hosts/public-edge/*`, `kv/cluster/crowdsec`,
+        `kv/cluster/gatus`, `kv/cluster/pushover`, `kv/shared/public-edge-acme`,
+        `kv/shared/pushover-gatus`). Before the change (2026-12-17), `copy_items.py verify --op
+        op` on its 7 items (the 6 its `.doco-cd.yaml` names and `Infrastructure/Doco-CD`): 22
+        paths `same`, no `DIFFERS`, exit 0.
 - [ ] VPS only: tunnel `AllowedIPs`, public-edge's route, router firewall and `extra_hosts`,
       as listed in stage 1
       - resolver-02 (2026-12-17, after the owner's go): on office-gw the forward accept
@@ -804,6 +823,16 @@ For each host:
         `--tags wireguard -l resolver-01`: `wg show` lists `10.1.25.21/32`, the handshake renewed
         after the restart, the route to it leaves `wg-home` from `10.254.53.2`. `extra_hosts` in
         the compose file.
+      - public-edge (2026-12-17): on office-gw the forward accept "public edge: public-edge
+        doco-cd to NAS OpenBao" (new tcp/443 to `10.1.25.21` from `wg-public-edge`) placed right
+        before "public edge: drop everything else", and in `gen_office_gw.py`; `10.1.25.21/32`
+        in `AllowedIPs` in `public-edge.conf.j2` and its route in `public-edge-route.service`,
+        applied by `--tags public-edge` after the owner's go for the ingress blip (11:35
+        Eastern): `wg show` lists `10.1.25.21/32`, the handshake renewed after the restart, the
+        routes to `10.1.25.21` and `10.1.25.41` leave `public-edge` from `10.254.45.2`, public
+        HTTPS answered through the VPS again (git 200, idm 303). `extra_hosts` in the compose
+        file. The generator also lists "public edge: public-edge to attic on builder", which the
+        router does not have; left as it is.
 - [ ] Checked: every stack deploys on the next poll, no container recreated, doco-cd logs no
       secret errors
       - nas (2026-12-17): the 10 containers before the cutover kept their IDs (Docker events:

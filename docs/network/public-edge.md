@@ -23,12 +23,14 @@ For cadshosting.com, see [cadshosting.com](#cadshostingcom).
 `ansible/public-edge/playbook.yaml`, tag `public-edge`:
 
 - `/etc/wireguard/public-edge.conf`: address `10.254.45.2/32`, MTU 1420, `Table = off`,
-  one peer (`office-gw`) with `AllowedIPs = 10.1.25.41/32, 10.1.20.10/32`. The endpoint is
+  one peer (`office-gw`) with `AllowedIPs = 10.1.25.41/32, 10.1.20.10/32, 10.1.25.21/32`. The endpoint is
   `home-wan.greyrock.io:51822`, a CNAME (the `public-edge` DNSEndpoint) to the router's
   MikroTik cloud DDNS name, `hmm0bddpjam.sn.mynetname.net`, which follows the DHCP WAN address.
 - `public-edge-route.service` adds the only routes through the tunnel,
-  `10.1.25.41/32` and kerfuffle's `10.1.20.10/32` (Prometheus scraping
-  node-exporter on `10.254.45.2:9100`) `dev public-edge src 10.254.45.2`. With `Table = off`,
+  `10.1.25.41/32`, kerfuffle's `10.1.20.10/32` (Prometheus scraping
+  node-exporter on `10.254.45.2:9100`) and the NAS's OpenBao `10.1.25.21/32` (doco-cd's
+  secrets, [docker/public-edge/README.md](../../docker/public-edge/README.md#doco-cd-and-openbao))
+  `dev public-edge src 10.254.45.2`. With `Table = off`,
   wg-quick installs no routes itself, so the VPS reaches nothing else at home.
 - The tunnel is in firewalld's `trusted` zone; office-gw's rules decide what enters it.
 
@@ -59,7 +61,8 @@ The RB5009 (`office-gw`, 10.1.99.1).
   `drop all not coming from LAN`. The interface is in no interface list, so everything
   else from it to the router hits that drop.
 - Forward: `public edge: public-edge to envoy-external` accepts new TCP to `10.1.25.41`
-  ports 8022, 8080 and 8443. `public edge: drop everything else` drops the rest from the
+  ports 8022, 8080 and 8443. `public edge: public-edge doco-cd to NAS OpenBao` accepts new
+  TCP to `10.1.25.21` port 443. `public edge: drop everything else` drops the rest from the
   tunnel.
 - No srcnat. Envoy's policy matches on `10.254.45.2`, so the source must arrive unchanged.
 
