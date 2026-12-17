@@ -20,11 +20,11 @@ Deployed by doco-cd from this directory (see [How things operate](../../docs/ope
 | `02-scrypted`  | Scrypted as cluster client `scrypted-worker` (labels `compute`, `transcode`, `@scrypted/openvino`), host network, with `/dev/dri` and `/dev/accel` (the NPU). Its image tag is the server's; Renovate bumps both in one PR. |
 
 Scrypted reads the cluster secret from `/var/opt/scrypted/volume/.env` (its volume), which the
-playbook writes from `op://Kubernetes/scrypted/cluster-secret` on every run. The stacks read no
-secrets from 1Password, so doco-cd runs without a 1Password service-account token. doco-cd still
-has its own API key and webhook secret (`api_secret_scrypted_worker` and
-`webhook_secret_scrypted_worker` in `Infrastructure/Doco-CD`), which the playbook writes to
-`/var/opt/doco-cd`.
+playbook writes from OpenBao (`kv/cluster/scrypted`, key `cluster-secret`) on every run of the
+`scrypted` tag. The stacks read no secrets, so doco-cd runs without a secret provider. doco-cd
+still has its own API key and webhook secret (`kv/ansible/scrypted-worker/doco-cd`, keys
+`api_secret` and `webhook_secret`), which the playbook writes to `/var/opt/doco-cd`. Both are read
+with the owner's login (`scripts/openbao/README.md`, "Owner logins").
 
 The volume holds nothing to back up: plugins and their settings live on the server, which forks
 them to the worker.
@@ -49,7 +49,7 @@ the worker fail with `connect EHOSTUNREACH 10.1.10.16:<port>`.
 ansible-playbook -i scrypted-worker.internal.greyrock.io, ansible/scrypted-worker/playbook.yaml
 ```
 
-It creates `todd` (passwordless sudo, key from 1Password) and disables root and password SSH
+It creates `todd` (passwordless sudo, the key in `ansible/todd.pub`) and disables root and password SSH
 logins.
 
 ## Checks
