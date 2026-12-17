@@ -80,9 +80,11 @@ This plan is deleted when its last item is done.
   - `scripts/openbao/inject.py` is the replacement (`kv:kv:<path>:<key>` references, each path
     read once, no output if any is missing; README "Rendering Talos"). The
     `kubernetes/bootstrap/` kustomize step that also used `just template` is gone (#1650).
-  - `kv/admin/` is readable only with the owner's login, so rendering a node and comparing the
-    old render with the new by hash (never printed, never written to a file in the
-    repository) runs with his token or by him. His stage 7 permission for `~/.vault-token`
+  - `kv/admin/talos` is readable only with the owner's login (of `kv/admin/`, only the two
+    Kanidm paths are open to External Secrets), so comparing a node's old render with its new
+    one by hash (never printed, never written to a file in the repository) needs both of his
+    logins: his `op` (1Password unlocked) for the old render through `op inject`, his OpenBao
+    token for the new one through `inject.py`. His stage 7 permission for `~/.vault-token`
     ended with stage 7: ask before using it, `ttl` first.
   - Stage 8's check: every node's render unchanged (by hash), so no node needs an apply.
 - **General, still useful:**
