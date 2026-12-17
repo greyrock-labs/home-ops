@@ -43,12 +43,11 @@ This plan is deleted when its last item is done.
   Kritika pass, the `doco-cd` tag and doco-cd restarts); anything risky or outside that pattern
   (a `DIFFERS` value, a failed check, a change beyond the host's pattern) is still stated and
   waits for his go.
-- **In flight:** stage 6 for resolver-02: network, AppRole credentials and the change are in;
-  the cutover and the checks after the merge remain. Stage 6 is done for the nas (2026-12-17,
-  #1594), dns-02 (2026-12-17, #1597) and dns-01 (2026-12-17, #1601), each checked after the
-  merge: doco-cd reads every secret from OpenBao through its agent and AppRole; nothing
-  recreated.
-- **Next step:** resolver-02's cutover and checks.
+- **In flight:** none. Stage 6 is done for the nas (2026-12-17, #1594), dns-02
+  (2026-12-17, #1597), dns-01 (2026-12-17, #1601) and resolver-02 (2026-12-17, #1604), each
+  checked after the merge: doco-cd reads every secret from OpenBao through its agent and
+  AppRole; nothing recreated.
+- **Next step:** stage 6, resolver-01, in a new session.
 - **For stage 6, learned in stages 3 to 6:**
   - The nas is the pattern (#1594): `docker/nas/.doco-cd/docker-compose.app.yaml` (the agent,
     its config inline as a compose `configs:` content, `depends_on` healthy), the nas
@@ -78,25 +77,29 @@ This plan is deleted when its last item is done.
     `openbao-agent` block on both and reads no doco-cd 1Password token any more; dns-01's
     unlocker stack was never touched. Both bridges reached OpenBao from the host's first
     address (dns-01 `10.1.20.23`, not Kea's `10.1.20.29`).
-  - resolver-02 is the first VPS host. It shares `ansible/dns-upstream/playbook.yaml` and
-    `inventory.yaml` with resolver-01, so as on the dns hosts: an `openbao-agent` block like
-    the dns playbook's, the 1Password token read (`doco_1pw_sa_token`, first item of the
-    `Read secrets from 1Password` loop, and the `1pw_token` secret file) switched per host
-    by `dococd_openbao` until resolver-01 moves, then removed in resolver-01's change. Its
-    compose file follows dns-01's (`docker/resolver-02/.doco-cd/docker-compose.app.yaml`),
-    plus `extra_hosts` `bao.greyrock.io:10.1.25.21` on doco-cd and the agent (the record is
-    only in the internal zone). Its 10 references: 8 items plus `Infrastructure/Doco-CD` for
-    `copy_items.py verify --op op`; three of them map to `kv/cluster/` paths
-    (`crowdsec`, `gatus`, `pushover`) that External Secrets reads too, already in
-    `host-resolver-02`. The network comes first (stage 1, "The VPS hosts reaching
-    `10.1.25.21`"): `10.1.25.21/32` in the tunnel's `AllowedIPs` through a new variable in
-    `ansible/dns-upstream/templates/wg-home.conf.j2`, and on the router a forward accept for
-    new tcp/443 to `10.1.25.21` from `wg-resolver-02` before "upstream dns: drop new from
-    wg-resolver-02" (also into `docs/network/tools/gen_office_gw.py`). Its AppRole is bound
-    to the tunnel address `10.254.53.6`: measure the address from a container on doco-cd's
-    network once the network is in (the 403 probe), before writing the change. The
-    playbook's other `always` reads (the WireGuard keys in `Infrastructure`) are the
-    owner's `op`, not the `OpenBao` vault.
+  - resolver-02 is done (#1604), the first VPS host: `ansible/dns-upstream/playbook.yaml` has
+    the `openbao-agent` block (only for `dococd_openbao` hosts), `dococd_config_dir` in the play
+    vars, and the 1Password token read as its own task, `Read doco-cd's 1Password token`,
+    skipped for a moved host. `wg_openbao_address` (inventory `all.vars`) puts `10.1.25.21/32`
+    in both resolvers' `AllowedIPs`; resolver-02's router accept is "upstream dns: resolver-02
+    doco-cd to NAS OpenBao", before its drop rule, and in `gen_office_gw.py`. Its compose file
+    is dns-01's plus `extra_hosts` `bao.greyrock.io:10.1.25.21` on doco-cd and the agent, and
+    no `label:disable` (Docker runs without SELinux support on the resolvers). Its bridge
+    reached OpenBao from the tunnel address `10.254.53.6`.
+  - resolver-01 is next, the same pattern as resolver-02: `copy_items.py verify --op op` on its
+    items (`mapping.yaml` `used_by` `docker/resolver-01/.doco-cd.yaml`, plus
+    `Infrastructure/Doco-CD`); `--tags wireguard -l resolver-01` (the variable is already
+    there; its handler restarts `wg-home` for a few seconds, resolver-02 keeps answering);
+    the router accept "upstream dns: resolver-01 doco-cd to NAS OpenBao" (new tcp/443 to
+    `10.1.25.21` from `wg-resolver-01`) before "upstream dns: drop new from wg-resolver-01",
+    also in `gen_office_gw.py`; the 403 probe from `doco-cd_default` (its AppRole is bound to
+    `10.254.53.2`); then `--tags openbao-agent -l resolver-01`. With resolver-01 moved no
+    resolver reads 1Password for doco-cd, so, as dns-01's change did, its change removes
+    `dococd_openbao`, the `Read doco-cd's 1Password token` task, `doco_1pw_sa_token` and the
+    `1pw_token` secret item (and the `when` on it, and on the `openbao-agent` block), and the
+    1Password wording in `ansible/dns-upstream/README.md` and both resolver READMEs. On the
+    resolvers `docker` needs `sudo`, and the host clock is UTC. Renovate's doco-cd bump #1603
+    touches the resolver compose files too; it is Renovate's to rebase.
   - The old `1pw_token` files stay on the moved hosts (`/var/opt/doco-cd/1pw_token` on
     dns-02, the nas's in `~/.config/doco-cd`); the playbooks no longer write them and nothing
     reads them. They are removed at the end, in stage 11's cleanup list (owner, 2026-12-17):
@@ -794,11 +797,27 @@ For each host:
         warning or error. Audit log since the cutover: 2 AppRole logins, 2 renewals and 210 kv
         reads (`kv/hosts/dns-01/*`, `kv/shared/technitium`), all from `10.1.20.23` with
         `host-dns-01`, none refused.
+      - resolver-02 (2026-12-17, #1604): the old doco-cd stopped at 11:07:34 Eastern, merge
+        `4a5bb269`, then the playbook `--tags doco-cd -l resolver-02` from `main` (the three
+        write tasks skipped, the credentials reused, `api_keys` and `webhook_secret` unchanged;
+        only the compose file and `compose up` changed). The 7 app containers kept their IDs
+        (Docker events since 11:06: only doco-cd, its agent and the throwaway probe containers
+        created or destroyed). doco-cd's first poll (11:08:56, `secret provider initialized`
+        with `openbao`) redeployed its own stack once: the agent recreated, doco-cd itself
+        "self service configuration is unchanged"; 8 deploy configs `init` success, 7
+        `pre-deploy` skipped, job completed. Restarted at 11:09:48 to poll again: 8 `init`
+        success, 8 `pre-deploy` skipped, the agent not recreated. doco-cd's only warning is
+        "new application version available" (0.142.0, #1603), no secret error; the agent's log
+        shows the AppRole login and renewal, no warning or error. Audit log since the cutover:
+        2 AppRole logins, 2 renewals and 140 kv reads (`kv/hosts/resolver-02/*`,
+        `kv/cluster/crowdsec`, `kv/cluster/gatus`, `kv/cluster/pushover`,
+        `kv/shared/pushover-gatus`), all from `10.254.53.6` with `host-resolver-02`, none
+        refused.
 - [ ] Per host:
   - [x] nas (2026-12-17, #1594)
   - [x] dns-02 (2026-12-17, #1597)
   - [x] dns-01 (2026-12-17, #1601)
-  - [ ] resolver-02
+  - [x] resolver-02 (2026-12-17, #1604)
   - [ ] resolver-01
   - [ ] public-edge
   - [ ] fluxer
