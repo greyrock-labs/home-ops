@@ -220,8 +220,8 @@ def store_vault(item: str, vaults: dict[str, set[str]]) -> str:
 
 
 def cluster_refs(refs: Refs, objects: list[dict], vaults: dict[str, set[str]]) -> None:
-    """onepassword-connect references by item title; openbao ones (a namespace moved in stage 7)
-    by kv path, read back through the committed mapping so it stays as copied."""
+    """onepassword-connect references by item title; openbao ones (moved in stage 7, ExternalSecrets
+    and PushSecrets) by kv path, read back through the committed mapping so it stays as copied."""
     moved = moved_refs()
 
     def bao(name: str, path: str, key: str) -> tuple[str, str, str]:
@@ -259,12 +259,18 @@ def cluster_refs(refs: Refs, objects: list[dict], vaults: dict[str, set[str]]) -
                 else:
                     refs.add(*bao(name, item, "*"), "cluster", name)
         elif o["kind"] == "PushSecret":
-            if not any(s.get("name") == STORE for s in spec.get("secretStoreRefs") or []):
-                continue
+            stores = {s.get("name") for s in spec.get("secretStoreRefs") or []}
+            if stores & {STORE, BAO_STORE} and len(stores) > 1:
+                sys.exit(f"{name}: a PushSecret to more than one store is not mapped")
             for d in spec.get("data") or []:
                 r = d["match"]["remoteRef"]
-                item = r["remoteKey"]
-                refs.add(store_vault(item, vaults), item, r.get("property") or "password", "push", name)
+                if STORE in stores:
+                    item = r["remoteKey"]
+                    refs.add(store_vault(item, vaults), item, r.get("property") or "password", "push", name)
+                elif BAO_STORE in stores:
+                    if not r.get("property"):
+                        sys.exit(f"{name}: an openbao push without property replaces the whole secret")
+                    refs.add(*bao(name, r["remoteKey"], r["property"]), "push", name)
 
 
 def destination(vault: str, item: str, field: str, consumers: set[str]) -> tuple[str, str]:

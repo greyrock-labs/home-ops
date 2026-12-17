@@ -53,9 +53,7 @@ This plan is deleted when its last item is done.
   PR, the merge once CI passes and the latest Kritika review is read, the checks after the
   merge, the docs PR); his token in `~/.vault-token` may be used for the rest of stage 7
   (owner, 2026-12-17), `ttl` checked first. A `DIFFERS`, a failed check or anything outside that pattern still waits for his go.
-- **In flight:** the throwaway `kv/cluster-push/openbao-test` (version 1, written by the stage
-  7 test) waits for the owner's go to be removed (`bao kv metadata delete`, his token); tick
-  it into stage 7's first item when gone. Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
+- **In flight:** stage 7's third item. Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
   (#1594), dns-02 (#1597), dns-01 (#1601), resolver-02 (#1604), resolver-01 (#1606),
   public-edge (#1610) and fluxer (#1613), each checked after the merge: doco-cd reads every
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
@@ -1000,7 +998,8 @@ For each host:
         data read and update), token lookups and revokes, all from `10.1.20.10` with policy
         `external-secrets`; no refused request since the merge. `onepassword-connect`: its
         store Ready, its Kustomization Ready, 91 of 91 ExternalSecrets in the cluster Ready. Kritika's concern about `system:auth-delegator` answered on the PR (required
-        without a reviewer token). Test resources removed in #1619.
+        without a reviewer token). Test resources removed in #1619; the owner deleted
+        `kv/cluster-push/openbao-test` himself (metadata read 2026-12-17: gone).
 - [ ] ExternalSecrets moved namespace by namespace (store name and key), including the
       components (`kubernetes/components/cnpg`, `kubernetes/components/kopiur`) and the
       ExternalSecrets inside HelmRelease values; each Ready, each target Secret's data unchanged
