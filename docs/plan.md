@@ -31,6 +31,8 @@ This plan is deleted when its last item is done.
   equal to 1Password by hash, the 9 PushSecret targets marked.
   Stage 6, Docker hosts (2026-12-17, #1594 to #1613): every doco-cd reads OpenBao through
   its own agent and AppRole.
+  Stage 7's first item (2026-12-17, #1618, test removed in #1619): ClusterSecretStore `openbao`
+  Ready beside `onepassword-connect`, a test read and push proven.
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
@@ -45,16 +47,15 @@ This plan is deleted when its last item is done.
   Kritika pass, the `doco-cd` tag and doco-cd restarts); anything risky or outside that pattern
   (a `DIFFERS` value, a failed check, a change beyond the host's pattern) is still stated and
   waits for his go.
-- **In flight:** stage 7's first item: the `openbao` ClusterSecretStore, the
-  `external-secrets-auth-delegator` ClusterRoleBinding and a test ExternalSecret
-  (`kv/cluster/tmdb`, key `credential`) and PushSecret (throwaway `kv/cluster-push/openbao-test`,
-  key `value`) in `kubernetes/apps/external-secrets/openbao/`; the test resources and the
-  throwaway path are removed once checked. Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
+- **In flight:** the throwaway `kv/cluster-push/openbao-test` (version 1, written by the stage
+  7 test) waits for the owner's go to be removed (`bao kv metadata delete`, his token); tick
+  it into stage 7's first item when gone. Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
   (#1594), dns-02 (#1597), dns-01 (#1601), resolver-02 (#1604), resolver-01 (#1606),
   public-edge (#1610) and fluxer (#1613), each checked after the merge: doco-cd reads every
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
-- **Next step:** check stage 7's first item after its merge, then remove the test.
+- **Next step:** stage 7's second item, the ExternalSecrets namespace by namespace, in a new
+  session ("For stage 7, moving the ExternalSecrets" below).
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
   merge, start the new one), never a poll that mixes references; the audit log (path,
@@ -63,17 +64,49 @@ This plan is deleted when its last item is done.
   the OpenBao accept), reported to the owner 2026-12-17 and left; its "public edge:
   public-edge to attic on builder", which the router does not have, also left. A
   `mapping.py --check` failed once inside its `flate build` (exit 1) and passed on a rerun.
-- **For stage 7 (cluster):**
-  - The owner's stage 6 approval ("the proven steps run without a go per step") does not
-    cover the cluster: ask how stage 7 runs before the first live change.
+- **For stage 7, moving the ExternalSecrets (second item):**
+  - Ask the owner how the moves run (a go per namespace or per PR) before the first one; his
+    stage 6 approval does not cover the cluster. Each namespace is its own PR; merge once CI
+    passes and the latest Kritika review is read.
+  - The store works (first item): `openbao`, Vault provider, `kv` v2, Kubernetes auth role
+    `external-secrets` with the controller's own mounted token (no `serviceAccountRef`).
+    External Secrets' requests reach OpenBao from `10.1.20.10` (audit log, 2026-12-17).
+  - A reference changes like this: `secretStoreRef.name: openbao` (and any per-`data`
+    `sourceRef.storeRef`); `remoteRef.key: <1Password item title>` becomes
+    `key: cluster/<path>` and `property: <1Password field>` becomes the kv key, both from
+    `mapping.yaml` (`fields`: label → `cluster/<path>:<key>`). The 1Password store defaults a
+    missing `property` to `password` (as `mapping.py` assumes); the Vault provider returns the
+    whole secret as JSON without one, so always write `property`. `dataFrom.extract.key`
+    becomes `cluster/<path>` (a `"*"` mapping keeps the item's field labels as keys). Templates
+    stay as they are when the keys keep their names.
+  - `mapping.py` maps only `onepassword-connect` references: a moved ExternalSecret drops its
+    items out of the mapping and `mapping.py --check` fails. The first namespace PR teaches
+    `cluster_refs` to read `openbao` references back through the committed mapping, like
+    `moved_refs` does for the Docker hosts, so the mapping stays as copied.
+  - Before a namespace's PR: `copy_items.py verify --op op <its items>` (all `same`), and each
+    target Secret's data hashed (SHA-256 per key, never printed) into the scratchpad. After the
+    merge: the namespace's Kustomization at the merge commit and Ready, every moved
+    ExternalSecret Ready on `openbao`, each target Secret's data equal by hash to before, the
+    audit log's `kv/data/cluster/*` reads with policy `external-secrets` and none refused,
+    `onepassword-connect` still Ready.
+  - References to `onepassword-connect` on 2026-12-17, files per namespace: ai 15, network 13,
+    media 6, selfhosted 5, downloads 5, system 3, security 3, observability 3, flux-system 2,
+    dev 2, and one each in renovate, kguardian, home-automation, forgejo-runner, crowdsec,
+    cert-manager; the components `cnpg`, `kopiur` and `anubis` (a HelmRelease) move every
+    consumer at once, so each is its own PR after the namespaces. Not moved here: the
+    `external-secrets` ExternalSecrets that feed Connect itself and the bootstrap
+    (`kubernetes/bootstrap/`), which go with `onepassword-connect` (fourth item); the
+    PushSecrets are the third item.
+  - Rollback is a revert of the namespace's PR: `onepassword-connect` and 1Password stay valid.
+- **For stage 7 (cluster), background:**
   - Live now (read 2026-12-17): ClusterSecretStore `onepassword-connect` (Ready), in
     `kubernetes/apps/external-secrets/onepassword-connect/app/clustersecretstore.yaml`, named
     in 93 places under `kubernetes/` (41 files with an ExternalSecret, ExternalSecrets inside
     HelmRelease values, `kubernetes/components/cnpg` and `kopiur`); 7 PushSecret files (the
     four agentgateway clients, `security/kanidm-operator/instance/pushsecret.yaml`,
     `downloads/recyclarr/app/externalsecret.yaml`, `media/bookorbit/app/secret.yaml`). Service
-    account `external-secrets/external-secrets` exists; only `metrics-server` and
-    `prometheus-adapter` have `system:auth-delegator`, so the first item adds the binding.
+    account `external-secrets/external-secrets` holds `system:auth-delegator` through
+    `external-secrets-auth-delegator` (first item).
   - OpenBao side, already live: auth `kubernetes/` with role `external-secrets` (service
     account `external-secrets/external-secrets`, policy `external-secrets`: read `kv/cluster/*`;
     create, read and update `kv/cluster-push/*` and the two Kanidm paths in `kv/admin/`, data
@@ -85,8 +118,8 @@ This plan is deleted when its last item is done.
     Secrets row of "Auth and policies" first.
   - The store: Vault provider, `server: https://bao.greyrock.io`, `path: kv`, `version: v2`,
     Kubernetes auth with `mountPath: kubernetes`, role `external-secrets` and the controller's
-    service account. Not checked yet: that pods resolve `bao.greyrock.io` (internal zone only)
-    and reach the NAS on 443; the test ExternalSecret proves it.
+    service account. Pods resolve `bao.greyrock.io` and reach the NAS on 443 (the first
+    item's test, 2026-12-17).
   - Each ExternalSecret moves to `kv/cluster/<path>` with the key `mapping.yaml` gives (its
     `used_by` names the ExternalSecret); before a namespace moves, `copy_items.py verify --op
     op` on its items; after, the target Secret's data equal by hash (never printed) and the
@@ -933,9 +966,24 @@ For each host:
 
 ### 7. Cluster
 
-- [ ] ClusterSecretStore `openbao` beside `onepassword-connect`; the Kubernetes auth role; a
+- [x] ClusterSecretStore `openbao` beside `onepassword-connect`; the Kubernetes auth role; a
       `system:auth-delegator` ClusterRoleBinding for the `external-secrets` service account;
       a test ExternalSecret and PushSecret against it
+      - 2026-12-17, #1618 (merge `80c8e458`): `kubernetes/apps/external-secrets/openbao/`.
+        Before: `mapping.py --check` and `host_policies.py --check` passed; `apply.py plan`
+        (the owner's token, read only) no change, so the live `external-secrets` role and
+        Kubernetes auth config match their files; `kv/cluster-push/openbao-test` absent.
+        After the merge: Kustomization `openbao` Ready at the merge commit, health check
+        passed; store `openbao` Ready ("store validated"); ExternalSecret `openbao-test`
+        (`kv/cluster/tmdb`, `credential`) Ready, its Secret equal by hash to the kv value
+        (version 1); PushSecret `openbao-test` Synced, `kv/cluster-push/openbao-test` version 1,
+        key `value` equal by hash to its source Secret, `custom_metadata`
+        `managed-by=external-secrets`. Audit log: 5 Kubernetes logins with role
+        `external-secrets`, the read of `kv/data/cluster/tmdb`, the push (metadata create,
+        data read and update), token lookups and revokes, all from `10.1.20.10` with policy
+        `external-secrets`; no refused request since the merge. `onepassword-connect`: its
+        store Ready, its Kustomization Ready, 91 of 91 ExternalSecrets in the cluster Ready. Kritika's concern about `system:auth-delegator` answered on the PR (required
+        without a reviewer token). Test resources removed in #1619.
 - [ ] ExternalSecrets moved namespace by namespace (store name and key), including the
       components (`kubernetes/components/cnpg`, `kubernetes/components/kopiur`) and the
       ExternalSecrets inside HelmRelease values; each Ready, each target Secret's data unchanged
