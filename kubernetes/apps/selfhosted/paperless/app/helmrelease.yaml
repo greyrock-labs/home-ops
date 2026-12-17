@@ -15,7 +15,7 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: onepassword-connect
+          name: openbao
         target:
           template:
             data:
@@ -24,7 +24,7 @@ spec:
               PAPERLESS_SECRET_KEY: "{{ .paperless_config_secret_key }}"
         dataFrom:
           - extract:
-              key: Paperless
+              key: cluster/paperless
             rewrite:
               - regexp:
                   source: "(.*)"

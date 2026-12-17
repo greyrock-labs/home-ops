@@ -15,14 +15,14 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: onepassword-connect
+          name: openbao
         target:
           template:
             data:
               SEARXNG_SECRET: "{{ .searxng_secret_key }}"
         dataFrom:
           - extract:
-              key: SearXNG
+              key: cluster/searxng
             rewrite:
               - regexp:
                   source: "(.*)"

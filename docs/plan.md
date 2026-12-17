@@ -33,7 +33,7 @@ This plan is deleted when its last item is done.
   its own agent and AppRole.
   Stage 7's first item (2026-12-17, #1618, test removed in #1619): ClusterSecretStore `openbao`
   Ready beside `onepassword-connect`, a test read and push proven. Stage 7's second item has
-  begun: renovate (#1620), cert-manager (#1623), crowdsec (#1625), home-automation (#1626), forgejo-runner (#1627), flux-system (#1628), dev (#1629), system (#1630), security (#1631) and observability (#1632) moved (2026-12-17).
+  begun: renovate (#1620), cert-manager (#1623), crowdsec (#1625), home-automation (#1626), forgejo-runner (#1627), flux-system (#1628), dev (#1629), system (#1630), security (#1631), observability (#1632) and downloads (#1634) moved (2026-12-17).
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
@@ -61,7 +61,7 @@ This plan is deleted when its last item is done.
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
 - **Next step:** stage 7's second item, the next namespace ("For stage 7, moving the
-  ExternalSecrets" below); renovate, cert-manager, crowdsec, home-automation, forgejo-runner, flux-system, dev, system, security and observability are done; the
+  ExternalSecrets" below); renovate, cert-manager, crowdsec, home-automation, forgejo-runner, flux-system, dev, system, security, observability and downloads are done; the
   owner asked for the rest without stopping unless something goes wrong (2026-12-17).
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
@@ -1108,6 +1108,15 @@ For each host:
         `stackdriver-exporter` with policy `external-secrets`; 46 records, none with an error. 90 of
         90 ExternalSecrets Ready (65, 19 on `openbao`, 6 generators); `onepassword-connect` Ready.
         Kritika 4/5, no findings. `docs/monitoring/alerting.md` names the OpenBao copies.
+      - [x] downloads: 2026-12-17, #1634 (merge `f9cff7a8`). `move_es.py`: the HelmRelease ExternalSecrets of `prowlarr`,
+        `radarr`, `sabnzbd`, `sonarr`; `recyclarr` waits for its PushSecret. Before: the 4 items
+        `same` in the 17:48 UTC bulk verify (a rerun at 17:57 stopped at the owner's locked 1Password);
+        Secrets hashed; both `--check`s passed. After: the 4 Kustomizations Ready at the merge commit,
+        HelmReleases `UpgradeSucceeded`; the 4 ExternalSecrets Ready on `openbao`, their Secrets equal
+        by hash. Audit log from 17:58 UTC: the reads of `kv/data/cluster/prowlarr`, `radarr`,
+        `sabnzbd`, `sonarr` with policy `external-secrets`; 44 records, none with an error. 90 of 90
+        ExternalSecrets Ready (61, 23 on `openbao`, 6 generators); `onepassword-connect` Ready. Kritika
+        5/5, no findings.
 - [ ] PushSecrets (agentgateway clients, kanidm `sso-admin`, recyclarr, bookorbit) writing to
       `kv/`
 - [ ] `onepassword-connect` and its bootstrap secret

@@ -142,7 +142,7 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: onepassword-connect
+          name: openbao
         target:
           template:
             data:
@@ -150,7 +150,7 @@ spec:
               meilisearch_master_key: "{{ .karakeep_meilisearch_master_key }}"
         dataFrom:
           - extract:
-              key: Karakeep
+              key: cluster/karakeep
             rewrite:
               - regexp:
                   source: "[^a-zA-Z0-9 -]"
