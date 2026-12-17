@@ -32,8 +32,9 @@ This plan is deleted when its last item is done.
   Stage 6, Docker hosts (2026-12-17, #1594 to #1613): every doco-cd reads OpenBao through
   its own agent and AppRole.
   Stage 7's first item (2026-12-17, #1618, test removed in #1619): ClusterSecretStore `openbao`
-  Ready beside `onepassword-connect`, a test read and push proven. Stage 7's second item has
-  begun: renovate (#1620), cert-manager (#1623), crowdsec (#1625), home-automation (#1626), forgejo-runner (#1627), flux-system (#1628), dev (#1629), system (#1630), security (#1631), observability (#1632), downloads (#1634), selfhosted (#1635), media (#1637), network (#1638), ai (#1639), kopiur (#1640), cnpg (#1641) and anubis (#1642) moved (2026-12-17).
+  Ready beside `onepassword-connect`, a test read and push proven.
+  Stage 7's second and third items (2026-12-17, the ticks under stage 7): every app
+  ExternalSecret and every PushSecret uses `openbao`, each checked by hash after its merge.
 - **Owner's decisions since (2026-12-16):** one unlocker, on dns-01, reached by address (#1561);
   values copied item by item from 1Password straight into `kv/`, no export file, 111 items
 (114 by the generator, stage 4);
@@ -53,19 +54,17 @@ This plan is deleted when its last item is done.
   PR, the merge once CI passes and the latest Kritika review is read, the checks after the
   merge, the docs PR); his token in `~/.vault-token` may be used for the rest of stage 7
   (owner, 2026-12-17), `ttl` checked first. A `DIFFERS`, a failed check or anything outside that pattern still waits for his go.
-- **In flight:** stage 7's third item. Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
+- **In flight:** nothing. Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
   (#1594), dns-02 (#1597), dns-01 (#1601), resolver-02 (#1604), resolver-01 (#1606),
   public-edge (#1610) and fluxer (#1613), each checked after the merge: doco-cd reads every
   secret from OpenBao through its agent and AppRole, nothing recreated. No doco-cd reads
   1Password; the old `1pw_token` files are on stage 11's cleanup list.
-- **Next step:** stage 7's third item, the PushSecrets, with the 9 ExternalSecrets that read
-  their targets (below). Stage 7's second item is done for everything else (2026-12-17, ticks
-  below): 73 ExternalSecrets read `openbao`; 11 still read `onepassword-connect`: those 9
-  (`ai/agentgateway-client-{claude-code,hermes,kguardian,kritika}`, `ai/agentgateway-hermes`,
-  `dev/agentgateway-kritika`, `kguardian/agentgateway-kguardian`, `downloads/recyclarr`,
-  `media/bookorbit`) and Connect's own two in `external-secrets`, which go with Connect (fourth
-  item). The owner's no-go-per-namespace decision covered the ExternalSecret moves only: ask
-  how the PushSecret moves run before the first.
+- **Next step:** stage 7's fourth item: remove `onepassword-connect` and its bootstrap secret,
+  and document how External Secrets reaches OpenBao on a new cluster. Stage 7's second and
+  third items are done (2026-12-17, ticks below): 82 ExternalSecrets and all 8 PushSecrets use
+  `openbao`; only Connect's own two ExternalSecrets in `external-secrets` still use
+  `onepassword-connect`. Removing Connect is not covered by the owner's decisions so far: state
+  the change and wait for his go.
 - **Learned in stage 6, still useful:** the pattern is in each `docker/<host>/README.md`, "doco-cd
   and OpenBao" (dns-02's in dns-01's); a provider change is a cutover (stop the old consumer,
   merge, start the new one), never a poll that mixes references; the audit log (path,
@@ -102,9 +101,8 @@ This plan is deleted when its last item is done.
   - The audit log is read on the NAS (`/usr/bin/ssh nas.internal.greyrock.io`, `sudo -n jq`
     on `/mnt/tank/apps/openbao/audit/audit.log`), only time, type, `request.path`,
     `request.remote_address`, `auth.policies` and `error`, from the merge on.
-  - References to `onepassword-connect` left after the second item (2026-12-17): the PushSecrets
-    and the ExternalSecrets that read their targets (ai 9 files, and one each in dev, kguardian,
-    downloads, media, security), `external-secrets` (Connect itself) and the bootstrap. An ExternalSecret that reads a PushSecret's item (kguardian's
+  - References to `onepassword-connect` left after the third item (2026-12-17): only
+    `external-secrets` (Connect itself) and the bootstrap (`kubernetes/bootstrap/`). An ExternalSecret that reads a PushSecret's item (kguardian's
     `agentgateway-kguardian`, the agentgateway clients in `ai`) moves with that PushSecret
     (third item): until then the PushSecret writes 1Password, and `kv/cluster-push/` would
     fall behind a regenerated value; the components `cnpg`, `kopiur` and `anubis` (a HelmRelease) move every
@@ -1000,7 +998,7 @@ For each host:
         store Ready, its Kustomization Ready, 91 of 91 ExternalSecrets in the cluster Ready. Kritika's concern about `system:auth-delegator` answered on the PR (required
         without a reviewer token). Test resources removed in #1619; the owner deleted
         `kv/cluster-push/openbao-test` himself (metadata read 2026-12-17: gone).
-- [ ] ExternalSecrets moved namespace by namespace (store name and key), including the
+- [x] ExternalSecrets moved namespace by namespace (store name and key), including the
       components (`kubernetes/components/cnpg`, `kubernetes/components/kopiur`) and the
       ExternalSecrets inside HelmRelease values; each Ready, each target Secret's data unchanged
       by hash
@@ -1182,9 +1180,9 @@ For each host:
         the read of `kv/data/cluster/anubis` with policy `external-secrets`; 16 records, none with an
         error. 90 of 90 ExternalSecrets Ready (11, 73 on `openbao`, 6 generators);
         `onepassword-connect` Ready. Kritika 5/5, no findings.
-      - Done except the 9 ExternalSecrets that read PushSecret targets (Next step); they move
-        with the third item, and this item is ticked with it.
-- [ ] PushSecrets (agentgateway clients, kanidm `sso-admin`, recyclarr, bookorbit) writing to
+      - The 9 ExternalSecrets that read PushSecret targets moved with the third item (#1644 to
+        #1647); every app ExternalSecret reads `openbao` (2026-12-17).
+- [x] PushSecrets (agentgateway clients, kanidm `sso-admin`, recyclarr, bookorbit) writing to
       `kv/`, with the ExternalSecrets that read their targets
       - [x] kguardian client: 2026-12-17, #1644 (merge `10393c77`), which also taught
         `mapping.py` to read `openbao` PushSecrets back. PushSecret
@@ -1218,6 +1216,17 @@ For each host:
         three paths still at version 1 with `managed-by=external-secrets` (nothing written).
         Audit log: only reads of those paths with policy `external-secrets`, none refused.
         Kritika 5/5, no findings.
+      - [x] recyclarr and bookorbit: 2026-12-17, #1647 (merge `40932050`). Generator
+        PushSecrets with `updatePolicy: IfNotExists` → `cluster-push/recyclarr` and
+        `cluster-push/bookorbit`, their ExternalSecrets moved with them (recyclarr also
+        `cluster/radarr`, `cluster/sonarr`). v2.15.0's Vault `SecretExists`
+        (`providers/v1/vault/client_get.go`) is true when the path holds the property, so the
+        push is skipped. Before: readers' Secrets equal to kv by hash, `verify` on the 4 items
+        `same`, both paths at version 1 and marked; both `--check`s passed. After: both
+        Kustomizations Ready at the merge commit; both PushSecrets Synced ("Existing secrets in
+        providers unchanged"), both paths still at version 1; both ExternalSecrets Ready on
+        `openbao`, Secrets equal by hash. Audit log: only reads, none refused. Kritika 4/5, no
+        findings. All 8 PushSecrets now push to `openbao`; 82 ExternalSecrets read it.
 - [ ] `onepassword-connect` and its bootstrap secret
       (`kubernetes/bootstrap/kustomize/external-secrets/secret.yaml`) removed; the bootstrap
       docs say how External Secrets reaches OpenBao on a new cluster
