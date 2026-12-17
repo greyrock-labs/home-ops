@@ -111,12 +111,13 @@ This plan is deleted when its last item is done.
     `Technitium Backups - age`); `copy_items.py` with his `op`. `scripts/openbao/mapping.yaml`
     still names the `Docker` vault as the origin of copied items: a record of the copy, not a
     reference.
-  - The owner's review of Infrastructure, Infrastructure - Automation, Kubernetes and Developer
-    (2026-12-17, labels only): items only in 1Password are human ones (`Ruckus Unleashed`, the
-    office-gw backup and export, `Personal SSH key`, which the 1Password SSH agent loads from
-    `Developer`, the cosign keys, the keymaker login) and dead ones (the opnix tokens, removed
-    providers). Docs naming the vault of a moved item (`docs/network/tools/README.md`,
-    `docs/network/wifi-baseline.md`, `unleashed_airtime.sh`) follow when he moves them.
+  - The owner's 1Password cleanup (2026-12-17): only `Private`, `OpenBao`, `Developer`
+    (`Personal SSH Key`, which the 1Password SSH agent loads, the two cosign keys, the keymaker
+    login and the tea token), `Infrastructure` (`Ruckus Unleashed`) and `Shared` (personal
+    logins) are left; `Docker`, `Kubernetes` and `Infrastructure - Automation` are deleted,
+    and so is the office-gw backup and export pair (Unimus keeps the config history). The docs
+    name OpenBao paths in place of the deleted items (stage 11's last PR, labels-only listing
+    with the owner's go).
   - Open: OIDC login in the OpenBao UI (below).
 - **Learned in stage 10, still useful:**
   - The login token file needs `umask 077` (it was 644 the first time; the documented command

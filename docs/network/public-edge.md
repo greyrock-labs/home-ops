@@ -34,10 +34,9 @@ For cadshosting.com, see [cadshosting.com](#cadshostingcom).
   wg-quick installs no routes itself, so the VPS reaches nothing else at home.
 - The tunnel is in firewalld's `trusted` zone; office-gw's rules decide what enters it.
 
-Keys come from 1Password, `Infrastructure/public-edge - Wireguard - MikroTik`:
-`private_key` and `public_key` are public-edge's, and `server_public_key` is the router's.
-The playbook reads `private_key` and `server_public_key` from their OpenBao copy,
-`kv/ansible/public-edge/wireguard-mikrotik`, with the owner's login.
+Keys are in OpenBao `kv/ansible/public-edge/wireguard-mikrotik`: `private_key` is
+public-edge's and `server_public_key` the router's (public-edge's public key follows from its
+private key, `wg pubkey`). The playbook reads both with the owner's login.
 The router's `public-edge` peer must carry the same `public_key`; public-edge's pair was rotated
 on 2026-11-20.
 
@@ -235,8 +234,7 @@ subscribed in the Console.
 
 ### Credentials
 
-All in OpenBao `kv/cluster/crowdsec` (copied from the 1Password item
-`Infrastructure - Automation/CrowdSec`); the hosts' doco-cd and the cluster's External Secrets
+All in OpenBao `kv/cluster/crowdsec`; the hosts' doco-cd and the cluster's External Secrets
 both read it there:
 
 | Field                         | Used by                                                             |

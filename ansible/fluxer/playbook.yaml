@@ -615,7 +615,7 @@
     # Fluxer writes its backups (daily, pre-upgrade, manual) unencrypted into
     # its backups folder. A path unit encrypts each finished archive with age,
     # uploads it to R2 and deletes it. The box only holds the age public key;
-    # the private key is in 1Password.
+    # the private key is in OpenBao (kv/workstation/fluxer-backups-age).
     - name: backup
       tags:
         - backup

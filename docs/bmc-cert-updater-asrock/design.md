@@ -73,16 +73,15 @@ infrastructure in its own Flux Kustomization, mounted by all three cert-updater 
 
 Follows the house pattern (`refreshInterval: 12h`, ClusterSecretStore
 `openbao`, `creationPolicy: Owner`), targeting Secret
-`bmc-cert-updater-asrock-secret` from OpenBao `cluster/cert-updater`, the copy of the single
-1Password item **`Cert Updater`** (the kv keys are its field names):
+`bmc-cert-updater-asrock-secret` from OpenBao `cluster/cert-updater`:
 
-| secretKey (env var name) | 1Password item | property (field)      |
+| secretKey (env var name) | OpenBao path   | property (key)        |
 | ------------------------ | -------------- | --------------------- |
-| `UPDATER_USERNAME`       | Cert Updater   | `updater-username`    |
-| `NAS_PASSWORD`    | Cert Updater   | `nas-password` |
-| `KERFUFFLE_PASSWORD`     | Cert Updater   | `kerfuffle-password`  |
+| `UPDATER_USERNAME`       | cert-updater   | `updater-username`    |
+| `NAS_PASSWORD`    | cert-updater   | `nas-password` |
+| `KERFUFFLE_PASSWORD`     | cert-updater   | `kerfuffle-password`  |
 
-Note: the 1Password field names keep their hyphens; the Secret keys use underscores
+Note: the OpenBao keys keep their hyphens; the Secret keys use underscores
 because `envFrom` requires valid environment-variable names. A single shared
 `updater` admin account is used on both BMCs, with a per-BMC password.
 
@@ -158,7 +157,7 @@ first successful push). No openssl/jq dependency — string handling only.
 ## Prerequisites (user actions, one-time)
 
 - Dedicated `updater` admin account exists on **both** BMC web UIs: same username,
-  per-BMC passwords, matching the `Cert Updater` 1Password item exactly
+  per-BMC passwords, matching OpenBao `kv/cluster/cert-updater` exactly
 - BMC firmware: both boards on a reasonably current X570D4U-2L2T BMC firmware (any
   version exposing the `/api/` web endpoints; current firmware family is fine)
 

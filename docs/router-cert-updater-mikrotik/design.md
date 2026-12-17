@@ -25,8 +25,8 @@ and `*.internal.greyrock.io` and a Cloudflare API token in its environment.
 an app-template CronJob (`@daily`) running `docker.io/kroniak/ssh-client`, with the script
 and a pinned `known_hosts` in a ConfigMap.
 
-- **SSH identity:** 1Password `Kubernetes/MikroTik - cert-updater` (ed25519), through
-  External Secrets. Connect serves it as PKCS#8; the image's OpenSSH (built on OpenSSL 3)
+- **SSH identity:** OpenBao `kv/cluster/mikrotik-cert-updater` (ed25519), through
+  External Secrets. Its `private key` is stored as PKCS#8 (`BEGIN PRIVATE KEY`); the image's OpenSSH (built on OpenSSL 3)
   loads that form.
 - **Router user:** `cert-updater`, group `cert-updater` (`ssh,ftp,read,write`; `ftp` is what
   allows SFTP), `address=10.1.20.0/24`, key-only (the router's `password-authentication` is

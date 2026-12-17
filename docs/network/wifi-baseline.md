@@ -157,7 +157,7 @@ request for `<client LEVEL='1' client-type='3'/>`, which returns each client's `
 `wifi-cert-updater-ruckus` (`kubernetes/apps/network/wifi-cert-updater-ruckus/`) pushes the
 `*.internal.greyrock.io` certificate nightly at 03:00 and reboots the controller only when
 the served certificate changed. It logs in as `certupdater`, an Unleashed user with an
-Admin-level role, using the `Cert Updater` 1Password item; repeated failed logins lock the
+Admin-level role, using OpenBao `kv/cluster/cert-updater`; repeated failed logins lock the
 account (`API_CommonUserAdminLock`). See
 [docs/wifi-cert-updater-ruckus/design.md](../wifi-cert-updater-ruckus/design.md).
 

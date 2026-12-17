@@ -2,15 +2,14 @@
 
 Every alert ends up in Pushover. There are four independent senders:
 
-| Sender                            | Config                                                                  | Pushover app (1Password item, read from its OpenBao copy)  |
+| Sender                            | Config                                                                  | Pushover app token (OpenBao)                               |
 | --------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Alertmanager (cluster)            | `kubernetes/apps/observability/kube-prometheus-stack/app/`              | `Kubernetes/Pushover - Alertmanager`                       |
-| Gatus on public-edge                | `docker/public-edge/04-gatus/config/config.yaml`                          | `Docker/Pushover - Gatus`                                  |
-| Gatus on resolver-01 and resolver-02       | `docker/{resolver-01,resolver-02}/04-gatus/config/config.yaml`                   | `Docker/Pushover - Gatus`                                  |
-| gatus-cadshosting (cluster)       | `kubernetes/apps/observability/gatus-cadshosting/app/resources/config.yaml` | `Kubernetes/Pushover - Alertmanager` (the cluster store can't read the `Docker` vault) |
+| Alertmanager (cluster)            | `kubernetes/apps/observability/kube-prometheus-stack/app/`              | `kv/cluster/pushover-alertmanager`                         |
+| Gatus on public-edge                | `docker/public-edge/04-gatus/config/config.yaml`                          | `kv/shared/pushover-gatus`                                 |
+| Gatus on resolver-01 and resolver-02       | `docker/{resolver-01,resolver-02}/04-gatus/config/config.yaml`                   | `kv/shared/pushover-gatus`                                 |
+| gatus-cadshosting (cluster)       | `kubernetes/apps/observability/gatus-cadshosting/app/resources/config.yaml` | `kv/cluster/pushover-alertmanager` (the cluster store reads only `kv/cluster/`) |
 
-The user key for all four is `Infrastructure - Automation/Pushover` (`userkey_todd`; the cluster reads it
-from OpenBao `kv/cluster/pushover`).
+The user key for all four is OpenBao `kv/cluster/pushover` (`userkey_todd`).
 
 The cluster Gatus (`status.greyrock.io`, `kubernetes/apps/observability/gatus/`) sends
 nothing. It has no `alerting` block and Prometheus doesn't scrape it, so the
@@ -25,7 +24,7 @@ Alertmanager routing (`alertmanagerconfig.yaml`):
 - `Watchdog` (always firing) goes to the `gatus-heartbeat` receiver about every 4m (a 2m30s
   repeat, sent on the 2m group-interval tick): one webhook
   each to the Gatus on public-edge, resolver-01 and resolver-02 (their `home/heartbeat`), with
-  its own token from OpenBao `kv/cluster/gatus` (the 1Password `Gatus` item); see below.
+  its own token from OpenBao `kv/cluster/gatus`; see below.
 - `InfoInhibitor` goes nowhere.
 - Everything else goes to Pushover, warnings included. Critical inhibits warning for the same
   `alertname` and `namespace`. Repeats every 12h.
@@ -112,7 +111,7 @@ only, through the tunnel).
 - `home/heartbeat`: external endpoint, 5m heartbeat, as on public-edge. The cluster's Watchdog
   pushes to `https://status-resolver-0N.greyrock.io` over the tunnel (from kerfuffle,
   10.1.20.10, allowed to 443 on `wg-home`), so it alerts when the tunnel, home's internet, the
-  cluster or Alertmanager stops. Token: OpenBao `kv/cluster/gatus` (`Infrastructure - Automation/Gatus`),
+  cluster or Alertmanager stops. Token: OpenBao `kv/cluster/gatus`,
   `resolver_0N_home_heartbeat_token`. 3 failures (5m each without a push) to alert, 2 pushes to
   resolve.
 - `home-dns/dns-01 | public name`, `home-dns/dns-02 | public name`: each server must resolve

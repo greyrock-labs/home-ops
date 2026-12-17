@@ -141,8 +141,7 @@ To roll back early instead: `ssh $GW '/import file-name=3-rollback-gw.rsc'` and
 
 ## 4. Afterwards
 
-- Merge the docs PR, then take a fresh RB5009 backup and export into 1Password
-  (`office-gw (RB5009) backup` / `export`, Infrastructure vault).
+- Merge the docs PR, then check that Unimus has a fresh office-gw backup.
 - After a quiet week, on office-gw: remove `vlan10-internal`, `vlan20-servers`, their
   disabled addresses, the `l3:` ND entries, the disabled `cilium-kerfuffle` and
   `frr-nas` connections, the VLAN 10/20 entries from the bridge VLAN table, and the

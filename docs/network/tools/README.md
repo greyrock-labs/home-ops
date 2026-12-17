@@ -21,14 +21,11 @@ so a rebuilt device comes out the same as the running one. None of them emit sec
   RB5009"), then `/import` the generated file, dry run first
   (`/import file-name=<file> dry-run verbose=yes`). The import adds a `bench` 192.168.88.x
   address for the build; remove it once the switch is in its rack.
-- **RB5009:** restore from the router's own config, not the generator. 1Password
-  (Infrastructure vault) holds `office-gw (RB5009) backup 2026-11-21` (binary, unencrypted,
-  includes secrets: `/system backup load`) and `office-gw (RB5009) export 2026-11-21`
-  (`/export`, no secrets: import on a no-defaults router on the same RouterOS version). Routine config history is
+- **RB5009:** restore from the router's own config, not the generator. Config history is
   Unimus's job: it backs up every switch and the router (export with secrets, every version,
-  diffs) into its PostgreSQL database. Refresh the 1Password pair only before risky work such
-  as a RouterOS upgrade; it adds what an export lacks (local user passwords, certificates,
-  SSH host keys). `gen_office_gw.py` generates the router's build import
+  diffs) into its PostgreSQL database; import an export on a no-defaults router on the same
+  RouterOS version. An export lacks local user passwords, certificates and SSH host keys; no
+  binary backup is kept (the 2026-11-21 pair in 1Password was deleted on 2026-12-17). `gen_office_gw.py` generates the router's build import
   (`gen_office_gw.py <out-main.rsc> <out-stage4-ipv6.rsc>`); it is not needed for a restore.
 
 Generated output goes outside the repo; it is reproducible from these scripts.

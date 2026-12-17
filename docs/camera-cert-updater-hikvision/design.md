@@ -5,16 +5,16 @@
 `camera-cert-updater-hikvision` runs in `network`. Its mounted `cameras.json`
 lists each camera's hostname and the environment variable holding its password.
 
-| Camera (`.internal.greyrock.io`) | Address | Model | Firmware | 1Password item (`password` field) |
+| Camera (`.internal.greyrock.io`) | Address | Model | Firmware | OpenBao path (`password` key) |
 | --- | --- | --- | --- | --- |
-| `garage-camera-andy` | `10.1.60.16` | DS-2CD2087G2H-LIU/SL | V5.7.17 build 240606 | `Garage Camera - Andy` |
-| `garage-camera-rear-driveway` | `10.1.60.10` | DS-2CD2386G2-ISU/SL | V5.7.19 build 241207 | `Garage Camera - Rear Driveway` |
-| `garage-camera-todd` | `10.1.60.17` | DS-2CD2087G2H-LIU/SL | V5.7.17 build 240606 | `Garage Camera - Todd` |
-| `side-yard-camera` | `10.1.60.13` | DS-2CD2386G2-ISU/SL | V5.7.19 build 241207 | `Side Yard Camera` |
+| `garage-camera-andy` | `10.1.60.16` | DS-2CD2087G2H-LIU/SL | V5.7.17 build 240606 | `kv/cluster/garage-camera-andy` |
+| `garage-camera-rear-driveway` | `10.1.60.10` | DS-2CD2386G2-ISU/SL | V5.7.19 build 241207 | `kv/cluster/garage-camera-rear-driveway` |
+| `garage-camera-todd` | `10.1.60.17` | DS-2CD2087G2H-LIU/SL | V5.7.17 build 240606 | `kv/cluster/garage-camera-todd` |
+| `side-yard-camera` | `10.1.60.13` | DS-2CD2386G2-ISU/SL | V5.7.19 build 241207 | `kv/cluster/side-yard-camera` |
 
 The username is hardcoded to the camera's built-in `admin` account. Each
-camera's own login item in the Kubernetes 1Password vault supplies its
-`password` field through an app-template ExternalSecret, so the password is
+camera's own OpenBao path supplies its
+`password` key through an app-template ExternalSecret, so the password is
 not duplicated.
 Certificate import requires `admin`: an Operator account receives HTTP 403
 (`lowPrivilege`) even with `parameterConfig=true`.
@@ -34,7 +34,7 @@ without changing any camera.
 
 To add a camera, inspect its current state, add its hostname and password-variable
 name to `app/config/cameras.json`, map that variable to the `password` field of the
-camera's 1Password item in the HelmRelease's `externalSecrets.data`, and allow its
+camera's OpenBao path in the HelmRelease's `externalSecrets.data`, and allow its
 address on TCP 443 in `networkpolicies`. No script changes are needed. Passwords
 stay out of the camera list and ConfigMap. All camera hostnames are validated and
 duplicates are rejected before processing starts.

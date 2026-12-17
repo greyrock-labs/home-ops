@@ -63,7 +63,7 @@ Each VPS starts its tunnel, as public-edge does: its endpoint is `home-wan.greyr
 router's MikroTik cloud name, so it follows a WAN address change) on 51831 (resolver-01) or
 51832 (resolver-02), with a 25 s keepalive. The router's peers have no endpoint, and the input
 rules `wireguard upstream dns: resolver-01/resolver-02` accept UDP 51831 from 192.210.150.84
-and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys are in 1Password `Infrastructure/<Host> - Wireguard - MikroTik`; the playbook reads their OpenBao copy, `kv/ansible/<host>/wireguard-mikrotik`.
+and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys are in OpenBao `kv/ansible/<host>/wireguard-mikrotik`, which the playbook reads.
 
 On the router (see [router-baseline.md](router-baseline.md#firewall)), new connections from
 the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver-02`). Above that,
@@ -90,9 +90,8 @@ On each VPS (`ansible/dns-upstream/`):
 The stacks are listed in each host's README ([resolver-01](../../docker/resolver-01/README.md),
 [resolver-02](../../docker/resolver-02/README.md)). Technitium's environment applies on first
 start only; the settings it has no variable for are applied through its API by the Ansible
-`technitium` tag. Admin passwords: `Docker/Technitium - resolver-01` and
-`Docker/Technitium - resolver-02`; the tag reads their OpenBao copies,
-`kv/hosts/<host>/technitium`. Each host reboots into its staged OS update on Sundays,
+`technitium` tag. Admin passwords: OpenBao
+`kv/hosts/<host>/technitium`, which the tag reads. Each host reboots into its staged OS update on Sundays,
 resolver-01 at about 03:00 and resolver-02 at about 04:00, so home never loses both at once.
 The reinstall is in [ansible/dns-upstream/README.md](../../ansible/dns-upstream/README.md).
 
