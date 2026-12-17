@@ -233,7 +233,9 @@ subscribed in the Console.
 
 ### Credentials
 
-All in the 1Password item `Infrastructure - Automation/CrowdSec`:
+All in OpenBao `kv/cluster/crowdsec` (copied from the 1Password item
+`Infrastructure - Automation/CrowdSec`); the hosts' doco-cd and the cluster's External Secrets
+both read it there:
 
 | Field                         | Used by                                                             |
 | ----------------------------- | ------------------------------------------------------------------- |
@@ -264,11 +266,11 @@ kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines
 A new VPS reports to LAPI as a machine (its agent) and pulls decisions as a bouncer (its
 firewall bouncer). #1226, which added resolver-01 and resolver-02 under their old names natter
 and blather, is a complete example. `<host>` is the host's inventory name (`resolver-01`); in
-1Password fields and secret keys its hyphens become underscores (`<host_>`, `resolver_01`).
+kv keys and secret keys its hyphens become underscores (`<host_>`, `resolver_01`).
 
-1. In the 1Password item `Infrastructure - Automation/CrowdSec`, add `bouncer_key_<host_>` and
-   `<host_>_machine_password` (random strings). The host side and the cluster side both read
-   them from here.
+1. In OpenBao `kv/cluster/crowdsec`, add `bouncer_key_<host_>` and
+   `<host_>_machine_password` (random strings, a new version, with the owner's login). The host
+   side and the cluster side both read them from here.
 2. `kubernetes/apps/crowdsec/crowdsec/app/externalsecret.yaml`: map them into
    `crowdsec-secret` as `BOUNCER_KEY_<host_>` and `<HOST_>_MACHINE_PASSWORD`.
 3. `kubernetes/apps/crowdsec/crowdsec/app/helmrelease.yaml`: add `BOUNCER_KEY_<host_>` to
