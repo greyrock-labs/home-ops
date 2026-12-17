@@ -85,8 +85,8 @@ and a few `DNSEndpoint`s to Cloudflare.
 ## Certificates
 
 cert-manager (`cert-manager/`) issues Google Trust Services certificates with DNS-01 on
-Cloudflare through one `ClusterIssuer`, `gts`. Its external account binding key is in 1Password
-`Kubernetes/Google Trust Services - EAB` (`hmac` in the `cert-manager-gts-secret` Secret; the
+Cloudflare through one `ClusterIssuer`, `gts`. Its external account binding key is in OpenBao
+`kv/cluster/google-trust-services-eab` (`hmac` in the `cert-manager-gts-secret` Secret; the
 key ID is in the issuer). `enableDurationFeature` sends each Certificate's `duration` to GTS as
 the lifetime: 6 days (`144h`) for the gateway and Kanidm certificates, 90 days for
 `*.internal.greyrock.io`. The gateways use wildcard certificates for `greyrock.io` and

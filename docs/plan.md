@@ -51,8 +51,8 @@ This plan is deleted when its last item is done.
   For stage 7's ExternalSecret moves after renovate (owner, 2026-12-17): the proven steps run
   without a go per namespace (`copy_items.py verify --op op` with his `op`, the hashes, the
   PR, the merge once CI passes and the latest Kritika review is read, the checks after the
-  merge, the docs PR); his token in `~/.vault-token` may be used for the verify after a `ttl`
-  check. A `DIFFERS`, a failed check or anything outside that pattern still waits for his go.
+  merge, the docs PR); his token in `~/.vault-token` may be used for the rest of stage 7
+  (owner, 2026-12-17), `ttl` checked first. A `DIFFERS`, a failed check or anything outside that pattern still waits for his go.
 - **In flight:** the throwaway `kv/cluster-push/openbao-test` (version 1, written by the stage
   7 test) waits for the owner's go to be removed (`bao kv metadata delete`, his token); tick
   it into stage 7's first item when gone. Stage 6 is done (2026-12-17) for all seven hosts with secrets: nas
