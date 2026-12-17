@@ -297,8 +297,21 @@ Roles, in `roles/<method>/<name>.json`, each the body written to `auth/<method>/
   [docker/fluxer/README.md](../../docker/fluxer/README.md#doco-cd-and-openbao)). From a
   bridge network a NAS container arrives from `172.16.9.1`, so the nas's agent and doco-cd use
   the host network; dns-01's, dns-02's, resolver-01's, resolver-02's, public-edge's and fluxer's stay on their bridge.
-- `approle/claude-code`: Claude Code's login, policy `agent`, tokens 1h, at most 12h; its
-  `secret_id` is made in stage 10.
+- `approle/claude-code`: Claude Code's login, policy `agent`, tokens 1h, at most 12h;
+  `secret_id` without TTL, bound with the token to the owner's workstation (`10.1.10.15`) and
+  desktop (`10.1.10.20`). A machine's `secret_id` is made with the owner's token and stored, with
+  the `role_id`, in that machine's keyring, nothing printed:
+
+  ```sh
+  export BAO_ADDR=https://bao.greyrock.io
+  mise x -- bao read -field=role_id auth/approle/role/claude-code/role-id |
+    secret-tool store --label='OpenBao claude-code role_id' service openbao account claude-code-role-id
+  mise x -- bao write -f -field=secret_id auth/approle/role/claude-code/secret-id |
+    secret-tool store --label='OpenBao claude-code secret_id' service openbao account claude-code-secret-id
+  ```
+
+  The login and what an agent may do with it are in
+  [.agents/instructions/openbao.instructions.md](../../.agents/instructions/openbao.instructions.md).
 - `kubernetes/config.json`: the API server; `apply.py` adds the cluster's CA certificate from
   the `kube-root-ca.crt` configmap. No reviewer token is stored, so OpenBao reviews each client's
   own JWT, and each client's service account needs `system:auth-delegator` (stages 7 and 10).

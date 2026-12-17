@@ -16,7 +16,7 @@ Canonical, agent-independent repository policy. `CLAUDE.md` and `.claude/skills`
 ## Secrets and operational safety
 
 - Never commit plaintext credentials, resolved secrets, kubeconfigs or Talos client config. App secrets come from External Secrets backed by 1Password, never inline Helm values. Talos templates hold `kv:kv:admin/talos:<key>` references resolved from OpenBao by `scripts/openbao/inject.py`; Docker-host and Ansible workflows use their own 1Password mechanisms.
-- Local template rendering can resolve real credentials: keep resolved output out of logs, responses and commits. Never run commands that dump config, environment or objects wholesale; query only needed fields. Use the read-only 1Password service account where available.
+- Local template rendering can resolve real credentials: keep resolved output out of logs, responses and commits. Never run commands that dump config, environment or objects wholesale; query only needed fields. Agents read secrets through their own OpenBao login (`.agents/instructions/openbao.instructions.md`), never the owner's token without his go.
 - Persistent-volume changes, CloudNativePG bootstrap/recovery and object-store settings, backup policies, resource renames, and Flux `prune`/`suspend` changes risk data loss or availability: inspect consumers and rendered changes first. For CloudNativePG (`kubernetes/components/cnpg/`) read the cluster config and `just k8s seed-cnpg` first; never replace recovery with `initdb`.
 - Repository edits do not authorize live changes. Do not apply, reconcile, upgrade, delete, reset or seed infrastructure unless explicitly requested (one exception: stuck Flux objects, below).
 
@@ -83,4 +83,4 @@ These may fetch upstream sources and do not replace checking CRDs, secrets or ru
 
 ## Task guidance
 
-Read the matching file first: add a Kubernetes app `.agents/skills/add-app/SKILL.md`; Docker-host app `.agents/skills/add-docker-app/SKILL.md`; Renovate update `.agents/skills/renovate-review/SKILL.md`; PR review also `.agents/instructions/pr-review.instructions.md`. These grant no tool permissions and do not override policy; CI consumers must load them explicitly.
+Read the matching file first: add a Kubernetes app `.agents/skills/add-app/SKILL.md`; Docker-host app `.agents/skills/add-docker-app/SKILL.md`; Renovate update `.agents/skills/renovate-review/SKILL.md`; PR review also `.agents/instructions/pr-review.instructions.md`; reading or writing OpenBao `.agents/instructions/openbao.instructions.md`. These grant no tool permissions and do not override policy; CI consumers must load them explicitly.

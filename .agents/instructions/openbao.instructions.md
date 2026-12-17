@@ -1,0 +1,68 @@
+# OpenBao for agents
+
+Read this before an agent reads, writes or deletes anything in the NAS OpenBao
+(`https://bao.greyrock.io`). The layout, the policies and the owner's logins are in
+`scripts/openbao/README.md`.
+
+## Logging in
+
+Agents log in with their own credential and policy `agent`, never with the owner's token.
+
+- Claude Code, on the owner's workstation (`10.1.10.15`) or desktop (`10.1.10.20`): AppRole
+  `claude-code`, whose `secret_id` and token are bound to those two addresses. Each machine
+  keeps its `role_id` and `secret_id` in its keyring (Secret Service, `secret-tool`). Log in
+  with the CLI directly, no wrapper, writing the token to a file on tmpfs:
+
+  ```sh
+  install -d -m 700 "$XDG_RUNTIME_DIR/bao-claude-code"
+  secret-tool lookup service openbao account claude-code-secret-id |
+    bao write -address=https://bao.greyrock.io -field=token auth/approle/login \
+      role_id="$(secret-tool lookup service openbao account claude-code-role-id)" secret_id=- \
+    > "$XDG_RUNTIME_DIR/bao-claude-code/token"
+  ```
+
+  Then pass the token on every call:
+
+  ```sh
+  BAO_TOKEN="$(cat "$XDG_RUNTIME_DIR/bao-claude-code/token")" \
+    bao kv get -address=https://bao.greyrock.io -field=<key> kv/<path>
+  ```
+
+  The token lasts 1h, renewable to 12h; log in again when a call answers `permission denied`
+  because the token expired (`bao token lookup` with the same `BAO_TOKEN` shows its `ttl`).
+  Never run `bao login`, and never call `bao` without `BAO_TOKEN`: both use
+  `~/.vault-token`, which holds the owner's login. Using the owner's token needs his go for
+  that task, its `ttl` checked first.
+
+## What the agent policy allows
+
+All of `kv/` except `kv/admin/`: read, write (a new version), soft-delete (`bao kv delete`,
+the data stays) and undelete (`bao kv undelete`), and read and list metadata. Refused:
+anything under `kv/admin/`, `bao kv destroy`, `bao kv metadata delete` and every metadata
+change (`bao kv metadata put`, so `max_versions` and `delete_version_after` too). Do not look
+for ways around a refusal; report it.
+
+## When an agent may write or delete
+
+- Read freely what the task needs, by field (`-field=<key>`); never print a value, write it to
+  a file in a repository, or dump a whole secret. Compare values by hash.
+- Write only when the owner asked for that change, or the task's approved plan names the path
+  and key. State the path and key before writing; the value comes from stdin or a file on
+  tmpfs, never the command line.
+- Soft-delete only what the agent itself wrote by mistake in the same task, or what the owner
+  named. A write to an existing path is a new version, so a wrong write is undone by rolling
+  back (`bao kv rollback -version=<n>`), not by deleting.
+- Never write `kv/cluster-push/` paths (External Secrets owns them) or remove their
+  `managed-by=external-secrets` metadata.
+
+## What to report after each write or delete
+
+- The path and the key (never the value).
+- The version written or deleted, from the command's output (`version` in `bao kv put` and
+  `bao kv metadata get`).
+- How to undo it: `bao kv rollback -version=<previous> kv/<path>` for a write over an earlier
+  version, `bao kv delete -versions=<n> kv/<path>` for a new path, `bao kv undelete
+  -versions=<n> kv/<path>` for a soft-delete.
+
+The audit log on the NAS records every request with the agent's policy
+(`scripts/openbao/README.md`); it is how the owner checks what an agent did.
