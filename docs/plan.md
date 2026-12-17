@@ -1208,6 +1208,16 @@ For each host:
         3 PushSecrets Synced on `openbao`, each path still at version 1; the 5 ExternalSecrets
         Ready on `openbao`, Secrets equal by hash. Audit log: only reads, policy
         `external-secrets`, none refused. Kritika 5/5, no findings.
+      - [x] kanidm: 2026-12-17, #1646 (merge `6056f6cb`). `sso-admin` →
+        `admin/kanidm-admin` and `admin/kanidm-idm-admin`; `zot-kanidm-oauth2-credentials` →
+        `cluster-push/kanidm-zot` (the NAS's Zot reads it); the 1Password-only
+        `PushSecretMetadata` dropped. Before: Zot's source Secret equal to kv by hash, `verify`
+        on `Kanidm - Zot` `same`; the admin paths' values not read (agents never read
+        `kv/admin/`), only their metadata; both `--check`s passed. After: Kustomization
+        `kanidm-instance` Ready at the merge commit; both PushSecrets Synced on `openbao`; all
+        three paths still at version 1 with `managed-by=external-secrets` (nothing written).
+        Audit log: only reads of those paths with policy `external-secrets`, none refused.
+        Kritika 5/5, no findings.
 - [ ] `onepassword-connect` and its bootstrap secret
       (`kubernetes/bootstrap/kustomize/external-secrets/secret.yaml`) removed; the bootstrap
       docs say how External Secrets reaches OpenBao on a new cluster
