@@ -38,8 +38,8 @@ spec:
                     key: uri
               DISABLE_LOCAL_AUTH: 1
               LOG_FORMAT: json
-              OAUTH2_OIDC_DISCOVERY_ENDPOINT: https://idm.greyrock.io/oauth2/openid/miniflux
-              OAUTH2_OIDC_PROVIDER_NAME: Kanidm
+              OAUTH2_OIDC_DISCOVERY_ENDPOINT: https://id.greyrock.io
+              OAUTH2_OIDC_PROVIDER_NAME: Pocket ID
               OAUTH2_PROVIDER: oidc
               OAUTH2_REDIRECT_URL: https://miniflux.greyrock.io/oauth2/oidc/callback
               # BOOTSTRAP ONLY -- Keeping this on 1 afterwards it is a liability:
@@ -58,7 +58,7 @@ spec:
               WORKER_POOL_SIZE: 5
             envFrom:
               - secretRef:
-                  name: miniflux-kanidm-oauth2-credentials
+                  name: miniflux-oidc-credentials
             probes:
               liveness:
                 enabled: true
@@ -122,7 +122,7 @@ spec:
                   - port: "10443"
                     protocol: TCP
                 serverNames:
-                  - idm.greyrock.io
+                  - id.greyrock.io
         ingress:
           - fromEndpoints:
               - matchLabels:

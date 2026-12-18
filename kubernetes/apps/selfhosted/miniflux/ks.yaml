@@ -10,9 +10,9 @@ spec:
   dependsOn:
     - name: cloudnative-pg-barman-plugin
       namespace: database
-    - name: kanidm-instance
+    - name: pocket-id-instance
       namespace: security
-    - name: kanidm-provision
+    - name: pocket-id-provision
       namespace: security
   healthCheckExprs:
     - apiVersion: postgresql.cnpg.io/v1
