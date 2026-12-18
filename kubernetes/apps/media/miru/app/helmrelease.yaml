@@ -45,21 +45,20 @@ spec:
               LEADER_ELECTION_ENABLED: "true"
               MIRU_PORT: &port 8080
               MIRU_TRUST_PROXY_HEADERS: "true"
-              OIDC_ADMIN_GROUPS: admin
-              OIDC_DISPLAY_NAME: Kanidm
+              OIDC_ADMIN_GROUPS: miru-admins
+              OIDC_DISPLAY_NAME: Pocket ID
               # 2.1.0 refuses to start without this despite AUTH_MODE=oidc, although its
               # docs say it defaults to true there.
               OIDC_ENABLED: "true"
-              OIDC_GROUPS_CLAIM: miru_groups
-              OIDC_ISSUER_URL: https://idm.greyrock.io/oauth2/openid/miru
+              OIDC_GROUPS_CLAIM: groups
+              OIDC_ISSUER_URL: https://id.greyrock.io
               OIDC_POST_LOGOUT_REDIRECT_URI: https://miru.greyrock.io/login
               OIDC_REDIRECT_URI: https://miru.greyrock.io/api/v1/auth/oidc/callback
-              # Kanidm refuses scopes the client is not granted; the role comes from the
-              # miru_groups claim map, so the default `groups` scope is not requested.
-              OIDC_SCOPES: openid,profile,email
+              # The role comes from the `groups` claim (group names), released by the `groups` scope.
+              OIDC_SCOPES: openid,profile,email,groups
             envFrom:
               - secretRef:
-                  name: miru-kanidm-oauth2-credentials
+                  name: miru-oidc-credentials
               - secretRef:
                   name: miru-secret
             probes:
