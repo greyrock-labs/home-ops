@@ -208,7 +208,8 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   (`private_key`); each client sits beside its app, and the OpenBao client in
   `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it.
   It sends mail, including login codes, through Cloudflare Email Sending with its own token
-  (`kv/cluster/pocket-id-smtp`, `credential`).
+  (`kv/cluster/pocket-id-smtp`, `credential`). Non-admin
+  users must verify their email address before they can use it.
 - **kguardian** (`kguardian/`) profiles workloads (network traffic, syscalls, images).
 
 ## Other cluster services

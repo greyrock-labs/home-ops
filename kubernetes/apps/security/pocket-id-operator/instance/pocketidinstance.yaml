@@ -17,6 +17,7 @@ spec:
   emailNotifications:
     loginCodes: enabled
     loginCodesForAdmins: true
+    verificationMode: required
   encryptionKey:
     valueFrom:
       secretKeyRef:
