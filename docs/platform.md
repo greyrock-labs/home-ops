@@ -199,6 +199,10 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   (`public-edge`, `fluxer`, `resolver-01`, `resolver-02`) report to it and pull its decisions. See
   [CrowdSec](network/public-edge.md#crowdsec).
 - **Kanidm** (`security/kanidm-operator/`) provides single sign-on at `idm.greyrock.io`.
+- **Pocket ID** (`security/pocket-id-operator/`) is replacing Kanidm as the single sign-on at
+  `id.greyrock.io`. `pocket-id-operator` runs the operator; `pocket-id-instance` runs the
+  `PocketIDInstance` on a CloudNativePG cluster that also holds its files. Its encryption key is
+  `kv/cluster/pocket-id` (`encryption_key`).
 - **kguardian** (`kguardian/`) profiles workloads (network traffic, syscalls, images).
 
 ## Other cluster services

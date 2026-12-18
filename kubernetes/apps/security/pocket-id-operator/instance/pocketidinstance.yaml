@@ -1,0 +1,39 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidinstance_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDInstance
+metadata:
+  name: pocket-id
+spec:
+  analyticsDisabled: true
+  appUrl: https://id.greyrock.io
+  # Postgres holds the data and the files, so the pod keeps no volume.
+  databaseUrl:
+    valueFrom:
+      secretKeyRef:
+        name: pocket-id-postgres-app
+        key: uri
+  encryptionKey:
+    valueFrom:
+      secretKeyRef:
+        name: pocket-id-secret
+        key: encryption-key
+  fileBackend: database
+  image: ghcr.io/pocket-id/pocket-id:v3.2.0
+  resources:
+    requests:
+      cpu: 10m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  route:
+    enabled: true
+    parentRefs:
+      - group: gateway.networking.k8s.io
+        kind: Gateway
+        name: envoy-external
+        namespace: network
+  timezone: America/New_York
+  userManagement:
+    allowUserSignups: disabled
+  versionCheckDisabled: true
