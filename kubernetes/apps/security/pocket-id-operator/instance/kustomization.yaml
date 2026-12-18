@@ -8,3 +8,4 @@ resources:
   - ./gitrepo-provision.yaml
   - ./oidc-openbao.yaml
   - ./pocketidinstance.yaml
+  - ./webhook-provision.yaml

@@ -1,0 +1,41 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pocket-id-provision-webhook
+spec:
+  refreshInterval: 12h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: pocket-id-provision-webhook
+    template:
+      data:
+        token: "{{ .token }}"
+  data:
+    - secretKey: token
+      remoteRef:
+        key: cluster/pocket-id-provision-webhook
+        property: token
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/receiver-notification-v1.json
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Receiver
+metadata:
+  name: pocket-id-provision
+spec:
+  type: github
+  events:
+    - ping
+    - push
+  secretRef:
+    name: pocket-id-provision-webhook
+  resources:
+    - apiVersion: source.toolkit.fluxcd.io/v1
+      kind: GitRepository
+      name: pocket-id-provision
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      name: pocket-id-provision
