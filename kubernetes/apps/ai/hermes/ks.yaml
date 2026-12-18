@@ -10,9 +10,9 @@ spec:
   dependsOn:
     - name: miroir
       namespace: miroir-system
-    - name: kanidm-instance
+    - name: pocket-id-instance
       namespace: security
-    - name: kanidm-provision
+    - name: pocket-id-provision
       namespace: security
     - name: agentgateway-config
       namespace: ai

@@ -46,7 +46,7 @@ spec:
                     protocol: TCP
                 serverNames:
                   - git.greyrock.io
-          - # Kanidm's public ingress address. Keep in sync with public-edge-dnsendpoint.yaml.
+          - # Pocket ID's public ingress address. Keep in sync with public-edge-dnsendpoint.yaml.
             # Restrict TLS SNI to the issuer hostname.
             toCIDR:
               - 104.168.59.58/32
@@ -55,7 +55,7 @@ spec:
                   - port: "443"
                     protocol: TCP
                 serverNames:
-                  - idm.greyrock.io
+                  - id.greyrock.io
         ingress:
           - fromEndpoints:
               - matchLabels:
@@ -77,7 +77,7 @@ spec:
           hostAliases:
             - ip: 104.168.59.58
               hostnames:
-                - idm.greyrock.io
+                - id.greyrock.io
           securityContext:
             fsGroup: 10000
             fsGroupChangePolicy: OnRootMismatch
@@ -155,8 +155,8 @@ spec:
               HERMES_DASHBOARD_OIDC_CLIENT_SECRET:
                 valueFrom:
                   secretKeyRef:
-                    name: hermes-kanidm-oauth2-credentials
-                    key: CLIENT_SECRET
+                    name: hermes-oidc-credentials
+                    key: client_secret
               HERMES_DASHBOARD_PORT: "9119"
               HERMES_DISABLE_LAZY_INSTALLS: "true"
               HERMES_HOME: /opt/data

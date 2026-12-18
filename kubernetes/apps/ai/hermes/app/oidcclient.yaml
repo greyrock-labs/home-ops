@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
+# Confidential client shared by the Hermes Dashboard and native Webapp, both with PKCE.
+# The Pocket ID operator writes credentials to hermes-oidc-credentials.
+# Issuer: https://id.greyrock.io
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: hermes
+spec:
+  # Every signed-in user gets full agent (shell) access. The group is managed in
+  # pocket-id-provision; Pocket ID restricts both interfaces to it.
+  allowedUserGroups:
+    - name: hermes-admins
+      namespace: security
+  callbackUrls:
+    - https://hermes.greyrock.io/api/auth/oidc/callback
+    - https://hermes.greyrock.io/auth/callback
+    - https://hermes-dash.greyrock.io/auth/callback
+  # app/resources/config.yaml names this client ID.
+  clientID: hermes
+  launchUrl: https://hermes.greyrock.io/
+  pkceEnabled: true
+  skipConsent: true
