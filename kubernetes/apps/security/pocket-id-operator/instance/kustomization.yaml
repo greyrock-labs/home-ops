@@ -7,5 +7,7 @@ resources:
   - ./externalsecret.yaml
   - ./gitrepo-provision.yaml
   - ./oidc-openbao.yaml
+  - ./oidc-zot.yaml
   - ./pocketidinstance.yaml
+  - ./pushsecret-zot.yaml
   - ./webhook-provision.yaml
