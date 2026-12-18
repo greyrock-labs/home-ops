@@ -24,7 +24,7 @@ servers.
 | -------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------ |
 | `agentgateway`       | Gateway for LLM providers and MCP servers; agents reach every model and tool through it     | `agentgateway`, internal             |
 | `cliproxyapi`        | Exposes subscription-based model access (ChatGPT/Codex) as an API for Agent Gateway         | none                                 |
-| `hermes`             | Hermes Agent: the in-cluster agent. [README](../kubernetes/apps/ai/hermes/README.md) | `hermes`, `hermes-dash`, internal |
+| `hermes`             | Hermes Agent: the in-cluster agent. [README](../kubernetes/apps/ai/hermes/README.md) | `hermes`, internal |
 | `flux-mcp`           | MCP server for Flux and Kubernetes                                                          | none                                 |
 | `kubectl-mcp`        | MCP server for kubectl                                                                      | none                                 |
 | `kubesearch-mcp`     | MCP server for kubesearch (other home-ops repositories' HelmReleases)                      | none                                 |
