@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: openbao
+spec:
+  allowedUserGroups:
+    - name: openbao-admins
+  callbackUrls:
+    - https://bao.greyrock.io/ui/vault/auth/oidc/oidc/callback
+    - https://bao.greyrock.io/v1/auth/oidc/oidc/callback
+    - https://bao.greyrock.io:443/v1/auth/oidc/oidc/callback
+  launchUrl: https://bao.greyrock.io/
+  pkceEnabled: true
+  skipConsent: true

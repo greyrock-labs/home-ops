@@ -203,6 +203,10 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   `id.greyrock.io`. `pocket-id-operator` runs the operator; `pocket-id-instance` runs the
   `PocketIDInstance` on a CloudNativePG cluster that also holds its files. Its encryption key is
   `kv/cluster/pocket-id` (`encryption_key`).
+  Users and groups are in the private Forgejo repository `greyrock-labs/pocket-id-provision`,
+  which Flux pulls with the deploy key `kv/cluster/forgejo-pocket-id-provision-flux`
+  (`private_key`); each client sits beside its app, and the OpenBao client in
+  `pocket-id-operator/instance/`.
 - **kguardian** (`kguardian/`) profiles workloads (network traffic, syscalls, images).
 
 ## Other cluster services
