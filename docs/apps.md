@@ -9,7 +9,7 @@ Platform namespaces (`kube-system`, `flux-system`, `cert-manager`, `external-sec
 `database`, `miroir-system`, `system`, `security`, `crowdsec`, `kguardian`, `renovate`) are
 described in [Kubernetes platform](platform.md); `observability` in [Monitoring](monitoring/README.md).
 
-Public routes outside the tables below: `idm` (Kanidm), `crowdsec-lapi` (for `public-edge` and
+Public routes outside the tables below: `crowdsec-lapi` (for `public-edge` and
 `fluxer`), `flux-webhook` (GitHub to Flux), `kromgo` (README badges), `gatus` and `status`
 (the cluster status page), and `status.cadshosting.com` (gatus-cadshosting).
 

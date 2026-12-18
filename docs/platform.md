@@ -105,7 +105,7 @@ cert-manager (`cert-manager/`) issues Google Trust Services certificates with DN
 Cloudflare through one `ClusterIssuer`, `gts`. Its external account binding key is in OpenBao
 `kv/cluster/google-trust-services-eab` (`hmac` in the `cert-manager-gts-secret` Secret; the
 key ID is in the issuer). `enableDurationFeature` sends each Certificate's `duration` to GTS as
-the lifetime: 6 days (`144h`) for the gateway and Kanidm certificates, 90 days for
+the lifetime: 6 days (`144h`) for the gateway certificates, 90 days for
 `*.internal.greyrock.io`. The gateways use wildcard certificates for `greyrock.io` and
 `cadshosting.com`. `*.internal.greyrock.io` is issued in the cluster
 (`network/internal-greyrock-io-cert/`) and pushed to hardware that can't do ACME itself by the
@@ -132,7 +132,7 @@ manage.
 TLS policy: every proxy we run accepts TLS 1.3 only and prefers the X25519MLKEM768 hybrid
 post-quantum key exchange, falling back to X25519 and P-256. That covers the Envoy Gateway
 ClientTrafficPolicies, the `pq-tls13` option on each Docker host's Traefik, and the `tls` block
-on each Caddy site. The gateway and Kanidm certificates use ECDSA P-384 keys, and Traefik's
+on each Caddy site. The gateway certificates use ECDSA P-384 keys, and Traefik's
 ACME resolvers request EC384. `*.internal.greyrock.io` stays RSA 2048 with a 90-day lifetime,
 because the devices the updater jobs push it to can't use anything newer.
 
@@ -148,7 +148,7 @@ Every app secret is an `ExternalSecret`; values never appear in Helm values or i
 Secrets (`external-secrets/`) reads OpenBao's `kv/` on the NAS through the `ClusterSecretStore`
 `openbao` (`external-secrets/openbao/`, Kubernetes auth, role `external-secrets`), at
 `cluster/<path>` with the key as `property` (`scripts/openbao/mapping.yaml` lists every path).
-PushSecrets write `kv/cluster-push/` (and the two Kanidm admin paths under `kv/admin/`) through
+PushSecrets write `kv/cluster-push/` through
 the same store. 1Password Connect is gone; nothing in the cluster reads 1Password.
 
 ## Storage
@@ -198,8 +198,7 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
 - **CrowdSec** (`crowdsec/`) runs the local API and the bouncer for `envoy-external`; the VPSs
   (`public-edge`, `fluxer`, `resolver-01`, `resolver-02`) report to it and pull its decisions. See
   [CrowdSec](network/public-edge.md#crowdsec).
-- **Kanidm** (`security/kanidm-operator/`) provides single sign-on at `idm.greyrock.io`.
-- **Pocket ID** (`security/pocket-id-operator/`) is replacing Kanidm as the single sign-on at
+- **Pocket ID** (`security/pocket-id-operator/`) provides single sign-on at
   `id.greyrock.io`. `pocket-id-operator` runs the operator; `pocket-id-instance` runs the
   `PocketIDInstance` on a CloudNativePG cluster that also holds its files. Its encryption key is
   `kv/cluster/pocket-id` (`encryption_key`).
@@ -208,7 +207,7 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   (`private_key`). A push to it reaches Flux through the Receiver `pocket-id-provision` (token
   `kv/cluster/pocket-id-provision-webhook`, `token`), served on `flux-webhook.greyrock.io` like
   the home-ops one; each client sits beside its app, and the OpenBao client in
-  `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux, Grafana, NetBox, Miru, Hermes and Forgejo sign in through it too. Zot on the NAS signs in through it as well, with credentials pushed to `kv/cluster-push/pocket-id-zot`.
+  `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux, Grafana, NetBox, Miru, Hermes, Forgejo and Zot (on the NAS) sign in through it, with credentials pushed to `kv/cluster-push/pocket-id-zot`.
   It sends mail, including login codes, through Cloudflare Email Sending with its own token
   (`kv/cluster/pocket-id-smtp`, `credential`). Non-admin
   users must verify their email address before they can use it.

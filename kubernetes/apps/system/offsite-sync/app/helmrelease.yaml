@@ -37,19 +37,11 @@ spec:
             remoteRef:
               key: cluster/truenas-s3-cnpg
               property: password
-          - secretKey: RCLONE_CONFIG_TRUENASKANIDM_ACCESS_KEY_ID
-            remoteRef:
-              key: cluster/truenas-s3-kanidm
-              property: username
-          - secretKey: RCLONE_CONFIG_TRUENASKANIDM_SECRET_ACCESS_KEY
-            remoteRef:
-              key: cluster/truenas-s3-kanidm
-              property: password
     controllers:
       offsite-sync:
         type: cronjob
         cronjob:
-          # After the CNPG base backups (02:00) and the Kanidm backup (02:30).
+          # After the CNPG base backups (02:00).
           schedule: "0 4 * * *"
           timeZone: America/New_York
           backoffLimit: 0
@@ -80,8 +72,6 @@ spec:
                 flags="--fast-list --size-only --max-delete 2000 --transfers 4 --stats-one-line --stats 1m -v"
                 echo "== cnpg"
                 rclone sync truenascnpg:cnpg r2:home-ops-cnpg-backups $flags || rc=1
-                echo "== kanidm"
-                rclone sync truenaskanidm:kanidm r2:home-ops-kanidm-backups $flags || rc=1
                 exit $rc
             env:
               HOME: /tmp
@@ -93,10 +83,6 @@ spec:
               RCLONE_CONFIG_TRUENASCNPG_FORCE_PATH_STYLE: "true"
               RCLONE_CONFIG_TRUENASCNPG_PROVIDER: Other
               RCLONE_CONFIG_TRUENASCNPG_TYPE: s3
-              RCLONE_CONFIG_TRUENASKANIDM_ENDPOINT: https://s3.greyrock.io
-              RCLONE_CONFIG_TRUENASKANIDM_FORCE_PATH_STYLE: "true"
-              RCLONE_CONFIG_TRUENASKANIDM_PROVIDER: Other
-              RCLONE_CONFIG_TRUENASKANIDM_TYPE: s3
             envFrom:
               - externalSecretRef:
                   identifier: offsite-sync

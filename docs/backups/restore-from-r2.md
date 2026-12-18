@@ -13,7 +13,6 @@ Traefik on `nas` → `10.1.20.12:9000`) and mirrored nightly to R2:
 | -------------- | ------------------------- | ------------------------------------------------------------- | ------------------------------------------------------- |
 | `kopiur`       | `home-ops-kopiur-backups` | Kopia repository with every app PVC (`ClusterRepository/nas`) | `RepositoryReplication/r2`, 05:00 America/New_York      |
 | `cnpg`         | `home-ops-cnpg-backups`   | CloudNativePG base backups + WAL, one prefix per cluster      | `CronJob/offsite-sync` (rclone), 04:00 America/New_York |
-| `kanidm`       | `home-ops-kanidm-backups` | Encrypted Kanidm backups (`sso/`)                             | `CronJob/offsite-sync` (rclone), 04:00 America/New_York |
 
 Both mirrors live in `system`: `kubernetes/apps/system/kopiur/repository/` and
 `kubernetes/apps/system/offsite-sync/`. The R2 copy can lag TrueNAS by up to a
@@ -30,10 +29,8 @@ extracted subtitles; Jellyfin's images are on the backed-up `jellyfin` volume.
 | ------------------------------- | ------------------------------------------------ | ------------------------------- |
 | `cluster/cloudflare-r2-backups` | `access_key_id`, `secret_access_key`, `endpoint` | Reading the R2 buckets          |
 | `cluster/kopiur`                | `repository_password`                            | Decrypting the Kopia repository |
-| `cluster/kanidm`                | `backup_encryption_key`                          | Decrypting Kanidm backups       |
 | `cluster/truenas-s3-kopiur`     | `username`, `password`                           | S3 keys for the `kopiur` bucket |
 | `cluster/truenas-s3-cnpg`       | `username`, `password`                           | S3 keys for the `cnpg` bucket   |
-| `cluster/truenas-s3-kanidm`     | `username`, `password`                           | S3 keys for the `kanidm` bucket |
 
 They are read with your OpenBao login, or an agent's with `BAO_TOKEN` set
 ([.agents/instructions/openbao.instructions.md](../../.agents/instructions/openbao.instructions.md)).
@@ -69,10 +66,10 @@ step 2 is verified.
 
 1. Bring the S3 service back on `nas` so `https://s3.greyrock.io` answers
    (Traefik route: `docker/nas/02-traefik/docker-compose.yaml`).
-2. Create the buckets `kopiur`, `cnpg` and `kanidm`.
+2. Create the buckets `kopiur` and `cnpg`.
 3. Bring back the NAS OpenBao (below), then create one access key per bucket
-   and store them in OpenBao, `kv/cluster/truenas-s3-kopiur`, `-cnpg` and
-   `-kanidm` (`username` = access key, `password` = secret key), replacing the
+   and store them in OpenBao, `kv/cluster/truenas-s3-kopiur` and `-cnpg`
+   (`username` = access key, `password` = secret key), replacing the
    old values if they changed (a new version).
 
 ### OpenBao
@@ -112,7 +109,7 @@ export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$(mise x -- bao kv get -address=https://b
 export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field=secret_access_key cluster/cloudflare-r2-backups)"
 export RCLONE_CONFIG_R2_ENDPOINT="$(mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field=endpoint cluster/cloudflare-r2-backups)"
 
-for pair in "kopiur:home-ops-kopiur-backups" "cnpg:home-ops-cnpg-backups" "kanidm:home-ops-kanidm-backups"; do
+for pair in "kopiur:home-ops-kopiur-backups" "cnpg:home-ops-cnpg-backups"; do
   bucket=$(echo "$pair" | cut -d: -f1); r2=$(echo "$pair" | cut -d: -f2); path="cluster/truenas-s3-$bucket"
   RCLONE_CONFIG_T_TYPE=s3 RCLONE_CONFIG_T_PROVIDER=Other RCLONE_CONFIG_T_ENDPOINT=https://s3.greyrock.io RCLONE_CONFIG_T_FORCE_PATH_STYLE=true \
   RCLONE_CONFIG_T_ACCESS_KEY_ID="$(mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field=username "$path")" \
@@ -159,49 +156,7 @@ kubectl get restores.kopiur.home-operations.com -A
 kubectl get clusters.postgresql.cnpg.io -A
 ```
 
-## 4. Restore Kanidm
-
-Kanidm restores with an explicit `KanidmRestore`. Once `Kanidm/sso` is running
-again:
-
-1. Let kaniop rediscover the backups. `KanidmBackupSchedule/sso` scans the
-   `kanidm` bucket and recreates `KanidmBackup` objects, labelled
-   `kaniop.rs/discovered: "true"`:
-
-   ```sh
-   kubectl -n security get kanidmbackups --sort-by=.spec.backupId
-   kubectl -n security get kanidmbackupschedule sso -o jsonpath='{.status.discovery.conditions[0].message}{"\n"}'
-   ```
-
-   Backups are stored under the **old** Kanidm UID
-   (`sso/v1/tenants/security/clusters/<old-uid>/backups/<id>/`). Discovery for a
-   rebuilt instance with a new UID hasn't been tested. If nothing shows up,
-   create a `KanidmBackup` by hand with the `backupId` and `manifestKey`
-   (`sso/v1/.../backups/<id>/manifest.json`) of the newest backup, taken from
-   the bucket listing.
-
-2. Restore the newest backup into the running instance. `restoreImage` must exactly
-   equal the image the `sso` instance runs, or kaniop refuses the restore:
-
-   ```yaml
-   apiVersion: kaniop.rs/v1beta1
-   kind: KanidmRestore
-   metadata:
-     name: sso-restore
-     namespace: security
-   spec:
-     restoreImage: <kubectl -n security get kanidm sso -o jsonpath='{.spec.image}'>
-     source:
-       backupRef:
-         name: <newest KanidmBackup name>
-     targetRef:
-       name: sso
-       uid: <kubectl -n security get kanidm sso -o jsonpath='{.metadata.uid}'>
-     safetyBackup:
-       skip: true # nothing worth keeping in a freshly bootstrapped instance
-   ```
-
-## 5. Resume the mirrors and verify
+## 4. Resume the mirrors and verify
 
 1. Resume anything suspended above.
 2. Trigger a replication run instead of waiting for 05:00, and check it:
@@ -236,8 +191,6 @@ and new backups then land only in R2:
   (per app in `ks.yaml` or as component defaults), and point the objectstore
   ExternalSecret at `cluster/cloudflare-r2-backups` in the `openbao` store (`access_key_id` /
   `secret_access_key` instead of `username` / `password`).
-- `kubernetes/apps/security/kanidm-operator/instance/backup-repository.yaml`:
-  set the endpoint, bucket and credentials to R2.
 - Suspend `offsite-sync` and `RepositoryReplication/r2`, because source and
   destination would be the same.
 

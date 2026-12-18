@@ -11,7 +11,7 @@ Recipes are listed with `just --list` (and `just --list k8s`, `just --list talos
 
 When `nas`, its S3 data or the cluster are gone:
 [Restoring from the Cloudflare R2 offsite copy](backups/restore-from-r2.md). It covers rebuilding
-TrueNAS S3, copying R2 back, bootstrapping the cluster, restoring Kanidm and resuming the
+TrueNAS S3, copying R2 back, bootstrapping the cluster and resuming the
 mirrors, in that order. Read its warning about the mirrors before starting.
 
 ## Rebuild the cluster (NAS intact)

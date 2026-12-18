@@ -333,8 +333,7 @@ clear Module 2 first.
 
 C08PF supports 10-Gbps stacking only, which is moot here - the ports are 10G.
 
-Note when searching: `garage` in `docker/nas/04-garage/` and the kanidm
-`oauth2-garage-ui` refer to the Garage S3 software, not the room.
+Note when searching: `garage` in `docker/nas/04-garage/` refers to the Garage S3 software, not the room.
 
 
 ## Netinstall from a RouterOS device

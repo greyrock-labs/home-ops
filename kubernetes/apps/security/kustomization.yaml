@@ -8,5 +8,4 @@ components:
   - ../../components/kopiur/secret
   - ../../components/namespace
 resources:
-  - ./kanidm-operator/ks.yaml
   - ./pocket-id-operator/ks.yaml

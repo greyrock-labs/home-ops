@@ -62,7 +62,6 @@ fix for a cluster that fails to recover.
 | -------------- | ------------------------- | -------------------------------------------------------- |
 | `kopiur`       | `home-ops-kopiur-backups` | kopiur `RepositoryReplication/r2`, 05:00 America/New_York |
 | `cnpg`         | `home-ops-cnpg-backups`   | `CronJob/offsite-sync` (rclone), 04:00 America/New_York  |
-| `kanidm`       | `home-ops-kanidm-backups` | `CronJob/offsite-sync` (rclone), 04:00 America/New_York  |
 
 The R2 copy can lag TrueNAS by up to a day.
 

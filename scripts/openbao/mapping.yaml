@@ -288,13 +288,6 @@ items:
   - docker/public-edge/.doco-cd.yaml
   - docker/resolver-01/.doco-cd.yaml
   - docker/resolver-02/.doco-cd.yaml
-- op: Infrastructure - Automation/Kanidm - Zot
-  fields:
-    client_id: cluster-push/kanidm-zot:client_id
-    client_secret: cluster-push/kanidm-zot:client_secret
-  used_by:
-  - PushSecret security/zot-kanidm-oauth2-credentials
-  - docker/nas/.doco-cd.yaml
 - op: Infrastructure - Automation/Pushover
   fields:
     userkey_todd: cluster/pushover:userkey_todd
@@ -414,11 +407,6 @@ items:
     password: cluster/forgejo-hermes:password
   used_by:
   - ExternalSecret ai/hermes-forgejo
-- op: Kubernetes/Forgejo - Kanidm Provision - Flux
-  fields:
-    private_key: cluster/forgejo-kanidm-provision-flux:private_key
-  used_by:
-  - ExternalSecret security/forgejo-kanidm-provision
 - op: Kubernetes/Forgejo - Konflate
   fields:
     '*': cluster/forgejo-konflate
@@ -506,23 +494,6 @@ items:
     private key: cluster/jetkvm-ssh-key:private key
   used_by:
   - ExternalSecret network/jetkvm-cert-updater
-- op: Kubernetes/Kanidm
-  fields:
-    backup_encryption_key: cluster/kanidm:backup_encryption_key
-  used_by:
-  - ExternalSecret security/kanidm-backup
-- op: Kubernetes/Kanidm (admin)
-  fields:
-    password: admin/kanidm-admin:password
-    username: admin/kanidm-admin:username
-  used_by:
-  - PushSecret security/sso-admin
-- op: Kubernetes/Kanidm (idm_admin)
-  fields:
-    password: admin/kanidm-idm-admin:password
-    username: admin/kanidm-idm-admin:username
-  used_by:
-  - PushSecret security/sso-admin
 - op: Kubernetes/Karakeep
   fields:
     '*': cluster/karakeep
@@ -708,13 +679,6 @@ items:
   - ExternalSecret selfhosted/kopiur-nas
   - ExternalSecret system/kopia
   - ExternalSecret system/kopiur-nas
-- op: Kubernetes/TrueNAS S3 - kanidm
-  fields:
-    password: cluster/truenas-s3-kanidm:password
-    username: cluster/truenas-s3-kanidm:username
-  used_by:
-  - ExternalSecret security/kanidm-backup
-  - ExternalSecret system/offsite-sync
 - op: Kubernetes/Unleashed - netbox-inbound
   fields:
     password: cluster/unleashed-netbox-inbound:password
@@ -755,12 +719,10 @@ items:
   used_by:
   - 'dotfiles: sops age keys'
 external_secrets_targets:
-- admin/kanidm-admin
-- admin/kanidm-idm-admin
 - cluster-push/agent-gateway-claude-code
 - cluster-push/agent-gateway-hermes
 - cluster-push/agent-gateway-kguardian
 - cluster-push/agent-gateway-kritika
 - cluster-push/bookorbit
-- cluster-push/kanidm-zot
+- cluster-push/pocket-id-zot
 - cluster-push/recyclarr

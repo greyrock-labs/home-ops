@@ -53,8 +53,6 @@ BAO_STORE = "openbao"
 # Fixed paths under kv/admin/ (README.md, "Restricted paths"): no agent policy reads them.
 ADMIN = {
     ("Infrastructure", "talos"): "admin/talos",
-    ("Kubernetes", "Kanidm (admin)"): "admin/kanidm-admin",
-    ("Kubernetes", "Kanidm (idm_admin)"): "admin/kanidm-idm-admin",
     # The dotfiles' sops age keys (dot_config/sops/age/private_keys.txt.tmpl), by UUID there.
     ("roomryqkfvyrxb2pvzu7ut7ufu", "7sqhfckjsg7bqzy6tabdp364ia"): "admin/sops-age-keys",
 }
