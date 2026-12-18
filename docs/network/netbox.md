@@ -2,7 +2,7 @@
 
 NetBox (`https://netbox.greyrock.io`, `kubernetes/apps/network/netbox/`) is the source of truth
 for the home network: sites, devices, interfaces, cables, VLANs, prefixes, IP addresses, DNS
-names and DHCP reservations. Signing in goes through Kanidm.
+names and DHCP reservations. Signing in goes through Pocket ID.
 
 The device configuration is still made on the devices themselves. NetBox is kept in step with
 them in two ways: by hand in the same task as every change, and by three automatic syncs, each

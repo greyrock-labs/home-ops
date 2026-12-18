@@ -40,7 +40,7 @@ spec:
           name: netbox-oidc-config
       - name: oidc-credentials
         secret:
-          secretName: netbox-kanidm-oauth2-credentials
+          secretName: netbox-oidc-credentials
     httpRoute:
       enabled: true
       hostnames:
