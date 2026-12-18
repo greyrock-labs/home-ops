@@ -5,4 +5,4 @@ kind: Kustomization
 resources:
   - ./grafana.yaml
   - ./grafanaserviceaccount.yaml
-  - ./kanidmoauth2client.yaml
+  - ./oidcclient.yaml

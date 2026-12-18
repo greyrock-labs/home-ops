@@ -25,6 +25,10 @@ spec:
     - name: miroir
       namespace: miroir-system
     - name: grafana-operator
+    - name: pocket-id-instance
+      namespace: security
+    - name: pocket-id-provision
+      namespace: security
   interval: 1h
   path: "./kubernetes/apps/observability/grafana-operator/instance"
   prune: true

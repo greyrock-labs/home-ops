@@ -206,7 +206,7 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   Users and groups are in the private Forgejo repository `greyrock-labs/pocket-id-provision`,
   which Flux pulls with the deploy key `kv/cluster/forgejo-pocket-id-provision-flux`
   (`private_key`); each client sits beside its app, and the OpenBao client in
-  `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux signs in through it too; the other clients still use Kanidm.
+  `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux and Grafana sign in through it too; the other clients still use Kanidm.
   It sends mail, including login codes, through Cloudflare Email Sending with its own token
   (`kv/cluster/pocket-id-smtp`, `credential`). Non-admin
   users must verify their email address before they can use it.

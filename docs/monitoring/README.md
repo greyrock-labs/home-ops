@@ -46,7 +46,7 @@ component uses it to scale NFS-dependent apps to zero while the NFS probe fails.
 ## Dashboards
 
 Grafana is managed by grafana-operator: the instance is in
-`observability/grafana-operator/instance/` and signs in through Kanidm. Dashboards, folders and
+`observability/grafana-operator/instance/` and signs in through Pocket ID. Dashboards, folders and
 data sources are Kubernetes resources (`GrafanaDashboard`, `GrafanaFolder`,
 `GrafanaDatasource`) kept next to the app they belong to, and selected by the label
 `dashboards: grafana`. Renovate keeps dashboards imported from grafana.com up to date and
