@@ -17,7 +17,7 @@ mirrors, in that order. Read its warning about the mirrors before starting.
 ## Rebuild the cluster (NAS intact)
 
 Rendering the Talos configuration reads `kv/admin/talos` from the NAS OpenBao, so first make
-sure it is up and unsealed and log in with userpass, since Kanidm runs in the cluster
+sure it is up and unsealed and log in with userpass, since Pocket ID runs in the cluster
 ([Owner logins](../scripts/openbao/README.md#owner-logins)).
 
 ```sh

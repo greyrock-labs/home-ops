@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# The owner's logins on the NAS OpenBao: the owner policy, OIDC through Kanidm and a userpass
+# The owner's logins on the NAS OpenBao: the owner policy, OIDC through Pocket ID and a userpass
 # fallback (`setup`), then the root token revoked once both logins work (`revoke-root`).
 # Run by the owner on the workstation, from the repository root:
 #   scripts/openbao/nas-owner-login.sh setup
 #   scripts/openbao/nas-owner-login.sh revoke-root   (after logging in with OIDC; checks both logins)
 # The root token comes from `NAS OpenBao - init` and the userpass password from
 # `NAS OpenBao - userpass` in the owner's `OpenBao` vault, read with the owner's own `op`; the
-# OIDC client secret from the Secret the Kanidm operator writes. Nothing secret is printed or
+# OIDC client secret from the Secret the Pocket ID operator writes. Nothing secret is printed or
 # passed on a command line. See README.md, "Owner logins".
 set -euo pipefail
 
 export BAO_ADDR=https://bao.greyrock.io
-issuer=https://idm.greyrock.io/oauth2/openid/openbao
+issuer=https://id.greyrock.io
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
 # bao is pinned in the repository's .mise.toml, which mise reads only from inside it.
@@ -36,19 +36,20 @@ setup)
   bao policy write owner "$here/policies/owner.hcl"
 
   enabled oidc || bao auth enable oidc
-  client_id=$(kubectl -n security get secret openbao-kanidm-oauth2-credentials -o jsonpath='{.data.CLIENT_ID}' | base64 -d)
-  kubectl -n security get secret openbao-kanidm-oauth2-credentials -o jsonpath='{.data.CLIENT_SECRET}' | base64 -d |
+  client_id=$(kubectl -n security get secret openbao-oidc-credentials -o jsonpath='{.data.client_id}' | base64 -d)
+  kubectl -n security get secret openbao-oidc-credentials -o jsonpath='{.data.client_secret}' | base64 -d |
     bao write auth/oidc/config \
       oidc_discovery_url="$issuer" \
       bound_issuer="$issuer" \
       oidc_client_id="$client_id" \
       oidc_client_secret=- \
-      jwt_supported_algs=ES256 \
+      jwt_supported_algs=RS256 \
       default_role=owner >/dev/null
-  # Kanidm releases openbao_role only to members of openbao_admins (oauth2-openbao.yaml).
+  # Pocket ID releases openbao_role (a custom claim of the openbao-admins group) only to members
+  # of that group, which the client is limited to (oidc-openbao.yaml).
   # Two roles, the same check and policy: `owner` for the UI (the default role), `owner-cli`
-  # for `bao login`, which must be a direct-callback role (Kanidm allows localhost redirects
-  # only for public clients). The CLI's direct callback always carries a port (`:443`);
+  # for `bao login`, which must be a direct-callback role (no localhost redirect to register on
+  # the client). The CLI's direct callback always carries a port (`:443`);
   # OpenBao compares redirects as strings, so that form is listed too.
   role() {
     python3 - "$@" <<'PY'

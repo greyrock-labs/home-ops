@@ -104,7 +104,7 @@ Then restore it into the rebuilt `openbao` container as the
 
 ## 2. Copy R2 back into TrueNAS
 
-Run from the repository on the workstation in bash or zsh, not fish (rclone and `bao` via mise; secrets come from OpenBao with your login, userpass while Kanidm is down ([Owner logins](../../scripts/openbao/README.md#owner-logins)); nothing is printed):
+Run from the repository on the workstation in bash or zsh, not fish (rclone and `bao` via mise; secrets come from OpenBao with your login, userpass while Pocket ID is down ([Owner logins](../../scripts/openbao/README.md#owner-logins)); nothing is printed):
 
 ```sh
 export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
@@ -130,7 +130,7 @@ Verify that each pair matches with `rclone size r2:<r2-bucket> --fast-list` and
 ## 3. Bootstrap the cluster
 
 Rendering the Talos configuration reads `kv/admin/talos` from the NAS OpenBao, so first make
-sure it is up and unsealed and log in with userpass, since Kanidm runs in the cluster
+sure it is up and unsealed and log in with userpass, since Pocket ID runs in the cluster
 ([Owner logins](../../scripts/openbao/README.md#owner-logins)). If the NAS
 OpenBao was lost too, restore it first (step 1).
 

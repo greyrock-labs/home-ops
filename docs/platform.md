@@ -32,7 +32,7 @@ notes live with each application under `kubernetes/apps/`.
 Talos nodes, in this order:
 
 1. Apply Talos configuration and bootstrap etcd. Rendering it needs the NAS OpenBao unsealed
-   and the owner's login (userpass while Kanidm is down).
+   and the owner's login (userpass while Pocket ID is down).
 2. Fetch a kubeconfig.
 3. Apply the CRDs the apps need before Flux exists (`helmfile/crds.yaml`: Envoy Gateway,
    Grafana Operator, kopiur, kube-prometheus-stack, snapshot-controller).
@@ -206,7 +206,7 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   Users and groups are in the private Forgejo repository `greyrock-labs/pocket-id-provision`,
   which Flux pulls with the deploy key `kv/cluster/forgejo-pocket-id-provision-flux`
   (`private_key`); each client sits beside its app, and the OpenBao client in
-  `pocket-id-operator/instance/`.
+  `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it.
   It sends mail, including login codes, through Cloudflare Email Sending with its own token
   (`kv/cluster/pocket-id-smtp`, `credential`).
 - **kguardian** (`kguardian/`) profiles workloads (network traffic, syscalls, images).
