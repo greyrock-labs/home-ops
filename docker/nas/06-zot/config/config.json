@@ -131,8 +131,8 @@
         ],
         "providers": {
           "oidc": {
-            "name": "Kanidm",
-            "issuer": "https://idm.greyrock.io/oauth2/openid/zot",
+            "name": "Pocket ID",
+            "issuer": "https://id.greyrock.io",
             "credentialsFile": "/etc/zot/openid-credentials.json",
             "scopes": [
               "openid",
@@ -142,7 +142,7 @@
             ],
             "claimMapping": {
               "username": "preferred_username",
-              "groups": "zot_groups"
+              "groups": "groups"
             }
           }
         }

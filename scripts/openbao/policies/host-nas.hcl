@@ -5,6 +5,6 @@ path "kv/data/hosts/nas/*" {
   capabilities = ["read"]
 }
 
-path "kv/data/cluster-push/kanidm-zot" {
+path "kv/data/cluster-push/pocket-id-zot" {
   capabilities = ["read"]
 }
