@@ -207,6 +207,8 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   which Flux pulls with the deploy key `kv/cluster/forgejo-pocket-id-provision-flux`
   (`private_key`); each client sits beside its app, and the OpenBao client in
   `pocket-id-operator/instance/`.
+  It sends mail, including login codes, through Cloudflare Email Sending (`kv/cluster/cloudflare-email`),
+  as Forgejo does.
 - **kguardian** (`kguardian/`) profiles workloads (network traffic, syscalls, images).
 
 ## Other cluster services

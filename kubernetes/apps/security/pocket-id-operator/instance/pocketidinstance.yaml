@@ -13,6 +13,10 @@ spec:
       secretKeyRef:
         name: pocket-id-postgres-app
         key: uri
+  # Cloudflare Email Sending, as Forgejo and Nextcloud use it.
+  emailNotifications:
+    loginCodes: enabled
+    loginCodesForAdmins: true
   encryptionKey:
     valueFrom:
       secretKeyRef:
@@ -33,6 +37,17 @@ spec:
         kind: Gateway
         name: envoy-external
         namespace: network
+  smtp:
+    from: no-reply@greyrock.io
+    host: smtp.mx.cloudflare.net
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: pocket-id-smtp
+          key: password
+    port: 465
+    tls: tls
+    user: api_token
   timezone: America/New_York
   userManagement:
     allowUserSignups: disabled
