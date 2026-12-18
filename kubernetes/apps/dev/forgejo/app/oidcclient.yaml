@@ -1,0 +1,26 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
+# Issuer: https://id.greyrock.io. The chart reads the credentials from the Secret below
+# (existingSecret) and writes them into Forgejo's own database, as the `pocket-id` auth source.
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: forgejo
+  annotations:
+    # Never deleted by Flux: Forgejo keeps this client's ID and secret in its database.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  allowedUserGroups:
+    - name: forgejo-admins
+      namespace: security
+    - name: forgejo-users
+      namespace: security
+  callbackUrls:
+    - https://git.greyrock.io/user/oauth2/pocket-id/callback
+  launchUrl: https://git.greyrock.io/
+  secret:
+    # The chart's existingSecret reads these two names.
+    keys:
+      clientID: key
+      clientSecret: secret
+  skipConsent: true

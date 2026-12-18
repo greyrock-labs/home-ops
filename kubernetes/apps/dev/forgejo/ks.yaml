@@ -15,7 +15,9 @@ spec:
       namespace: database
     - name: miroir
       namespace: miroir-system
-    - name: kanidm-instance
+    - name: pocket-id-instance
+      namespace: security
+    - name: pocket-id-provision
       namespace: security
   healthCheckExprs:
     - apiVersion: postgresql.cnpg.io/v1

@@ -36,13 +36,13 @@ servers.
 | App              | What it is                                                         | Hostname / gateway  |
 | ---------------- | ------------------------------------------------------------------ | ------------------- |
 | `forgejo`        | Git forge hosting this repository; CloudNativePG and Valkey        | `git`, public       |
-| `forgejo-oauth2` | Kanidm's OAuth2 client for Forgejo (see below)                     | none                |
 | `kritika`        | AI code review for Forgejo pull requests; review runners in gVisor | `kritika`, internal |
 
 Forgejo came back from the NixOS host `forge` with its database and repositories; Git SSH
-reaches it through public-edge. `forgejo-oauth2` holds Kanidm's OAuth2
-client for Forgejo, whose client ID and secret are also kept in Forgejo's own database; it must
-not be recreated, so Flux never prunes it.
+reaches it through public-edge. Forgejo signs in through Pocket ID (`forgejo`
+client, groups `forgejo-admins` and `forgejo-users`). The client's ID and secret are also kept in
+Forgejo's own database, in the `pocket-id` auth source; the client must not be recreated, so Flux
+never prunes it.
 
 The Forgejo Actions runner lives in its own namespace, `forgejo-runner`
 ([README](../kubernetes/apps/forgejo-runner/README.md)).

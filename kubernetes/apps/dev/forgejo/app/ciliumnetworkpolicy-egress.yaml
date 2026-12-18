@@ -26,7 +26,7 @@ spec:
         - ports:
             - port: "6379"
               protocol: TCP
-    # Kanidm for the OIDC login flow.
+    # Pocket ID for the OIDC login flow.
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
@@ -36,4 +36,4 @@ spec:
             - port: "10443"
               protocol: TCP
           serverNames:
-            - idm.greyrock.io
+            - id.greyrock.io
