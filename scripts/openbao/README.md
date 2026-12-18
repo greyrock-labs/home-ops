@@ -287,8 +287,10 @@ revoked, and a new one is made only from the recovery key when needed
   `openbao-oidc-credentials` Secret, read from stdin), the roles `owner` and
   `owner-cli` (tokens 1h, at most 12h), and the userpass user `todd` (password from `NAS
   OpenBao - userpass`, read from stdin). It reads the root token from `NAS OpenBao - init`
-  with the owner's `op`, so only the owner runs it. Running it again rewrites the same
-  settings, for example after the client secret changes.
+  with the owner's `op`, so only the owner runs it. Once the root token is revoked it runs
+  with the owner's own login instead (the userpass login below puts it in `~/.vault-token`).
+  Running it again rewrites the same settings, for example after the client secret changes or
+  the identity provider changes.
 - Logins, from the repository (`bao` is pinned in `.mise.toml`); before `revoke-root`, OIDC
   last, since `revoke-root` checks the stored token is an OIDC login:
 

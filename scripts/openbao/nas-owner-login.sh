@@ -4,7 +4,8 @@
 # Run by the owner on the workstation, from the repository root:
 #   scripts/openbao/nas-owner-login.sh setup
 #   scripts/openbao/nas-owner-login.sh revoke-root   (after logging in with OIDC; checks both logins)
-# The root token comes from `NAS OpenBao - init` and the userpass password from
+# The root token (until it is revoked) comes from `NAS OpenBao - init`, otherwise `setup` uses
+# the owner's own login, and the userpass password comes from
 # `NAS OpenBao - userpass` in the owner's `OpenBao` vault, read with the owner's own `op`; the
 # OIDC client secret from the Secret the Pocket ID operator writes. Nothing secret is printed or
 # passed on a command line. See README.md, "Owner logins".
@@ -22,11 +23,22 @@ root_token() {
     python3 -c 'import json, sys; print(json.load(sys.stdin)["root_token"])'
 }
 
-BAO_TOKEN=$(root_token)
-export BAO_TOKEN
-if ! bao token lookup >/dev/null 2>&1; then
-  echo "the root token from 'NAS OpenBao - init' is refused (revoked already?)" >&2
-  exit 1
+# `setup` runs with the owner's own login (~/.vault-token, from `bao login`) when it carries the
+# owner policy, which is how it is rerun once the root token is revoked; otherwise, and for
+# `revoke-root`, with the root token.
+owner_login() {
+  env -u BAO_TOKEN bao token lookup -format=json 2>/dev/null |
+    python3 -c 'import json, sys; sys.exit("owner" not in json.load(sys.stdin)["data"]["policies"])' 2>/dev/null
+}
+if [ "${1:-}" = setup ] && owner_login; then
+  unset BAO_TOKEN
+else
+  BAO_TOKEN=$(root_token)
+  export BAO_TOKEN
+  if ! bao token lookup >/dev/null 2>&1; then
+    echo "the root token from 'NAS OpenBao - init' is refused (revoked already?): log in as the owner first (README.md, \"Owner logins\") and rerun" >&2
+    exit 1
+  fi
 fi
 
 enabled() { bao auth list -format=json | python3 -c 'import json, sys; sys.exit(sys.argv[1] + "/" not in json.load(sys.stdin))' "$1"; }
