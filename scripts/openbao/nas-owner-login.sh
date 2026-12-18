@@ -48,6 +48,8 @@ setup)
   bao policy write owner "$here/policies/owner.hcl"
 
   enabled oidc || bao auth enable oidc
+  # unauth listing puts OIDC first on the UI login page; token and userpass sit under "Other"
+  bao auth tune -listing-visibility=unauth oidc/ >/dev/null
   client_id=$(kubectl -n security get secret openbao-oidc-credentials -o jsonpath='{.data.client_id}' | base64 -d)
   kubectl -n security get secret openbao-oidc-credentials -o jsonpath='{.data.client_secret}' | base64 -d |
     bao write auth/oidc/config \

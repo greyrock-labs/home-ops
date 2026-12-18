@@ -283,7 +283,8 @@ revoked, and a new one is made only from the recovery key when needed
   `openbao_role: owner` that the OpenBao role requires (Pocket ID releases custom claims with
   the `profile` scope). It signs with RS256. The CLI logs in with `callbackmode=direct`
   through `bao.greyrock.io`, so no `localhost` redirect is registered.
-- `nas-owner-login.sh setup` writes the policy, `auth/oidc/config` (client secret from the
+- `nas-owner-login.sh setup` writes the policy, makes the OIDC mount visible before login (the UI
+  login page then opens on OIDC, with token and userpass under "Other"), writes `auth/oidc/config` (client secret from the
   `openbao-oidc-credentials` Secret, read from stdin), the roles `owner` and
   `owner-cli` (tokens 1h, at most 12h), and the userpass user `todd` (password from `NAS
   OpenBao - userpass`, read from stdin). It reads the root token from `NAS OpenBao - init`
