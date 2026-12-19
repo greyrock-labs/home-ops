@@ -37,12 +37,22 @@ servers.
 | ---------------- | ------------------------------------------------------------------ | ------------------- |
 | `forgejo`        | Git forge hosting this repository; CloudNativePG and Valkey        | `git`, public       |
 | `kritika`        | AI code review for Forgejo pull requests; review runners in gVisor | `kritika`, internal |
+| `niks3`          | Nix binary cache for the NixOS hosts; CloudNativePG, S3 bucket     | `niks3`, internal   |
 
 Forgejo came back from the NixOS host `forge` with its database and repositories; Git SSH
 reaches it through public-edge. Forgejo signs in through Pocket ID (`forgejo`
 client, groups `forgejo-admins` and `forgejo-users`). The client's ID and secret are also kept in
 Forgejo's own database, in the `pocket-id` auth source; the client must not be recreated, so Flux
 never prunes it.
+
+`niks3` is the Nix binary cache (`nix-config` CI pushes the desktop system's build outputs; the NixOS hosts
+read from it). Objects live in the `niks3-cache` bucket on `nas` (`s3.greyrock.io`) with their own credentials
+(`kv/cluster/truenas-s3-nix-cache`); the bucket is private, so reads go through niks3's read proxy at
+`https://niks3.greyrock.io`, which needs no client credentials. Narinfos are signed with the key at
+`kv/cluster/niks3-signing-key` (public key `nix-cache-1:m/5YtOVRteRxabEaud00zjL6Te1XC3NoQI1Gl0Ke1iI=`); pushing
+uses the API token at `kv/cluster/niks3-api-token`. Its CloudNativePG database tracks which objects belong to
+which store path for garbage collection (daily at 03:00, objects older than 30 days). The first deployment needs
+the database seeded once (`just k8s seed-cnpg dev niks3`) before the Kustomization is merged.
 
 The Forgejo Actions runner lives in its own namespace, `forgejo-runner`
 ([README](../kubernetes/apps/forgejo-runner/README.md)).

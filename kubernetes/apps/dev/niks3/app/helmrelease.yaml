@@ -1,0 +1,39 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: niks3
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: niks3
+  interval: 30m
+  values:
+    auth:
+      existingSecret: niks3-auth
+    cacheURL: https://niks3.greyrock.io
+    database:
+      existingSecret: niks3-postgres-app
+    deploymentAnnotations:
+      reloader.stakater.com/auto: "true"
+    metrics:
+      serviceMonitor:
+        enabled: true
+    readProxy:
+      enabled: true
+    resources:
+      limits:
+        memory: 256Mi
+      requests:
+        cpu: 10m
+    s3:
+      bucket: niks3-cache
+      bucketLookup: path
+      endpoint: s3.greyrock.io
+      existingSecret: niks3-s3
+      region: us-east-1
+    signing:
+      existingSecret: niks3-signing
+      keys:
+        - nix-cache-1

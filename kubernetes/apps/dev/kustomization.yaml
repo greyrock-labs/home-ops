@@ -10,3 +10,4 @@ components:
 resources:
   - ./forgejo/ks.yaml
   - ./kritika/ks.yaml
+  - ./niks3/ks.yaml

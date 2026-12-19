@@ -65,6 +65,9 @@ fix for a cluster that fails to recover.
 
 The R2 copy can lag TrueNAS by up to a day.
 
+The `niks3-cache` bucket (the Nix binary cache) is deliberately not mirrored: it holds rebuildable build
+outputs, and losing it only costs a rebuild. Its CloudNativePG database is backed up like any other.
+
 ## Outside the cluster
 
 | Data                            | Backup                                                                                                                                                |
