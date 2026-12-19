@@ -43,7 +43,10 @@ sandbox for hostile code or a move to dedicated compute.
   3000. Controller/cache endpoint selectors remain namespace-local because both
   sides move together. Model egress targets Agent Gateway (`ai`, TCP 8080); Konflate
   (`flux-system`, TCP 8080), external Envoy (`network`), and Internet HTTP/HTTPS
-  remain allowed. Clusterwide DNS egress still applies. The job's `block-all`
+  remain allowed. The niks3 Nix binary cache (`dev`, TCP 5751, by its in-cluster Service
+  `niks3.dev.svc.cluster.local`, because `niks3.greyrock.io` is behind the internal gateway
+  jobs cannot reach) and the NAS S3 endpoint (`10.1.25.21`, TCP 443, for the presigned URLs niks3 hands
+  out when a job pushes) are allowed too, so `nix-config` CI can read and fill the cache. Clusterwide DNS egress still applies. The job's `block-all`
   label excludes the broad default-egress policy; Cilium's clusterwide policy
   repository implements policies additively, so the empty egress rule contributes
   no allow and the endpoint remains default-denied except for matching allow

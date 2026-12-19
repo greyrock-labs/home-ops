@@ -54,6 +54,22 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
             gateway.networking.k8s.io/gateway-name: envoy-external
+    - # niks3 binary cache, reached by its in-cluster Service (niks3.greyrock.io is behind the internal gateway)
+      toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: niks3
+            k8s:io.kubernetes.pod.namespace: dev
+      toPorts:
+        - ports:
+            - protocol: TCP
+              port: "5751"
+    - # NAS S3: niks3 hands jobs presigned URLs on s3.greyrock.io to upload cache objects
+      toCIDR:
+        - 10.1.25.21/32
+      toPorts:
+        - ports:
+            - protocol: TCP
+              port: "443"
     - # Internet egress
       toCIDRSet:
         # Internet egress
