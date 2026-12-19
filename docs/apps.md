@@ -50,7 +50,9 @@ read from it). Objects live in the `niks3-cache` bucket on `nas` (`s3.greyrock.i
 (`kv/cluster/truenas-s3-nix-cache`); the bucket is private, so reads go through niks3's read proxy at
 `https://niks3.greyrock.io`, which needs no client credentials. Narinfos are signed with the key at
 `kv/cluster/niks3-signing-key` (public key `nix-cache-1:m/5YtOVRteRxabEaud00zjL6Te1XC3NoQI1Gl0Ke1iI=`); pushing
-uses the API token at `kv/cluster/niks3-api-token`. Its CloudNativePG database tracks which objects belong to
+the server's own API token is at `kv/cluster/niks3-api-token`. CI jobs in `greyrock-labs/nix-config` push with a
+short-lived Forgejo Actions OIDC token (issuer `https://git.greyrock.io/api/actions`, scope `write` only), so no
+stored credential is involved. Its CloudNativePG database tracks which objects belong to
 which store path for garbage collection (daily at 03:00, objects older than 30 days). The first deployment needs
 the database seeded once (`just k8s seed-cnpg dev niks3`) before the Kustomization is merged.
 

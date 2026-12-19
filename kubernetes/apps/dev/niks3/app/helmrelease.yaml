@@ -12,6 +12,17 @@ spec:
   values:
     auth:
       existingSecret: niks3-auth
+      oidcProviders:
+        forgejo:
+          audience: https://niks3.greyrock.io
+          bound_claims:
+            repository:
+              - greyrock-labs/nix-config
+            repository_owner:
+              - greyrock-labs
+          issuer: https://git.greyrock.io/api/actions
+          scopes:
+            - write
     cacheURL: https://niks3.greyrock.io
     database:
       existingSecret: niks3-postgres-app
