@@ -79,7 +79,7 @@ sandbox for hostile code or a move to dedicated compute.
 - **Storage, capacity, and scheduling:** the runner's `/data` (including its
   cache) uses a 50Gi PVC on the node-local `miroir-local` class and
   persists across runner pod replacements; `/tmp` remains `emptyDir`. Each
-  DinD job gets a separate 25Gi generic ephemeral PVC for `/var/lib/docker`,
+  DinD job gets a separate 50Gi generic ephemeral PVC for `/var/lib/docker`,
   which Kubernetes removes with the job pod. Renovate uses a 10Gi claim on the
   same class for each per-run scratch volume. These volumes are node-local and
   unreplicated; their contents are disposable. Workflow job pods (both
