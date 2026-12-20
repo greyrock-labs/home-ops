@@ -47,6 +47,7 @@ spec:
                 - ubuntu-26.04:k8s:///config/podspec-default.yaml
                 - default:k8s:///config/podspec-default.yaml
                 - docker:k8s:///config/podspec-dind.yaml
+                - nix:k8s:///config/podspec-nix.yaml
               timeout: 3h
               shutdown_timeout: 3m
           podspec-default.yaml: |-
@@ -143,7 +144,83 @@ spec:
                         - ReadWriteOnce
                       resources:
                         requests:
-                          storage: 50Gi
+                          storage: 25Gi
+                      storageClassName: miroir-local
+              - name: docker-certs
+                emptyDir: {}
+          podspec-nix.yaml: |-
+            automountServiceAccountToken: false
+            initContainers:
+              - name: dind
+                image: docker:29-dind
+                securityContext:
+                  privileged: true
+                restartPolicy: Always
+                env:
+                  - name: DOCKER_TLS_CERTDIR
+                    value: /certs
+                resources:
+                  requests:
+                    cpu: "4"
+                    memory: 8Gi
+                  limits:
+                    cpu: "12"
+                    memory: 40Gi
+                volumeMounts:
+                  - name: docker-storage
+                    mountPath: /var/lib/docker
+                  - name: docker-certs
+                    mountPath: /certs
+                startupProbe:
+                  exec:
+                    command:
+                      - sh
+                      - -c
+                      - docker --tlsverify --tlscacert=/certs/client/ca.pem --tlscert=/certs/client/cert.pem --tlskey=/certs/client/key.pem -H tcp://localhost:2376 info
+                  initialDelaySeconds: 5
+                  periodSeconds: 1
+                  failureThreshold: 30
+            containers:
+              - env:
+                  - name: DEBIAN_FRONTEND
+                    value: noninteractive
+                  - name: DOCKER_HOST
+                    value: tcp://localhost:2376
+                  - name: DOCKER_TLS_VERIFY
+                    value: "1"
+                  - name: DOCKER_CERT_PATH
+                    value: /certs/client
+                image: ghcr.io/bjw-s-labs/forgejo-runner:ubuntu-26.04@sha256:a001806019a7a9bf8124adc2c803f025caa3f8fc0ec595167c128ffd57949d01
+                imagePullPolicy: IfNotPresent
+                name: main
+                resources:
+                  limits:
+                    memory: 4Gi
+                  requests:
+                    cpu: 100m
+                    memory: 256Mi
+                volumeMounts:
+                  - name: docker-certs
+                    mountPath: /certs
+                    readOnly: true
+            nodeSelector:
+              greyrock.io/workload: ci
+            restartPolicy: Never
+            tolerations:
+              - effect: NoSchedule
+                key: greyrock.io/workload
+                operator: Equal
+                value: ci
+            volumes:
+              - name: docker-storage
+                ephemeral:
+                  volumeClaimTemplate:
+                    spec:
+                      accessModes:
+                        - ReadWriteOnce
+                      resources:
+                        requests:
+                          storage: 80Gi
                       storageClassName: miroir-local
               - name: docker-certs
                 emptyDir: {}
