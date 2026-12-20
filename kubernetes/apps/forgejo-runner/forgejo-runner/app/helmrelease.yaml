@@ -156,6 +156,21 @@ spec:
                 securityContext:
                   privileged: true
                 restartPolicy: Always
+                # Put dockerd's containers under this container's own cgroup, so the
+                # limits below bound the build. By default they land in a host-root
+                # `docker` cgroup beside the pod and escape every pod limit.
+                command:
+                  - sh
+                  - -c
+                args:
+                  - |
+                    set -e
+                    cg=$(cut -d: -f3 /proc/self/cgroup)
+                    own=/sys/fs/cgroup$cg
+                    mkdir -p "$own/dind"
+                    for pid in $(cat "$own/cgroup.procs"); do echo "$pid" > "$own/dind/cgroup.procs" 2>/dev/null || true; done
+                    echo "+memory +cpu" > "$own/cgroup.subtree_control"
+                    exec dockerd-entrypoint.sh --cgroup-parent="$cg"
                 env:
                   - name: DOCKER_TLS_CERTDIR
                     value: /certs

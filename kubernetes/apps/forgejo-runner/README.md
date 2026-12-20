@@ -106,10 +106,13 @@ sandbox for hostile code or a move to dedicated compute.
   #20 measured 40 GiB used on its job volume, ~38 GiB anonymous memory across 16
   parallel `cc1plus` processes and the whole node's CPU. The podspec gives the
   job an 80Gi volume, the sidecar 40Gi memory and 12 CPUs (requests 4 CPUs and
-  8Gi) and the job container 4Gi. These limits do not yet contain the build:
-  the nested build container lands in a host-root `docker` cgroup beside the
-  pod (`HostConfig.Memory` is 0), so only the nix workflow's `--cores` cap
-  bounds it. Only one Nix job should run at a time: the
+  8Gi) and the job container 4Gi. The sidecar starts dockerd with
+  `--cgroup-parent` set to its own cgroup (it first moves its processes into a
+  `dind` leaf and enables the memory and cpu controllers), so the nested build
+  container is bounded by the 40Gi and 12 CPU limits; an over-limit build kills
+  the job pod (OOMKilled) instead of starving the node. Without that, the
+  nested container lands in a host-root `docker` cgroup beside the pod and
+  escapes every pod limit. Only one Nix job should run at a time: the
   workflow sets a constant `concurrency.group` with `cancel-in-progress: false`,
   which Forgejo applies repository-wide across all workflows and PRs and queues
   rather than cancels (best effort). The runner has no per-label capacity. The
