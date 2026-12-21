@@ -93,8 +93,8 @@ public-edge and fluxer read their secrets from OpenBao through their own AppRole
 [docker/resolver-01/README.md](../docker/resolver-01/README.md#doco-cd-and-openbao),
 [docker/resolver-02/README.md](../docker/resolver-02/README.md#doco-cd-and-openbao),
 [docker/public-edge/README.md](../docker/public-edge/README.md#doco-cd-and-openbao),
-[docker/fluxer/README.md](../docker/fluxer/README.md#doco-cd-and-openbao)); no doco-cd reads
-1Password. tailscale-exit-01's stacks read no secrets, so its doco-cd has no secret provider.
+[docker/fluxer/README.md](../docker/fluxer/README.md#doco-cd-and-openbao)).
+tailscale-exit-01's stacks read no secrets, so its doco-cd has no secret provider.
 
 ### Hosts (`ansible/`)
 

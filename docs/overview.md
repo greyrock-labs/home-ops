@@ -81,9 +81,9 @@ required on `main` but fails below 5 on Renovate's pull requests only. Details:
   Details: [Restoring from R2](backups/restore-from-r2.md).
 - **Secrets** live in OpenBao on the NAS ([scripts/openbao/README.md](../scripts/openbao/README.md)).
   External Secrets in the cluster, doco-cd on the Docker hosts, the Talos templates, the Ansible
-  playbooks and the agents read OpenBao; nothing automated reads 1Password, which keeps only
-  OpenBao's break-glass material (its seal files, the owner's fallback login and the R2 keys and
-  age key its restore needs).
+  playbooks and the agents read OpenBao. OpenBao's own break-glass material (its seal files, the
+  owner's fallback login and the R2 keys and age key its restore needs) is kept outside it, in the
+  owner's 1Password.
 
 ## Where to look when something is wrong
 

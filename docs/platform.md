@@ -162,7 +162,7 @@ Secrets (`external-secrets/`) reads OpenBao's `kv/` on the NAS through the `Clus
 `openbao` (`external-secrets/openbao/`, Kubernetes auth, role `external-secrets`), at
 `cluster/<path>` with the key as `property`.
 PushSecrets write `kv/cluster-push/` through
-the same store. 1Password Connect is gone; nothing in the cluster reads 1Password.
+the same store.
 
 ## Storage
 

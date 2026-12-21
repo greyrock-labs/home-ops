@@ -261,7 +261,7 @@ on its own and the NAS unseals through it, with nothing outside the house involv
 - **Stack:** `09-openbao-unseal/openbao-unseal.yaml` and `config.hcl`. It is deployed by its
   own document (`name: openbao-unseal`) in `.doco-cd.yaml`; the compose file's name is not a
   default one, so auto-discovery skips the directory and the stack inherits none of the
-  base document's external secrets. It reads nothing from 1Password or OpenBao at deploy time.
+  base document's external secrets. It reads nothing from OpenBao at deploy time.
 - **Network:** host networking, like Technitium and Kea, so firewalld's public zone applies
   (a port Docker publishes would be open to everyone). The API listens with TLS on
   `10.1.20.23:8200`, admitted only from the NAS (`10.1.20.12`, its VLAN 20 address); the
@@ -349,8 +349,8 @@ below lists what differs for dns-01.
 Before you start, create a new Google Trust Services EAB key (the account it binds to is lost
 with Traefik's data volume), with the command in
 [ansible/dns-upstream/README.md](../../ansible/dns-upstream/README.md#reinstall) and `<host>`
-set to `dns-02`, but store it in OpenBao, which the host reads ("doco-cd and OpenBao"), instead
-of 1Password (fish, with your OpenBao login; the values go over stdin):
+set to `dns-02`. It stores the key in OpenBao, which the host reads ("doco-cd and OpenBao")
+(fish, with your OpenBao login; the values go over stdin):
 
 ```sh
 set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and echo $j | jq -e '{kid: .keyId, hmac: .b64MacKey}' | env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv put -mount=kv hosts/dns-02/google-trust-services-eab - >/dev/null; set -e j

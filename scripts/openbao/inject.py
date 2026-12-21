@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Replace `kv:kv:<path>:<key>` references in stdin with values from OpenBao; write stdout.
 
-The OpenBao counterpart of `op inject` for rendering the Talos templates, run by .justfile's
-`template` recipe: `minijinja-cli <template> | scripts/openbao/inject.py`. The
+Renders the Talos templates, run by .justfile's `template` recipe: `minijinja-cli <template> | scripts/openbao/inject.py`. The
 reference format is doco-cd's (README.md, "Layout in OpenBao"), optionally with a namespace,
 `kv:<namespace>:kv:<path>:<key>`. A reference ends at whitespace, a quote or the end of the line.
 Each distinct path is read once. A missing path or key fails the whole run, and nothing is

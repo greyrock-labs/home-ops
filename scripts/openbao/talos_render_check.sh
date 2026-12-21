@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 # Compare every Talos node's render at a base git ref with its render in the working tree.
 #
-# The move to OpenBao ran it with BASE 9cf47ffb, the last commit rendering through `op inject`
-# (1Password unlocked), against the working tree rendering through scripts/openbao/inject.py (an
-# OpenBao token with kv/admin/talos); with a later BASE both sides render through OpenBao. Each
+# Both sides render through scripts/openbao/inject.py (an OpenBao token with kv/admin/talos). Each
 # render goes from `just talos render-config` straight into a hash; nothing is written to disk or
 # printed but the node, the render's size, how many references were left unresolved and the
 # verdict. It fails if the two trees have different nodes or any render fails.
@@ -12,7 +10,7 @@
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
-    echo "usage: $0 BASE (a git ref; 9cf47ffb is the last one rendering through op inject)" >&2
+    echo "usage: $0 BASE (a git ref)" >&2
     exit 2
 fi
 base="$1"
@@ -38,9 +36,9 @@ fi
 
 # size, unresolved references, sha256 of stdin; the hash stays inside this script.
 digest() {
-    python3 -c 'import hashlib, sys
+    python3 -c 'import hashlib, re, sys
 t = sys.stdin.buffer.read()
-print(len(t), t.count(b"op://") + t.count(b"kv:kv:"), hashlib.sha256(t).hexdigest())'
+print(len(t), len(re.findall(rb"kv:(?:[^:\s]+:)?kv:", t)), hashlib.sha256(t).hexdigest())'
 }
 
 status=0

@@ -4,7 +4,7 @@
 Each host reads kv/hosts/<host>/* and, path by path, every other kv/ path its .doco-cd.yaml
 references (kv/shared/, kv/cluster/, kv/cluster-push/): README.md, "Auth and policies".
 References are `kv:kv:<path>:<key>`. A reference to another host's prefix, kv/admin/ or
-kv/ansible/ is refused, and so is an `op://` reference (every host moved off 1Password).
+kv/ansible/ is refused.
 
 doco-cd reads a value with a KV v2 get (GET kv/data/<path>), so `read` on data/ is all a host
 needs; its token renews itself through the default policy.

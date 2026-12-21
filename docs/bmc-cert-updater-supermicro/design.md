@@ -20,7 +20,7 @@ Replace each BMC's self-signed cert with the cluster's existing `*.internal.grey
 
 ## Architecture
 
-A Flux app `kubernetes/apps/network/bmc-cert-updater-supermicro/` parallel to `bmc-cert-updater-asrock`. Same `network` namespace, same upstream cert secret, separate script and network policy for fault isolation. The cert Secret `internal-greyrock-io-tls` (owned by the `internal-greyrock-io-cert` Kustomization) is mounted read-only. The 1Password item `Cert Updater` is shared with the other cert updaters; this app slices out the fields it needs.
+A Flux app `kubernetes/apps/network/bmc-cert-updater-supermicro/` parallel to `bmc-cert-updater-asrock`. Same `network` namespace, same upstream cert secret, separate script and network policy for fault isolation. The cert Secret `internal-greyrock-io-tls` (owned by the `internal-greyrock-io-cert` Kustomization) is mounted read-only. The OpenBao path `cluster/cert-updater` is shared with the other cert updaters; this app slices out the fields it needs.
 
 ## Components
 

@@ -1,8 +1,8 @@
 # OpenBao tooling
 
 OpenBao on the NAS holds every secret the machines read: External Secrets in the cluster, doco-cd
-on the Docker hosts, the Talos templates, the Ansible playbooks and the agents. 1Password keeps
-only OpenBao's break-glass material. This README has the design and the scripts. The unlocker runs on dns-01
+on the Docker hosts, the Talos templates, the Ansible playbooks and the agents. OpenBao's own
+break-glass material is kept outside it, in the owner's 1Password. This README has the design and the scripts. The unlocker runs on dns-01
 ([docker/dns-01/README.md](../../docker/dns-01/README.md#openbao-unlocker)), the main OpenBao on
 the NAS ([docker/nas/README.md](../../docker/nas/README.md#openbao)).
 
@@ -16,7 +16,7 @@ the NAS ([docker/nas/README.md](../../docker/nas/README.md#openbao)).
 | `nas-owner-login.sh` | the owner's workstation | the owner policy, OIDC through Pocket ID and userpass on the NAS OpenBao; then revokes the root token |
 | `host_policies.py` | the workstation, CI | generates `policies/host-<host>.hcl` from each host's `.doco-cd.yaml` |
 | `apply.py` | the owner's workstation | applies the `kv/` mount, `policies/` and `roles/` to the NAS OpenBao; `plan` shows the changes first |
-| `inject.py` | the owner's workstation | the `op inject` of the Talos templates: replaces `kv:kv:<path>:<key>` with values from OpenBao |
+| `inject.py` | the owner's workstation | renders the Talos templates: replaces `kv:kv:<path>:<key>` with values from OpenBao |
 
 None of them prints key material or a secret value. Everything they make that is secret goes only into the
 `OpenBao` vault in the owner's 1Password, which no service account can read, never into the
@@ -349,7 +349,7 @@ Policies, in `policies/`, one per consumer; the file name is the policy name:
 A host policy must follow its `.doco-cd.yaml`: after changing a host's `external_secrets`, run
 `scripts/openbao/host_policies.py` and commit the result; `host_policies.py --check` fails while
 a policy is stale (the `Lint` workflow runs it), and refuses a reference to another host's
-prefix, `kv/admin/`, `kv/ansible/` or any `op://` reference.
+prefix, `kv/admin/` or `kv/ansible/`.
 
 Roles, in `roles/<method>/<name>.json`, each the body written to `auth/<method>/role/<name>`:
 
@@ -421,6 +421,4 @@ The Talos values are in `kv/admin/talos`, which only the owner's login reads: lo
 
 `talos_render_check.sh BASE` renders every node at a git ref and in the working tree and compares
 the two by hash; it prints only each node's size, unresolved references and verdict, and fails
-if the two trees have different nodes or a render fails. Stage 8 used it with BASE `9cf47ffb`,
-the last commit rendering through `op inject`, to prove the move changed no render; with a
-later BASE it compares two OpenBao renders.
+if the two trees have different nodes or a render fails.

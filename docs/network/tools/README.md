@@ -25,7 +25,7 @@ so a rebuilt device comes out the same as the running one. None of them emit sec
   Unimus's job: it backs up every switch and the router (export with secrets, every version,
   diffs) into its PostgreSQL database; import an export on a no-defaults router on the same
   RouterOS version. An export lacks local user passwords, certificates and SSH host keys; no
-  binary backup is kept (the 2026-11-21 pair in 1Password was deleted on 2026-12-17). `gen_office_gw.py` generates the router's build import
+  binary backup is kept. `gen_office_gw.py` generates the router's build import
   (`gen_office_gw.py <out-main.rsc> <out-stage4-ipv6.rsc>`); it is not needed for a restore.
 
 Generated output goes outside the repo; it is reproducible from these scripts.
