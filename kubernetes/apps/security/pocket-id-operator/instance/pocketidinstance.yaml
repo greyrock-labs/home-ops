@@ -25,6 +25,19 @@ spec:
         key: encryption-key
   fileBackend: database
   image: ghcr.io/pocket-id/pocket-id:v3.3.0
+  # The branding ConfigMap (branding/), mounted for spec.ui.assets.
+  persistence:
+    enabled: false
+    extraVolumeMounts:
+      - name: branding
+        mountPath: /app/branding
+        readOnly: true
+  podTemplate:
+    spec:
+      volumes:
+        - name: branding
+          configMap:
+            name: pocket-id-branding
   resources:
     requests:
       cpu: 10m
@@ -50,6 +63,19 @@ spec:
     tls: tls
     user: api_token
   timezone: America/New_York
+  # File paths lock the images in the admin UI; change them in branding/.
+  ui:
+    assets:
+      backgroundImage:
+        filePath: /app/branding/background.svg
+      emailLogo:
+        filePath: /app/branding/email-logo.png
+      favicon:
+        filePath: /app/branding/favicon.svg
+      logoDark:
+        filePath: /app/branding/logo-dark.svg
+      logoLight:
+        filePath: /app/branding/logo-light.svg
   userManagement:
     allowUserSignups: disabled
   versionCheckDisabled: true
