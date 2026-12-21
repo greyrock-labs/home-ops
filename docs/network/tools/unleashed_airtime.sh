@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Read-only: 2.4 GHz (wifi0) channel and airtime from every Unleashed AP at once.
 # usage: UL_USER=... UL_PASS=... unleashed_airtime.sh [radio]   (radio: wifi0 2.4 GHz, wifi1 5 GHz, wifi2 6 GHz)
-# Credentials: 1Password item "Ruckus Unleashed" (Infrastructure vault). Needs expect.
+# Credentials: the admin login in the owner's 1Password item "Ruckus Unleashed". Needs expect.
 # The current master answers SSH with the controller CLI, so it is read through ap-mode.
 set -euo pipefail
 radio="${1:-wifi0}"

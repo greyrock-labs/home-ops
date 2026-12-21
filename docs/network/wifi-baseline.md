@@ -85,7 +85,8 @@ does not touch comments.
 ## CLI
 
 `ssh unleashed.internal.greyrock.io` answers with its own `Please login:` prompt; the
-username and password are in the 1Password item "Ruckus Unleashed" (Infrastructure vault). Key
+username and password are the admin login in the owner's 1Password item "Ruckus Unleashed", the
+same login as the web interface; agents have no access to it. Key
 auth does not work.
 `enable` needs no further password. Read-only commands worth knowing:
 

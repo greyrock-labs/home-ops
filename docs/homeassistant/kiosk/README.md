@@ -9,7 +9,7 @@ Edge.
   - `todd`: administrator, for maintenance
   - `kiosk`: standard user, the one that auto-signs in. A standard user limits what anyone
     who gets out of the browser can do.
-  - The `kiosk` password is in 1Password.
+  - The `kiosk` password is in the owner's 1Password item "Kiosk".
 - Loads `https://home.internal.greyrock.io`
 
 ## How it starts

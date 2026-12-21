@@ -49,7 +49,7 @@ python3 unleashed_rename.py ~/Downloads/dhcp-reservations-2026-11-19.csv [--fall
 `unleashed_airtime.sh` prints every AP's channel and channel use (total, busy, own tx and rx)
 for one radio, reading each AP's own CLI in parallel; the master is read through `ap-mode`.
 It is read-only and needs `expect` plus the Unleashed login in `UL_USER` / `UL_PASS`
-(1Password item "Ruckus Unleashed", Infrastructure vault). See
+(the admin login in the owner's 1Password item "Ruckus Unleashed"; agents have no access). See
 [wifi-baseline.md](../wifi-baseline.md) for what the numbers meant during the 2026-11 2.4 GHz
 work.
 
