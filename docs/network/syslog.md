@@ -3,7 +3,8 @@
 Network gear logs to VictoriaLogs over UDP syslog at `10.1.25.44:514`, a Cilium
 LoadBalancer in front of the `syslog-udp` listener on `:5140`
 (`kubernetes/apps/observability/victoria-logs/`). Every record carries
-`log_source=syslog`.
+`log_source=syslog`. The server's `CiliumNetworkPolicy` admits syslog only from
+`10.0.0.0/8`; a sender outside that range is dropped silently.
 
 Senders: the RB5009 and all three CRS309s directly, the Unleashed APs, and the six ICX by
 way of Unleashed (its syslog server setting points at `10.1.25.44`).

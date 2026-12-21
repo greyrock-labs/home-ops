@@ -19,6 +19,8 @@ spec:
             - port: "8000"
               protocol: TCP
   egress:
+    # The Grafana operator labels its pods with "app: <instance name>",
+    # not app.kubernetes.io/name.
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: observability

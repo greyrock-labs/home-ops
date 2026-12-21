@@ -6,3 +6,4 @@ resources:
   - ./grafana.yaml
   - ./grafanaserviceaccount.yaml
   - ./oidcclient.yaml
+  - ./ciliumnetworkpolicy-grafana.yaml
