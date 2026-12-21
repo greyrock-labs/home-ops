@@ -6,6 +6,7 @@ metadata:
 spec:
   match:
     model: mistral/small-4
+  visibility: Internal
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
@@ -16,7 +17,8 @@ spec:
       secretRef:
         name: agentgateway-mistral
     transformations:
-      - expression: '"mistral-small-2603"'
+      - expression: >-
+          "mistral-small-2603" + llmRequest.model.stripPrefix("mistral/small-4")
         field: model
       - expression: '!has(llmRequest.reasoning_effort) || llmRequest.reasoning_effort == "none" ? "none" : "high"'
         field: reasoning_effort

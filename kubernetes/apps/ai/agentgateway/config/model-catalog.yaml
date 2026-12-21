@@ -1,0 +1,68 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agentgateway-model-catalog
+data:
+  catalog.json: |
+    {
+      "providers": {
+        "mistral": {
+          "models": {
+            "mistral-large-4-0": {
+              "name": "Mistral Large 4",
+              "released": "2026-10-05",
+              "rates": {
+                "input": "0.7",
+                "output": "2.1",
+                "cacheRead": "0.07"
+              },
+              "limits": {
+                "context": 1048576,
+                "output": 262144
+              },
+              "modalities": {
+                "input": ["text", "image", "pdf"],
+                "output": ["text"]
+              },
+              "endpoints": ["/chat/completions"],
+              "capabilities": {
+                "reasoning": true,
+                "structuredOutput": true,
+                "toolCall": true,
+                "temperature": true
+              },
+              "reasoning": {
+                "effort": ["low", "medium", "high"]
+              }
+            },
+            "mistral-small-2603": {
+              "endpoints": ["/chat/completions"]
+            }
+          }
+        },
+        "openai": {
+          "models": {
+            "gpt-6.3-astra": {
+              "name": "GPT-6.3 Astra",
+              "limits": {
+                "context": 1050000,
+                "input": 922000,
+                "output": 128000
+              },
+              "modalities": {
+                "input": ["text", "image", "audio"],
+                "output": ["text"]
+              },
+              "capabilities": {
+                "reasoning": true,
+                "structuredOutput": true,
+                "toolCall": true
+              },
+              "reasoning": {
+                "effort": ["low", "medium", "high", "xhigh", "max"]
+              }
+            }
+          }
+        }
+      }
+    }

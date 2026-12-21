@@ -29,7 +29,7 @@ spec:
     monitoring:
       enabled: true
       grafanaDashboard:
-        enabled: false
+        enabled: true
       serviceMonitor:
         enabled: false
     resources:
