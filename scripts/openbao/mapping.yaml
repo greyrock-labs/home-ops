@@ -514,7 +514,6 @@ items:
   - ExternalSecret network/kopiur-nas
   - ExternalSecret security/kopiur-nas
   - ExternalSecret selfhosted/kopiur-nas
-  - ExternalSecret system/kopia
   - ExternalSecret system/kopiur-nas
 - op: Kubernetes/Kritika (admin)
   fields:
@@ -674,7 +673,6 @@ items:
   - ExternalSecret network/kopiur-nas
   - ExternalSecret security/kopiur-nas
   - ExternalSecret selfhosted/kopiur-nas
-  - ExternalSecret system/kopia
   - ExternalSecret system/kopiur-nas
 - op: Kubernetes/Unleashed - netbox-inbound
   fields:
