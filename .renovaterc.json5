@@ -18,4 +18,15 @@
   "docker-compose": {
     managerFilePatterns: ["/^docker/[^/]+/[^/]+/openbao[^/]*\\.ya?ml$/"],
   },
+  customManagers: [
+    {
+      description: "Process tool versions pinned in .kritika.yaml",
+      customType: "regex",
+      managerFilePatterns: ["/^\\.kritika\\.yaml$/"],
+      matchStrings: [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>\\S+))?\\n\\s*\"?(?:aqua|packslip):[^\"\\s]+\"?:[ \\t]*\"?(?<currentValue>[^\"\\s]+)\"?"
+      ],
+      versioningTemplate: "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}"
+    }
+  ],
 }

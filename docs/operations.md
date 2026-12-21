@@ -30,8 +30,10 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
    - **konflate** (`kubernetes/apps/flux-system/konflate/`) renders the Flux tree for the PR,
      posts a status check and a comment with the rendered diff, and verifies images.
    - **kritika** (`kubernetes/apps/dev/kritika/`) posts an AI code review. `.kritika.yaml` gives
-     it `AGENTS.md` as context and `.agents/instructions/pr-review.instructions.md` as a rule; it
-     also picks up the rule files in `.agents/rules/` and the skills in `.agents/skills/`. It reads
+     it `AGENTS.md` and `.agents/instructions/pr-review.instructions.md` as context, loads the
+     `renovate-review` skill into every review, and gives its runners `flate` and `crane` (pinned
+     there, bumped by Renovate); it also picks up the rule files in `.agents/rules/` and the other skills in
+     `.agents/skills/`. It reads
      these from `main`, so a change to them applies from the next pull request on. It scores
      every PR from 0 to 5. `Kritika / Review` fails below 5 on Renovate's PRs only; on any other
      PR the score and findings are advice and the check passes. A finding that does not apply is
