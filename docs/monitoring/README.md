@@ -28,6 +28,10 @@ Sources:
 - **Hosts on the LAN:** node-exporter and smartctl-exporter on `nas`, `dns-01`, `dns-02`,
   and `tailscale-exit-01`, deployed by their `exporters` stacks and scraped through
   `kube-prometheus-stack/app/scrapeconfigs/`.
+- **NixOS desktops:** comin's exporter (port 4243) on `todds-desktop.internal.greyrock.io` and
+  `todds-workstation.internal.greyrock.io`, the deployment status of
+  [nix-config](https://git.greyrock.io/greyrock-labs/nix-config); see
+  [alerting](alerting.md#cluster-prometheus-and-alertmanager).
 - **Probes:** blackbox-exporter (`observability/blackbox-exporter/`) pings and checks devices
   that don't export metrics: the NAS, Home Assistant, the NTP servers, the printer. It also
   checks DNS: `dns_home` and `dns_home_public` against Technitium on `dns-01` and `dns-02`,

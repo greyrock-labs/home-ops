@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: comin-rules
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: comin.rules
+      rules:
+        # comin_deployment_info carries the last deployment's status (init, running, done, failed);
+        # an evaluation or build failure leaves the previous deployment in place, so it shows in
+        # comin_last_eval_failed and comin_last_build_failed instead. A sleeping or powered-off
+        # host has no fresh samples, so the expression is empty and the alert does not fire.
+        - alert: CominDeploymentFailed
+          annotations:
+            summary: comin on {{$labels.instance}} failed to evaluate, build or deploy nix-config (`comin status` on the host)
+          expr: |
+            comin_deployment_info{job="comin",status="failed"} == 1
+              or comin_last_eval_failed{job="comin"} == 1
+              or comin_last_build_failed{job="comin"} == 1
+          for: 15m
+          labels:
+            severity: warning

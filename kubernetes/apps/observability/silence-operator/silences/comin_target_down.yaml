@@ -1,0 +1,13 @@
+---
+# The NixOS desktops scraped by the comin job sleep and power off; a down target there is normal.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/observability.giantswarm.io/silence_v1alpha2.json
+apiVersion: observability.giantswarm.io/v1alpha2
+kind: Silence
+metadata:
+  name: comin-target-down
+spec:
+  matchers:
+    - name: alertname
+      value: TargetDown
+    - name: job
+      value: comin
