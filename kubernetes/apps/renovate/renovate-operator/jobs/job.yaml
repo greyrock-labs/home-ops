@@ -28,7 +28,7 @@ spec:
             "allowInternal": true
           }
         ]
-  image: ghcr.io/renovatebot/renovate:45.45.2
+  image: ghcr.io/renovatebot/renovate:45.45.3
   nodeSelector:
     greyrock.io/workload: ci
   parallelism: 5
