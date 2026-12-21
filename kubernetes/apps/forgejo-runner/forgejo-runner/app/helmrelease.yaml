@@ -103,8 +103,7 @@ spec:
                       - docker --tlsverify --tlscacert=/certs/client/ca.pem --tlscert=/certs/client/cert.pem --tlskey=/certs/client/key.pem -H tcp://localhost:2376 info
                   initialDelaySeconds: 5
                   periodSeconds: 1
-                  # Lets the sidecar wait on the lock above for up to 10 minutes.
-                  failureThreshold: 600
+                  failureThreshold: 30
             containers:
               - env:
                   - name: DEBIAN_FRONTEND
@@ -199,7 +198,8 @@ spec:
                       - docker --tlsverify --tlscacert=/certs/client/ca.pem --tlscert=/certs/client/cert.pem --tlskey=/certs/client/key.pem -H tcp://localhost:2376 info
                   initialDelaySeconds: 5
                   periodSeconds: 1
-                  failureThreshold: 30
+                  # Lets the sidecar wait on the lock above for up to 10 minutes.
+                  failureThreshold: 600
             containers:
               - env:
                   - name: DEBIAN_FRONTEND
