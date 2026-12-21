@@ -40,7 +40,7 @@ owned exclusively by the profile: declaring them in `/etc/hermes/config.yaml`
 causes every profile config save to strip them from the profile, even though
 their runtime readers cannot inherit the managed values.
 
-The AgentGateway runbook lists the model identifiers and the profile rollout for GPT and Mistral. Hermes may call only the virtual identifiers, such as `gpt/gpt-6-luna`; a concrete one such as `chatgpt/gpt-6-luna` gets 403. [Gateway model catalogue](../agentgateway/README.md#clients-and-rollout)
+The AgentGateway runbook lists model identifiers and profile rollout steps, including Mistral 5 Nano (`mistral/mistral-5-nano`) and Mistral 5 Flash (`mistral/mistral-5-flash`). [Gateway model catalogue](../agentgateway/README.md#clients-and-rollout)
 
 For each profile that needs Agent Gateway credentials and the shared toolkit, merge the
 following into `/opt/data/profiles/<name>/config.yaml` (or `/opt/data/config.yaml`
