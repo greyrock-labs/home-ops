@@ -83,9 +83,11 @@ OpenBao has to be unsealed first. Restoring data afterwards is covered in
   `block-all: "true"` for nothing else. Apps add their own `CiliumNetworkPolicy` for anything
   more specific.
 - **Ingress policy**: the observability workloads (Prometheus, Alertmanager, Grafana,
-  VictoriaLogs, the exporters, kromgo and Gatus) each have an ingress `CiliumNetworkPolicy`
-  that lists their callers. A new consumer of, say, the Prometheus or Alertmanager API is
-  dropped until it is added to that app's policy.
+  VictoriaLogs, the exporters, kromgo and Gatus) and Pocket ID each have an ingress
+  `CiliumNetworkPolicy` that lists their callers. A new consumer of, say, the Prometheus or
+  Alertmanager API is dropped until it is added to that app's policy. Pocket ID accepts only
+  `envoy-external` (`id.greyrock.io`) and its operator, so OIDC clients must use the hostname,
+  not the in-cluster service.
 - **Multus** (`network/multus/`) attaches a second interface on the Internal or Cameras VLAN
   (`multus/networks/`) for apps that must sit on it directly: Scrypted and Bambuddy.
 - **CoreDNS** (`kube-system/coredns/`) serves cluster DNS.
