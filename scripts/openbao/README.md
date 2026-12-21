@@ -14,11 +14,8 @@ the NAS ([docker/nas/README.md](../../docker/nas/README.md#openbao)).
 | `nas-init.sh` | the NAS, as root | initialises the NAS OpenBao and creates the snapshot job's token |
 | `nas-restore-check.sh` | the NAS, as root | restores a snapshot into a throwaway OpenBao that unseals through the unlocker |
 | `nas-owner-login.sh` | the owner's workstation | the owner policy, OIDC through Pocket ID and userpass on the NAS OpenBao; then revokes the root token |
-| `mapping.py` | the workstation | generates `mapping.yaml`: every 1Password value an automated consumer reads, and its `kv/` path and key |
 | `host_policies.py` | the workstation, CI | generates `policies/host-<host>.hcl` from each host's `.doco-cd.yaml` |
 | `apply.py` | the owner's workstation | applies the `kv/` mount, `policies/` and `roles/` to the NAS OpenBao; `plan` shows the changes first |
-| `copy_items.py` | the owner's workstation | copies each mapped 1Password item into `kv/`, nothing on disk; `verify` compares by hash |
-| `move_es.py` | the workstation | rewrites one namespace's ExternalSecrets from `onepassword-connect` to `openbao` by `mapping.yaml` (used for the move off 1Password Connect) |
 | `inject.py` | the owner's workstation | the `op inject` of the Talos templates: replaces `kv:kv:<path>:<key>` with values from OpenBao |
 
 None of them prints key material or a secret value. Everything they make that is secret goes only into the
@@ -64,7 +61,6 @@ One KV v2 mount, `kv/`, laid out by consumer, so each policy is a prefix. Item n
 
 References are `kv:<mount>:<path>:<key>` (doco-cd's format), so
 `kv:kv:hosts/dns-01/technitium-dexd:token`; a path may contain `/`, no part may contain `:`.
-`mapping.yaml` records where each copied 1Password value went ("Layout, policies and roles").
 
 **Restricted paths, `kv/admin/`:** no agent policy reads them. A credential goes here when it
 mints or changes other access, or is root over a whole system, and routine agent work never
@@ -81,7 +77,7 @@ is never in `kv/`; it lives only in the `OpenBao` break-glass vault ("Break-glas
 
 **PushSecret targets must be marked:** External Secrets refuses to overwrite an existing KV v2
 secret unless its `custom_metadata` has `managed-by=external-secrets`
-(`providers/v1/vault/client_push.go`). `copy_items.py` set it on every PushSecret target.
+(`providers/v1/vault/client_push.go`). Set it before a PushSecret takes over an existing path.
 
 **Versions and deletes:** `bao kv delete` is a soft delete (`bao kv undelete` restores it; a KV
 v2 delete without `-versions` marks only the latest version), and an overwritten value comes
@@ -338,27 +334,8 @@ reason.
 ## Layout, policies and roles
 
 `kv/` (KV v2, `max_versions=100`) is laid out by consumer ("Layout in OpenBao"): `hosts/<host>/`, `shared/`, `cluster/`, `cluster-push/`, `ansible/<host>/`,
-`workstation/` and `admin/`. `mapping.yaml` says where each 1Password value goes; it is
-generated, never edited by hand:
-
-```sh
-scripts/openbao/mapping.py
-```
-
-It reads the `kv:kv:<path>:<key>` references in `docker/*/.doco-cd.yaml` (their 1Password origin
-read back from the committed `mapping.yaml`, so the mapping stays as copied; an `op://` reference
-there is refused), the playbooks' reads (rendered for each inventory host: the
-`kv:kv:<path>:<key>` reference a task gives `inject.py` on stdin, read back the same way; an
-`op read` in a playbook is refused), `kubernetes/talos/*.j2`, the ExternalSecrets and PushSecrets as
-`flate build` renders them (HelmRelease values and components included; an ExternalSecret or
-PushSecret references the `openbao` store's `<path>` and a `property`, read back through the
-committed `mapping.yaml` the same way; a `onepassword-connect` reference is refused, since that
-store is gone), and a short list of workstation values in the script. It reads nothing from
-1Password.
-The rule that picks each path is in the script's docstring. Not mapped: the doco-cd
-service-account tokens and the Connect credential, deleted with their service accounts, the owner's SSH
-public key (committed as `ansible/todd.pub`), and any field no consumer reads (the backups' age private keys stay only in
-1Password: an OpenBao backup cannot depend on OpenBao).
+`workstation/` and `admin/`. The OpenBao backups' age private keys stay only in 1Password: an
+OpenBao backup cannot depend on OpenBao.
 
 Policies, in `policies/`, one per consumer; the file name is the policy name:
 
@@ -427,44 +404,6 @@ scripts/openbao/apply.py roles
 `apply.py` removes nothing: a live policy or role without a file is listed as kept, for the owner
 to delete by hand. It reads the token from `BAO_TOKEN` or `~/.vault-token` and `BAO_ADDR`
 (default `https://bao.greyrock.io`).
-
-## Copying values
-
-`copy_items.py` copies by `mapping.yaml`, one `op item get` per item (a file attachment costs one
-`op read` more), the item kept in memory and written to its paths over HTTPS:
-
-```sh
-scripts/openbao/copy_items.py plan
-scripts/openbao/copy_items.py copy
-scripts/openbao/copy_items.py verify
-```
-
-`copy` writes a path only if it does not exist yet; an existing path is compared by hash and a
-difference fails the run, never overwritten. The PushSecret targets
-(`external_secrets_targets`) get `custom_metadata` `managed-by=external-secrets` once written or
-found equal; a differing one stays unmarked, so External Secrets cannot replace it. Fields the
-mapping leaves out are named, labels only. It reads 1Password through the owner's own `op`,
-which authorizes once per shell while 1Password is unlocked and spends none of the service
-accounts' daily requests (a full run is about 116); `--op` names another CLI. Agents have no
-1Password access, so only the owner runs it.
-`--from '<item>'` resumes a stopped run. `verify` reads both sides again and compares by
-SHA-256; run it for a host's items before moving that host, since 1Password stays the source
-until then and `copy` never overwrites a value changed there since.
-
-## Moving ExternalSecrets
-
-`move_es.py <namespace>` rewrites the ExternalSecrets in `kubernetes/apps/<namespace>/` that
-use `onepassword-connect`, top-level ones and those in a HelmRelease's app-template values
-(`values.externalSecrets.<name>`): the store becomes `openbao`, an
-item title becomes `cluster/<path>` and the field the kv key from `mapping.yaml` (a missing
-`property` was the 1Password store's `password` and is written out, since the Vault provider
-returns the whole secret without one), and a `dataFrom.extract` key becomes `cluster/<path>`.
-It edits lines in place, so formatting and comments stay. It leaves an ExternalSecret that
-reads a PushSecret target (it moves with its PushSecret) or has a per-entry `sourceRef`, and
-names anything else that uses the store (PushSecrets) for a hand edit. It prints, as JSON, the
-ExternalSecrets moved with their target Secrets and the items to `verify`; `--dry-run` writes
-nothing. `mapping.py --check` afterwards proves every new reference resolves to the item it
-replaced.
 
 ## Rendering Talos
 

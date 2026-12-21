@@ -160,7 +160,7 @@ key exchange.
 Every app secret is an `ExternalSecret`; values never appear in Helm values or in Git. External
 Secrets (`external-secrets/`) reads OpenBao's `kv/` on the NAS through the `ClusterSecretStore`
 `openbao` (`external-secrets/openbao/`, Kubernetes auth, role `external-secrets`), at
-`cluster/<path>` with the key as `property` (`scripts/openbao/mapping.yaml` lists every path).
+`cluster/<path>` with the key as `property`.
 PushSecrets write `kv/cluster-push/` through
 the same store. 1Password Connect is gone; nothing in the cluster reads 1Password.
 
