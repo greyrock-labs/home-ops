@@ -224,11 +224,6 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   It sends mail, including login codes, through Cloudflare Email Sending with its own token
   (`kv/cluster/pocket-id-smtp`, `credential`). Non-admin
   users must verify their email address before they can use it.
-  Its logos, favicon, email logo and sign-in background are files in
-  `pocket-id-operator/instance/branding/`, mounted from the `pocket-id-branding` ConfigMap and set
-  as `spec.ui.assets` file paths, which locks them in the admin UI. `background.svg` is generated
-  by `background.py`; `email-logo.png` (email clients show only PNG or JPEG) is `favicon.svg`
-  rendered at 256 px: `resvg -w 256 favicon.svg email-logo.png`.
 - **kguardian** (`kguardian/`) profiles workloads (network traffic, syscalls, images).
 
 ## Other cluster services

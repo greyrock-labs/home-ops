@@ -1,2 +1,0 @@
-# Flux excludes *.png by default; the email logo must be a PNG.
-!/email-logo.png
