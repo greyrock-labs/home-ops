@@ -1,6 +1,6 @@
 ---
 # Managed infrastructure overlay; profile preferences remain on the PVC.
-# The Webapp's Pocket ID sign-in reads its OIDC settings from dashboard.oauth.
+# The gateway Webapp still reads OIDC settings from dashboard.oauth.
 dashboard:
   oauth:
     provider: self-hosted

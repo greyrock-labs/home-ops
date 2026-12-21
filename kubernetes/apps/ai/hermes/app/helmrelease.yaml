@@ -151,8 +151,8 @@ spec:
               HERMES_DASHBOARD_OIDC_CLIENT_SECRET:
                 valueFrom:
                   secretKeyRef:
-                    name: hermes-oidc-credentials
                     key: client_secret
+                    name: hermes-oidc-credentials
               HERMES_DISABLE_LAZY_INSTALLS: "true"
               HERMES_HOME: /opt/data
               HERMES_WRITE_SAFE_ROOT: /opt/data
