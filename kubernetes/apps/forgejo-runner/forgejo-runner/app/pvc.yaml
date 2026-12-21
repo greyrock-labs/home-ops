@@ -1,0 +1,15 @@
+---
+# The `nix` label's /var/lib/docker (podspec-nix.yaml in helmrelease.yaml). It persists between jobs so the Nix
+# image, the Nix store and Nix's git cache survive, and a nix-config build fetches and builds only what changed.
+# Disposable: deleting it costs one cold build.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: forgejo-runner-nix-docker
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 120Gi
+  storageClassName: miroir-local

@@ -103,7 +103,8 @@ spec:
                       - docker --tlsverify --tlscacert=/certs/client/ca.pem --tlscert=/certs/client/cert.pem --tlskey=/certs/client/key.pem -H tcp://localhost:2376 info
                   initialDelaySeconds: 5
                   periodSeconds: 1
-                  failureThreshold: 30
+                  # Lets the sidecar wait on the lock above for up to 10 minutes.
+                  failureThreshold: 600
             containers:
               - env:
                   - name: DEBIAN_FRONTEND
@@ -170,6 +171,10 @@ spec:
                     mkdir -p "$own/dind"
                     for pid in $(cat "$own/cgroup.procs"); do echo "$pid" > "$own/dind/cgroup.procs" 2>/dev/null || true; done
                     echo "+memory +cpu" > "$own/cgroup.subtree_control"
+                    # /var/lib/docker is one persistent volume: a second Nix job waits
+                    # here until the first exits, instead of sharing it with a second dockerd.
+                    exec 9>/var/lib/docker/.nix-job.lock
+                    flock 9
                     exec dockerd-entrypoint.sh --cgroup-parent="$cg"
                 env:
                   - name: DOCKER_TLS_CERTDIR
@@ -228,15 +233,8 @@ spec:
                 value: ci
             volumes:
               - name: docker-storage
-                ephemeral:
-                  volumeClaimTemplate:
-                    spec:
-                      accessModes:
-                        - ReadWriteOnce
-                      resources:
-                        requests:
-                          storage: 80Gi
-                      storageClassName: miroir-local
+                persistentVolumeClaim:
+                  claimName: forgejo-runner-nix-docker
               - name: docker-certs
                 emptyDir: {}
     controllers:

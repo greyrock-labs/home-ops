@@ -80,7 +80,7 @@ sandbox for hostile code or a move to dedicated compute.
   cache) uses a 50Gi PVC on the node-local `miroir-local` class and
   persists across runner pod replacements; `/tmp` remains `emptyDir`. Each
   DinD job gets a separate 25Gi generic ephemeral PVC for `/var/lib/docker`,
-  which Kubernetes removes with the job pod; the `nix` label (below) gets 80Gi. Renovate uses a 10Gi claim on the
+  which Kubernetes removes with the job pod; the `nix` label (below) instead keeps one persistent 120Gi claim. Renovate uses a 10Gi claim on the
   same class for each per-run scratch volume. These volumes are node-local and
   unreplicated; their contents are disposable. Workflow job pods (both
   podspecs), Kritika's review runners and Renovate's job pods select the
@@ -94,7 +94,7 @@ sandbox for hostile code or a move to dedicated compute.
   GiB, leaving room for Renovate, Kritika and the system. Measured peak over
   two hours of mostly lint jobs: 1.3 CPU cores and 1.5 GiB. Plus Renovate's configured parallelism of
   five, so simultaneous jobs can request up to 305Gi from the `k8s-02` pool
-  (639 GB): seven DinD jobs at 25Gi, one `nix` job at 80Gi and five Renovate
+  (639 GB): seven DinD jobs at 25Gi, the persistent 120Gi `nix` claim and five Renovate
   claims at 10Gi. Miroir uses an LVM thin pool, so monitor physical pool and metadata
   usage as well as PVC requests. Requests/limits, images, labels,
   native-sidecar ordering, and shutdown settings are otherwise unchanged. There
@@ -105,8 +105,7 @@ sandbox for hostile code or a move to dedicated compute.
   Nix builds, which compile hundreds of derivations on all cores. nix-config PR
   #20 measured 40 GiB used on its job volume, ~38 GiB anonymous memory across 16
   parallel `cc1plus` processes and the whole node's CPU. The podspec gives the
-  job an 80Gi volume, the sidecar 40Gi memory and 12 CPUs (requests 4 CPUs and
-  8Gi) and the job container 4Gi. The sidecar starts dockerd with
+  sidecar 40Gi memory and 12 CPUs (requests 4 CPUs and 8Gi) and the job container 4Gi. The sidecar starts dockerd with
   `--cgroup-parent` set to its own cgroup (it first moves its processes into a
   `dind` leaf and enables the memory and cpu controllers), so the nested build
   container is bounded by the 40Gi and 12 CPU limits; an over-limit build kills
@@ -116,7 +115,19 @@ sandbox for hostile code or a move to dedicated compute.
   workflow sets a constant `concurrency.group` with `cancel-in-progress: false`,
   which Forgejo applies repository-wide across all workflows and PRs and queues
   rather than cancels (best effort). The runner has no per-label capacity. The
-  podspec is a copy of the DinD one so a persistent store can be added later.
+  podspec's `/var/lib/docker` is the persistent claim `forgejo-runner-nix-docker`
+  (`pvc.yaml`, 120Gi, node-local on `k8s-02`), not a per-job volume: the Nix
+  image, the `nix-store` volume and Nix's git cache survive between jobs, so a
+  nix-config build fetches and builds only what changed (a one-file change took
+  six and a half minutes with an empty store: 34 GiB fetched and 711 derivations
+  built). nix-config sets Nix's `min-free`/`max-free` so the store collects its
+  own garbage. If two Nix jobs ever start at once, the second sidecar waits on a
+  `flock` in that directory until the first pod exits, so two dockerds never
+  share it. Its startup probe allows 600 one-second failures, so it waits up to
+  10 minutes instead of being restarted. Only nix-config uses
+  the label; its PR jobs already push to the cache, so a persistent store adds
+  no new trust boundary. The claim is disposable: deleting it costs one cold
+  build.
   The Cilium policy selects on `managed-by: forgejo-runner`, so it covers these
   pods and keeps the niks3 and NAS S3 egress rules.
 - **Other controllers:** Flux, External Secrets, reloader, log collection, and
