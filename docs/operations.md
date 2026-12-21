@@ -72,8 +72,8 @@ It polls `main` every 5 minutes and deploys each stack directory one level deep.
 numbered for order (`01-traefik`, `02-technitium`, …). Deletion is on: removing or renaming a
 stack directory removes the running stack.
 
-The `dns` (dns-01, dns-02), `dns-upstream` (resolver-01, resolver-02), `public-edge`, `fluxer`,
-`scrypted-worker` and `tailscale-exit-01` playbooks authorize two keys for `todd`: yours
+The `dns` (dns-01, dns-02), `dns-upstream` (resolver-01, resolver-02), `public-edge`, `fluxer`
+and `tailscale-exit-01` playbooks authorize two keys for `todd`: yours
 (`ansible/todd.pub`) and Claude Code's (`ansible/tank.pub`, private half in OpenBao
 `kv/workstation/forgejo-tank`). There is no separate account, so on the hosts Claude Code's
 actions appear as `todd`. On the NAS (TrueNAS, users managed in its UI) the key is saved on
@@ -92,14 +92,13 @@ public-edge and fluxer read their secrets from OpenBao through their own AppRole
 [docker/resolver-02/README.md](../docker/resolver-02/README.md#doco-cd-and-openbao),
 [docker/public-edge/README.md](../docker/public-edge/README.md#doco-cd-and-openbao),
 [docker/fluxer/README.md](../docker/fluxer/README.md#doco-cd-and-openbao)); no doco-cd reads
-1Password. tailscale-exit-01's and scrypted-worker's stacks read no secrets, so their doco-cd
-has no secret provider.
+1Password. tailscale-exit-01's stacks read no secrets, so its doco-cd has no secret provider.
 
 ### Hosts (`ansible/`)
 
 Playbooks are run by hand from a workstation, as written; there is no automation that applies
 them. Each host has its own directory (`ansible/nas/`, `ansible/public-edge/`, `ansible/fluxer/`,
-`ansible/tailscale-exit-01/`, `ansible/scrypted-worker/`;
+`ansible/tailscale-exit-01/`;
 `ansible/dns/` for dns-01 and dns-02, `ansible/dns-upstream/` for resolver-01 and resolver-02).
 
 ### Talos (`kubernetes/talos/`)

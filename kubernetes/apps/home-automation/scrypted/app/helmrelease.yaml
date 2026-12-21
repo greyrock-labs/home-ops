@@ -35,15 +35,16 @@ spec:
             fsGroupChangePolicy: OnRootMismatch
         containers:
           app:
-            image:
+            image: &image
               repository: ghcr.io/koush/scrypted
               tag: v0.151.0-noble-full
             # Cluster server: ingests and records the cameras. Detection and
-            # decoding run on the scrypted-worker host (docker/scrypted-worker,
-            # OpenVINO), which joins on the internal VLAN; Scrypted does not use
-            # the kerfuffle GPU. Keep the worker's image tag equal to this one.
+            # decoding run on the worker controller below (k8s-03, OpenVINO),
+            # which reaches the server over the pod network; Scrypted does not
+            # use the kerfuffle GPU. Peers must reach each other with no NAT, so
+            # the cluster address is the pod address (eth0), not the multus ones.
             env:
-              SCRYPTED_CLUSTER_ADDRESS: 10.1.10.2
+              SCRYPTED_CLUSTER_ADDRESS: eth0
               SCRYPTED_CLUSTER_LABELS: storage
               SCRYPTED_CLUSTER_MODE: server
               SCRYPTED_INSECURE_PORT: &httpPort 11080
@@ -78,6 +79,51 @@ spec:
                 memory: 3Gi
               limits:
                 memory: 8Gi
+      # Detection worker: a Scrypted cluster client on k8s-03, the node kept for
+      # it, with the node's iGPU (DRA claim) and NPU (npu.intel.com/accel from
+      # kube-system/intel-npu-plugin). Plugins and settings live on the server,
+      # which forks them here, so its volume is scratch.
+      worker:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          nodeSelector:
+            greyrock.io/workload: scrypted
+          resourceClaims:
+            - name: gpu
+              resourceClaimTemplateName: scrypted-gpu
+          tolerations:
+            - key: greyrock.io/workload
+              operator: Equal
+              value: scrypted
+              effect: NoSchedule
+        containers:
+          app:
+            image: *image
+            env:
+              SCRYPTED_CLUSTER_LABELS: compute,transcode,@scrypted/openvino
+              SCRYPTED_CLUSTER_MODE: client
+              SCRYPTED_CLUSTER_SERVER: scrypted.home-automation.svc.cluster.local:10556
+              SCRYPTED_CLUSTER_WORKER_NAME: scrypted-worker
+            envFrom:
+              - secretRef:
+                  name: scrypted-secret
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+              startup:
+                enabled: false
+            resources:
+              claims:
+                - name: gpu
+              requests:
+                cpu: 100m
+                memory: 2Gi
+              limits:
+                memory: 8Gi
+                npu.intel.com/accel: 1
     persistence:
       config:
         existingClaim: scrypted
@@ -97,12 +143,21 @@ spec:
           scrypted:
             app:
               - path: /mnt/nvr-1
+      worker-volume:
+        type: emptyDir
+        advancedMounts:
+          worker:
+            app:
+              - path: /server/volume
     service:
       app:
         controller: scrypted
         ports:
           http:
             port: *httpPort
+            primary: true
+          cluster:
+            port: 10556
     route:
       app:
         hostnames:

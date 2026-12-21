@@ -36,3 +36,10 @@ kind: LinkAliasConfig
 name: net0
 selector:
   match: link.driver == "igc"
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  greyrock.io/workload: ci
+taints:
+  greyrock.io/workload: ci:NoSchedule

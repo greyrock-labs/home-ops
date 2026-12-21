@@ -41,7 +41,7 @@ spec:
               JETKVM_HOSTS: >-
                 kvm-dns-01.internal.greyrock.io
                 kvm-dns-02.internal.greyrock.io
-                kvm-scrypted-worker.internal.greyrock.io
+                kvm-k8s-03.internal.greyrock.io
             probes:
               liveness:
                 enabled: false

@@ -52,7 +52,7 @@ What Prometheus scrapes outside the cluster (all on the LAN):
 
 | What                 | Targets                                                                  | Where it's defined                                  |
 | -------------------- | ------------------------------------------------------------------------ | --------------------------------------------------- |
-| node-exporter        | nas, dns-01, dns-02, tailscale-exit-01, scrypted-worker, resolver-01 and resolver-02 (and kerfuffle in-cluster) | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| node-exporter        | nas, dns-01, dns-02, tailscale-exit-01, resolver-01 and resolver-02 (the cluster nodes in-cluster) | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | smartctl-exporter    | the same, without the resolvers                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | CenterClick NTP      | time1–4 metrics                                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | OpenBao              | the NAS OpenBao (`nas:9201`) and the unlocker (`10.1.20.23:9201`), `/v1/sys/metrics` | `kube-prometheus-stack/app/scrapeconfigs/`          |

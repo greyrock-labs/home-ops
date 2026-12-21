@@ -45,6 +45,7 @@ spec:
         operator: NotIn
         values:
           - ci
+          - scrypted
     matchLabels:
       kubernetes.io/os: linux
   bgpInstances:

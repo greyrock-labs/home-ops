@@ -11,6 +11,7 @@ resources:
   - ./coredns/ks.yaml
   - ./gvisor/ks.yaml
   - ./intel-gpu-resource-driver/ks.yaml
+  - ./intel-npu-plugin/ks.yaml
   - ./k8tz/ks.yaml
   - ./metrics-server/ks.yaml
   - ./pod-security-baseline/ks.yaml

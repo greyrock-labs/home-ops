@@ -10,7 +10,6 @@ spec:
         - dns-01.internal.greyrock.io:9100
         - dns-02.internal.greyrock.io:9100
         - nas.internal.greyrock.io:9100
-        - scrypted-worker.internal.greyrock.io:9100
         # Over their WireGuard tunnels; their firewalls let only kerfuffle's address in.
         - fluxer.internal.greyrock.io:9100
         - public-edge.internal.greyrock.io:9100

@@ -1,0 +1,15 @@
+---
+# k8s-03 is Intel (Core Ultra 5 125H): intel-ucode for the CPU, i915 for the Arc
+# iGPU's firmware, intel-npu for the NPU's driver and firmware (/dev/accel).
+customization:
+  extraKernelArgs:
+    - initcall_blacklist=algif_aead_init # copy.fail fix
+    - lsm=lockdown,capability,yama,safesetid,bpf,landlock # disable permissive-only SELinux (selinux=0 is not a recognized boot param on this kernel); was flooding kernel audit log with no enforcement benefit
+  systemExtensions:
+    officialExtensions:
+      - siderolabs/drbd
+      - siderolabs/gvisor
+      - siderolabs/i915
+      - siderolabs/intel-npu
+      - siderolabs/intel-ucode
+      - siderolabs/nfsrahead

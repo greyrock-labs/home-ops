@@ -13,13 +13,20 @@ notes live with each application under `kubernetes/apps/`.
   `EPHEMERAL` volume (containerd data and image layers, capped at 150GiB) and, in the rest of the
   disk, a miroir pool, so `miroir-local` volumes work there as on `kerfuffle`. Cilium BGP skips
   it; the router peers only with the control plane.
+- A third node, `k8s-03` (`10.1.20.33`, Minisforum M1 Pro-125H), is Scrypted's detection
+  worker, labelled and tainted `greyrock.io/workload=scrypted` the same way. Its image comes from
+  its own schematic, `nodes/workers/k8s-03.schematic.yaml` (Intel microcode, `i915`,
+  `intel-npu`), not the shared `schematic.yaml`. `kube-system/intel-npu-plugin` exposes its NPU as
+  `npu.intel.com/accel`, and `intel-gpu-resource-driver` tolerates it so its iGPU can be claimed.
+  Talos and `EPHEMERAL` share its one NVMe; it has no miroir pool. Cilium BGP skips it too.
 - Versions are pinned in [`kubernetes/talos/version.yaml`](../kubernetes/talos/version.yaml)
   (Talos and the kubelet, both updated by Renovate). Check the specific Talos release's
   support matrix before changing the Kubernetes version.
 - Configuration is templated: `kubernetes/talos/cluster.yaml.j2` for everything shared,
   `controlplane.yaml.j2` or `workers.yaml.j2` per role, `kubernetes/talos/nodes/<role>/<node>.yaml.j2`
   per node, and
-  `schematic.yaml` for the Talos image. Templates hold `kv:kv:admin/talos:<key>` references
+  `schematic.yaml` for the Talos image (a node may have its own,
+  `nodes/<role>/<node>.schematic.yaml`). Templates hold `kv:kv:admin/talos:<key>` references
   resolved from OpenBao by `scripts/openbao/inject.py` when rendered (the owner's login).
 - Networking on the node: an active-backup bond with jumbo frames, VLAN interfaces for Internal
   (10) and Cameras (60), and dns-01 and dns-02 as resolvers.

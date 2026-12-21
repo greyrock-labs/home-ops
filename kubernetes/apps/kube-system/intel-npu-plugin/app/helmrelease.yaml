@@ -1,0 +1,77 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: intel-npu-plugin
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: intel-npu-plugin
+  interval: 1h
+  # Intel's NPU device plugin (deployments/npu_plugin/base in
+  # intel/intel-device-plugins-for-kubernetes): registers npu.intel.com/accel,
+  # which the Scrypted worker requests in place of a hostPath /dev/accel. Only
+  # k8s-03 has an NPU.
+  values:
+    controllers:
+      intel-npu-plugin:
+        type: daemonset
+        pod:
+          automountServiceAccountToken: false
+          nodeSelector:
+            greyrock.io/workload: scrypted
+          tolerations:
+            - key: greyrock.io/workload
+              operator: Equal
+              value: scrypted
+              effect: NoSchedule
+        containers:
+          app:
+            image:
+              repository: docker.io/intel/intel-npu-plugin
+              tag: 0.37.3
+            env:
+              NODE_NAME:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: spec.nodeName
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+              startup:
+                enabled: false
+            resources:
+              requests:
+                cpu: 40m
+                memory: 45Mi
+              limits:
+                memory: 115Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+              seccompProfile:
+                type: RuntimeDefault
+    persistence:
+      devfs:
+        type: hostPath
+        hostPath: /dev/accel
+        globalMounts:
+          - path: /dev/accel
+            readOnly: true
+      sysfsaccel:
+        type: hostPath
+        hostPath: /sys/class/accel
+        globalMounts:
+          - path: /sys/class/accel
+            readOnly: true
+      kubeletsockets:
+        type: hostPath
+        hostPath: /var/lib/kubelet/device-plugins
+        globalMounts:
+          - path: /var/lib/kubelet/device-plugins

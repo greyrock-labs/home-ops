@@ -43,8 +43,9 @@ just talos upgrade-node kerfuffle
 ```
 
 The node power-cycles into the new image (10-minute timeout). With a single control-plane node,
-the whole cluster is down until it is back. Upgrade the CI worker the same way
-(`just talos upgrade-node k8s-02`); while it reboots, CI jobs and Renovate wait. Afterwards, a Kustomization or HelmRelease that stays failed
+the whole cluster is down until it is back. Upgrade the workers the same way
+(`just talos upgrade-node k8s-02`, `just talos upgrade-node k8s-03`); while k8s-02 reboots, CI jobs
+and Renovate wait, and while k8s-03 does, Scrypted has no object detection. Afterwards, a Kustomization or HelmRelease that stays failed
 although its cause is gone is suspended and resumed (see below).
 
 If `upgrade-node` exits with an error while waiting for the node to become Ready, the node can
@@ -74,6 +75,21 @@ talosctl -n k8s-02 reset --system-labels-to-wipe EPHEMERAL --graceful=false --re
 
 The `MiroirNode` for `k8s-02` expects the `r-miroir` partition, so apply it only after the
 partition exists. Check with `talosctl -n k8s-02 get volumestatus`.
+
+## Rebuild Scrypted's detection worker (k8s-03)
+
+`k8s-03` holds nothing to keep: the Scrypted worker's volume is scratch, and plugins and their
+settings live on the server. Its config is `kubernetes/talos/nodes/workers/k8s-03.yaml.j2` and its
+image `kubernetes/talos/nodes/workers/k8s-03.schematic.yaml` (Intel microcode, GPU firmware and
+the NPU driver). Boot it from that image (`just talos download-image <talos version> k8s-03`)
+with Secure Boot off, then from maintenance mode:
+
+```sh
+just talos apply-node k8s-03 --insecure
+```
+
+While it is down, cameras log `no worker found for cluster labels`; recording continues on
+`kerfuffle`. Check it with the Scrypted README's checks.
 
 ## Upgrade Kubernetes
 
@@ -178,16 +194,14 @@ their backups on their own.
    ([its reinstall](../ansible/fluxer/README.md#reinstall)),
    `resolver-01` and `resolver-02` ([their reinstall](../ansible/dns-upstream/README.md#reinstall)),
    `dns-01` and `dns-02` ([their reinstall](../docker/dns-01/README.md#reinstall)), and
-   `tailscale-exit-01` ([its reinstall](../docker/tailscale-exit-01/README.md#reinstall)) and
-   `scrypted-worker` ([its reinstall](../docker/scrypted-worker/README.md#reinstall)).
+   and `tailscale-exit-01` ([its reinstall](../docker/tailscale-exit-01/README.md#reinstall)).
 2. Run the host's playbook: `ansible/<host>/playbook.yaml`, `ansible/dns/playbook.yaml` (with its
    `inventory.yaml`) for dns-01 and dns-02, or `ansible/dns-upstream/playbook.yaml` for resolver-01 and resolver-02. Host-specific first steps are in each host's README ([nas](../docker/nas/README.md),
    [public-edge](../docker/public-edge/README.md),
    [fluxer](../docker/fluxer/README.md),
    [resolver-01](../docker/resolver-01/README.md),
    [resolver-02](../docker/resolver-02/README.md), [dns-01 and dns-02](../docker/dns-01/README.md),
-   [tailscale-exit-01](../docker/tailscale-exit-01/README.md),
-   [scrypted-worker](../docker/scrypted-worker/README.md)).
+   [tailscale-exit-01](../docker/tailscale-exit-01/README.md)).
 3. doco-cd, installed by the playbook, deploys the host's stacks from `main` within the hour.
 
 ## Upgrade doco-cd

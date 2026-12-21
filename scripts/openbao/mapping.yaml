@@ -196,7 +196,6 @@ items:
     api_secret_public_edge: ansible/public-edge/doco-cd:api_secret
     api_secret_resolver_01: ansible/resolver-01/doco-cd:api_secret
     api_secret_resolver_02: ansible/resolver-02/doco-cd:api_secret
-    api_secret_scrypted_worker: ansible/scrypted-worker/doco-cd:api_secret
     api_secret_tailscale_exit_01: ansible/tailscale-exit-01/doco-cd:api_secret
     webhook_secret_dns_01: ansible/dns-01/doco-cd:webhook_secret
     webhook_secret_dns_02: ansible/dns-02/doco-cd:webhook_secret
@@ -205,7 +204,6 @@ items:
     webhook_secret_public_edge: ansible/public-edge/doco-cd:webhook_secret
     webhook_secret_resolver_01: ansible/resolver-01/doco-cd:webhook_secret
     webhook_secret_resolver_02: ansible/resolver-02/doco-cd:webhook_secret
-    webhook_secret_scrypted_worker: ansible/scrypted-worker/doco-cd:webhook_secret
     webhook_secret_tailscale_exit_01: ansible/tailscale-exit-01/doco-cd:webhook_secret
   used_by:
   - ansible/dns-upstream/playbook.yaml
@@ -213,7 +211,6 @@ items:
   - ansible/fluxer/playbook.yaml
   - ansible/nas/playbook.yaml
   - ansible/public-edge/playbook.yaml
-  - ansible/scrypted-worker/playbook.yaml
   - ansible/tailscale-exit-01/playbook.yaml
 - op: Infrastructure/fluxer - Wireguard - MikroTik
   fields:
@@ -712,7 +709,6 @@ items:
     cluster-secret: cluster/scrypted:cluster-secret
   used_by:
   - ExternalSecret home-automation/scrypted
-  - ansible/scrypted-worker/playbook.yaml
 - op: roomryqkfvyrxb2pvzu7ut7ufu/7sqhfckjsg7bqzy6tabdp364ia
   fields:
     age_keys.txt: admin/sops-age-keys:age_keys.txt

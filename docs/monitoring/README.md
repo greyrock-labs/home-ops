@@ -23,10 +23,10 @@ put the monitor and its rules next to the app.
 
 Sources:
 
-- **Cluster:** kube-state-metrics, node-exporter and smartctl-exporter on `kerfuffle`, and the
+- **Cluster:** kube-state-metrics, node-exporter and smartctl-exporter on every node, and the
   apps' own monitors.
 - **Hosts on the LAN:** node-exporter and smartctl-exporter on `nas`, `dns-01`, `dns-02`,
-  `tailscale-exit-01` and `scrypted-worker`, deployed by their `exporters` stacks and scraped through
+  and `tailscale-exit-01`, deployed by their `exporters` stacks and scraped through
   `kube-prometheus-stack/app/scrapeconfigs/`.
 - **Probes:** blackbox-exporter (`observability/blackbox-exporter/`) pings and checks devices
   that don't export metrics: the NAS, Home Assistant, the NTP servers, the printer. It also

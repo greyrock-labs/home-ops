@@ -8,11 +8,10 @@ them. Every other page goes deeper into one part of this picture.
 | Piece                        | What it is                                                                         | Configured from                                                       |
 | ---------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Network                      | MikroTik router and switches, Ruckus ICX switches and Unleashed Wi-Fi              | By hand (and generators), recorded in NetBox                          |
-| `kerfuffle`                  | The Kubernetes cluster: a Talos control-plane node, `10.1.20.10`, and the CI worker `k8s-02` (`10.1.20.31`) | `kubernetes/` through Flux                                            |
+| `kerfuffle`                  | The Kubernetes cluster: a Talos control-plane node, `10.1.20.10`, the CI worker `k8s-02` (`10.1.20.31`) and Scrypted's detection worker `k8s-03` (`10.1.20.33`) | `kubernetes/` through Flux                                            |
 | `nas`                        | TrueNAS SCALE NAS: storage, S3 for backups, a container registry                   | `docker/nas/` through doco-cd; `ansible/nas/`                         |
 | `dns-01`, `dns-02`           | Two Fedora IoT NUCs: DNS (Technitium) and DHCP (Kea), as a pair                    | `docker/dns-01/`, `docker/dns-02/`; `ansible/dns/`                    |
 | `tailscale-exit-01`          | Tailscale subnet router and exit node for remote access to the LAN                 | `docker/tailscale-exit-01/`; `ansible/tailscale-exit-01/`             |
-| `scrypted-worker`            | Scrypted's detection worker (OpenVINO on an Intel NPU), a client of the NVR        | `docker/scrypted-worker/`; `ansible/scrypted-worker/`                 |
 | `public-edge`                | RackNerd VPS: the public edge for `*.greyrock.io` and `*.cadshosting.com`          | `docker/public-edge/`; `ansible/public-edge/`                         |
 | `fluxer`                     | RackNerd VPS: Fluxer at `fluxer.cadshosting.com`, independent of home              | `docker/fluxer/`; `ansible/fluxer/`                                   |
 | `resolver-01`, `resolver-02` | RackNerd VPSs: recursive resolvers that home Technitium forwards to over WireGuard | `docker/resolver-01/`, `docker/resolver-02/`; `ansible/dns-upstream/` |

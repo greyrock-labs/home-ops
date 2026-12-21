@@ -17,3 +17,19 @@ spec:
       privileged: true
       healthMonitoring:
         enabled: false
+      # The chart's defaults plus k8s-03, Scrypted's detection worker, whose
+      # iGPU the worker claims.
+      tolerations:
+        - key: node-role.kubernetes.io/master
+          operator: Exists
+          effect: NoSchedule
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+        - key: node.kubernetes.io/gpu
+          operator: Exists
+          effect: NoSchedule
+        - key: greyrock.io/workload
+          operator: Equal
+          value: scrypted
+          effect: NoSchedule

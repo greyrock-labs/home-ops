@@ -1,0 +1,27 @@
+---
+machine:
+  type: worker
+---
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+provisioning:
+  diskSelector:
+    match: disk.transport == "nvme"
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+hostname: k8s-03
+---
+apiVersion: v1alpha1
+kind: LinkAliasConfig
+name: net0
+selector:
+  match: link.driver == "igc"
+---
+# Scrypted's detection worker only (OpenVINO on the Intel NPU and GPU).
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  greyrock.io/workload: scrypted
+taints:
+  greyrock.io/workload: scrypted:NoSchedule
