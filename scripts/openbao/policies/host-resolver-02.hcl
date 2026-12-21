@@ -17,6 +17,6 @@ path "kv/data/cluster/pushover" {
   capabilities = ["read"]
 }
 
-path "kv/data/shared/pushover-gatus" {
+path "kv/data/cluster/pushover-gatus" {
   capabilities = ["read"]
 }

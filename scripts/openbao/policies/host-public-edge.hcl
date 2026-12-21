@@ -17,10 +17,10 @@ path "kv/data/cluster/pushover" {
   capabilities = ["read"]
 }
 
-path "kv/data/shared/public-edge-acme" {
+path "kv/data/cluster/pushover-gatus" {
   capabilities = ["read"]
 }
 
-path "kv/data/shared/pushover-gatus" {
+path "kv/data/shared/public-edge-acme" {
   capabilities = ["read"]
 }

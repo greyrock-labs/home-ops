@@ -5,7 +5,7 @@ auto_discovery:
   depth: 1
   delete: true
 external_secrets:
-  GATUS_PUSHOVER_TOKEN: kv:kv:shared/pushover-gatus:password
+  GATUS_PUSHOVER_TOKEN: kv:kv:cluster/pushover-gatus:password
   GATUS_PUSHOVER_KEY: kv:kv:cluster/pushover:userkey_todd
   GATUS_REMOTE_DDNS_HOSTNAME: kv:kv:hosts/public-edge/gatus:home_heartbeat_ddns_hostname
   GATUS_REMOTE_HEARTBEAT_TOKEN: kv:kv:cluster/gatus:public_edge_home_heartbeat_token

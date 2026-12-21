@@ -11,7 +11,7 @@ external_secrets:
   DEXD_TECHNITIUM_TOKEN: kv:kv:hosts/resolver-01/technitium-dexd:token
   GATUS_HEARTBEAT_TOKEN: kv:kv:cluster/gatus:resolver_01_home_heartbeat_token
   GATUS_PUSHOVER_KEY: kv:kv:cluster/pushover:userkey_todd
-  GATUS_PUSHOVER_TOKEN: kv:kv:shared/pushover-gatus:password
+  GATUS_PUSHOVER_TOKEN: kv:kv:cluster/pushover-gatus:password
   GTS_EAB_HMAC: kv:kv:hosts/resolver-01/google-trust-services-eab:hmac
   GTS_EAB_KID: kv:kv:hosts/resolver-01/google-trust-services-eab:kid
   TECHNITIUM_ADMIN_PASSWORD: kv:kv:hosts/resolver-01/technitium:password

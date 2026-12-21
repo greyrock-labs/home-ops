@@ -5,9 +5,9 @@ Every alert ends up in Pushover. There are four independent senders:
 | Sender                            | Config                                                                  | Pushover app token (OpenBao)                               |
 | --------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Alertmanager (cluster)            | `kubernetes/apps/observability/kube-prometheus-stack/app/`              | `kv/cluster/pushover-alertmanager`                         |
-| Gatus on public-edge                | `docker/public-edge/04-gatus/config/config.yaml`                          | `kv/shared/pushover-gatus`                                 |
-| Gatus on resolver-01 and resolver-02       | `docker/{resolver-01,resolver-02}/04-gatus/config/config.yaml`                   | `kv/shared/pushover-gatus`                                 |
-| gatus-cadshosting (cluster)       | `kubernetes/apps/observability/gatus-cadshosting/app/resources/config.yaml` | `kv/cluster/pushover-alertmanager` (the cluster store reads only `kv/cluster/`) |
+| Gatus on public-edge                | `docker/public-edge/04-gatus/config/config.yaml`                          | `kv/cluster/pushover-gatus`                                |
+| Gatus on resolver-01 and resolver-02       | `docker/{resolver-01,resolver-02}/04-gatus/config/config.yaml`                   | `kv/cluster/pushover-gatus`                                |
+| gatus-cadshosting (cluster)       | `kubernetes/apps/observability/gatus-cadshosting/app/resources/config.yaml` | `kv/cluster/pushover-gatus`                                |
 
 The user key for all four is OpenBao `kv/cluster/pushover` (`userkey_todd`).
 
