@@ -112,3 +112,41 @@ spec:
         - modelRef:
             name: mistral-small-4
           weight: 1
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: qwen-qwen4-35b-a3b
+spec:
+  match:
+    model: qwen/qwen4-35b-a3b
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  virtualModel:
+    weighted:
+      targets:
+        - modelRef:
+            name: openrouter-qwen4-35b-a3b
+          weight: 1
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: qwen-qwen3-embedding-8b
+spec:
+  match:
+    model: qwen/qwen3-embedding-8b
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  virtualModel:
+    weighted:
+      targets:
+        - modelRef:
+            name: openrouter-qwen3-embedding-8b
+          weight: 1

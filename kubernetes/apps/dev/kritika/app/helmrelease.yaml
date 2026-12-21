@@ -34,13 +34,9 @@ spec:
           webhookSecret:
             env: KRITIKA_FORGEJO_WEBHOOK_SECRET
       embedding:
-        model: openrouter/voyageai/voyage-code-4
+        model: agentgateway/qwen/qwen3-embedding-8b
         dims: 1024
       providers:
-        openrouter:
-          type: openrouter
-          apiKey:
-            env: KRITIKA_OPENROUTER_API_KEY
         agentgateway:
           type: openai
           baseUrl: http://agentgateway.ai.svc.cluster.local:8080/v1

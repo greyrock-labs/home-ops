@@ -6,6 +6,48 @@ data:
   catalog.json: |
     {
       "providers": {
+        "openrouter": {
+          "models": {
+            "qwen/qwen3-embedding-8b": {
+              "name": "Qwen3 Embedding 8B",
+              "released": "2025-10-28",
+              "rates": {
+                "input": "0.01"
+              },
+              "limits": {
+                "context": 32768,
+                "input": 32768
+              },
+              "modalities": {
+                "input": ["text"],
+                "output": ["embedding"]
+              },
+              "endpoints": ["/embeddings"]
+            },
+            "qwen/qwen4-35b-a3b": {
+              "name": "Qwen4 35B-A3B",
+              "released": "2026-12-04",
+              "limits": {
+                "context": 1048576,
+                "output": 32768
+              },
+              "modalities": {
+                "input": ["text"],
+                "output": ["text"]
+              },
+              "endpoints": ["/chat/completions"],
+              "capabilities": {
+                "reasoning": true,
+                "structuredOutput": true,
+                "toolCall": true
+              },
+              "reasoning": {
+                "toggle": true,
+                "effort": ["low", "high", "xhigh"]
+              }
+            }
+          }
+        },
         "mistral": {
           "models": {
             "mistral-large-4-0": {
