@@ -109,9 +109,7 @@ The upstream DNS tunnels get the same treatment as the public edge: `upstream dn
 new from wg-resolver-01` / `wg-resolver-02` sit right below `accept established,related, untracked`,
 so home's queries out and their replies pass, and nothing the VPSs start gets in. Exceptions
 sit above them: `dns to dns servers` (any source, so the VPSs' Gatus can query dns-01 and
-dns-02), `upstream dns: resolver-01 dexd to dns-01 Technitium API` (TCP 443 to 10.1.20.23 only,
-from its tunnel; unused since dexd was removed from the resolvers, and removed when resolver-01
-moves to NixOS; resolver-02's was removed when it did), and `upstream dns: resolver-01 to niks3 on envoy-internal` and `upstream dns:
+dns-02), and `upstream dns: resolver-01 to niks3 on envoy-internal` and `upstream dns:
 resolver-02 to niks3 on envoy-internal` (TCP 443 to 10.1.25.42 only, the Nix binary cache). Each
 peer allows only its VPS's tunnel address. `fluxer: drop new from wg-fluxer`
 likewise lets kerfuffle's scrape in and nothing fluxer starts, except `fluxer: fluxer doco-cd to
