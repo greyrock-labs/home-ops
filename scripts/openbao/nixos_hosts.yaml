@@ -3,7 +3,8 @@
 # besides kv/hosts/<host>/*, which every host policy grants. host_policies.py makes host-<host>
 # from this list. Check it against nix-config after a change there:
 #   grep -rhoE 'secret "kv/data/[^"]+"' nixos/modules/ nixos/hosts/<host>/
-# (nix-config docs/servers/README.md, "Secrets").
+# (nix-config docs/servers/README.md, "Secrets"). [] is a host that reads only kv/hosts/<host>/*.
+dns-02: []
 resolver-01:
   - cluster/crowdsec
   - cluster/gatus

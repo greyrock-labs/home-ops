@@ -19,7 +19,7 @@ The physical and logical network everything else sits on.
 - [Switch baseline](network/switch-baseline.md): Ruckus ICX8200 and MikroTik CRS309
 - [Wi-Fi baseline](network/wifi-baseline.md): Ruckus Unleashed
 - [Network build generators](network/tools/README.md) and the [office L3 cutover](network/tools/l3/README.md)
-- DNS and DHCP: [dns-01 and dns-02](../docker/dns-01/README.md) (Technitium and Kea)
+- DNS and DHCP: [dns-01 (and dns-02)](../docker/dns-01/README.md) (Technitium and Kea)
 - [NetBox](network/netbox.md): the source of truth, and the syncs to Kea, Technitium and back from the devices
 
 ## 3. Public edge and certificates
@@ -67,7 +67,7 @@ OpenBao, CloudNativePG, and the shared components in `kubernetes/components/`.
 
 - [nas](../docker/nas/README.md): TrueNAS NAS, S3, registry
 - [public-edge](../docker/public-edge/README.md): public edge VPS (Fedora IoT)
-- [dns-01 and dns-02](../docker/dns-01/README.md): DNS and DHCP
+- [dns-01](../docker/dns-01/README.md): DNS and DHCP (its partner dns-02 runs NixOS)
 - [fluxer](../docker/fluxer/README.md): VPS running Fluxer
 
 tailscale-exit-01, the Tailscale subnet router and exit node, is a NixOS host configured in

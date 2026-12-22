@@ -1,7 +1,8 @@
 ---
-# The two DNS hosts reboot into staged updates on different days so one is
-# always answering. Technitium listens on each host's first address and Kea
-# DHCP on its second; the cluster peers reach each other's API on 53443.
+# dns-01, the DNS host still on Fedora IoT. Its partner dns-02 (10.1.20.25, Kea
+# 10.1.20.30) runs NixOS from greyrock-labs/nix-config and is not managed here.
+# Technitium listens on the host's first address and Kea DHCP on its second;
+# the cluster peers reach each other's API on 53443.
 # dns-01 also runs the OpenBao unlocker (docker/dns-01/README.md, "OpenBao unlocker").
 all:
   hosts:
@@ -17,14 +18,3 @@ all:
       dns_lan_interface: enp85s0
       dns_reboot_calendar: Tue *-*-* 04:00:00
       openbao_unlocker: true
-    dns-02:
-      ansible_host: dns-02.internal.greyrock.io
-      dns_address: 10.1.20.25/24
-      dns_cluster_peers:
-        - 10.1.20.23
-      dns_kea_address: 10.1.20.30/24
-      dns_kea_peers:
-        - 10.1.20.23
-        - 10.1.20.29
-      dns_lan_interface: enp85s0
-      dns_reboot_calendar: Thu *-*-* 04:00:00

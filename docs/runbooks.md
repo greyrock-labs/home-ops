@@ -192,12 +192,12 @@ their backups on their own.
 1. Reinstall the operating system: TrueNAS SCALE on `nas`, and Fedora IoT on `public-edge`
    ([its reinstall](../ansible/public-edge/README.md#reinstall)), `fluxer`
    ([its reinstall](../ansible/fluxer/README.md#reinstall)),
-   and `dns-01` and `dns-02` ([their reinstall](../docker/dns-01/README.md#reinstall)).
+   and `dns-01` ([its reinstall](../docker/dns-01/README.md#reinstall); dns-02 runs NixOS, from nix-config).
 2. Run the host's playbook: `ansible/<host>/playbook.yaml`, `ansible/dns/playbook.yaml` (with its
-   `inventory.yaml`) for dns-01 and dns-02. Host-specific first steps are in each host's README ([nas](../docker/nas/README.md),
+   `inventory.yaml`) for dns-01. Host-specific first steps are in each host's README ([nas](../docker/nas/README.md),
    [public-edge](../docker/public-edge/README.md),
    [fluxer](../docker/fluxer/README.md),
-   [dns-01 and dns-02](../docker/dns-01/README.md)).
+   [dns-01](../docker/dns-01/README.md)).
 3. doco-cd, installed by the playbook, deploys the host's stacks from `main` within the hour.
 
 `tailscale-exit-01`, `resolver-01` and `resolver-02` are not Docker hosts: they run NixOS, and their reinstall is in

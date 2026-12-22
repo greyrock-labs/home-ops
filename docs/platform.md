@@ -126,9 +126,9 @@ the lifetime: 6 days (`144h`) for the gateway certificates, 90 days for
 (`network/internal-greyrock-io-cert/`) and pushed to hardware that can't do ACME itself by the
 certificate-updater CronJobs listed in the [docs index](README.md#3-public-edge-and-certificates).
 
-The Docker hosts get their certificates themselves: Traefik on dns-01, dns-02 and nas
+The Docker hosts get their certificates themselves: Traefik on dns-01 and nas
 (resolver `gts`, DNS-01 on Cloudflare, `*.greyrock.io`) and Caddy on
-public-edge and fluxer (`acme_ca`/`acme_eab`), as do resolver-01 and resolver-02 on NixOS (Caddy, DNS-01 on
+public-edge and fluxer (`acme_ca`/`acme_eab`), as do dns-02, resolver-01 and resolver-02 on NixOS (Caddy, DNS-01 on
 Cloudflare, `*.greyrock.io`), all from Google Trust Services
 (`https://dv.acme-v02.api.pki.goog/directory`). Let's Encrypt allows only five certificates a
 week for the same set of names, and five hosts each requesting `*.greyrock.io` used that up

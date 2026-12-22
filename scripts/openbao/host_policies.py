@@ -4,7 +4,8 @@
 Two sources: docker/<host>/.doco-cd.yaml for a Docker host, and nixos_hosts.yaml for a NixOS host
 built from greyrock-labs/nix-config. Each host reads kv/hosts/<host>/* and, path by path, every
 other kv/ path its source names (kv/shared/, kv/cluster/, kv/cluster-push/): README.md, "Auth and
-policies". References in .doco-cd.yaml are `kv:kv:<path>:<key>`; nixos_hosts.yaml lists plain paths.
+policies". References in .doco-cd.yaml are `kv:kv:<path>:<key>`; nixos_hosts.yaml lists plain paths, an
+empty list for a host that reads only kv/hosts/<host>/*.
 A path under another host's prefix, kv/admin/ or kv/ansible/ is refused, and so is a host in both
 sources.
 
@@ -64,8 +65,9 @@ def nixos_hosts() -> dict[str, set[str]]:
         sys.exit(f"{where}: not a mapping of host to paths")
     out = {}
     for host, paths in hosts.items():
-        if not isinstance(host, str) or not isinstance(paths, list) or not paths or not all(isinstance(p, str) for p in paths):
-            sys.exit(f"{where}: {host}: not a non-empty list of paths")
+        # An empty list is a host that reads only kv/hosts/<host>/*.
+        if not isinstance(host, str) or not isinstance(paths, list) or not all(isinstance(p, str) for p in paths):
+            sys.exit(f"{where}: {host}: not a list of paths")
         out[host] = {allowed(host, p.strip("/"), f"{where}: {host}") for p in paths}
     return out
 

@@ -1,5 +1,5 @@
 ---
-# The DNS hosts run Fedora IoT, installed with bootc (README in docker/dns-01). The first run
+# dns-01 runs Fedora IoT, installed with bootc (README in docker/dns-01; dns-02 runs NixOS). The first run
 # after the install uses root and only the users, system, packages, updates, network and firewall
 # tags.
 - name: Configure the DNS hosts
