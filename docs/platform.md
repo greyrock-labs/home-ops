@@ -109,8 +109,10 @@ Envoy Gateway (`network/envoy-gateway/`) runs two Gateways:
 | `envoy-external` | `10.1.25.41` | Public routes, reached through `public-edge` ([Public edge](network/public-edge.md)). Checked by the CrowdSec bouncer; public sites stay up if the bouncer is down. `*.cadshosting.com` attaches to its own ListenerSet. |
 
 Apps publish an `HTTPRoute` against one of them. external-dns (`network/external-dns/`) has two
-instances: one writes every route's name to Technitium, the other writes `envoy-external` routes
-and a few `DNSEndpoint`s to Cloudflare.
+instances: one writes every route's name and every `DNSEndpoint` to Technitium, the other writes
+`envoy-external` routes and a few `DNSEndpoint`s to Cloudflare. A `DNSEndpoint` labelled
+`dns-scope: internal` (internal addresses, such as a VPS's tunnel address) reaches Technitium only: the Cloudflare
+instance skips it (`labelFilter: dns-scope!=internal`, which every object without the label matches).
 
 ## Certificates
 

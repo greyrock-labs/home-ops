@@ -22,6 +22,9 @@ spec:
           secretKeyRef:
             name: externaldns-cloudflare-secret
             key: api_token
+    # A DNSEndpoint labelled dns-scope: internal is for Technitium only (docs/platform.md); everything without the
+    # label, every existing DNSEndpoint and HTTPRoute included, still matches.
+    labelFilter: dns-scope!=internal
     podAnnotations:
       secret.reloader.stakater.com/reload: externaldns-cloudflare-secret
     policy: sync
