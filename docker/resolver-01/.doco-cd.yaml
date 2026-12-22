@@ -8,7 +8,6 @@ external_secrets:
   CF_DNS_API_TOKEN: kv:kv:hosts/resolver-01/cloudflare-traefik:password
   CROWDSEC_AGENT_PASSWORD: kv:kv:cluster/crowdsec:resolver_01_machine_password
   CROWDSEC_BOUNCER_API_KEY: kv:kv:cluster/crowdsec:bouncer_key_resolver_01
-  DEXD_TECHNITIUM_TOKEN: kv:kv:hosts/resolver-01/technitium-dexd:token
   GATUS_HEARTBEAT_TOKEN: kv:kv:cluster/gatus:resolver_01_home_heartbeat_token
   GATUS_PUSHOVER_KEY: kv:kv:cluster/pushover:userkey_todd
   GATUS_PUSHOVER_TOKEN: kv:kv:cluster/pushover-gatus:password

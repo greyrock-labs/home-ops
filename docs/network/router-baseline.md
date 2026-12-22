@@ -111,7 +111,7 @@ so home's queries out and their replies pass, and nothing the VPSs start gets in
 sit above them: `dns to dns servers` (any source, so the VPSs' Gatus can query dns-01 and
 dns-02), and `upstream dns: resolver-01 dexd to dns-01 Technitium API` and `upstream dns:
 resolver-02 dexd to dns-01 Technitium API` (TCP 443 to 10.1.20.23 only, each from its own
-tunnel), and `upstream dns: resolver-01 to niks3 on envoy-internal` and `upstream dns:
+tunnel; unused since dexd was removed from the resolvers), and `upstream dns: resolver-01 to niks3 on envoy-internal` and `upstream dns:
 resolver-02 to niks3 on envoy-internal` (TCP 443 to 10.1.25.42 only, the Nix binary cache). Each
 peer allows only its VPS's tunnel address. `fluxer: drop new from wg-fluxer`
 likewise lets kerfuffle's scrape in and nothing fluxer starts, except `fluxer: fluxer doco-cd to

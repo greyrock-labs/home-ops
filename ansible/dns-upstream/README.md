@@ -2,7 +2,7 @@
 
 The upstream DNS VPSs are RackNerd VPSs that run Fedora IoT. They are the recursive resolvers
 that home Technitium forwards to over WireGuard ([Upstream DNS](../../docs/network/upstream-dns.md)).
-Each runs doco-cd, CrowdSec, Technitium, Traefik, Gatus, dexd and node-exporter from
+Each runs doco-cd, CrowdSec, Technitium, Traefik, Gatus and node-exporter from
 `docker/<host>/`, and the WireGuard tunnel `wg-home` to office-gw. The hosts are resolver-01 and
 resolver-02.
 
@@ -140,8 +140,8 @@ GRUB boots the disk (BIOS); bootc installs on RackNerd's MBR layout too, with a 
    ansible-playbook -i ansible/dns-upstream/inventory.yaml ansible/dns-upstream/playbook.yaml --limit resolver-02
    ```
 
-8. At home, the host's names point at its tunnel address once dexd has written them to dns-01's
-   Technitium (`resolver-02.greyrock.io`, `status-resolver-02.greyrock.io`).
+8. At home, the host's names (`resolver-02.greyrock.io`, `status-resolver-02.greyrock.io`) already point at its
+   tunnel address: the `resolvers` DNSEndpoint keeps them in dns-01's Technitium.
 
 ## Checks
 

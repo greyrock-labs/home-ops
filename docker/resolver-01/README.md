@@ -13,7 +13,6 @@ Deployed by doco-cd from this directory (see [How things operate](../../docs/ope
 | `02-technitium`       | Technitium, host network. DNS on the tunnel address only, console on 127.0.0.1:5380. Recursion only for dns-01, dns-02 and kerfuffle.     |
 | `03-traefik`          | Traefik, host network, tunnel address 443 only, `*.greyrock.io` from Google Trust Services. Serves `resolver-01.greyrock.io` and `status-resolver-01.greyrock.io`. |
 | `04-gatus`            | Gatus: Alertmanager's Watchdog heartbeat over the tunnel, and whether dns-01 and dns-02 resolve outside names, with Pushover alerts. See [Alerting](../../docs/monitoring/alerting.md#resolver-01-and-resolver-02-gatus). |
-| `05-dexd`             | Creates this host's `greyrock.io` service records in dns-01's Technitium from Traefik's labels.                                           |
 | `06-crowdsec-bouncer` | CrowdSec firewall bouncer. Drops addresses the cluster's LAPI bans, in iptables on the host.                                               |
 | `07-exporters`        | node-exporter on the tunnel address, scraped by Prometheus over the tunnel.                                                               |
 
