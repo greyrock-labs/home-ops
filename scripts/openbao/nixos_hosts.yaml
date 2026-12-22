@@ -4,6 +4,11 @@
 # from this list. Check it against nix-config after a change there:
 #   grep -rhoE 'secret "kv/data/[^"]+"' nixos/modules/ nixos/hosts/<host>/
 # (nix-config docs/servers/README.md, "Secrets").
+resolver-01:
+  - cluster/crowdsec
+  - cluster/gatus
+  - cluster/pushover
+  - cluster/pushover-gatus
 resolver-02:
   - cluster/crowdsec
   - cluster/gatus

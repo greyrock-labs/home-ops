@@ -21,10 +21,9 @@ office-gw wg-resolver-02 :51832 10.254.53.5/30 ◄══ WireGuard ══ resolv
 | resolver-01  | 192.210.150.84 | 10.254.53.2 | `wg-resolver-01` 10.254.53.1 |
 | resolver-02 | 64.188.8.13    | 10.254.53.6 | `wg-resolver-02` 10.254.53.5 |
 
-Both are 2 GB / 2 vCPU, each in a different data center. resolver-01 runs Fedora IoT with the setup
-below (`ansible/dns-upstream/`, `docker/resolver-01/`); resolver-02 runs NixOS with the same services
-(Caddy in place of Traefik), configured in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md) (`nixos/hosts/resolver-02/`,
-`nixos/modules/resolver.nix`) and deployed by comin.
+Both are 2 GB / 2 vCPU, each in a different data center, and run NixOS with the setup below,
+configured in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md) (`nixos/hosts/<host>/`,
+`nixos/modules/resolver.nix`, `wg-home.nix`, `crowdsec.nix`, `geo-block.nix`) and deployed by comin.
 `resolver-01.vps.greyrock.io` and `resolver-02.vps.greyrock.io` are DNS-only A records in the
 `dns-upstream` DNSEndpoint (`kubernetes/apps/network/external-dns/cloudflare/`). The VPSs
 resolve their own names through Quad9, not home DNS.
@@ -65,38 +64,40 @@ Each VPS starts its tunnel, as public-edge does: its endpoint is `home-wan.greyr
 router's MikroTik cloud name, so it follows a WAN address change) on 51831 (resolver-01) or
 51832 (resolver-02), with a 25 s keepalive. The router's peers have no endpoint, and the input
 rules `wireguard upstream dns: resolver-01/resolver-02` accept UDP 51831 from 192.210.150.84
-and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys are in OpenBao `kv/ansible/<host>/wireguard-mikrotik`, which the playbook reads.
+and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys are in OpenBao `kv/ansible/<host>/wireguard-mikrotik`; nix-config's install places the private key on the host
+(`/var/lib/wireguard/wg-home.key`), since OpenBao is reached only through the tunnel.
 
 On the router (see [router-baseline.md](router-baseline.md#firewall)), new connections from
 the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver-02`). Above that,
 each may reach the NAS OpenBao (10.1.25.21
-tcp/443, for the OpenBao Agent: doco-cd's on Fedora, the host's own on NixOS) and
-envoy-internal (10.1.25.42 tcp/443, for the Nix binary cache `niks3.greyrock.io`, which the
-NixOS hosts that replace these route; the Fedora hosts do not),
+tcp/443, for the host's OpenBao Agent) and
+envoy-internal (10.1.25.42 tcp/443, for the Nix binary cache `niks3.greyrock.io`),
 and `dns to dns servers` lets them query dns-01 and dns-02 on 53 (Gatus's public-name checks).
 Replies to home's queries, and to Prometheus's scrapes and Alertmanager's heartbeat pushes, pass
 as established.
 
-On each VPS (`ansible/dns-upstream/`):
+On each VPS (nix-config):
 
-- `wg-home` (`/etc/wireguard/wg-home.conf`), dialling `home-wan.greyrock.io`, MTU 1420. `AllowedIPs` are
+- `wg-home` (systemd-networkd), dialling `home-wan.greyrock.io`, MTU 1420. `AllowedIPs` are
   the router side, dns-01, dns-02, kerfuffle (10.1.20.10, the blackbox probe source and
-  Prometheus), the NAS OpenBao (10.1.25.21, `wg_openbao_address`; doco-cd resolves
-  `bao.greyrock.io` to it through `extra_hosts`, since the record is only in the internal zone)
-  and Internal (10.1.10.0/24, for the consoles).
-- firewalld: public SSH (22/tcp) only. In the `wg-home` zone: 53 udp/tcp from dns-01, dns-02
+  Prometheus), the NAS OpenBao (10.1.25.21; `bao.greyrock.io` maps to it in `/etc/hosts`, since
+  the record is only in the internal zone), envoy-internal (10.1.25.42, `niks3.greyrock.io`, also in
+  `/etc/hosts`) and Internal (10.1.10.0/24, for the consoles). `wg-home-endpoint` (at boot and every
+  5 minutes) sets the endpoint to `home-wan.greyrock.io`'s IPv4 address, since the VPSs have no
+  global IPv6 address.
+- NixOS firewall: public SSH (22/tcp) only. On `wg-home`: 53 udp/tcp from dns-01, dns-02
   and kerfuffle; 443/tcp from Internal and from kerfuffle (Alertmanager's Watchdog heartbeat to
-  Gatus); 9100/tcp (node-exporter) from kerfuffle.
-- Docker starts after `wg-quick@wg-home` (a drop-in), so the stacks can bind the tunnel address.
-- CrowdSec agent and firewall bouncer containers report to the cluster LAPI; countries are
+  Gatus); 9100/tcp (node-exporter) and 4243/tcp (comin) from kerfuffle.
+- Technitium, Caddy (the console and Gatus on the tunnel address, `*.greyrock.io` from Google Trust
+  Services), Gatus and node-exporter run as NixOS services; their secrets come from the host's
+  OpenBao Agent (AppRole `<host>`, policy `host-<host>` from `scripts/openbao/nixos_hosts.yaml`).
+- CrowdSec and its firewall bouncer report to the cluster LAPI; countries are
   geo-blocked as on public-edge.
 
-resolver-01's stacks are listed in [its README](../../docker/resolver-01/README.md). Technitium's environment applies on first
-start only; the settings it has no variable for are applied through its API by the Ansible
-`technitium` tag. Admin passwords: OpenBao
-`kv/hosts/<host>/technitium`, which the tag reads. resolver-01 reboots into its staged OS update on Sundays at about 03:00; resolver-02, on NixOS, never
-reboots by itself (comin switches without a reboot), so home never loses both at once.
-The reinstall is in [ansible/dns-upstream/README.md](../../ansible/dns-upstream/README.md).
+Technitium's settings are applied through its API by `technitium-settings.service` after every start,
+logging in with OpenBao `kv/hosts/<host>/technitium` (the admin password). Neither host reboots by itself
+(comin switches without a reboot), so home never loses both at once. The reinstall is in
+[nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md) (resolver-01's install, step 16).
 
 The console and Gatus names (`resolver-01.greyrock.io`, `status-resolver-01.greyrock.io` and the same for
 resolver-02) point at each tunnel address in dns-01's Technitium, from the `resolvers` DNSEndpoint

@@ -74,7 +74,7 @@ It polls `main` every 5 minutes and deploys each stack directory one level deep.
 numbered for order (`01-traefik`, `02-technitium`, …). Deletion is on: removing or renaming a
 stack directory removes the running stack.
 
-The `dns` (dns-01, dns-02), `dns-upstream` (resolver-01), `public-edge` and `fluxer`
+The `dns` (dns-01, dns-02), `public-edge` and `fluxer`
 playbooks authorize two keys for `todd`: yours
 (`ansible/todd.pub`) and Claude Code's (`ansible/tank.pub`, private half in OpenBao
 `kv/workstation/forgejo-tank`). There is no separate account, so on the hosts Claude Code's
@@ -86,11 +86,10 @@ doco-cd updates itself: the `name: doco-cd` document in each `.doco-cd.yaml` dep
 at the next poll. With `container_name` set it uses the `applier` strategy, a short restart per
 update. Ansible only bootstraps doco-cd on a new host. Each host has its own
 doco-cd credentials and its own API key and webhook secret (`api_secret_<host_>` and
-`webhook_secret_<host_>` in the `Doco-CD` item). The nas, dns-01, dns-02, resolver-01,
+`webhook_secret_<host_>` in the `Doco-CD` item). The nas, dns-01, dns-02,
 public-edge and fluxer read their secrets from OpenBao through their own AppRoles
 ([docker/nas/README.md](../docker/nas/README.md#doco-cd-and-openbao),
 [docker/dns-01/README.md](../docker/dns-01/README.md#doco-cd-and-openbao),
-[docker/resolver-01/README.md](../docker/resolver-01/README.md#doco-cd-and-openbao),
 [docker/public-edge/README.md](../docker/public-edge/README.md#doco-cd-and-openbao),
 [docker/fluxer/README.md](../docker/fluxer/README.md#doco-cd-and-openbao)).
 
@@ -98,14 +97,14 @@ public-edge and fluxer read their secrets from OpenBao through their own AppRole
 
 Playbooks are run by hand from a workstation, as written; there is no automation that applies
 them. Each host has its own directory (`ansible/nas/`, `ansible/public-edge/`, `ansible/fluxer/`;
-`ansible/dns/` for dns-01 and dns-02, `ansible/dns-upstream/` for resolver-01).
+`ansible/dns/` for dns-01 and dns-02).
 
 ### NixOS hosts
 
-tailscale-exit-01 and resolver-02 run NixOS, configured in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md)
+tailscale-exit-01, resolver-01 and resolver-02 run NixOS, configured in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md)
 (`nixos/hosts/<host>/`) and deployed by comin, which pulls nix-config's `main`. Neither
 doco-cd nor Ansible manages them; they authorize the same two keys for `todd` as the playbooks above.
-resolver-02's OpenBao Agent logs in with its AppRole; its policy `host-resolver-02` is generated from
+resolver-01's and resolver-02's OpenBao Agents log in with their AppRoles; their policies `host-<host>` are generated from
 `scripts/openbao/nixos_hosts.yaml` ([scripts/openbao/README.md](../scripts/openbao/README.md)).
 
 ### Talos (`kubernetes/talos/`)

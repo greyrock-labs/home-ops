@@ -248,7 +248,7 @@ both read it there:
 | `bouncer_key_fluxer`      | fluxer firewall bouncer; registered by `BOUNCER_KEY_fluxer` |
 | `fluxer_machine_password` | fluxer agent (`AGENT_PASSWORD` via doco-cd)                     |
 | `bouncer_key_resolver_01`          | resolver-01 firewall bouncer; registered by `BOUNCER_KEY_resolver_01`         |
-| `resolver_01_machine_password`     | resolver-01 agent (`AGENT_PASSWORD` via doco-cd)                         |
+| `resolver_01_machine_password`     | resolver-01 agent (NixOS, read by its OpenBao Agent)                     |
 | `bouncer_key_resolver_02`         | resolver-02 firewall bouncer; registered by `BOUNCER_KEY_resolver_02`       |
 | `resolver_02_machine_password`    | resolver-02 agent (NixOS, read by its OpenBao Agent)                    |
 

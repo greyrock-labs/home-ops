@@ -347,14 +347,16 @@ playbook and Technitium's cluster join are done. The commands name dns-02; "Rein
 below lists what differs for dns-01.
 
 Before you start, create a new Google Trust Services EAB key (the account it binds to is lost
-with Traefik's data volume), with the command in
-[ansible/dns-upstream/README.md](../../ansible/dns-upstream/README.md#reinstall) and `<host>`
-set to `dns-02`. It stores the key in OpenBao, which the host reads ("doco-cd and OpenBao")
+with Traefik's data volume). It stores the key in OpenBao, which the host reads ("doco-cd and OpenBao")
 (fish, with your OpenBao login; the values go over stdin):
 
 ```sh
 set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and echo $j | jq -e '{kid: .keyId, hmac: .b64MacKey}' | env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv put -mount=kv hosts/dns-02/google-trust-services-eab - >/dev/null; set -e j
 ```
+
+It writes a new version only when `gcloud` succeeded and both values are present (`jq -e` fails on a
+missing one), so a failed key creation leaves the old version current; `2>/dev/null` keeps the key gcloud
+also prints on stderr off the terminal.
 
 The playbook runs with your OpenBao login and reuses the host's AppRole credentials.
 
