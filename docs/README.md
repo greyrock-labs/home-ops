@@ -68,8 +68,10 @@ OpenBao, CloudNativePG, and the shared components in `kubernetes/components/`.
 - [nas](../docker/nas/README.md): TrueNAS NAS, S3, registry
 - [public-edge](../docker/public-edge/README.md): public edge VPS (Fedora IoT)
 - [dns-01 and dns-02](../docker/dns-01/README.md): DNS and DHCP
-- [tailscale-exit-01](../docker/tailscale-exit-01/README.md): Tailscale subnet router and exit node
 - [fluxer](../docker/fluxer/README.md): VPS running Fluxer
+
+tailscale-exit-01, the Tailscale subnet router and exit node, is a NixOS host configured in
+[nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md).
 
 ## 9. Home Assistant
 

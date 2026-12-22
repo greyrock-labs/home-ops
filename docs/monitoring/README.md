@@ -25,9 +25,9 @@ Sources:
 
 - **Cluster:** kube-state-metrics, node-exporter and smartctl-exporter on every node, and the
   apps' own monitors.
-- **Hosts on the LAN:** node-exporter and smartctl-exporter on `nas`, `dns-01`, `dns-02`,
-  and `tailscale-exit-01`, deployed by their `exporters` stacks and scraped through
-  `kube-prometheus-stack/app/scrapeconfigs/`.
+- **Hosts on the LAN:** node-exporter and smartctl-exporter on `nas`, `dns-01` and `dns-02`,
+  deployed by their `exporters` stacks, and on `tailscale-exit-01`, from its NixOS configuration
+  in nix-config; all scraped through `kube-prometheus-stack/app/scrapeconfigs/`.
 - **NixOS hosts:** comin's exporter (port 4243) on `todds-desktop.internal.greyrock.io`,
   `todds-workstation.internal.greyrock.io` and `tailscale-exit-01.internal.greyrock.io`, the deployment status of
   [nix-config](https://git.greyrock.io/greyrock-labs/nix-config); see

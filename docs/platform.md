@@ -149,11 +149,11 @@ on each Caddy site. The gateway certificates use ECDSA P-384 keys, and Traefik's
 ACME resolvers request EC384. `*.internal.greyrock.io` stays RSA 2048 with a 90-day lifetime,
 because the devices the updater jobs push it to can't use anything newer.
 
-SSH policy: the Fedora IoT hosts (public-edge, resolver-01/02, fluxer, dns-01/02,
-tailscale-exit-01) allow only the hybrid post-quantum key exchanges (`mlkem768x25519-sha256`,
+SSH policy: the Fedora IoT hosts (public-edge, resolver-01/02, fluxer, dns-01/02) allow only the hybrid post-quantum key exchanges (`mlkem768x25519-sha256`,
 `sntrup761x25519-sha512` and its older name `sntrup761x25519-sha512@openssh.com`), and their playbooks fail if `sshd -T` shows anything else. TrueNAS
 manages `/etc/ssh` itself, so the nas playbook only checks that sshd prefers a post-quantum
-key exchange.
+key exchange. The NixOS host tailscale-exit-01 has the same key exchanges, set in
+[nix-config](https://git.greyrock.io/greyrock-labs/nix-config).
 
 ## Secrets
 
