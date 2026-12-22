@@ -228,6 +228,8 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   (`kv/cluster/pocket-id-smtp`, `credential`). Non-admin
   users must verify their email address before they can use it.
 - **kguardian** (`kguardian/`) profiles workloads (network traffic, syscalls, images).
+- **openbao-kv-purge** (`security/openbao-kv-purge/`) hard-deletes OpenBao KV paths soft-deleted
+  more than 30 days ago, daily. [README](../kubernetes/apps/security/openbao-kv-purge/README.md)
 
 ## Other cluster services
 

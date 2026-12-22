@@ -72,11 +72,11 @@ for ways around a refusal; report it.
   up without being asked. Grep the repository (and nix-config) to confirm nothing else reads it;
   revoke the credential where it was issued first (a Cloudflare token in the Cloudflare dashboard,
   by the owner; a Technitium API token through `/api/admin/sessions/delete`, since a session cannot
-  delete itself); soft-delete the path; once the soft delete is proven safe (the services that
-  used to read it, and everything else, still healthy with it gone), give the owner the exact
-  hard-delete commands to run (`bao kv metadata delete kv/<path>`, refused to `agent`), one per
-  path, in one fish code block; and say what was removed in the PR or the final report. Never
-  leave it as a leftover to mention.
+  delete itself); soft-delete the path, and check that the services that used to read it, and everything
+  else, stay healthy with it gone; say what was removed in the PR or the final report. Never
+  leave it as a leftover to mention. No hard delete by hand: the CronJob
+  `security/openbao-kv-purge` deletes the path's metadata 30 days after the soft delete
+  (`scripts/openbao/README.md`, "Purge after 30 days").
 - Never write `kv/cluster-push/` paths (External Secrets owns them) or remove their
   `managed-by=external-secrets` metadata.
 

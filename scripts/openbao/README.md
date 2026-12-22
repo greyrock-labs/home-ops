@@ -86,6 +86,13 @@ back with `bao kv rollback`. Data is gone for good only through `bao kv destroy`
 soft-delete and undelete, but never destroy, delete metadata or change metadata
 (`max_versions`, `delete_version_after`); the mount keeps `max_versions=100`.
 
+**Purge after 30 days:** KV v2 never removes soft-deleted data on its own
+(`delete_version_after` only soft-deletes versions a set time after they are written). The
+CronJob `security/openbao-kv-purge` deletes the metadata of every path whose current version
+was soft-deleted more than 30 days ago, daily
+([README](../../kubernetes/apps/security/openbao-kv-purge/README.md)). Until then a soft delete
+can be undone with `bao kv undelete`.
+
 ### Auth and policies
 
 | Consumer | Auth | Policy |
@@ -94,6 +101,7 @@ soft-delete and undelete, but never destroy, delete metadata or change metadata
 | doco-cd on that host | the host's token file | doco-cd's `openbao` provider takes only a token (`SECRET_PROVIDER_ACCESS_TOKEN_FILE`) and re-reads the file on every call, so an OpenBao Agent beside it logs in with the AppRole and keeps the file current; doco-cd exits at start if the file is missing or empty |
 | External Secrets | Kubernetes auth, role `external-secrets`; OpenBao reviews the client's own JWT (no reviewer token), so the service account has `system:auth-delegator` | `external-secrets`: read `kv/cluster/*`; read, create and update `kv/cluster-push/*` `data/` and `metadata/` |
 | Talos rendering, Ansible, the owner | OIDC through Pocket ID, userpass fallback ("Owner logins") | `owner` |
+| KV purge CronJob | Kubernetes auth, role `openbao-kv-purge` (service account `openbao-kv-purge` in `security`); tokens 15m | `kv-purge`: read, list and delete `kv/metadata/*`; no `data/` |
 | Agents | Claude Code: AppRole `claude-code` bound to the owner's workstation and desktop; Hermes: Kubernetes role `hermes` | `agent`: `kv/` except `kv/admin/`, with the rules above ([.agents/instructions/openbao.instructions.md](../../.agents/instructions/openbao.instructions.md)) |
 | NAS → unlocker | one orphan periodic token, period `768h` | `transit/encrypt/nas-unseal`, `transit/decrypt/nas-unseal`, `auth/token/renew-self` |
 

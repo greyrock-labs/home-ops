@@ -1,0 +1,95 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: openbao-kv-purge
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: openbao-kv-purge
+  interval: 30m
+  values:
+    controllers:
+      openbao-kv-purge:
+        type: cronjob
+        cronjob:
+          backoffLimit: 0
+          concurrencyPolicy: Forbid
+          failedJobsHistory: 1
+          schedule: "41 4 * * *"
+          successfulJobsHistory: 1
+          ttlSecondsAfterFinished: 86400
+        pod:
+          automountServiceAccountToken: false
+          labels:
+            egress.policy.home.arpa/block-all: "true"
+          securityContext:
+            runAsGroup: 65534
+            runAsNonRoot: true
+            runAsUser: 65534
+        containers:
+          app:
+            image:
+              repository: docker.io/library/python
+              tag: 3.15.3-trixie@sha256:75ff2c421ef26d5a83ea3bfa5296d8fb66942745325809744f930547dc74067d
+            command:
+              - python3
+              - /script/openbao-kv-purge.py
+            env:
+              BAO_ADDR: https://bao.greyrock.io
+              JWT_FILE: /var/run/secrets/openbao/token
+              PYTHONDONTWRITEBYTECODE: "1"
+              PYTHONUNBUFFERED: "1"
+              RETENTION_DAYS: "30"
+              ROLE: openbao-kv-purge
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+              startup:
+                enabled: false
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+    networkpolicies:
+      openbao-kv-purge:
+        type: cilium
+        egress:
+          # The NAS OpenBao (bao.greyrock.io). DNS comes from allow-dns-egress.
+          - toCIDR:
+              - 10.1.25.21/32
+            toPorts:
+              - ports:
+                  - port: "443"
+                    protocol: TCP
+    persistence:
+      # The service account's token for OpenBao's Kubernetes auth; the pod does not automount one.
+      openbao-token:
+        type: custom
+        volumeSpec:
+          projected:
+            sources:
+              - serviceAccountToken:
+                  expirationSeconds: 3600
+                  path: token
+        globalMounts:
+          - path: /var/run/secrets/openbao
+            readOnly: true
+      script:
+        type: configMap
+        name: openbao-kv-purge
+        globalMounts:
+          - path: /script
+    serviceAccount:
+      openbao-kv-purge: {}

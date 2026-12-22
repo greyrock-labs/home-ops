@@ -1,0 +1,13 @@
+{
+  "bound_service_account_names": [
+    "openbao-kv-purge"
+  ],
+  "bound_service_account_namespaces": [
+    "security"
+  ],
+  "token_policies": [
+    "kv-purge"
+  ],
+  "token_ttl": "15m",
+  "token_max_ttl": "15m"
+}

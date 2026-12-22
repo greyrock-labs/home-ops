@@ -1,0 +1,15 @@
+---
+# OpenBao's Kubernetes auth stores no reviewer token: it sends the client's own JWT to the
+# TokenReview API, so the purge job's service account needs system:auth-delegator.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: openbao-kv-purge-auth-delegator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: openbao-kv-purge
+    namespace: security
