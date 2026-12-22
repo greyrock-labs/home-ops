@@ -62,7 +62,7 @@ What Prometheus scrapes outside the cluster (all on the LAN):
 | node-exporter        | nas, dns-01, dns-02, tailscale-exit-01, resolver-01 and resolver-02 (the cluster nodes in-cluster) | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | smartctl-exporter    | the same, without the resolvers                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | CenterClick NTP      | time1–4 metrics                                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
-| comin                | todds-desktop, todds-workstation and tailscale-exit-01 (`:4243`, firewall open to the cluster nodes only), resolver-01 and resolver-02 (`:4243` on their tunnels, open to kerfuffle only) | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| comin                | todds-desktop, todds-workstation, tailscale-exit-01 and dns-02 (`:4243`, firewall open to the cluster nodes only), resolver-01 and resolver-02 (`:4243` on their tunnels, open to kerfuffle only) | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | OpenBao              | the NAS OpenBao (`nas:9201`) and the unlocker (`10.1.20.23:9201`), `/v1/sys/metrics` | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | Blackbox ICMP        | nas, home (HA), both iotawatts, the Bambu printer                 | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox TCP / TLS   | nas NFS (2049); the certificates on `home.internal.greyrock.io` and `bao.greyrock.io` | `blackbox-exporter/app/probes.yaml`                 |

@@ -13,6 +13,7 @@ metadata:
 spec:
   staticConfigs:
     - targets:
+        - dns-02.internal.greyrock.io:4243
         - resolver-01.internal.greyrock.io:4243
         - resolver-02.internal.greyrock.io:4243
         - tailscale-exit-01.internal.greyrock.io:4243
