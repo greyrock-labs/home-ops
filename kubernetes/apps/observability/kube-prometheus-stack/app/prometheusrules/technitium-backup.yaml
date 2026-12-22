@@ -11,7 +11,7 @@ spec:
   groups:
     - name: technitium-backup.rules
       rules:
-        # docker/dns-01/07-backup writes the timestamp after each upload to R2.
+        # dns-01's technitium-backup (nix-config) writes the timestamp after each upload to R2.
         # A failed or missed night, or a lost metric file, shows as staleness.
         - alert: TechnitiumBackupMissing
           annotations:

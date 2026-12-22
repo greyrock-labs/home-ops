@@ -1,7 +1,7 @@
 ---
 # Both OpenBao instances' metrics-only listeners (unauthenticated, plain HTTP): the NAS OpenBao
-# (docker/nas/07-openbao) and the unlocker on dns-01 (docker/dns-01/09-openbao-unseal), whose
-# firewall admits only kerfuffle. Both answer while sealed, so vault_core_unsealed shows it.
+# (docker/nas/07-openbao) and the unlocker on dns-01 (NixOS, docs/network/dns-dhcp.md), whose
+# firewall admits only the cluster nodes. Both answer while sealed, so vault_core_unsealed shows it.
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/scrapeconfig_v1alpha1.json
 apiVersion: monitoring.coreos.com/v1alpha1
 kind: ScrapeConfig

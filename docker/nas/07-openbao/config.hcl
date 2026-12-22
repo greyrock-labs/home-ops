@@ -1,5 +1,5 @@
 # The main OpenBao (../README.md, "OpenBao"). It unseals through the unlocker on dns-01
-# (docker/dns-01/README.md, "OpenBao unlocker") with the transit key nas-unseal; the seal token
+# (docs/network/dns-dhcp.md, "OpenBao unlocker") with the transit key nas-unseal; the seal token
 # and the unlocker's CA come from the nas playbook, never from doco-cd.
 api_addr     = "https://bao.greyrock.io"
 cluster_addr = "https://openbao:8201"

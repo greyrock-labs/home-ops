@@ -27,8 +27,8 @@ spec:
           # The webhook reads this as a Python logging level, which must be upper case.
           - name: LOG_LEVEL
             value: INFO
-          # The webhook requires a verified HTTPS certificate: use the Traefik
-          # routes, not Technitium's self-signed cluster port.
+          # The webhook requires a verified HTTPS certificate: use the dns hosts'
+          # Caddy sites, not Technitium's self-signed cluster port.
           - name: TECHNITIUM_URL
             value: https://dns-01.greyrock.io
           - name: TECHNITIUM_FAILOVER_URLS

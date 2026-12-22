@@ -4,6 +4,7 @@
 # from this list. Check it against nix-config after a change there:
 #   grep -rhoE 'secret "kv/data/[^"]+"' nixos/modules/ nixos/hosts/<host>/
 # (nix-config docs/servers/README.md, "Secrets"). [] is a host that reads only kv/hosts/<host>/*.
+dns-01: []
 dns-02: []
 resolver-01:
   - cluster/crowdsec

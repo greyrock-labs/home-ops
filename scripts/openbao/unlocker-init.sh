@@ -12,10 +12,8 @@
 set -euo pipefail
 umask 077
 
-container=${CONTAINER:-openbao-unseal}
 addr=${UNLOCKER_ADDR:-https://10.1.20.23:8200}
 out=${OUT_DIR:-/run/openbao-unseal-init}
-docker=${DOCKER:-docker}
 
 # Local to the host; the certificate's CA is not on it. stdin is /dev/null unless a call
 # passes -i: with `bash -s` the script itself arrives on stdin.
@@ -25,8 +23,7 @@ bao() {
     stdin=(/dev/stdin)
     shift
   fi
-  "$docker" exec -i -e BAO_ADDR="$addr" -e BAO_SKIP_VERIFY=true -e BAO_TOKEN "$container" \
-    bao "$@" <"${stdin[0]}"
+  BAO_ADDR="$addr" BAO_SKIP_VERIFY=true BAO_TOKEN="${BAO_TOKEN-}" command bao "$@" <"${stdin[0]}"
 }
 
 # init -status: 0 initialised, 2 not, anything else an error.
@@ -42,7 +39,7 @@ mkdir -m 700 "$out" 2>/dev/null || chmod 700 "$out"
 [[ ! -e "$out/init.json" ]] || { echo "$out/init.json exists; already initialised?" >&2; exit 1; }
 
 BAO_TOKEN='' bao operator init -recovery-shares=1 -recovery-threshold=1 -format=json >"$out/init.json"
-BAO_TOKEN=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["root_token"])' "$out/init.json")
+BAO_TOKEN=$(jq -r .root_token "$out/init.json")
 export BAO_TOKEN
 echo "initialised"
 

@@ -84,7 +84,7 @@ through Traefik (the wildcard certificate; dexd writes the record).
   `/mnt/tank/apps/openbao/audit` (the audit log) and `/mnt/tank/apps/openbao/backup` (the
   snapshot job's token, root only).
 - **Unsealing:** `seal "transit"` with the key `nas-unseal` on the unlocker at
-  `https://10.1.20.23:8200` ([docker/dns-01/README.md](../dns-01/README.md#openbao-unlocker)),
+  `https://10.1.20.23:8200` ([docs/network/dns-dhcp.md](../../docs/network/dns-dhcp.md#openbao-unlocker)),
   by address, trusting only the unseal CA. Its token (orphan, periodic `768h`, renewed by the
   seal at every start and while it runs) and that CA are documents in the owner's 1Password
   vault `OpenBao`, which no service account reads; the playbook places them in

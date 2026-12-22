@@ -3,7 +3,7 @@
 OpenBao on the NAS holds every secret the machines read: External Secrets in the cluster, doco-cd
 on the Docker hosts, the Talos templates, the Ansible playbooks and the agents. OpenBao's own
 break-glass material is kept outside it, in the owner's 1Password. This README has the design and the scripts. The unlocker runs on dns-01
-([docker/dns-01/README.md](../../docker/dns-01/README.md#openbao-unlocker)), the main OpenBao on
+([docs/network/dns-dhcp.md](../../docs/network/dns-dhcp.md#openbao-unlocker)), the main OpenBao on
 the NAS ([docker/nas/README.md](../../docker/nas/README.md#openbao)).
 
 | Script | Runs on | Does |
@@ -29,14 +29,14 @@ repository or a log.
 - **Main OpenBao on the NAS** (`docker/nas/07-openbao`): one node, Raft storage on a TrueNAS
   dataset, behind the NAS Traefik at `bao.greyrock.io`. It is the source of truth: values are
   created and changed there.
-- **One unlocker on dns-01** (`docker/dns-01`, `openbao-unseal`): a small OpenBao running only
+- **One unlocker on dns-01** (NixOS `services.openbao`, from nix-config): a small OpenBao running only
   the transit engine, unsealed by the built-in `static` seal from a key file on its disk. The
   NAS OpenBao uses `seal "transit"` with its key `nas-unseal` at `https://10.1.20.23:8200`, an
   address so unsealing needs no DNS. A running NAS OpenBao needs the unlocker only to unseal;
   if dns-01 is down at its start it exits and Docker restarts it until dns-01 returns. A lost
   unlocker is rebuilt on any host from the `nas-unseal` break-glass backup.
-- **The unseal path has no extra dependencies:** the unlocker serves TLS itself (host network,
-  a firewalld rich rule admits 8200/tcp only from the NAS), from a private CA that the NAS seal
+- **The unseal path has no extra dependencies:** the unlocker serves TLS itself (dns-01's firewall
+  admits 8200/tcp only from the NAS), from a private CA that the NAS seal
   config pins. After a power cut the unlocker unseals from its key file, then the NAS through it,
   without the internet. The unlocker reads nothing from the NAS OpenBao.
 
@@ -60,7 +60,7 @@ One KV v2 mount, `kv/`, laid out by consumer, so each policy is a prefix. Item n
 - `kv/admin/<item>`: restricted, below.
 
 References are `kv:<mount>:<path>:<key>` (doco-cd's format), so
-`kv:kv:hosts/dns-01/technitium-dexd:token`; a path may contain `/`, no part may contain `:`.
+`kv:kv:hosts/nas/technitium-dexd:token`; a path may contain `/`, no part may contain `:`.
 
 **Restricted paths, `kv/admin/`:** no agent policy reads them. A credential goes here when it
 mints or changes other access, or is root over a whole system, and routine agent work never
@@ -136,9 +136,9 @@ Documents in the `OpenBao` vault:
 | --- | --- | --- |
 | `Unseal CA - key` | `unseal-ca.key` | the CA's private key, never on a host |
 | `Unseal CA - certificate` | `unseal-ca.crt` | the CA the NAS OpenBao pins (`tls_ca_cert`) |
-| `Unlocker dns-01 - static key` | `static.key` | the unlocker's static seal key; the dns playbook installs it |
-| `Unlocker dns-01 - TLS certificate` | `tls.crt` | the unlocker's certificate; the dns playbook installs it |
-| `Unlocker dns-01 - TLS key` | `tls.key` | its private key; the dns playbook installs it |
+| `Unlocker dns-01 - static key` | `static.key` | the unlocker's static seal key; placed in dns-01's `/var/lib/openbao-unseal/` |
+| `Unlocker dns-01 - TLS certificate` | `tls.crt` | the unlocker's certificate; placed beside it |
+| `Unlocker dns-01 - TLS key` | `tls.key` | its private key; placed beside it |
 | `Unlocker dns-01 - init` | `init.json` | the unlocker's recovery key and root token |
 | `Unlocker dns-01 - nas-unseal backup` | `nas-unseal.backup` | the transit backup that rebuilds a lost unlocker |
 | `Unlocker dns-01 - seal token` | `seal-token.json` | the NAS seal's token; the nas playbook installs it |
@@ -185,16 +185,19 @@ openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
 chmod 600 "$host-unseal.key"
 op document edit "Unlocker $host - TLS certificate" "$host-unseal.crt" --vault OpenBao
 op document edit "Unlocker $host - TLS key" "$host-unseal.key" --vault OpenBao
+for f in crt key; do
+  ssh "$host.internal.greyrock.io" sudo tee "/var/lib/openbao-unseal/tls.$f" >/dev/null <"$host-unseal.$f"
+done
+ssh "$host.internal.greyrock.io" sudo systemctl restart openbao
 cd "$repo" && rm -rf "$dir"
-ansible-playbook -i ansible/dns/inventory.yaml ansible/dns/playbook.yaml -l "$host" --tags openbao-unseal
 ```
 
-`unlocker-keys.sh cert` runs the same `openssl` pipeline. The playbook installs the new files
-and restarts the unlocker, which reads them only at start.
+`unlocker-keys.sh cert` runs the same `openssl` pipeline. `tee` keeps the files' owner and mode
+(root, 0400); the unlocker reads them only at start, hence the restart.
 
 ## Initialising the unlocker
 
-Once the stack runs (sealed, not initialised):
+Once the service runs (sealed, not initialised):
 
 ```sh
 ssh dns-01.internal.greyrock.io sudo bash -s < scripts/openbao/unlocker-init.sh
@@ -223,13 +226,11 @@ op document get 'Unlocker dns-01 - nas-unseal backup' --vault OpenBao |
 
 `<ciphertext>` is one the unlocker made of `unlocker restore check` (`unlocker-init.sh` writes
 it to `check.ciphertext`; it is not secret). For a later drill, make a new one in a shell on
-dns-01: paste the root token from `Unlocker dns-01 - init` at the silent prompt (exported, so
-`sudo` can pass it on), then encrypt:
+dns-01: paste the root token from `Unlocker dns-01 - init` at the silent prompt, then encrypt:
 
 ```sh
 read -rs BAO_TOKEN && export BAO_TOKEN
-sudo --preserve-env=BAO_TOKEN docker exec -e BAO_ADDR=https://10.1.20.23:8200 \
-  -e BAO_SKIP_VERIFY=true -e BAO_TOKEN openbao-unseal \
+BAO_ADDR=https://10.1.20.23:8200 BAO_SKIP_VERIFY=true \
   bao write -field=ciphertext transit/encrypt/nas-unseal plaintext=dW5sb2NrZXIgcmVzdG9yZSBjaGVjaw==
 unset BAO_TOKEN
 ```
@@ -362,23 +363,22 @@ prefix, `kv/admin/` or `kv/ansible/`.
 
 Roles, in `roles/<method>/<name>.json`, each the body written to `auth/<method>/role/<name>`:
 
-- `approle/<host>`: the seven hosts with secrets (the Docker hosts, and dns-02, resolver-01 and resolver-02, which run NixOS); tokens 1h, at most 4h;
+- `approle/<host>`: the seven hosts with secrets (the Docker hosts, and dns-01, dns-02, resolver-01 and resolver-02, which run NixOS); tokens 1h, at most 4h;
   `secret_id` without TTL or use limit, bound with the token to the address the host's requests
   arrive from (`secret_id_bound_cidrs`, `token_bound_cidrs`). OpenBao sees the real client
   address through Traefik's `X-Forwarded-For`. The NAS's own requests arrive from `10.1.25.21`
   (measured from the NAS's shell on 2026-12-16, and from a host-network container on
   2026-12-17); dns-01's from `10.1.20.23` and dns-02's from `10.1.20.25`, from the host network and
-  from their `doco-cd_default` bridges alike (2026-12-17; dns-02 now runs NixOS, from the same address); the VPS hosts arrive with their tunnel
+  from their `doco-cd_default` bridges alike (2026-12-17; both now run NixOS, from the same addresses); the VPS hosts arrive with their tunnel
   addresses (resolver-01 from `10.254.53.2` and resolver-02 from `10.254.53.6`, from their `doco-cd_default` bridges, public-edge from `10.254.45.2` and fluxer from `10.254.46.2`, from their `edge` bridges, 2026-12-17). The `role_id` and `secret_id` are made and placed by each host's playbook and
-  kept in `kv/admin/approle/<host>`: the `openbao-agent` tag of the nas, dns,
+  kept in `kv/admin/approle/<host>`: the `openbao-agent` tag of the nas,
   public-edge and fluxer playbooks ([docker/nas/README.md](../../docker/nas/README.md#doco-cd-and-openbao),
-  [docker/dns-01/README.md](../../docker/dns-01/README.md#doco-cd-and-openbao),
   [docker/public-edge/README.md](../../docker/public-edge/README.md#doco-cd-and-openbao),
-  [docker/fluxer/README.md](../../docker/fluxer/README.md#doco-cd-and-openbao)). dns-02, resolver-01 and resolver-02 run NixOS: each
+  [docker/fluxer/README.md](../../docker/fluxer/README.md#doco-cd-and-openbao)). dns-01, dns-02, resolver-01 and resolver-02 run NixOS: each
   `secret_id` was minted by the owner at the host's install and placed by nix-config's installer, and the OpenBao Agent
   logs in from the same tunnel address ([nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md), "Secrets"). From a
   bridge network a NAS container arrives from `172.16.9.1`, so the nas's agent and doco-cd use
-  the host network; dns-01's, public-edge's and fluxer's stay on their bridge.
+  the host network; public-edge's and fluxer's stay on their bridge.
 - `approle/claude-code`: Claude Code's login, policy `agent`, tokens 1h, at most 12h;
   `secret_id` without TTL, bound with the token to the owner's workstation (`10.1.10.15`) and
   desktop (`10.1.10.20`). A machine's `secret_id` is made with the owner's token and stored, with

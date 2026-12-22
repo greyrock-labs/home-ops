@@ -69,7 +69,7 @@ outputs, and losing it only costs a rebuild. Its CloudNativePG database is backe
 
 | Data                            | Backup                                                                                                                                                |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Technitium on `dns-01`/`dns-02` | Nightly from `dns-01`, age-encrypted, straight to R2 bucket `home-ops-technitium-backups`; see [dns-01 README](../../docker/dns-01/README.md#backups) |
+| Technitium on `dns-01`/`dns-02` | Nightly from `dns-01`, age-encrypted, straight to R2 bucket `home-ops-technitium-backups`; see [DNS and DHCP](../network/dns-dhcp.md#backups) |
 | OpenBao on `nas`                | Nightly Raft snapshot, age-encrypted, straight to R2 bucket `home-ops-openbao-backups`; see [nas README](../../docker/nas/README.md#openbao) |
 | Fluxer on the `fluxer` VPS      | Fluxer's own backups, age-encrypted, to R2; see [fluxer README](../../docker/fluxer/README.md#backups)                                                |
 

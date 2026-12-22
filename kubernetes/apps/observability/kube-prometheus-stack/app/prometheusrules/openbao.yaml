@@ -20,7 +20,7 @@ spec:
             summary: OpenBao {{ $labels.openbao }} is sealed
             description: >-
               The NAS OpenBao unseals through the unlocker on dns-01, the unlocker from its
-              key file (docker/nas/README.md and docker/dns-01/README.md, "OpenBao").
+              key file (docker/nas/README.md, "OpenBao"; docs/network/dns-dhcp.md, "OpenBao unlocker").
           expr: max by (openbao) (vault_core_unsealed{job="openbao"}) == 0
           for: 5m
           labels:

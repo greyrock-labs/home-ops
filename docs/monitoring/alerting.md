@@ -30,7 +30,7 @@ Alertmanager routing (`alertmanagerconfig.yaml`):
   `alertname` and `namespace`. Repeats every 12h.
 
 `TechnitiumBackupMissing` (warning, 30m): no dns-01 Technitium backup has reached R2 in
-26 h; see [docker/dns-01/README.md](../../docker/dns-01/README.md#backups).
+26 h; see [DNS and DHCP](../network/dns-dhcp.md#backups).
 
 `CominDeploymentFailed` (warning, 15m; `prometheusrules/comin.yaml`): comin on a NixOS host
 reports a failed deployment, evaluation or build of nix-config. The desktops sleep and power off:

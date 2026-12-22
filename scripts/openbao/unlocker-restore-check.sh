@@ -11,7 +11,7 @@ set -euo pipefail
 ciphertext=$1
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 image=$(sed -n 's/^ *image: *\(ghcr\.io\/openbao\/openbao:[^ ]*\)$/\1/p' \
-  "$repo/docker/dns-01/09-openbao-unseal/openbao-unseal.yaml")
+  "$repo/docker/nas/07-openbao/openbao.yaml")
 name=openbao-restore-check-$$
 
 podman run -d --rm --name "$name" --network none -e BAO_DEV_ROOT_TOKEN_ID=check "$image" \
