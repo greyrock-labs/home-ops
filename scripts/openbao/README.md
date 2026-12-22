@@ -363,22 +363,21 @@ prefix, `kv/admin/` or `kv/ansible/`.
 
 Roles, in `roles/<method>/<name>.json`, each the body written to `auth/<method>/role/<name>`:
 
-- `approle/<host>`: the seven hosts with secrets (the Docker hosts, and dns-01, dns-02, resolver-01 and resolver-02, which run NixOS); tokens 1h, at most 4h;
+- `approle/<host>`: the seven hosts with secrets (the Docker hosts, and dns-01, dns-02, resolver-01, resolver-02 and public-edge, which run NixOS); tokens 1h, at most 4h;
   `secret_id` without TTL or use limit, bound with the token to the address the host's requests
   arrive from (`secret_id_bound_cidrs`, `token_bound_cidrs`). OpenBao sees the real client
   address through Traefik's `X-Forwarded-For`. The NAS's own requests arrive from `10.1.25.21`
   (measured from the NAS's shell on 2026-12-16, and from a host-network container on
   2026-12-17); dns-01's from `10.1.20.23` and dns-02's from `10.1.20.25`, from the host network and
   from their `doco-cd_default` bridges alike (2026-12-17; both now run NixOS, from the same addresses); the VPS hosts arrive with their tunnel
-  addresses (resolver-01 from `10.254.53.2` and resolver-02 from `10.254.53.6`, from their `doco-cd_default` bridges, public-edge from `10.254.45.2` and fluxer from `10.254.46.2`, from their `edge` bridges, 2026-12-17). The `role_id` and `secret_id` are made and placed by each host's playbook and
-  kept in `kv/admin/approle/<host>`: the `openbao-agent` tag of the nas,
-  public-edge and fluxer playbooks ([docker/nas/README.md](../../docker/nas/README.md#doco-cd-and-openbao),
-  [docker/public-edge/README.md](../../docker/public-edge/README.md#doco-cd-and-openbao),
-  [docker/fluxer/README.md](../../docker/fluxer/README.md#doco-cd-and-openbao)). dns-01, dns-02, resolver-01 and resolver-02 run NixOS: each
+  addresses (resolver-01 from `10.254.53.2` and resolver-02 from `10.254.53.6`, from their `doco-cd_default` bridges, public-edge from `10.254.45.2` and fluxer from `10.254.46.2`, from their `edge` bridges, 2026-12-17; public-edge now runs NixOS, from the same address). The `role_id` and `secret_id` are made and placed by each host's playbook and
+  kept in `kv/admin/approle/<host>`: the `openbao-agent` tag of the nas
+  and fluxer playbooks ([docker/nas/README.md](../../docker/nas/README.md#doco-cd-and-openbao),
+  [docker/fluxer/README.md](../../docker/fluxer/README.md#doco-cd-and-openbao)). dns-01, dns-02, resolver-01, resolver-02 and public-edge run NixOS: each
   `secret_id` was minted by the owner at the host's install and placed by nix-config's installer, and the OpenBao Agent
   logs in from the same tunnel address ([nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md), "Secrets"). From a
   bridge network a NAS container arrives from `172.16.9.1`, so the nas's agent and doco-cd use
-  the host network; public-edge's and fluxer's stay on their bridge.
+  the host network; fluxer's stay on their bridge.
 - `approle/claude-code`: Claude Code's login, policy `agent`, tokens 1h, at most 12h;
   `secret_id` without TTL, bound with the token to the owner's workstation (`10.1.10.15`) and
   desktop (`10.1.10.20`). A machine's `secret_id` is made with the owner's token and stored, with

@@ -5,7 +5,7 @@ Every alert ends up in Pushover. There are four independent senders:
 | Sender                            | Config                                                                  | Pushover app token (OpenBao)                               |
 | --------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Alertmanager (cluster)            | `kubernetes/apps/observability/kube-prometheus-stack/app/`              | `kv/cluster/pushover-alertmanager`                         |
-| Gatus on public-edge                | `docker/public-edge/04-gatus/config/config.yaml`                          | `kv/cluster/pushover-gatus`                                |
+| Gatus on public-edge                | nix-config `nixos/modules/public-edge.nix`                                | `kv/cluster/pushover-gatus`                                |
 | Gatus on resolver-01 and resolver-02       | nix-config `nixos/modules/resolver.nix` | `kv/cluster/pushover-gatus`                                |
 | gatus-cadshosting (cluster)       | `kubernetes/apps/observability/gatus-cadshosting/app/resources/config.yaml` | `kv/cluster/pushover-gatus`                                |
 
@@ -100,7 +100,7 @@ Two endpoints, both alerting (3 failures to alert, 2 successes to resolve):
 - `home/heartbeat`: external endpoint, 5m heartbeat. The cluster's Watchdog pushes to it, so it
   alerts when Prometheus, Alertmanager, the cluster or home's internet stops.
 - `home/status page`: fetches `https://status.greyrock.io`. That name resolves to public-edge,
-  whose caddy-l4 passes it to home's envoy-external (10.1.25.41), which serves the cluster
+  whose Caddy (layer4) passes it to home's envoy-external (10.1.25.41), which serves the cluster
   Gatus. This checks the whole public edge path end to end.
 
 public-edge itself going down: its Watchdog webhook fails and
@@ -188,7 +188,7 @@ memory) come from node-exporter, scraped over its tunnel.
   Watchdog webhook are getting through.
 - Gatus sends: the Gatus log shows `[config.ValidateAlertingConfig] configuredProviders=[pushover]`
   at startup and `Sending pushover alert` for each notification
-  (`kubectl -n observability logs deploy/gatus-cadshosting`; on public-edge `sudo docker logs gatus`).
+  (`kubectl -n observability logs deploy/gatus-cadshosting`; on public-edge `journalctl -u gatus`).
 - Gatus state: `https://status.cadshosting.com/api/v1/endpoints/statuses`. For public-edge's
   Gatus, curl it from public-edge itself.
 - Public DNS: DNS from the LAN is captured, including DoH and `@1.1.1.1`. Resolve public names

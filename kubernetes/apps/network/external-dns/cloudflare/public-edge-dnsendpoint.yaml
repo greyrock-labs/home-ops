@@ -22,10 +22,6 @@ spec:
       recordType: A
       targets:
         - *vps_ip
-    - dnsName: public-edge-doco-cd.greyrock.io
-      recordType: A
-      targets:
-        - *vps_ip
     - dnsName: status-public-edge.greyrock.io
       recordType: A
       targets:

@@ -189,15 +189,13 @@ their backups on their own.
 
 ## Rebuild a Docker host
 
-1. Reinstall the operating system: TrueNAS SCALE on `nas`, and Fedora IoT on `public-edge`
-   ([its reinstall](../ansible/public-edge/README.md#reinstall)), `fluxer`
+1. Reinstall the operating system: TrueNAS SCALE on `nas`, and Fedora IoT on `fluxer`
    ([its reinstall](../ansible/fluxer/README.md#reinstall)).
 2. Run the host's playbook: `ansible/<host>/playbook.yaml`. Host-specific first steps are in each host's README ([nas](../docker/nas/README.md),
-   [public-edge](../docker/public-edge/README.md),
    [fluxer](../docker/fluxer/README.md)).
 3. doco-cd, installed by the playbook, deploys the host's stacks from `main` within the hour.
 
-`tailscale-exit-01`, `dns-01`, `dns-02`, `resolver-01` and `resolver-02` are not Docker hosts: they run NixOS, and their reinstall is in
+`tailscale-exit-01`, `dns-01`, `dns-02`, `resolver-01`, `resolver-02` and `public-edge` are not Docker hosts: they run NixOS, and their reinstall is in
 [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md).
 
 ## Upgrade doco-cd

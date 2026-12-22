@@ -5,7 +5,7 @@ Public traffic for `*.greyrock.io` and `*.cadshosting.com` enters at `public-edg
 home is exposed to the internet except the tunnel's UDP port.
 
 ```
-client ─► public-edge caddy-l4 :443 / :80 / :22
+client ─► public-edge Caddy (layer4) :443 / :80 / :22
             │  PROXY v2, raw TCP
             ▼
           public-edge (10.254.45.2) ══ WireGuard ══► office-gw wg-public-edge :51822
@@ -14,43 +14,59 @@ client ─► public-edge caddy-l4 :443 / :80 / :22
                                    envoy-external 10.1.25.41 :8443 / :8080 / :8022
 ```
 
-`ingress-ext.greyrock.io` and the `public-edge-*` names point at the VPS through the
+`ingress-ext.greyrock.io`, `public-edge.vps.greyrock.io` and `status-public-edge.greyrock.io` point at the VPS through the
 `public-edge` DNSEndpoint in `kubernetes/apps/network/external-dns/cloudflare/`.
 For cadshosting.com, see [cadshosting.com](#cadshostingcom).
 
 ## public-edge
 
-`ansible/public-edge/playbook.yaml`, tag `public-edge`:
+public-edge runs NixOS, configured in
+[nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md)
+(`nixos/hosts/public-edge/`, `nixos/modules/public-edge.nix`, `wg-home.nix`, `crowdsec.nix`, `geo-block.nix`) and
+deployed by comin. It was installed in place over Fedora IoT with nixos-anywhere on 2026-12-22 (nix-config step 28);
+its reinstall is that runbook.
 
-- `/etc/wireguard/public-edge.conf`: address `10.254.45.2/32`, MTU 1420, `Table = off`,
-  one peer (`office-gw`) with `AllowedIPs = 10.1.25.41/32, 10.1.20.10/32, 10.1.25.21/32`. The endpoint is
-  `home-wan.greyrock.io:51822`, a CNAME (the `public-edge` DNSEndpoint) to the router's
-  MikroTik cloud DDNS name, `hmm0bddpjam.sn.mynetname.net`, which follows the DHCP WAN address.
-- `public-edge-route.service` adds the only routes through the tunnel,
-  `10.1.25.41/32`, kerfuffle's `10.1.20.10/32` (Prometheus scraping
-  node-exporter on `10.254.45.2:9100`) and the NAS's OpenBao `10.1.25.21/32` (doco-cd's
-  secrets, [docker/public-edge/README.md](../../docker/public-edge/README.md#doco-cd-and-openbao))
-  `dev public-edge src 10.254.45.2`. With `Table = off`,
-  wg-quick installs no routes itself, so the VPS reaches nothing else at home.
-- The tunnel is in firewalld's `trusted` zone; office-gw's rules decide what enters it.
+- The tunnel `wg-home` (systemd-networkd): address `10.254.45.2/32`, MTU 1420, one peer (`office-gw`) with allowed
+  IPs `10.1.25.41/32`, kerfuffle's `10.1.20.10/32` (Prometheus scraping node-exporter on 9100 and comin on 4243),
+  the NAS's OpenBao `10.1.25.21/32` (the OpenBao Agent's logins), niks3 on envoy-internal `10.1.25.42/32` (the Nix
+  binary cache) and office-gw `10.254.45.1/32`. The endpoint is `home-wan.greyrock.io:51822`, a CNAME (the
+  `public-edge` DNSEndpoint) to the router's MikroTik cloud DDNS name, `hmm0bddpjam.sn.mynetname.net`, which follows
+  the DHCP WAN address.
+- Each allowed IP is a route `dev wg-home scope link src 10.254.45.2`, and nothing else is routed through the tunnel,
+  so the VPS reaches nothing else at home. `bao.greyrock.io` and `niks3.greyrock.io` are mapped in `/etc/hosts`, since
+  their records are only in the internal zone and the VPS resolves with Quad9.
+- `wg-home` is a trusted interface in the NixOS firewall; office-gw's rules decide what enters it. Publicly open:
+  TCP 22, 80, 443 (Caddy) and 22222 (host SSH).
 
 Keys are in OpenBao `kv/ansible/public-edge/wireguard-mikrotik`: `private_key` is
 public-edge's and `server_public_key` the router's (public-edge's public key follows from its
-private key, `wg pubkey`). The playbook reads both with the owner's login.
+private key, `wg pubkey`). nix-config's install places the private key on the host
+(`/var/lib/wireguard/wg-home.key`).
 The router's `public-edge` peer must carry the same `public_key`; public-edge's pair was rotated
 on 2026-11-20.
 
-Caddy (`docker/public-edge/03-caddy-l4/`) answers the names in `VPS_LOCAL_HOSTS` itself.
+Caddy (`services.caddy` with the layer4 module, nix-config `pkgs/caddy-l4`) answers
+`status-public-edge.greyrock.io` (Gatus) itself.
 It forwards every other TLS connection on 443 to `10.1.25.41:8443`, every other HTTP
 request on 80 to `:8080`, and SSH on 22 to `:8022`. Anything on 443 that is not TLS, and
 anything on 22 that is not SSH, is closed at the VPS and never crosses the tunnel. Every hop
 carries PROXY v2, so Envoy and Forgejo see the real client address. Host SSH is on 22222.
 
-Requests public-edge makes to the public names arrive at Envoy as `104.168.59.58` from the
-host and as `172.18.0.1` (the Docker bridge gateway) from containers.
+Requests public-edge makes to the public names arrive at Envoy as `104.168.59.58`.
 
-doco-cd polls the GitHub mirror every 5 minutes. Restarting the `doco-cd` container applies a push
-immediately.
+Caddy's certificate for `status-public-edge.greyrock.io` comes from Google Trust Services with an EAB key in
+`kv/hosts/public-edge/google-trust-services-eab` (`kid`, `hmac`), and the ACME account's e-mail in
+`kv/shared/public-edge-acme` (`username`). A key binds to the first ACME account registered with it, and the account
+lives in Caddy's data directory (`/var/lib/caddy/.local/share/caddy`), so a reinstall that does not carry that
+directory over needs a new key first. In fish, with your OpenBao login:
+
+```fish
+set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and echo $j | jq -e '{kid: .keyId, hmac: .b64MacKey}' | env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv put -mount=kv hosts/public-edge/google-trust-services-eab - >/dev/null; set -e j
+```
+
+The command writes a new version only when `gcloud` succeeded and both values are present
+(`jq -e` fails on a missing one), so a failed key creation leaves the old version current.
+gcloud also prints the new key on stderr; `2>/dev/null` keeps it off the terminal.
 
 ## office-gw
 
@@ -63,9 +79,8 @@ The RB5009 (`office-gw`, 10.1.99.1).
   else from it to the router hits that drop.
 - Forward: `public edge: public-edge to envoy-external` accepts new TCP to `10.1.25.41`
   ports 8022, 8080 and 8443. `public edge: public-edge doco-cd to NAS OpenBao` accepts new
-  TCP to `10.1.25.21` port 443. `public edge: public-edge to niks3 on envoy-internal` accepts
-  new TCP to `10.1.25.42` port 443 (the Nix binary cache, for the NixOS host that replaces this
-  one; this host does not route it). `public edge: drop everything else` drops the rest from the
+  TCP to `10.1.25.21` port 443 (the OpenBao Agent's logins; the comment predates NixOS). `public edge: public-edge to niks3 on envoy-internal` accepts
+  new TCP to `10.1.25.42` port 443 (the Nix binary cache, for comin). `public edge: drop everything else` drops the rest from the
   tunnel.
 - No srcnat. Envoy's policy matches on `10.254.45.2`, so the source must arrive unchanged.
 
@@ -209,16 +224,13 @@ subscribed in the Console.
 
 ### public-edge
 
-- The CrowdSec container (`docker/public-edge/01-crowdsec/`) is agent-only. It parses host
-  sshd from the host journal (it needs the host's `/etc/machine-id` to find it), applies `custom/gafam-asn` and the same `greyrock/home-wan` whitelist
-  as the cluster, and sends alerts to the cluster LAPI as machine `public-edge`. Decisions from `gafam-asn` are
-  enforced at Envoy too.
-- The firewall bouncer (`docker/public-edge/02-crowdsec-bouncer/`, a container with host
-  networking) pulls decisions from the same LAPI every 10s and drops banned addresses in iptables.
-  `retry_initial_connect` keeps it retrying, with its rules in place, if LAPI is unreachable
-  when it starts. While running, it keeps its current rules through LAPI outages.
+- CrowdSec (`services.crowdsec`, nix-config `crowdsec.nix`) is agent-only. It parses sshd from the journal, applies
+  `custom/gafam-asn` and the same `greyrock/home-wan` whitelist as the cluster, and sends alerts to the cluster LAPI
+  as machine `public-edge`. Decisions from `gafam-asn` are enforced at Envoy too.
+- The firewall bouncer (`services.crowdsec-firewall-bouncer`) pulls decisions from the same LAPI and drops banned
+  addresses in iptables. Its key is registered on the cluster's LAPI, not here.
 - Both reach LAPI at `crowdsec-lapi.greyrock.io`, an HTTPRoute on `envoy-external`. Its own
-  SecurityPolicy, `crowdsec-lapi`, allows only `104.168.59.58`, `172.18.0.1`, fluxer's
+  SecurityPolicy, `crowdsec-lapi`, allows only `104.168.59.58`, fluxer's
   `192.3.55.67` and the resolvers' public addresses, and replaces the
   Gateway's ext_authz for that route, so a ban on any of them cannot cut it off from LAPI.
 
@@ -236,15 +248,15 @@ subscribed in the Console.
 
 ### Credentials
 
-All in OpenBao `kv/cluster/crowdsec`; the hosts' doco-cd and the cluster's External Secrets
-both read it there:
+All in OpenBao `kv/cluster/crowdsec`; fluxer's doco-cd, the NixOS hosts' OpenBao Agents and the cluster's
+External Secrets read it there:
 
 | Field                         | Used by                                                             |
 | ----------------------------- | ------------------------------------------------------------------- |
 | `password`                    | Console enrollment key (`ENROLL_KEY` on LAPI)                       |
 | `bouncer_key_envoy`           | envoy bouncer; registered on LAPI by `BOUNCER_KEY_envoy`            |
-| `bouncer_key_public_edge`       | public-edge firewall bouncer; registered by `BOUNCER_KEY_public_edge`   |
-| `public_edge_machine_password`  | public-edge agent (`AGENT_PASSWORD` via doco-cd)                      |
+| `bouncer_key_public_edge`       | public-edge firewall bouncer (NixOS); registered by `BOUNCER_KEY_public_edge`   |
+| `public_edge_machine_password`  | public-edge agent (NixOS, read by its OpenBao Agent)                  |
 | `bouncer_key_fluxer`      | fluxer firewall bouncer; registered by `BOUNCER_KEY_fluxer` |
 | `fluxer_machine_password` | fluxer agent (`AGENT_PASSWORD` via doco-cd)                     |
 | `bouncer_key_resolver_01`          | resolver-01 firewall bouncer; registered by `BOUNCER_KEY_resolver_01`         |
@@ -284,8 +296,9 @@ kv keys and secret keys its hyphens become underscores (`<host_>`, `resolver_01`
 5. On the host: an agent-only `01-crowdsec` stack in `docker/<host>/`, copied from a
    neighbour, with `AGENT_USERNAME: <host>` and `CROWDSEC_AGENT_PASSWORD` from
    `<host_>_machine_password` in the host's `.doco-cd.yaml` `external_secrets`, and a
-   firewall bouncer stack copied from `docker/public-edge/02-crowdsec-bouncer`, with
-   `CROWDSEC_BOUNCER_API_KEY` from `bouncer_key_<host_>`.
+   firewall bouncer stack copied from `docker/fluxer/04-crowdsec-bouncer`, with
+   `CROWDSEC_BOUNCER_API_KEY` from `bouncer_key_<host_>`. A NixOS host uses nix-config's `crowdsec.nix` instead,
+   as public-edge and the resolvers do.
 6. After the cluster change is deployed, add the machine with the `cscli machines add`
    command above, using the host's name and password field. Machines are not registered from
    the environment.
@@ -320,11 +333,11 @@ access log. On public-edge, `sudo ipset list -n | grep crowdsec` lists the ban s
 From public-edge:
 
 ```
-sudo wg show public-edge; ip route get 10.1.25.41
+sudo wg show wg-home; ip route get 10.1.25.41
 ```
 
 The latest handshake should be under two minutes old, and the route should leave via
-`public-edge` with `src 10.254.45.2`.
+`wg-home` with `src 10.254.45.2`.
 
 From outside, forcing the VPS address:
 
