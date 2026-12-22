@@ -14,7 +14,7 @@ them. Every other page goes deeper into one part of this picture.
 | `tailscale-exit-01`          | NixOS host: Tailscale subnet router and exit node for remote access to the LAN     | [nix-config](https://git.greyrock.io/greyrock-labs/nix-config) `nixos/hosts/tailscale-exit-01/`, deployed by comin |
 | `public-edge`                | RackNerd VPS: the public edge for `*.greyrock.io` and `*.cadshosting.com`          | `docker/public-edge/`; `ansible/public-edge/`                         |
 | `fluxer`                     | RackNerd VPS: Fluxer at `fluxer.cadshosting.com`, independent of home              | `docker/fluxer/`; `ansible/fluxer/`                                   |
-| `resolver-01`, `resolver-02` | RackNerd VPSs: recursive resolvers that home Technitium forwards to over WireGuard | `docker/resolver-01/`, `docker/resolver-02/`; `ansible/dns-upstream/` |
+| `resolver-01`, `resolver-02` | RackNerd VPSs: recursive resolvers that home Technitium forwards to over WireGuard | resolver-01: `docker/resolver-01/`; `ansible/dns-upstream/`. resolver-02: NixOS, [nix-config](https://git.greyrock.io/greyrock-labs/nix-config) `nixos/hosts/resolver-02/`, deployed by comin |
 | Home Assistant               | Home automation, at `10.1.10.3`, outside the cluster                               | Home Assistant itself; snapshots in `docs/homeassistant/`             |
 | Cloudflare                   | DNS for the public zones (DNS-only, never proxied) and R2 for offsite backups      | external-dns from the cluster; by hand                                |
 

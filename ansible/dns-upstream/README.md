@@ -3,8 +3,8 @@
 The upstream DNS VPSs are RackNerd VPSs that run Fedora IoT. They are the recursive resolvers
 that home Technitium forwards to over WireGuard ([Upstream DNS](../../docs/network/upstream-dns.md)).
 Each runs doco-cd, CrowdSec, Technitium, Traefik, Gatus and node-exporter from
-`docker/<host>/`, and the WireGuard tunnel `wg-home` to office-gw. The hosts are resolver-01 and
-resolver-02.
+`docker/<host>/`, and the WireGuard tunnel `wg-home` to office-gw. The one host left here is
+resolver-01; resolver-02 runs NixOS, built from greyrock-labs/nix-config (its `docs/servers/README.md`).
 
 ## Files
 
@@ -18,8 +18,7 @@ resolver-02.
 
 Warning: a reinstall replaces the operating system. The other resolver serves home's lookups
 from the reboot in step 3 until Technitium is back in step 7. The Gatus on this host loses its
-uptime history, and Traefik requests a new certificate. The commands below name resolver-02;
-for resolver-01 use its name.
+uptime history, and Traefik requests a new certificate.
 
 Before you start, create a new Google Trust Services EAB key: a key binds to the first ACME
 account registered with it, and the account is lost with Traefik's data volume. In fish, with your OpenBao login and
@@ -46,15 +45,15 @@ GRUB boots the disk (BIOS); bootc installs on RackNerd's MBR layout too, with a 
    password the panel shows; put your SSH key on it:
 
    ```sh
-   ssh-keygen -R resolver-02.vps.greyrock.io
-   ssh-copy-id root@resolver-02.vps.greyrock.io
+   ssh-keygen -R resolver-01.vps.greyrock.io
+   ssh-copy-id root@resolver-01.vps.greyrock.io
    ```
 
 1. Copy the network configuration to the host. RackNerd has no DHCP, so Fedora IoT needs its
    static address before its first boot.
 
    ```sh
-   scp ansible/dns-upstream/templates/resolver-02.nmconnection resolver-02.vps.greyrock.io:/tmp/public.nmconnection
+   scp ansible/dns-upstream/templates/resolver-01.nmconnection resolver-01.vps.greyrock.io:/tmp/public.nmconnection
    ```
 
 2. On the host, as root, install Fedora IoT over the running system.
@@ -98,8 +97,8 @@ GRUB boots the disk (BIOS); bootc installs on RackNerd's MBR layout too, with a 
    booted.
 
    ```sh
-   ssh-keygen -R resolver-02.vps.greyrock.io
-   ssh root@resolver-02.vps.greyrock.io 'bootc status --booted'
+   ssh-keygen -R resolver-01.vps.greyrock.io
+   ssh root@resolver-01.vps.greyrock.io 'bootc status --booted'
    ```
 
 5. Remove the old system's files. They stay in the physical root, `/sysroot`. Fedora IoT uses
@@ -130,17 +129,17 @@ GRUB boots the disk (BIOS); bootc installs on RackNerd's MBR layout too, with a 
    configuration, layers the packages, reboots once, sets up firewalld and hardens sshd.
 
    ```sh
-   ansible-playbook -i ansible/dns-upstream/inventory.yaml ansible/dns-upstream/playbook.yaml --limit resolver-02 -e ansible_user=root --tags users,network,packages,firewall,ssh
+   ansible-playbook -i ansible/dns-upstream/inventory.yaml ansible/dns-upstream/playbook.yaml --limit resolver-01 -e ansible_user=root --tags users,network,packages,firewall,ssh
    ```
 
 7. Run the full playbook. It connects as `todd`, brings up the tunnel, starts doco-cd, which
    deploys the stacks, and applies Technitium's settings once Technitium answers.
 
    ```sh
-   ansible-playbook -i ansible/dns-upstream/inventory.yaml ansible/dns-upstream/playbook.yaml --limit resolver-02
+   ansible-playbook -i ansible/dns-upstream/inventory.yaml ansible/dns-upstream/playbook.yaml --limit resolver-01
    ```
 
-8. At home, the host's names (`resolver-02.greyrock.io`, `status-resolver-02.greyrock.io`) already point at its
+8. At home, the host's names (`resolver-01.greyrock.io`, `status-resolver-01.greyrock.io`) already point at its
    tunnel address: the `resolvers` DNSEndpoint keeps them in dns-01's Technitium.
 
 ## Checks
@@ -148,18 +147,18 @@ GRUB boots the disk (BIOS); bootc installs on RackNerd's MBR layout too, with a 
 After a reinstall or a change to the stacks:
 
 - Home Technitium resolves through the host: from dns-01 or dns-02,
-  `dig @10.254.53.6 cloudflare.com` answers, and blackbox's `dns_upstream` probe for the host
+  `dig @10.254.53.2 cloudflare.com` answers, and blackbox's `dns_upstream` probe for the host
   succeeds.
-- Nothing answers DNS on the public address: public-edge's Gatus checks `resolver-02 not an open
+- Nothing answers DNS on the public address: public-edge's Gatus checks `resolver-01 not an open
   resolver` and `no public dns` are green.
-- Gatus on the host is green, `home/heartbeat` included: `https://status-resolver-02.greyrock.io`
+- Gatus on the host is green, `home/heartbeat` included: `https://status-resolver-01.greyrock.io`
   from Internal.
 - CrowdSec reads logs, not only runs. Every source shows lines read:
   `sudo docker exec crowdsec cscli metrics show acquisition`. On the LAPI, machine
-  `resolver-02` and bouncer `resolver_02` show a recent heartbeat.
+  `resolver-01` and bouncer `resolver_01` show a recent heartbeat.
 - `sudo docker exec crowdsec cscli scenarios list | grep gafam` shows `custom/gafam-asn`.
 - `sudo wg show wg-home` shows a recent handshake.
-- Prometheus scrapes `resolver-02.internal.greyrock.io:9100` (`up` is 1).
+- Prometheus scrapes `resolver-01.internal.greyrock.io:9100` (`up` is 1).
 - `sudo ipset list countries-blocked | head` shows networks.
 
 ## Design notes
@@ -189,7 +188,7 @@ After a reinstall or a change to the stacks:
 - The host follows the `quay.io/fedora/fedora-iot:44` tag. OS updates are automatic:
   rpm-ostreed downloads and stages updates daily (`AutomaticUpdatePolicy=stage`),
   `update-reboot.timer` reboots into a staged update every Sunday (`update_reboot_time` in the
-  inventory: resolver-01 at about 03:00, resolver-02 at about 04:00, never both at once), and greenboot
+  inventory: resolver-01 at about 03:00; resolver-02, on NixOS, never reboots by itself), and greenboot
   rolls back a deployment that fails its health checks. `bootc upgrade` does not work here,
   because the host has layered packages.
 - To go to a new Fedora release, run

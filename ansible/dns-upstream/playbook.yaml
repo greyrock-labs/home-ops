@@ -411,7 +411,7 @@
             state: "{{ 'restarted' if docker_dropins is changed else 'started' }}"
           when: not ansible_check_mode
 
-    # doco-cd's OpenBao Agent logs in with the host's AppRole (docker/resolver-02/README.md,
+    # doco-cd's OpenBao Agent logs in with the host's AppRole (docker/resolver-01/README.md,
     # "doco-cd and OpenBao"). Its role_id and secret_id live in kv/admin/approle/<host>; the first
     # run makes the secret_id and stores both there, later runs reuse them. Runs with the owner's
     # OpenBao login (BAO_TOKEN or ~/.vault-token).

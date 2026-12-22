@@ -250,7 +250,7 @@ both read it there:
 | `bouncer_key_resolver_01`          | resolver-01 firewall bouncer; registered by `BOUNCER_KEY_resolver_01`         |
 | `resolver_01_machine_password`     | resolver-01 agent (`AGENT_PASSWORD` via doco-cd)                         |
 | `bouncer_key_resolver_02`         | resolver-02 firewall bouncer; registered by `BOUNCER_KEY_resolver_02`       |
-| `resolver_02_machine_password`    | resolver-02 agent (`AGENT_PASSWORD` via doco-cd)                        |
+| `resolver_02_machine_password`    | resolver-02 agent (NixOS, read by its OpenBao Agent)                    |
 
 Bouncer keys are re-registered from the env vars on every LAPI start. The `public-edge`,
 `fluxer`, `resolver-01` and `resolver-02` machines are not: they live in the LAPI database. To add one for the first time,

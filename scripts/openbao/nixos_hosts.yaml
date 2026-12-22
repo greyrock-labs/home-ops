@@ -1,0 +1,11 @@
+---
+# NixOS hosts built from greyrock-labs/nix-config: the kv/ paths each host's OpenBao Agent reads
+# besides kv/hosts/<host>/*, which every host policy grants. host_policies.py makes host-<host>
+# from this list. Check it against nix-config after a change there:
+#   grep -rhoE 'secret "kv/data/[^"]+"' nixos/modules/ nixos/hosts/<host>/
+# (nix-config docs/servers/README.md, "Secrets").
+resolver-02:
+  - cluster/crowdsec
+  - cluster/gatus
+  - cluster/pushover
+  - cluster/pushover-gatus

@@ -21,8 +21,8 @@ all:
       - 10.1.20.10
     # The NAS OpenBao (bao.greyrock.io), which doco-cd's OpenBao Agent reaches through the tunnel.
     wg_openbao_address: 10.1.25.21
-  # update_reboot_time: Sunday reboot into a staged update, an hour apart so home
-  # never loses both resolvers at once.
+  # update_reboot_time: Sunday reboot into a staged update (resolver-02, on NixOS, never
+  # reboots by itself, so home never loses both resolvers at once).
   hosts:
     resolver-01:
       ansible_host: resolver-01.vps.greyrock.io
@@ -30,9 +30,3 @@ all:
       wg_router_address: 10.254.53.1
       wg_router_port: 51831
       update_reboot_time: "03:00:00"
-    resolver-02:
-      ansible_host: resolver-02.vps.greyrock.io
-      wg_address: 10.254.53.6
-      wg_router_address: 10.254.53.5
-      wg_router_port: 51832
-      update_reboot_time: "04:00:00"

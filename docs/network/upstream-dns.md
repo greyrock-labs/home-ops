@@ -21,8 +21,10 @@ office-gw wg-resolver-02 :51832 10.254.53.5/30 ◄══ WireGuard ══ resolv
 | resolver-01  | 192.210.150.84 | 10.254.53.2 | `wg-resolver-01` 10.254.53.1 |
 | resolver-02 | 64.188.8.13    | 10.254.53.6 | `wg-resolver-02` 10.254.53.5 |
 
-Both are 2 GB / 2 vCPU, each in a different data center, and run Fedora IoT with the setup
-below (`ansible/dns-upstream/`, `docker/resolver-01/`, `docker/resolver-02/`).
+Both are 2 GB / 2 vCPU, each in a different data center. resolver-01 runs Fedora IoT with the setup
+below (`ansible/dns-upstream/`, `docker/resolver-01/`); resolver-02 runs NixOS with the same services
+(Caddy in place of Traefik), configured in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md) (`nixos/hosts/resolver-02/`,
+`nixos/modules/resolver.nix`) and deployed by comin.
 `resolver-01.vps.greyrock.io` and `resolver-02.vps.greyrock.io` are DNS-only A records in the
 `dns-upstream` DNSEndpoint (`kubernetes/apps/network/external-dns/cloudflare/`). The VPSs
 resolve their own names through Quad9, not home DNS.
@@ -90,12 +92,11 @@ On each VPS (`ansible/dns-upstream/`):
 - CrowdSec agent and firewall bouncer containers report to the cluster LAPI; countries are
   geo-blocked as on public-edge.
 
-The stacks are listed in each host's README ([resolver-01](../../docker/resolver-01/README.md),
-[resolver-02](../../docker/resolver-02/README.md)). Technitium's environment applies on first
+resolver-01's stacks are listed in [its README](../../docker/resolver-01/README.md). Technitium's environment applies on first
 start only; the settings it has no variable for are applied through its API by the Ansible
 `technitium` tag. Admin passwords: OpenBao
-`kv/hosts/<host>/technitium`, which the tag reads. Each host reboots into its staged OS update on Sundays,
-resolver-01 at about 03:00 and resolver-02 at about 04:00, so home never loses both at once.
+`kv/hosts/<host>/technitium`, which the tag reads. resolver-01 reboots into its staged OS update on Sundays at about 03:00; resolver-02, on NixOS, never
+reboots by itself (comin switches without a reboot), so home never loses both at once.
 The reinstall is in [ansible/dns-upstream/README.md](../../ansible/dns-upstream/README.md).
 
 The console and Gatus names (`resolver-01.greyrock.io`, `status-resolver-01.greyrock.io` and the same for
