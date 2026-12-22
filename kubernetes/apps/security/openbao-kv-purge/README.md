@@ -43,10 +43,15 @@ or real soft-deleted paths go early.
 ```sh
 kubectl -n security create job --from=cronjob/openbao-kv-purge openbao-kv-purge-test \
   --dry-run=client -o yaml |
-  yq '.spec.template.spec.containers[0].env += [
-    {"name": "DRY_RUN", "value": "true"},
-    {"name": "KV_PREFIX", "value": "test/"},
-    {"name": "RETENTION_DAYS", "value": "0.001"}]' |
-  kubectl apply -f -
+  yq '(.spec.template.spec.containers[0].env[] | select(.name == "RETENTION_DAYS")).value = "0.001" |
+    .spec.template.spec.containers[0].env += [
+      {"name": "DRY_RUN", "value": "true"},
+      {"name": "KV_PREFIX", "value": "test/"}]' |
+  kubectl create -f -
 kubectl -n security logs -f job/openbao-kv-purge-test
+kubectl -n security delete job openbao-kv-purge-test --wait
 ```
+
+Set `RETENTION_DAYS` in place: appending a second entry makes the result depend on which one
+wins. Use `create`, not `apply`, and delete the job before the next run: a Job's pod template
+cannot be changed.
