@@ -1,8 +1,10 @@
 ---
-# comin's exporter on the NixOS desktops (greyrock-labs/nix-config, nixos/modules/comin.nix), whose
+# comin's exporter on the NixOS hosts (greyrock-labs/nix-config, nixos/modules/comin.nix), whose
 # firewalls admit port 4243 from the cluster nodes only. The desktops sleep and power off, so
-# TargetDown is silenced for this job (silence-operator/silences/comin_target_down.yaml) and
-# prometheusrules/comin.yaml alerts only on what a running comin reports.
+# TargetDown is silenced for this job (silence-operator/silences/comin_target_down.yaml; the alert
+# is per job, not per target, so the servers here are silenced too: a server that is down still
+# alerts through its node-exporter target). prometheusrules/comin.yaml alerts only on what a
+# running comin reports.
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/scrapeconfig_v1alpha1.json
 apiVersion: monitoring.coreos.com/v1alpha1
 kind: ScrapeConfig
@@ -11,6 +13,7 @@ metadata:
 spec:
   staticConfigs:
     - targets:
+        - tailscale-exit-01.internal.greyrock.io:4243
         - todds-desktop.internal.greyrock.io:4243
         - todds-workstation.internal.greyrock.io:4243
   metricsPath: /metrics

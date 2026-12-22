@@ -32,10 +32,11 @@ Alertmanager routing (`alertmanagerconfig.yaml`):
 `TechnitiumBackupMissing` (warning, 30m): no dns-01 Technitium backup has reached R2 in
 26 h; see [docker/dns-01/README.md](../../docker/dns-01/README.md#backups).
 
-`CominDeploymentFailed` (warning, 15m; `prometheusrules/comin.yaml`): comin on a NixOS desktop
+`CominDeploymentFailed` (warning, 15m; `prometheusrules/comin.yaml`): comin on a NixOS host
 reports a failed deployment, evaluation or build of nix-config. The desktops sleep and power off:
 a host that is not scraped has no samples, so the rule stays quiet, and `TargetDown` is silenced
-for the `comin` job.
+for the `comin` job. `TargetDown` counts down targets per job, so the silence covers the servers in
+the job too; a server that is down still raises `TargetDown` for its node-exporter job.
 
 OpenBao (`prometheusrules/openbao.yaml`; both instances carry `openbao=nas` or
 `openbao=unlocker`): `OpenBaoSealed` (critical, 5m), `OpenBaoDown` (critical, 10m: its
@@ -61,7 +62,7 @@ What Prometheus scrapes outside the cluster (all on the LAN):
 | node-exporter        | nas, dns-01, dns-02, tailscale-exit-01, resolver-01 and resolver-02 (the cluster nodes in-cluster) | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | smartctl-exporter    | the same, without the resolvers                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | CenterClick NTP      | time1–4 metrics                                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
-| comin                | todds-desktop and todds-workstation (`:4243`, firewall open to the cluster nodes only) | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| comin                | todds-desktop, todds-workstation and tailscale-exit-01 (`:4243`, firewall open to the cluster nodes only) | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | OpenBao              | the NAS OpenBao (`nas:9201`) and the unlocker (`10.1.20.23:9201`), `/v1/sys/metrics` | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | Blackbox ICMP        | nas, home (HA), both iotawatts, the Bambu printer                 | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox TCP / TLS   | nas NFS (2049); the certificates on `home.internal.greyrock.io` and `bao.greyrock.io` | `blackbox-exporter/app/probes.yaml`                 |
