@@ -30,7 +30,7 @@ Sources:
   in nix-config; all scraped through `kube-prometheus-stack/app/scrapeconfigs/`.
 - **NixOS hosts:** comin's exporter (port 4243) on `todds-desktop.internal.greyrock.io`,
   `todds-workstation.internal.greyrock.io`, `tailscale-exit-01.internal.greyrock.io`,
-  `dns-02.internal.greyrock.io`, `resolver-01.internal.greyrock.io` and `resolver-02.internal.greyrock.io` (over their tunnels, like their
+  `dns-01.internal.greyrock.io`, `dns-02.internal.greyrock.io`, `resolver-01.internal.greyrock.io` and `resolver-02.internal.greyrock.io` (over their tunnels, like their
   node-exporters), the deployment status of
   [nix-config](https://git.greyrock.io/greyrock-labs/nix-config); see
   [alerting](alerting.md#cluster-prometheus-and-alertmanager).

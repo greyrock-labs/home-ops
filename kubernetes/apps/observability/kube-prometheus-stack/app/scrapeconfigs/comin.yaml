@@ -13,6 +13,7 @@ metadata:
 spec:
   staticConfigs:
     - targets:
+        - dns-01.internal.greyrock.io:4243
         - dns-02.internal.greyrock.io:4243
         - resolver-01.internal.greyrock.io:4243
         - resolver-02.internal.greyrock.io:4243
