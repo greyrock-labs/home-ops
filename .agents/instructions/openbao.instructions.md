@@ -64,9 +64,19 @@ for ways around a refusal; report it.
 - Write only when the owner asked for that change, or the task's approved plan names the path
   and key. State the path and key before writing; the value comes from stdin or a file on
   tmpfs, never the command line.
-- Soft-delete only what the agent itself wrote by mistake in the same task, or what the owner
-  named. A write to an existing path is a new version, so a wrong write is undone by rolling
+- Soft-delete only what the agent itself wrote by mistake in the same task, what the owner
+  named, or a secret the task left with no reader (next item). A write to an existing path is a new version, so a wrong write is undone by rolling
   back (`bao kv rollback -version=<n>`), not by deleting.
+- No stale secrets (owner's standing rule): when a change removes or replaces the last reader of a
+  path (a stack, app, ExternalSecret, host or `.doco-cd.yaml` reference), the same task cleans it
+  up without being asked. Grep the repository (and nix-config) to confirm nothing else reads it;
+  revoke the credential where it was issued first (a Cloudflare token in the Cloudflare dashboard,
+  by the owner; a Technitium API token through `/api/admin/sessions/delete`, since a session cannot
+  delete itself); soft-delete the path; once the soft delete is proven safe (the services that
+  used to read it, and everything else, still healthy with it gone), give the owner the exact
+  hard-delete commands to run (`bao kv metadata delete kv/<path>`, refused to `agent`), one per
+  path, in one fish code block; and say what was removed in the PR or the final report. Never
+  leave it as a leftover to mention.
 - Never write `kv/cluster-push/` paths (External Secrets owns them) or remove their
   `managed-by=external-secrets` metadata.
 
