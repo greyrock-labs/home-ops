@@ -1,0 +1,25 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: openbao-kv-purge-rules
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: openbao-kv-purge.rules
+      rules:
+        # A failed run also raises KubeJobFailed within 15 minutes (the failed Job is kept
+        # for a day). This catches what that cannot: no run at all (CronJob suspended, a
+        # missed start, the CronJob gone) as well as failures, from the last success.
+        - alert: OpenBaoKvPurgeMissing
+          annotations:
+            summary: The OpenBao KV purge (security/openbao-kv-purge) has not succeeded in over 26 hours
+          expr: |
+            time() - kube_cronjob_status_last_successful_time{namespace="security", cronjob="openbao-kv-purge"} > 26 * 3600
+              or absent(kube_cronjob_status_last_successful_time{namespace="security", cronjob="openbao-kv-purge"})
+          for: 30m
+          labels:
+            severity: warning

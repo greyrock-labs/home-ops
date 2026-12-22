@@ -33,6 +33,16 @@ the job exits non-zero.
 The role and policy are applied by the owner with `scripts/openbao/apply.py policies` and
 `scripts/openbao/apply.py roles`.
 
+## Alerts
+
+- `KubeJobFailed` (kube-prometheus-stack default, warning, 15m): a run failed. The failed Job
+  is kept for a day, so the alert stays up until it is removed or fixed.
+- `OpenBaoKvPurgeMissing` (`app/prometheusrule.yaml`, warning, 30m): no successful run in 26
+  hours, which also covers a CronJob that never starts (suspended, missed start, deleted).
+
+Both go to Pushover ([alerting](../../../../docs/monitoring/alerting.md)). The job's log
+says which path or folder failed: `kubectl -n security logs job/<job>`.
+
 ## Checking it
 
 A one-off run from the CronJob, with extra settings: `DRY_RUN=true` lists what would go without

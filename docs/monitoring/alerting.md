@@ -46,6 +46,10 @@ metrics listener does not answer), `OpenBaoAuditFailing` (critical: an audit wri
 days, or the nightly check stopped reporting it). `bao.greyrock.io` is in the blackbox
 `tls-certs` probe; see [docker/nas/README.md](../../docker/nas/README.md#openbao).
 
+`OpenBaoKvPurgeMissing` (warning, 30m; beside the app in `security/openbao-kv-purge/`): the daily
+KV purge has not succeeded in 26 h; a failed run also raises `KubeJobFailed`. See
+[openbao-kv-purge](../../kubernetes/apps/security/openbao-kv-purge/README.md#alerts).
+
 Silences are managed by silence-operator (`kubernetes/apps/observability/silence-operator/silences/`):
 `KubeHpaMaxedOut`, `NodeMemoryHighUtilization` on nas, and `TargetDown` for the `comin` job (the
 desktops sleep).

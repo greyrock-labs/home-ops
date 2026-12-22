@@ -6,6 +6,7 @@ resources:
   - ./clusterrolebinding.yaml
   - ./helmrelease.yaml
   - ./ocirepository.yaml
+  - ./prometheusrule.yaml
 configMapGenerator:
   - name: openbao-kv-purge
     files:
