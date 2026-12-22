@@ -33,7 +33,9 @@ on the first, and Kea on the second, which the DHCP relays send to.
   host runs its own (`TXT_OWNER=dexd-<host>`), each with its own API token `dexd-<host>` of the
   Technitium user `dexd` (`kv/hosts/<host>/technitium-dexd`, key `token`) against dns-01's API, whose name is
   pinned in the container to dns-01's Traefik (10.1.20.23) because it is one of the records dexd
-  creates.
+  creates. dns-02's names (`dns-02`, `dns-02-kea-sync`) come from the DNSEndpoint `dns-hosts`
+  (`kubernetes/apps/network/external-dns/technitium/`) instead, as dns-02 moves to NixOS
+  (nix-config `docs/servers/README.md`); its dexd no longer publishes anything.
 - `05-kea`: Kea DHCPv4, host networking, bound only to the host's Kea address. dns-01 is
   the hot-standby primary and answers every client; dns-02 takes over if dns-01 stops
   answering, and the two keep their leases in sync over 8005. A `kea-sync` container builds
