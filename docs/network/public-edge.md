@@ -63,7 +63,9 @@ The RB5009 (`office-gw`, 10.1.99.1).
   else from it to the router hits that drop.
 - Forward: `public edge: public-edge to envoy-external` accepts new TCP to `10.1.25.41`
   ports 8022, 8080 and 8443. `public edge: public-edge doco-cd to NAS OpenBao` accepts new
-  TCP to `10.1.25.21` port 443. `public edge: drop everything else` drops the rest from the
+  TCP to `10.1.25.21` port 443. `public edge: public-edge to niks3 on envoy-internal` accepts
+  new TCP to `10.1.25.42` port 443 (the Nix binary cache, for the NixOS host that replaces this
+  one; this host does not route it). `public edge: drop everything else` drops the rest from the
   tunnel.
 - No srcnat. Envoy's policy matches on `10.254.45.2`, so the source must arrive unchanged.
 

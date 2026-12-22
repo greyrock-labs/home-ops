@@ -68,7 +68,9 @@ and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys a
 On the router (see [router-baseline.md](router-baseline.md#firewall)), new connections from
 the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver-02`). Above that,
 one rule per tunnel lets the VPS reach dns-01's Technitium API (10.1.20.23 tcp/443, for dexd),
-each may reach the NAS OpenBao (10.1.25.21 tcp/443, for doco-cd's OpenBao Agent),
+each may reach the NAS OpenBao (10.1.25.21 tcp/443, for doco-cd's OpenBao Agent) and
+envoy-internal (10.1.25.42 tcp/443, for the Nix binary cache `niks3.greyrock.io`, which the
+NixOS hosts that replace these route; the Fedora hosts do not),
 and `dns to dns servers` lets them query dns-01 and dns-02 on 53 (Gatus's public-name checks).
 Replies to home's queries, and to Prometheus's scrapes and Alertmanager's heartbeat pushes, pass
 as established.

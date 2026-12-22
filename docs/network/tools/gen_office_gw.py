@@ -127,6 +127,11 @@ F = [
     'chain=forward comment="upstream dns: resolver-01 doco-cd to NAS OpenBao" connection-state=new dst-address=10.1.25.21 dst-port=443 in-interface=wg-resolver-01 protocol=tcp action=accept',
     'chain=forward comment="upstream dns: resolver-02 doco-cd to NAS OpenBao" connection-state=new dst-address=10.1.25.21 dst-port=443 in-interface=wg-resolver-02 protocol=tcp action=accept',
     'chain=forward comment="public edge: public-edge doco-cd to NAS OpenBao" connection-state=new dst-address=10.1.25.21 dst-port=443 in-interface=wg-public-edge protocol=tcp action=accept',
+    # The Nix binary cache (niks3.greyrock.io on envoy-internal) for the NixOS VPSs, one rule per tunnel.
+    'chain=forward comment="upstream dns: resolver-01 to niks3 on envoy-internal" connection-state=new dst-address=10.1.25.42 dst-port=443 in-interface=wg-resolver-01 protocol=tcp action=accept',
+    'chain=forward comment="upstream dns: resolver-02 to niks3 on envoy-internal" connection-state=new dst-address=10.1.25.42 dst-port=443 in-interface=wg-resolver-02 protocol=tcp action=accept',
+    'chain=forward comment="public edge: public-edge to niks3 on envoy-internal" connection-state=new dst-address=10.1.25.42 dst-port=443 in-interface=wg-public-edge protocol=tcp action=accept',
+    'chain=forward comment="fluxer: fluxer to niks3 on envoy-internal" connection-state=new dst-address=10.1.25.42 dst-port=443 in-interface=wg-fluxer protocol=tcp action=accept',
     'chain=forward comment="public edge: drop everything else" in-interface=wg-public-edge action=drop',
     'chain=forward comment="drop invalid" connection-state=invalid log=yes log-prefix=fwd-invalid action=drop',
     'chain=forward comment="drop all from WAN not DSTNATed" connection-nat-state=!dstnat in-interface-list=WAN action=drop',
