@@ -35,7 +35,9 @@ Each host has two addresses: Technitium (DNS, its console and the cluster API) a
   Technitium user `dexd` (`kv/hosts/<host>/technitium-dexd`, key `token`) against dns-01's API, whose name is
   pinned in the container to dns-01's Traefik (10.1.20.23) because it is one of the records dexd
   creates. dns-02 has no dexd: its names (`dns-02`, `dns-02-kea-sync`) come from the DNSEndpoint
-  `dns-hosts` (`kubernetes/apps/network/external-dns/technitium/`).
+  `dns-hosts` (`kubernetes/apps/network/external-dns/technitium/`). dns-01's three names are in that
+  DNSEndpoint too, ahead of its NixOS install, which stops dexd and hands the records to external-dns
+  (nix-config `docs/servers/README.md`, dns-01 "Install (step 23)", step 4).
 - `05-kea`: Kea DHCPv4, host networking, bound only to the host's Kea address. dns-01 is
   the hot-standby primary and answers every client; dns-02 takes over if dns-01 stops
   answering, and the two keep their leases in sync over 8005. A `kea-sync` container builds
