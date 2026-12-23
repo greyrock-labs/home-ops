@@ -32,23 +32,6 @@ spec:
             runAsGroup: 2000
             fsGroup: 2000
             fsGroupChangePolicy: "OnRootMismatch"
-        initContainers:
-          client:
-            image:
-              repository: ghcr.io/advplyr/audiobookshelf
-              tag: 3.0.1@sha256:75bb72d40f0bc36791f24c3a1aef95cd4ddab3e1e39ad5eab9ea4fca91a9ef69
-            # v3 rewrites its client build at startup; give it a writable copy.
-            command:
-              - cp
-              - -R
-              - /app/client-react/.
-              - /client-react/
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities:
-                drop:
-                  - ALL
         containers:
           app:
             image:
@@ -59,7 +42,6 @@ spec:
               AUDIOBOOKSHELF_GID: 2000
               CONFIG_PATH: /config
               METADATA_PATH: /config/metadata
-              REACT_CLIENT_PATH: /client-react
             probes:
               liveness:
                 enabled: true
@@ -106,17 +88,12 @@ spec:
         advancedMounts:
           audiobookshelf:
             app:
-              - path: /client-react
-                subPath: client-react
               - path: /.npm
                 subPath: cache
               - path: /metadata/logs
                 subPath: logs
               - path: /tmp
                 subPath: tmp
-            client:
-              - path: /client-react
-                subPath: client-react
       nfs-nas-media:
         type: nfs
         server: nas.internal.greyrock.io
