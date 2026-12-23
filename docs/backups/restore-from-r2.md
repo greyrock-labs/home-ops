@@ -7,8 +7,7 @@ cluster. If only the cluster is lost and S3 on `nas` is intact, skip to
 ## What is where
 
 Everything that matters is backed up to S3 on `nas` (`https://s3.greyrock.io`) and mirrored
-nightly to R2. Both buckets are in [Garage](../../docker/nas/README.md#garage), and Traefik on `nas` sends their
-paths there.
+nightly to R2. Both buckets are in [Garage](../../docker/nas/README.md#garage).
 
 | Bucket on `nas` | R2 bucket                 | Contents                                                      | Mirrored by                                             |
 | -------------- | ------------------------- | ------------------------------------------------------------- | ------------------------------------------------------- |
@@ -66,8 +65,7 @@ step 2 is verified.
 
 ## 1. Rebuild S3 on the NAS
 
-1. Bring the S3 service back on `nas` so `https://s3.greyrock.io` answers
-   (Traefik route: `docker/nas/02-traefik/docker-compose.yaml`).
+1. Bring Traefik (`docker/nas/02-traefik`) back on `nas`.
 2. Bring back the NAS OpenBao (below).
 3. Garage runs from `docker/nas/04-garage` and needs its two datasets and
    `kv/hosts/nas/garage` ([Garage](../../docker/nas/README.md#garage)). If they were lost it starts

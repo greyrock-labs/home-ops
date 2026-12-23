@@ -30,14 +30,11 @@ services:
     image: docker.io/dxflrs/garage:v2.6.0
     labels:
       dexd.enabled: 'true'
-      # The s3.greyrock.io record comes from Traefik's own container (02-traefik).
-      dexd.routers.garage-s3.skip: 'true'
       traefik.enable: 'true'
       traefik.http.routers.garage.rule: Host(`garage.greyrock.io`)
-      # The buckets that moved from TrueNAS's S3 service, one path pair each; every other path on
-      # s3.greyrock.io stays with truenas-s3 (02-traefik, priority 1000).
+      # Ahead of any other router that names s3.greyrock.io.
       traefik.http.routers.garage-s3.priority: '2000'
-      traefik.http.routers.garage-s3.rule: Host(`s3.greyrock.io`) && (Path(`/claude-sync`) || PathPrefix(`/claude-sync/`) || Path(`/niks3-cache`) || PathPrefix(`/niks3-cache/`) || Path(`/restic-todds-workstation`) || PathPrefix(`/restic-todds-workstation/`) || Path(`/restic-todds-desktop`) || PathPrefix(`/restic-todds-desktop/`) || Path(`/cnpg`) || PathPrefix(`/cnpg/`) || Path(`/kopiur`) || PathPrefix(`/kopiur/`))
+      traefik.http.routers.garage-s3.rule: Host(`s3.greyrock.io`)
       traefik.http.services.garage.loadbalancer.server.port: '3900'
     networks:
       - apps

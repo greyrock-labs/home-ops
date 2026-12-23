@@ -14,15 +14,13 @@ Deployed by doco-cd from this directory (see [How things operate](../../docs/ope
 | `01-dexd`         | Watches Docker labels and writes the matching `greyrock.io` records to Technitium, pointing at `10.1.25.21`. |
 | `02-traefik`      | Reverse proxy for `*.greyrock.io` on this host, with a wildcard certificate. Docker provider with `exposedByDefault: false`, plus an inline file provider for services TrueNAS runs itself. |
 | `03-exporters`    | node-exporter and smartctl-exporter, scraped by the cluster's Prometheus.                         |
-| `04-garage`       | Garage, the S3 service that replaced TrueNAS's: it answers `s3.greyrock.io` for all six buckets, and `garage.greyrock.io` for all of its own. See [Garage](#garage). |
+| `04-garage`       | Garage, the S3 service that replaced TrueNAS's: it answers `s3.greyrock.io` and `garage.greyrock.io`. See [Garage](#garage). |
 | `05-coolercontrol`| Fan control, at `coolercontrol.greyrock.io`.                                                     |
 | `06-zot`          | Container registry at `registry.greyrock.io`.                                                    |
 | `07-openbao`      | OpenBao at `bao.greyrock.io`, unsealed through the unlocker on dns-01; its nightly snapshot to R2. See [OpenBao](#openbao). |
 
-S3 (`s3.greyrock.io`) is TrueNAS's built-in S3 service (systemd unit `truenas_s3`, binary
-`s3d`, configured in the TrueNAS UI), listening on `10.1.20.12:9000` and published through
-Traefik's file provider. No consumer uses it any more: all six buckets moved to [Garage](#garage), and Traefik sends
-their paths on `s3.greyrock.io` there. Every other path still reaches this service, whose old copies of the buckets stay under
+S3 (`s3.greyrock.io`) is [Garage](#garage). TrueNAS's built-in S3 service (systemd unit `truenas_s3`, on
+`10.1.20.12:9000`) held the buckets before. It still runs, but has no access key and no route; its old copies of the buckets stay under
 `/mnt/drone/s3/` and `/mnt/tank/s3/` until the owner destroys them.
 
 ## Host configuration
@@ -78,14 +76,10 @@ policy (`scripts/openbao/README.md`).
 NixOS later starts on the same metadata and data. The plan, the order and the status are in nix-config's
 [docs/servers/nas.md](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/nas.md) ("S3").
 
-- **Names:** `s3.greyrock.io` is the only S3 name a consumer is configured with, and it stays: Garage ends up answering
-  all of it. `garage.greyrock.io` is Garage's S3 API only while the buckets move, to copy and check them; under NixOS it
-  becomes garage-ui. Both go through Traefik, region `us-east-1`, path-style requests only.
-- **Moving a bucket:** the router `garage-s3` in `04-garage/docker-compose.yaml` takes the paths of the moved buckets on
-  `s3.greyrock.io` (`Path` and `PathPrefix`, one pair per bucket) before Traefik's own `truenas-s3` router, so the
-  consumer changes only its key. Neither service knows the other's keys: a request that reaches the wrong one
-  (an old key on a moved bucket, or any request while Garage is unhealthy and Traefik drops its routers) is refused with 403.
-  dexd skips this router, since the `s3.greyrock.io` record belongs to Traefik's container.
+- **Names:** `s3.greyrock.io` is the only S3 name a consumer is configured with, and Garage
+  answers all of it. `garage.greyrock.io` is Garage's S3 API too, used only to check; under NixOS it becomes garage-ui. Both go through Traefik, region `us-east-1`, path-style requests only.
+- **Routing:** the router `garage-s3` in `04-garage/docker-compose.yaml` sends all of `s3.greyrock.io` to Garage, and dexd writes
+  the name's record from it. While Garage is unhealthy Traefik drops its routers, and the name answers with an error until it is back.
 - **Storage:** datasets of its own, owned by `3006:3006` with mode `0700`: `drone/garage/meta` (metadata, SQLite) and
   `tank/garage/data` (objects). Both are needed to read anything. Garage copies its metadata every 6 hours into
   `snapshots/` in the metadata directory and keeps the last two; a ZFS snapshot of that directory may be inconsistent.
@@ -105,9 +99,8 @@ NixOS later starts on the same metadata and data. The plan, the order and the st
   sudo docker exec garage /garage status
   ```
 
-- **Buckets:** `claude-sync`, `niks3-cache`, `restic-todds-workstation`, `restic-todds-desktop`, `cnpg`, `kopiur`. A key gets access
-  to its bucket only when its consumer moves (`bucket allow`), until then every request with it is refused. Moved: `claude-sync`, `niks3-cache`,
-  `restic-todds-workstation`, `restic-todds-desktop`, `cnpg`, `kopiur`.
+- **Buckets:** `claude-sync`, `niks3-cache`, `restic-todds-workstation`, `restic-todds-desktop`, `cnpg`, `kopiur`. A key has
+  access to its own bucket and no other.
 - **Lifecycle rules:** only a key with `--owner` on the bucket may read or set them (`bucket allow --owner`). `niks3` has it, because niks3
   installs a rule at its start that aborts incomplete uploads under `nar/` after 2 days; every other key has read and write at most.
 
