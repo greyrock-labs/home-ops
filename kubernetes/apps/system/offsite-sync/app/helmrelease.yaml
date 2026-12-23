@@ -17,6 +17,14 @@ spec:
           kind: ClusterSecretStore
           name: openbao
         data:
+          - secretKey: RCLONE_CONFIG_GARAGECNPG_ACCESS_KEY_ID
+            remoteRef:
+              key: cluster/garage-s3-offsite-sync-cnpg
+              property: access_key_id
+          - secretKey: RCLONE_CONFIG_GARAGECNPG_SECRET_ACCESS_KEY
+            remoteRef:
+              key: cluster/garage-s3-offsite-sync-cnpg
+              property: secret_access_key
           - secretKey: RCLONE_CONFIG_R2_ACCESS_KEY_ID
             remoteRef:
               key: cluster/cloudflare-r2-backups
@@ -29,14 +37,6 @@ spec:
             remoteRef:
               key: cluster/cloudflare-r2-backups
               property: endpoint
-          - secretKey: RCLONE_CONFIG_TRUENASCNPG_ACCESS_KEY_ID
-            remoteRef:
-              key: cluster/truenas-s3-cnpg
-              property: username
-          - secretKey: RCLONE_CONFIG_TRUENASCNPG_SECRET_ACCESS_KEY
-            remoteRef:
-              key: cluster/truenas-s3-cnpg
-              property: password
     controllers:
       offsite-sync:
         type: cronjob
@@ -62,27 +62,27 @@ spec:
             command:
               - /bin/sh
               - -c
-            # Mirror each TrueNAS bucket to its R2 bucket. Objects are written
+            # Mirror the cnpg bucket on Garage to its R2 bucket. Objects are written
             # once, so size comparison avoids a HEAD request per object;
             # --fast-list keeps listing to a few Class A calls; --max-delete
-            # stops a wiped source from emptying R2. Both buckets always run.
+            # stops a wiped source from emptying R2.
             args:
               - |
                 rc=0
                 flags="--fast-list --size-only --max-delete 2000 --transfers 4 --stats-one-line --stats 1m -v"
                 echo "== cnpg"
-                rclone sync truenascnpg:cnpg r2:home-ops-cnpg-backups $flags || rc=1
+                rclone sync garagecnpg:cnpg r2:home-ops-cnpg-backups $flags || rc=1
                 exit $rc
             env:
               HOME: /tmp
               RCLONE_CONFIG: /dev/null
+              RCLONE_CONFIG_GARAGECNPG_ENDPOINT: https://s3.greyrock.io
+              RCLONE_CONFIG_GARAGECNPG_FORCE_PATH_STYLE: "true"
+              RCLONE_CONFIG_GARAGECNPG_PROVIDER: Other
+              RCLONE_CONFIG_GARAGECNPG_TYPE: s3
               RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
               RCLONE_CONFIG_R2_PROVIDER: Cloudflare
               RCLONE_CONFIG_R2_TYPE: s3
-              RCLONE_CONFIG_TRUENASCNPG_ENDPOINT: https://s3.greyrock.io
-              RCLONE_CONFIG_TRUENASCNPG_FORCE_PATH_STYLE: "true"
-              RCLONE_CONFIG_TRUENASCNPG_PROVIDER: Other
-              RCLONE_CONFIG_TRUENASCNPG_TYPE: s3
             envFrom:
               - externalSecretRef:
                   identifier: offsite-sync

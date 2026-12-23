@@ -21,7 +21,7 @@ Deployed by doco-cd from this directory (see [How things operate](../../docs/ope
 
 S3 (`s3.greyrock.io`) is TrueNAS's built-in S3 service (systemd unit `truenas_s3`, binary
 `s3d`, configured in the TrueNAS UI), listening on `10.1.20.12:9000` and published through
-Traefik's file provider. Its `kopiur` and `cnpg` backup buckets live on the `drone`
+Traefik's file provider. Its `kopiur` backup bucket lives on the `drone`
 pool under `/mnt/drone/s3/`; see [Storage and backups](../../docs/backups/README.md).
 Its consumers move to [Garage](#garage) one at a time, and Traefik sends the path of each bucket that has moved on
 `s3.greyrock.io` to Garage.
@@ -108,7 +108,7 @@ NixOS later starts on the same metadata and data. The plan, the order and the st
 
 - **Buckets:** `claude-sync`, `niks3-cache`, `restic-todds-workstation`, `restic-todds-desktop`, `cnpg`, `kopiur`. A key gets access
   to its bucket only when its consumer moves (`bucket allow`), until then every request with it is refused. Moved: `claude-sync`, `niks3-cache`,
-  `restic-todds-workstation`, `restic-todds-desktop`.
+  `restic-todds-workstation`, `restic-todds-desktop`, `cnpg`.
 - **Lifecycle rules:** only a key with `--owner` on the bucket may read or set them (`bucket allow --owner`). `niks3` has it, because niks3
   installs a rule at its start that aborts incomplete uploads under `nar/` after 2 days; every other key has read and write at most.
 

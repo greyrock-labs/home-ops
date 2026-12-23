@@ -10,7 +10,7 @@ see [Restoring from the Cloudflare R2 offsite copy](restore-from-r2.md).
 | App volumes (config, state)            | miroir volumes on `kerfuffle` (`miroir-local` storage class); CI job scratch volumes on `k8s-02`'s pool are deleted with their pods |
 | Media and documents                    | `nas` pool `tank` over NFS (`/mnt/tank/media`, `/mnt/tank/apps/paperless`) |
 | PostgreSQL databases                   | CloudNativePG clusters on miroir volumes                                |
-| Backups                                | TrueNAS's S3 service on `nas` (`https://s3.greyrock.io`, pool `drone`), mirrored to Cloudflare R2 |
+| Backups                                | S3 on `nas` (`https://s3.greyrock.io`), mirrored to Cloudflare R2: `kopiur` in TrueNAS's S3 service (pool `drone`), `cnpg` in [Garage](../../docker/nas/README.md#garage) |
 
 The NAS hardware and drive layout are in the
 [NAS drive inventory](../nas/drive-inventory.md).
@@ -55,12 +55,12 @@ fix for a cluster that fails to recover.
 
 ## Offsite copy: Cloudflare R2
 
-| TrueNAS bucket | R2 bucket                 | Mirrored by                                              |
+| Bucket on `nas` | R2 bucket                 | Mirrored by                                              |
 | -------------- | ------------------------- | -------------------------------------------------------- |
 | `kopiur`       | `home-ops-kopiur-backups` | kopiur `RepositoryReplication/r2`, 05:00 America/New_York |
 | `cnpg`         | `home-ops-cnpg-backups`   | `CronJob/offsite-sync` (rclone), 04:00 America/New_York  |
 
-The R2 copy can lag TrueNAS by up to a day.
+The R2 copy can lag the NAS by up to a day.
 
 The `niks3-cache` bucket (the Nix binary cache) is deliberately not mirrored: it holds rebuildable build
 outputs, and losing it only costs a rebuild. Its CloudNativePG database is backed up like any other.
