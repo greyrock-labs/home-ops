@@ -14,7 +14,7 @@ Deployed by doco-cd from this directory (see [How things operate](../../docs/ope
 | `01-dexd`         | Watches Docker labels and writes the matching `greyrock.io` records to Technitium, pointing at `10.1.25.21`. |
 | `02-traefik`      | Reverse proxy for `*.greyrock.io` on this host, with a wildcard certificate. Docker provider with `exposedByDefault: false`, plus an inline file provider for services TrueNAS runs itself. |
 | `03-exporters`    | node-exporter and smartctl-exporter, scraped by the cluster's Prometheus.                         |
-| `04-garage`       | Garage, an S3 service at `garage.greyrock.io`, which replaces TrueNAS's S3 bucket by bucket. See [Garage](#garage). |
+| `04-garage`       | Garage, the S3 service that replaces TrueNAS's bucket by bucket: it answers `s3.greyrock.io` for the buckets that moved, and `garage.greyrock.io` for all of its own. See [Garage](#garage). |
 | `05-coolercontrol`| Fan control, at `coolercontrol.greyrock.io`.                                                     |
 | `06-zot`          | Container registry at `registry.greyrock.io`.                                                    |
 | `07-openbao`      | OpenBao at `bao.greyrock.io`, unsealed through the unlocker on dns-01; its nightly snapshot to R2. See [OpenBao](#openbao). |
@@ -23,7 +23,8 @@ S3 (`s3.greyrock.io`) is TrueNAS's built-in S3 service (systemd unit `truenas_s3
 `s3d`, configured in the TrueNAS UI), listening on `10.1.20.12:9000` and published through
 Traefik's file provider. Its `kopiur` and `cnpg` backup buckets live on the `drone`
 pool under `/mnt/drone/s3/`; see [Storage and backups](../../docs/backups/README.md).
-Every consumer still uses it; they move to [Garage](#garage) one at a time.
+Its consumers move to [Garage](#garage) one at a time; `claude-sync` has moved, and Traefik sends that
+bucket's path on `s3.greyrock.io` to Garage.
 
 ## Host configuration
 
@@ -78,7 +79,14 @@ policy (`scripts/openbao/README.md`).
 NixOS later starts on the same metadata and data. The plan, the order and the status are in nix-config's
 [docs/servers/nas.md](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/nas.md) ("S3").
 
-- **Endpoint:** `https://garage.greyrock.io` through Traefik, region `us-east-1`, path-style requests only.
+- **Names:** `s3.greyrock.io` is the only S3 name a consumer is configured with, and it stays: Garage ends up answering
+  all of it. `garage.greyrock.io` is Garage's S3 API only while the buckets move, to copy and check them; under NixOS it
+  becomes garage-ui. Both go through Traefik, region `us-east-1`, path-style requests only.
+- **Moving a bucket:** the router `garage-s3` in `04-garage/docker-compose.yaml` takes the paths of the moved buckets on
+  `s3.greyrock.io` (`Path` and `PathPrefix`, one pair per bucket) before Traefik's own `truenas-s3` router, so the
+  consumer changes only its key. Neither service knows the other's keys: a request that reaches the wrong one
+  (an old key on a moved bucket, or any request while Garage is unhealthy and Traefik drops its routers) is refused with 403.
+  dexd skips this router, since the `s3.greyrock.io` record belongs to Traefik's container.
 - **Storage:** datasets of its own, owned by `3006:3006` with mode `0700`: `drone/garage/meta` (metadata, SQLite) and
   `tank/garage/data` (objects). Both are needed to read anything. Garage copies its metadata every 6 hours into
   `snapshots/` in the metadata directory and keeps the last two; a ZFS snapshot of that directory may be inconsistent.
@@ -99,7 +107,7 @@ NixOS later starts on the same metadata and data. The plan, the order and the st
   ```
 
 - **Buckets:** `claude-sync`, `niks3-cache`, `restic-todds-workstation`, `restic-todds-desktop`, `cnpg`, `kopiur`. A key gets access
-  to its bucket only when its consumer moves (`bucket allow`), until then every request with it is refused.
+  to its bucket only when its consumer moves (`bucket allow`), until then every request with it is refused. Moved: `claude-sync`.
 
 Secrets, one per consumer. The S3 keys have the fields `access_key_id` and `secret_access_key`; Garage issues and revokes
 them (`garage key delete --yes <name>`).
