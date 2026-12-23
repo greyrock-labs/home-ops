@@ -6,3 +6,4 @@ resources:
   - ./comin_target_down.yaml
   - ./hpa_maxed_out.yaml
   - ./nas_memory_usage.yaml
+  - ./node_exporter_desktops_target_down.yaml

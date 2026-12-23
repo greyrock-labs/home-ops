@@ -1,0 +1,34 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: nixos-reboot-rules
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: nixos-reboot.rules
+      rules:
+        # nixos_reboot_required is 1 while the deployed kernel is not the running one (nix-config
+        # nixos/modules/reboot.nix, through node-exporter); its label auto says whether the host
+        # reboots itself. last_over_time keeps the last value of a desktop that sleeps, so the alert
+        # does not resolve and fire again with every wake-up.
+        - alert: NixosRebootRequired
+          annotations:
+            summary: "{{$labels.instance}} needs a reboot for its new kernel; it does not reboot itself"
+          expr: |
+            last_over_time(nixos_reboot_required{auto="false"}[7d]) == 1
+          for: 1h
+          labels:
+            severity: warning
+        # These hosts reboot once a week, so 8 days means the last scheduled night was skipped.
+        - alert: NixosAutoRebootMissed
+          annotations:
+            summary: "{{$labels.instance}} has needed a reboot for 8 days and did not reboot itself (`journalctl -u auto-reboot` on the host)"
+          expr: |
+            last_over_time(nixos_reboot_required{auto="true"}[1h]) == 1
+          for: 8d
+          labels:
+            severity: warning

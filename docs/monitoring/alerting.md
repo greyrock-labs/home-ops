@@ -38,6 +38,12 @@ a host that is not scraped has no samples, so the rule stays quiet, and `TargetD
 for the `comin` job. `TargetDown` counts down targets per job, so the silence covers the servers in
 the job too; a server that is down still raises `TargetDown` for its node-exporter job.
 
+Reboots (`prometheusrules/nixos-reboot.yaml`), from `nixos_reboot_required`, which every NixOS host with a node-exporter
+reports: 1 while the deployed kernel is not the running one. `NixosRebootRequired` (warning, 1h): a host that never reboots
+itself (fluxer, the desktops, the NAS once it runs NixOS) needs one. `NixosAutoRebootMissed` (warning, 8d): one that reboots
+itself weekly (Tuesday or Thursday 04:30, nix-config `docs/servers/README.md`) did not; `journalctl -u auto-reboot` says why. The
+desktops' node-exporters are a job of their own, `node-exporter-desktops`, with `TargetDown` silenced as for `comin`.
+
 OpenBao (`prometheusrules/openbao.yaml`; both instances carry `openbao=nas` or
 `openbao=unlocker`): `OpenBaoSealed` (critical, 5m), `OpenBaoDown` (critical, 10m: its
 metrics listener does not answer), `OpenBaoAuditFailing` (critical: an audit write failed),
@@ -64,7 +70,8 @@ What Prometheus scrapes outside the cluster (all on the LAN):
 | What                 | Targets                                                                  | Where it's defined                                  |
 | -------------------- | ------------------------------------------------------------------------ | --------------------------------------------------- |
 | node-exporter        | nas, dns-01, dns-02, tailscale-exit-01, resolver-01 and resolver-02 (the cluster nodes in-cluster) | `kube-prometheus-stack/app/scrapeconfigs/`          |
-| smartctl-exporter    | the same, without the resolvers                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| node-exporter-desktops | todds-desktop and todds-workstation                                    | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| smartctl-exporter    | nas, dns-01, dns-02 and tailscale-exit-01                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | CenterClick NTP      | time1–4 metrics                                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | comin                | todds-desktop, todds-workstation, tailscale-exit-01, dns-01 and dns-02 (`:4243`, firewall open to the cluster nodes only), fluxer, resolver-01 and resolver-02 (`:4243` on their tunnels, open to kerfuffle only), public-edge (`:4243` on its tunnel, a trusted interface) | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | OpenBao              | the NAS OpenBao (`nas:9201`) and the unlocker (`10.1.20.23:9201`), `/v1/sys/metrics` | `kube-prometheus-stack/app/scrapeconfigs/`          |

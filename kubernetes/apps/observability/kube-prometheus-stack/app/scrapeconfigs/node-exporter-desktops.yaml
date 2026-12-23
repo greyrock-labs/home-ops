@@ -1,0 +1,20 @@
+---
+# node-exporter on the NixOS desktops (greyrock-labs/nix-config, trait nodeExporter), whose firewalls
+# admit port 9100 from the cluster nodes only. A job of its own, because the desktops sleep and power
+# off: TargetDown is silenced for it (silence-operator/silences/node_exporter_desktops_target_down.yaml)
+# and stays on for the servers' node-exporter job.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: &name node-exporter-desktops
+spec:
+  staticConfigs:
+    - targets:
+        - todds-desktop.internal.greyrock.io:9100
+        - todds-workstation.internal.greyrock.io:9100
+  metricsPath: /metrics
+  relabelings:
+    - action: replace
+      targetLabel: job
+      replacement: *name

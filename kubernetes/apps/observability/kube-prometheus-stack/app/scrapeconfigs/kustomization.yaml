@@ -6,5 +6,6 @@ resources:
   - ./centerclick-ntp.yaml
   - ./comin.yaml
   - ./node-exporter.yaml
+  - ./node-exporter-desktops.yaml
   - ./openbao.yaml
   - ./smartctl-exporter.yaml
