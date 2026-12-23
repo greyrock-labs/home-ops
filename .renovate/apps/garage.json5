@@ -1,0 +1,14 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  packageRules: [
+    {
+      // NixOS takes over Garage's metadata and data when the NAS is reinstalled, and must not start
+      // an older Garage on them. Raise the cap only to the version of garage_2 in nix-config's locked
+      // nixpkgs (docker/nas/README.md, "Garage").
+      description: "Garage stays at or below the version in nix-config's locked nixpkgs",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["docker.io/dxflrs/garage"],
+      allowedVersions: "<=2.6.0",
+    },
+  ],
+}

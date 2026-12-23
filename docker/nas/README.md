@@ -14,6 +14,7 @@ Deployed by doco-cd from this directory (see [How things operate](../../docs/ope
 | `01-dexd`         | Watches Docker labels and writes the matching `greyrock.io` records to Technitium, pointing at `10.1.25.21`. |
 | `02-traefik`      | Reverse proxy for `*.greyrock.io` on this host, with a wildcard certificate. Docker provider with `exposedByDefault: false`, plus an inline file provider for services TrueNAS runs itself. |
 | `03-exporters`    | node-exporter and smartctl-exporter, scraped by the cluster's Prometheus.                         |
+| `04-garage`       | Garage, an S3 service at `garage.greyrock.io`, which replaces TrueNAS's S3 bucket by bucket. See [Garage](#garage). |
 | `05-coolercontrol`| Fan control, at `coolercontrol.greyrock.io`.                                                     |
 | `06-zot`          | Container registry at `registry.greyrock.io`.                                                    |
 | `07-openbao`      | OpenBao at `bao.greyrock.io`, unsealed through the unlocker on dns-01; its nightly snapshot to R2. See [OpenBao](#openbao). |
@@ -22,6 +23,7 @@ S3 (`s3.greyrock.io`) is TrueNAS's built-in S3 service (systemd unit `truenas_s3
 `s3d`, configured in the TrueNAS UI), listening on `10.1.20.12:9000` and published through
 Traefik's file provider. Its `kopiur` and `cnpg` backup buckets live on the `drone`
 pool under `/mnt/drone/s3/`; see [Storage and backups](../../docs/backups/README.md).
+Every consumer still uses it; they move to [Garage](#garage) one at a time.
 
 ## Host configuration
 
@@ -69,6 +71,50 @@ policy (`scripts/openbao/README.md`).
   poll redeploys doco-cd's own stack once (compose-started containers carry neither doco-cd's
   labels nor its paths): the agent is recreated and doco-cd self-updates; other stacks are not
   touched.
+
+## Garage
+
+[Garage](https://garagehq.deuxfleurs.fr/) runs beside TrueNAS's S3 service and takes over its buckets one at a time;
+NixOS later starts on the same metadata and data. The plan, the order and the status are in nix-config's
+[docs/servers/nas.md](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/nas.md) ("S3").
+
+- **Endpoint:** `https://garage.greyrock.io` through Traefik, region `us-east-1`, path-style requests only.
+- **Storage:** datasets of its own, owned by `3006:3006` with mode `0700`: `drone/garage/meta` (metadata, SQLite) and
+  `tank/garage/data` (objects). Both are needed to read anything. Garage copies its metadata every 6 hours into
+  `snapshots/` in the metadata directory and keeps the last two; a ZFS snapshot of that directory may be inconsistent.
+- **One node, no replica:** `metadata_fsync` and `data_fsync` are on, so an acknowledged write is on disk.
+  `--single-node` writes the layout on the first start only, and refuses to start once a layout change was applied by
+  hand: remove the flag then.
+- **Version:** never newer than `garage_2` in nix-config's locked nixpkgs, so that NixOS never starts an older Garage on
+  newer data. `.renovate/apps/garage.json5` caps Renovate; raise the cap only when that nixpkgs version rises:
+
+  ```sh
+  scripts/nix-in-container.sh eval --raw --impure --expr '(builtins.getFlake "path:/src").inputs.nixpkgs.legacyPackages.x86_64-linux.garage_2.version'
+  ```
+
+- **CLI:** RPC listens only inside the container and the admin API is off, so everything goes through:
+
+  ```sh
+  sudo docker exec garage /garage status
+  ```
+
+- **Buckets:** `claude-sync`, `niks3-cache`, `restic-todds-workstation`, `restic-todds-desktop`, `cnpg`, `kopiur`. A key gets access
+  to its bucket only when its consumer moves (`bucket allow`), until then every request with it is refused.
+
+Secrets, one per consumer. The S3 keys have the fields `access_key_id` and `secret_access_key`; Garage issues and revokes
+them (`garage key delete --yes <name>`).
+
+| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| --- | --- | --- | --- |
+| none (random value) | generated, not issued | `kv/hosts/nas/garage#rpc_secret` | the `garage` container |
+| `kopiur` | Garage on `nas` | `kv/cluster/garage-s3-kopiur` | kopiur, bucket `kopiur` |
+| `cnpg` | Garage on `nas` | `kv/cluster/garage-s3-cnpg` | CloudNativePG, bucket `cnpg` |
+| `offsite-sync-cnpg` | Garage on `nas` | `kv/cluster/garage-s3-offsite-sync-cnpg` | `offsite-sync`, bucket `cnpg`, read-only |
+| `niks3` | Garage on `nas` | `kv/cluster/garage-s3-niks3` | niks3, bucket `niks3-cache` |
+| `claude-sync-todds-desktop` | Garage on `nas` | `kv/workstation/garage-s3-claude-sync-todds-desktop` | claude-sync on `todds-desktop`, bucket `claude-sync` |
+| `claude-sync-todds-workstation` | Garage on `nas` | `kv/workstation/garage-s3-claude-sync-todds-workstation` | claude-sync on `todds-workstation`, bucket `claude-sync` |
+| `restic-todds-desktop` | Garage on `nas` | `kv/workstation/garage-s3-restic-todds-desktop` | restic on `todds-desktop`, bucket `restic-todds-desktop` |
+| `restic-todds-workstation` | Garage on `nas` | `kv/workstation/garage-s3-restic-todds-workstation` | restic on `todds-workstation`, bucket `restic-todds-workstation` |
 
 ## OpenBao
 

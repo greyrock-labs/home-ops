@@ -7,6 +7,7 @@ auto_discovery:
 external_secrets:
   CF_DNS_API_TOKEN: kv:kv:hosts/nas/cloudflare-traefik:password
   DEXD_TECHNITIUM_TOKEN: kv:kv:hosts/nas/technitium-dexd:token
+  GARAGE_RPC_SECRET: kv:kv:hosts/nas/garage:rpc_secret
   GTS_EAB_HMAC: kv:kv:hosts/nas/google-trust-services-eab:hmac
   GTS_EAB_KID: kv:kv:hosts/nas/google-trust-services-eab:kid
   ZOT_HTPASSWD: kv:kv:hosts/nas/zot:htpasswd

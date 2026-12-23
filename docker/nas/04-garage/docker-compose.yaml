@@ -1,0 +1,56 @@
+---
+name: garage
+networks:
+  apps:
+    name: apps
+    external: true
+services:
+  garage:
+    # --single-node writes the one-node layout on the first start and changes nothing after it.
+    command:
+      - /garage
+      - server
+      - --single-node
+    container_name: garage
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET}
+    healthcheck:
+      test:
+        - CMD
+        - /garage
+        - health
+        - --quiet
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 1m
+      start_interval: 2s
+    # Never newer than garage_2 in nix-config's locked nixpkgs (README.md, "Garage"); Renovate is
+    # capped in .renovate/apps/garage.json5.
+    image: docker.io/dxflrs/garage:v2.6.0
+    labels:
+      dexd.enabled: 'true'
+      traefik.enable: 'true'
+      traefik.http.routers.garage.rule: Host(`garage.greyrock.io`)
+      traefik.http.services.garage.loadbalancer.server.port: '3900'
+    networks:
+      - apps
+    restart: unless-stopped
+    user: '3006:3006'
+    volumes:
+      - ./config/garage.toml:/etc/garage.toml:ro
+      - meta:/var/lib/garage/meta
+      - data:/var/lib/garage/data
+volumes:
+  data:
+    driver: local
+    driver_opts:
+      device: /mnt/tank/garage/data
+      o: bind
+      type: none
+  meta:
+    driver: local
+    driver_opts:
+      device: /mnt/drone/garage/meta
+      o: bind
+      type: none
