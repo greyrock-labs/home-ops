@@ -14,17 +14,16 @@ Deployed by doco-cd from this directory (see [How things operate](../../docs/ope
 | `01-dexd`         | Watches Docker labels and writes the matching `greyrock.io` records to Technitium, pointing at `10.1.25.21`. |
 | `02-traefik`      | Reverse proxy for `*.greyrock.io` on this host, with a wildcard certificate. Docker provider with `exposedByDefault: false`, plus an inline file provider for services TrueNAS runs itself. |
 | `03-exporters`    | node-exporter and smartctl-exporter, scraped by the cluster's Prometheus.                         |
-| `04-garage`       | Garage, the S3 service that replaces TrueNAS's bucket by bucket: it answers `s3.greyrock.io` for the buckets that moved, and `garage.greyrock.io` for all of its own. See [Garage](#garage). |
+| `04-garage`       | Garage, the S3 service that replaced TrueNAS's: it answers `s3.greyrock.io` for all six buckets, and `garage.greyrock.io` for all of its own. See [Garage](#garage). |
 | `05-coolercontrol`| Fan control, at `coolercontrol.greyrock.io`.                                                     |
 | `06-zot`          | Container registry at `registry.greyrock.io`.                                                    |
 | `07-openbao`      | OpenBao at `bao.greyrock.io`, unsealed through the unlocker on dns-01; its nightly snapshot to R2. See [OpenBao](#openbao). |
 
 S3 (`s3.greyrock.io`) is TrueNAS's built-in S3 service (systemd unit `truenas_s3`, binary
 `s3d`, configured in the TrueNAS UI), listening on `10.1.20.12:9000` and published through
-Traefik's file provider. Its `kopiur` backup bucket lives on the `drone`
-pool under `/mnt/drone/s3/`; see [Storage and backups](../../docs/backups/README.md).
-Its consumers move to [Garage](#garage) one at a time, and Traefik sends the path of each bucket that has moved on
-`s3.greyrock.io` to Garage.
+Traefik's file provider. No consumer uses it any more: all six buckets moved to [Garage](#garage), and Traefik sends
+their paths on `s3.greyrock.io` there. Every other path still reaches this service, whose old copies of the buckets stay under
+`/mnt/drone/s3/` and `/mnt/tank/s3/` until the owner destroys them.
 
 ## Host configuration
 
@@ -75,7 +74,7 @@ policy (`scripts/openbao/README.md`).
 
 ## Garage
 
-[Garage](https://garagehq.deuxfleurs.fr/) runs beside TrueNAS's S3 service and takes over its buckets one at a time;
+[Garage](https://garagehq.deuxfleurs.fr/) runs beside TrueNAS's S3 service and has taken over all of its buckets;
 NixOS later starts on the same metadata and data. The plan, the order and the status are in nix-config's
 [docs/servers/nas.md](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/nas.md) ("S3").
 
@@ -108,7 +107,7 @@ NixOS later starts on the same metadata and data. The plan, the order and the st
 
 - **Buckets:** `claude-sync`, `niks3-cache`, `restic-todds-workstation`, `restic-todds-desktop`, `cnpg`, `kopiur`. A key gets access
   to its bucket only when its consumer moves (`bucket allow`), until then every request with it is refused. Moved: `claude-sync`, `niks3-cache`,
-  `restic-todds-workstation`, `restic-todds-desktop`, `cnpg`.
+  `restic-todds-workstation`, `restic-todds-desktop`, `cnpg`, `kopiur`.
 - **Lifecycle rules:** only a key with `--owner` on the bucket may read or set them (`bucket allow --owner`). `niks3` has it, because niks3
   installs a rule at its start that aborts incomplete uploads under `nar/` after 2 days; every other key has read and write at most.
 

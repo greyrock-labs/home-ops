@@ -7,9 +7,8 @@ cluster. If only the cluster is lost and S3 on `nas` is intact, skip to
 ## What is where
 
 Everything that matters is backed up to S3 on `nas` (`https://s3.greyrock.io`) and mirrored
-nightly to R2. Traefik on `nas` sends each bucket's path to the service that holds it: `cnpg` to
-[Garage](../../docker/nas/README.md#garage), `kopiur` to TrueNAS's own S3 service
-(`10.1.20.12:9000`) until it moves too.
+nightly to R2. Both buckets are in [Garage](../../docker/nas/README.md#garage), and Traefik on `nas` sends their
+paths there.
 
 | Bucket on `nas` | R2 bucket                 | Contents                                                      | Mirrored by                                             |
 | -------------- | ------------------------- | ------------------------------------------------------------- | ------------------------------------------------------- |
@@ -31,7 +30,7 @@ extracted subtitles; Jellyfin's images are on the backed-up `jellyfin` volume.
 | ------------------------------- | ------------------------------------------------ | ------------------------------- |
 | `cluster/cloudflare-r2-backups` | `access_key_id`, `secret_access_key`, `endpoint` | Reading the R2 buckets          |
 | `cluster/kopiur`                | `repository_password`                            | Decrypting the Kopia repository |
-| `cluster/truenas-s3-kopiur`     | `username`, `password`                           | S3 keys for the `kopiur` bucket |
+| `cluster/garage-s3-kopiur`      | `access_key_id`, `secret_access_key`             | S3 keys for the `kopiur` bucket |
 | `cluster/garage-s3-cnpg`        | `access_key_id`, `secret_access_key`             | S3 keys for the `cnpg` bucket   |
 | `cluster/garage-s3-offsite-sync-cnpg` | `access_key_id`, `secret_access_key`       | `offsite-sync`, reading `cnpg`  |
 
@@ -70,15 +69,15 @@ step 2 is verified.
 1. Bring the S3 service back on `nas` so `https://s3.greyrock.io` answers
    (Traefik route: `docker/nas/02-traefik/docker-compose.yaml`).
 2. Bring back the NAS OpenBao (below).
-3. `kopiur`: create the bucket in TrueNAS's S3 service with one access key, and store the key in
-   `kv/cluster/truenas-s3-kopiur` (`username` = access key, `password` = secret key), a new
-   version if it changed.
-4. `cnpg`: Garage runs from `docker/nas/04-garage` and needs its two datasets and
+3. Garage runs from `docker/nas/04-garage` and needs its two datasets and
    `kv/hosts/nas/garage` ([Garage](../../docker/nas/README.md#garage)). If they were lost it starts
-   empty: create the bucket and its two keys, and store each key's ID and secret in the OpenBao path
+   empty: create both buckets and their keys, and store each key's ID and secret in its OpenBao path
    above (`access_key_id`, `secret_access_key`), a new version. `offsite-sync` only reads:
 
    ```sh
+   sudo docker exec garage /garage bucket create kopiur
+   sudo docker exec garage /garage key create kopiur
+   sudo docker exec garage /garage bucket allow --read --write --key kopiur kopiur
    sudo docker exec garage /garage bucket create cnpg
    sudo docker exec garage /garage key create cnpg
    sudo docker exec garage /garage key create offsite-sync-cnpg
@@ -129,13 +128,13 @@ while read -r bucket r2 path id secret; do
   RCLONE_CONFIG_T_SECRET_ACCESS_KEY="$(mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field="$secret" "$path")" \
     mise x rclone -- rclone copy "r2:$r2" "t:$bucket" --fast-list --transfers 8 --progress </dev/null
 done <<'EOF'
-kopiur home-ops-kopiur-backups cluster/truenas-s3-kopiur username password
+kopiur home-ops-kopiur-backups cluster/garage-s3-kopiur access_key_id secret_access_key
 cnpg home-ops-cnpg-backups cluster/garage-s3-cnpg access_key_id secret_access_key
 EOF
 ```
 
 `copy` never deletes, so re-running it after an interruption is safe. Expect
-about 18 GB in total (Kopiur is most of it).
+about 60 GB in total (Kopiur is most of it).
 
 Verify that each pair matches with `rclone size r2:<r2-bucket> --fast-list` and
 `rclone size t:<bucket> --fast-list`, using the same environment.
@@ -181,6 +180,9 @@ kubectl get clusters.postgresql.cnpg.io -A
    kubectl -n system annotate repositoryreplication r2 kopiur.home-operations.com/run-requested="$(date -u +%Y-%m-%dT%H:%M:%SZ)" --overwrite
    kubectl -n system get repositoryreplication r2 -o jsonpath='{.status.manualRun}{"\n"}'
    ```
+
+   The first run after a copy uploads the whole Kopia repository again: `kopia repository sync-to` copies every
+   blob that is newer at the source, and a copy gives each one a new time. It deletes nothing for that reason.
 
 3. Optionally, prove the R2 Kopia copy opens independently of the cluster:
 
