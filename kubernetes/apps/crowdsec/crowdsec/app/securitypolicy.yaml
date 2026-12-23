@@ -9,10 +9,9 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: crowdsec-lapi
-  # Only the VPSs talk to LAPI from outside. public-edge's, resolver-01's and
-  # resolver-02's agents and bouncers (NixOS services) and fluxer's host and containers
-  # arrive as their public addresses. This route-level policy replaces the Gateway's ext_authz,
-  # so a ban on any of them cannot cut it off from its own decisions.
+  # Only the VPSs talk to LAPI from outside. public-edge's, fluxer's, resolver-01's
+  # and resolver-02's agents and bouncers (NixOS services) arrive as their public
+  # addresses. This route-level policy replaces the Gateway's ext_authz, so a ban on any of them cannot cut it off from its own decisions.
   authorization:
     defaultAction: Deny
     rules:

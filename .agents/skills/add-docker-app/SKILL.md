@@ -11,7 +11,7 @@ Apps live in `docker/<host>/NN-<app>/docker-compose.yaml`, deployed GitOps-style
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------- |
 | `nas` (TrueNAS) | traefik (`02-traefik`, docker provider with `exposedByDefault: false` plus an inline file provider, wildcard `*.greyrock.io`) | `apps`, or `network_mode: host`               | `06-zot` (labels, config, bind-mount storage), `03-exporters` (host network)      |
 
-public-edge, the resolvers, dns-01/02 and tailscale-exit-01 run NixOS ([nix-config](https://git.greyrock.io/greyrock-labs/nix-config)), not doco-cd: a name public-edge serves itself is `localHosts` in nix-config `nixos/modules/public-edge.nix`.
+public-edge, fluxer, the resolvers, dns-01/02 and tailscale-exit-01 run NixOS ([nix-config](https://git.greyrock.io/greyrock-labs/nix-config)), not doco-cd: a name public-edge serves itself is `localHosts` in nix-config `nixos/modules/public-edge.nix`.
 
 ## Steps
 

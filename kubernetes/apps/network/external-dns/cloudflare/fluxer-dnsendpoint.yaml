@@ -10,10 +10,6 @@ spec:
       recordType: A
       targets:
         - &fluxer_ip 192.3.55.67
-    - dnsName: fluxer-doco-cd.greyrock.io
-      recordType: A
-      targets:
-        - *fluxer_ip
     - dnsName: fluxer.cadshosting.com
       recordType: A
       targets:

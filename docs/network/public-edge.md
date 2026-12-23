@@ -236,20 +236,20 @@ subscribed in the Console.
 
 ### fluxer
 
-- The Fluxer VPS (`docker/fluxer/`, `ansible/fluxer/`). Its agent-only CrowdSec
-  container (`01-crowdsec`) parses host sshd from the host journal and Caddy's access logs from
-  `/var/log/caddy`, applies `custom/gafam-asn` and the `greyrock/home-wan` whitelist, and sends
+- The Fluxer VPS ([Fluxer](../fluxer.md)), on NixOS. CrowdSec (nix-config `crowdsec.nix`, with
+  Caddy's log added in `nixos/modules/fluxer/`) is agent-only: it parses sshd from the journal and
+  Caddy's access log from `/var/log/caddy`, applies `custom/gafam-asn` and the `greyrock/home-wan` whitelist, and sends
   alerts to the cluster LAPI as machine `fluxer`.
-- Its firewall bouncer (`04-crowdsec-bouncer`) is a container like public-edge's, including the
-  `DOCKER-USER` chain that covers Caddy's and Fluxer's published ports.
+- Its firewall bouncer (`services.crowdsec-firewall-bouncer`) is the same as public-edge's. Fluxer's
+  container shares the host's network, so the bans cover Caddy and the voice ports too.
 - It reaches `crowdsec-lapi.greyrock.io` through public-edge like any other client, and arrives
   as `192.3.55.67` for both the agent and the bouncer. If public-edge or home is down, the
   bouncer keeps its current rules but gets no new decisions.
 
 ### Credentials
 
-All in OpenBao `kv/cluster/crowdsec`; fluxer's doco-cd, the NixOS hosts' OpenBao Agents and the cluster's
-External Secrets read it there:
+All in OpenBao `kv/cluster/crowdsec`; the NixOS hosts' OpenBao Agents and the cluster's External Secrets
+read it there:
 
 | Field                         | Used by                                                             |
 | ----------------------------- | ------------------------------------------------------------------- |
@@ -257,8 +257,8 @@ External Secrets read it there:
 | `bouncer_key_envoy`           | envoy bouncer; registered on LAPI by `BOUNCER_KEY_envoy`            |
 | `bouncer_key_public_edge`       | public-edge firewall bouncer (NixOS); registered by `BOUNCER_KEY_public_edge`   |
 | `public_edge_machine_password`  | public-edge agent (NixOS, read by its OpenBao Agent)                  |
-| `bouncer_key_fluxer`      | fluxer firewall bouncer; registered by `BOUNCER_KEY_fluxer` |
-| `fluxer_machine_password` | fluxer agent (`AGENT_PASSWORD` via doco-cd)                     |
+| `bouncer_key_fluxer`      | fluxer firewall bouncer (NixOS); registered by `BOUNCER_KEY_fluxer` |
+| `fluxer_machine_password` | fluxer agent (NixOS, read by its OpenBao Agent)                 |
 | `bouncer_key_resolver_01`          | resolver-01 firewall bouncer; registered by `BOUNCER_KEY_resolver_01`         |
 | `resolver_01_machine_password`     | resolver-01 agent (NixOS, read by its OpenBao Agent)                     |
 | `bouncer_key_resolver_02`         | resolver-02 firewall bouncer; registered by `BOUNCER_KEY_resolver_02`       |
@@ -293,12 +293,10 @@ kv keys and secret keys its hyphens become underscores (`<host_>`, `resolver_01`
 4. `kubernetes/apps/crowdsec/crowdsec/app/securitypolicy.yaml`: add the host's public
    address (`/32`) to `clientCIDRs` of the `crowdsec-lapi` policy. Any other address gets
    403 from `crowdsec-lapi.greyrock.io`.
-5. On the host: an agent-only `01-crowdsec` stack in `docker/<host>/`, copied from a
-   neighbour, with `AGENT_USERNAME: <host>` and `CROWDSEC_AGENT_PASSWORD` from
-   `<host_>_machine_password` in the host's `.doco-cd.yaml` `external_secrets`, and a
-   firewall bouncer stack copied from `docker/fluxer/04-crowdsec-bouncer`, with
-   `CROWDSEC_BOUNCER_API_KEY` from `bouncer_key_<host_>`. A NixOS host uses nix-config's `crowdsec.nix` instead,
-   as public-edge and the resolvers do.
+5. On the host: nix-config's `nixos/modules/crowdsec.nix` (trait `crowdsec`), as public-edge, fluxer
+   and the resolvers use it: an agent that logs in as machine `<host>` with
+   `<host_>_machine_password`, and a firewall bouncer with `bouncer_key_<host_>`. Add
+   `cluster/crowdsec` to the host's list in `scripts/openbao/nixos_hosts.yaml`.
 6. After the cluster change is deployed, add the machine with the `cscli machines add`
    command above, using the host's name and password field. Machines are not registered from
    the environment.

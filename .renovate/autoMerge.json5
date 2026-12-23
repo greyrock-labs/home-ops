@@ -16,7 +16,6 @@
         "kubernetes/apps/miroir-system/**",
         "kubernetes/apps/system/kopiur/**",
         "kubernetes/components/kopiur/**",
-        "docker/fluxer/**",
       ],
       automerge: false,
     },

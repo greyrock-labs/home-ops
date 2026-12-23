@@ -6,6 +6,10 @@
 # (nix-config docs/servers/README.md, "Secrets"). [] is a host that reads only kv/hosts/<host>/*.
 dns-01: []
 dns-02: []
+fluxer:
+  - cluster/crowdsec
+  - cluster/gatus-fluxer-backup-heartbeat
+  - shared/public-edge-acme
 public-edge:
   - cluster/crowdsec
   - cluster/gatus

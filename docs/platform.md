@@ -126,10 +126,10 @@ the lifetime: 6 days (`144h`) for the gateway certificates, 90 days for
 (`network/internal-greyrock-io-cert/`) and pushed to hardware that can't do ACME itself by the
 certificate-updater CronJobs listed in the [docs index](README.md#3-public-edge-and-certificates).
 
-The Docker hosts get their certificates themselves: Traefik on nas
-(resolver `gts`, DNS-01 on Cloudflare, `*.greyrock.io`) and Caddy on
-fluxer (`acme_ca`/`acme_eab`), as do public-edge (Caddy, TLS-ALPN) and dns-01, dns-02, resolver-01 and resolver-02 (Caddy, DNS-01 on
-Cloudflare, `*.greyrock.io`) on NixOS, all from Google Trust Services
+The hosts get their certificates themselves: Traefik on nas
+(resolver `gts`, DNS-01 on Cloudflare, `*.greyrock.io`), and on NixOS public-edge and
+fluxer (Caddy, `acme_ca`/`acme_eab`, TLS-ALPN) and dns-01, dns-02, resolver-01 and resolver-02 (Caddy, DNS-01 on
+Cloudflare, `*.greyrock.io`), all from Google Trust Services
 (`https://dv.acme-v02.api.pki.goog/directory`). Let's Encrypt allows only five certificates a
 week for the same set of names, and five hosts each requesting `*.greyrock.io` used that up
 after one key change and two rebuilds; GTS publishes only per-project hourly quotas. GTS
@@ -152,11 +152,11 @@ on each Caddy site. The gateway certificates use ECDSA P-384 keys, and Traefik's
 ACME resolvers request EC384. `*.internal.greyrock.io` stays RSA 2048 with a 90-day lifetime,
 because the devices the updater jobs push it to can't use anything newer.
 
-SSH policy: the Fedora IoT host (fluxer) allows only the hybrid post-quantum key exchanges (`mlkem768x25519-sha256`,
-`sntrup761x25519-sha512` and its older name `sntrup761x25519-sha512@openssh.com`), and its playbook fails if `sshd -T` shows anything else. TrueNAS
+SSH policy: the NixOS hosts (tailscale-exit-01, dns-01, dns-02, resolver-01, resolver-02, public-edge, fluxer) allow only the
+hybrid post-quantum key exchanges (`mlkem768x25519-sha256`, `sntrup761x25519-sha512` and its older name
+`sntrup761x25519-sha512@openssh.com`), set in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config). TrueNAS
 manages `/etc/ssh` itself, so the nas playbook only checks that sshd prefers a post-quantum
-key exchange. The NixOS hosts (tailscale-exit-01, dns-01, dns-02, resolver-01, resolver-02, public-edge) have the same key exchanges, set in
-[nix-config](https://git.greyrock.io/greyrock-labs/nix-config).
+key exchange.
 
 ## Secrets
 

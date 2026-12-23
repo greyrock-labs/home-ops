@@ -24,9 +24,9 @@ Interface addresses, VLANs and prefixes are in [NetBox](https://netbox.greyrock.
 WireGuard tunnel to public-edge; see [public-edge.md](public-edge.md). `wg-resolver-01`
 (10.254.53.1/30) and `wg-resolver-02` (10.254.53.5/30) are the tunnels to the upstream DNS
 resolvers; see [upstream-dns.md](upstream-dns.md). `wg-fluxer` (10.254.46.1/30, port 51833)
-is the tunnel to fluxer, for Prometheus's scrape of its node-exporter and fluxer's doco-cd reaching
-the NAS's OpenBao; see
-[fluxer](../../ansible/fluxer/README.md). None of the four is in an interface list.
+is the tunnel to fluxer, for Prometheus's scrapes of its exporters, its OpenBao Agent's logins to
+the NAS's OpenBao and its downloads from niks3; see
+[Fluxer](../fluxer.md). None of the four is in an interface list.
 
 VLAN 1 carries no addresses; it is only the native VLAN that RSTP runs on.
 
@@ -113,7 +113,7 @@ dns-02), and `upstream dns: resolver-01 to niks3 on envoy-internal` and `upstrea
 resolver-02 to niks3 on envoy-internal` (TCP 443 to 10.1.25.42 only, the Nix binary cache). Each
 peer allows only its VPS's tunnel address. `fluxer: drop new from wg-fluxer`
 likewise lets kerfuffle's scrape in and nothing fluxer starts, except `fluxer: fluxer doco-cd to
-NAS OpenBao` and `fluxer: fluxer to niks3 on envoy-internal` above it (TCP 443 to 10.1.25.21
+NAS OpenBao` (its OpenBao Agent's logins; the comment predates NixOS) and `fluxer: fluxer to niks3 on envoy-internal` above it (TCP 443 to 10.1.25.21
 and to 10.1.25.42 only); `public edge: public-edge to niks3 on envoy-internal` does the same for
 public-edge; `wireguard fluxer` accepts UDP
 51833 only from 192.3.55.67.
