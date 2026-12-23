@@ -45,6 +45,9 @@ client, groups `forgejo-admins` and `forgejo-users`). The client's ID and secret
 Forgejo's own database, in the `pocket-id` auth source; the client must not be recreated, so Flux
 never prunes it.
 
+Kritika signs in through Pocket ID (`kritika` client): `kritika-admins` get the admin role and
+`kritika-users` the member role. The local `admin` password still works when Pocket ID is down.
+
 `niks3` is the Nix binary cache (`nix-config` CI pushes the desktop system's build outputs; the NixOS hosts
 read from it). Objects live in the `niks3-cache` bucket on `nas` (`s3.greyrock.io`) with their own credentials
 (`kv/cluster/truenas-s3-nix-cache`); the bucket is private, so reads go through niks3's read proxy at
