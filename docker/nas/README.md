@@ -12,7 +12,7 @@ Deployed by doco-cd from this directory (see [How things operate](../../docs/ope
 | ----------------- | ------------------------------------------------------------------------------------------------ |
 | `00-frr`          | FRR announces `10.1.25.21/32` (Traefik's address) over BGP (AS 64515) to `office-gw` and `office-crs309`, the same way the cluster announces its load balancers. |
 | `01-dexd`         | Watches Docker labels and writes the matching `greyrock.io` records to Technitium, pointing at `10.1.25.21`. |
-| `02-traefik`      | Reverse proxy for `*.greyrock.io` on this host, with a wildcard certificate. Docker provider with `exposedByDefault: false`, plus an inline file provider for services TrueNAS runs itself. |
+| `02-traefik`      | Reverse proxy for `*.greyrock.io` on this host, with a wildcard certificate. Docker provider with `exposedByDefault: false`, plus an inline file provider for the TLS options. |
 | `03-exporters`    | node-exporter and smartctl-exporter, scraped by the cluster's Prometheus.                         |
 | `04-garage`       | Garage, the S3 service that replaced TrueNAS's: it answers `s3.greyrock.io` and `garage.greyrock.io`. See [Garage](#garage). |
 | `05-coolercontrol`| Fan control, at `coolercontrol.greyrock.io`.                                                     |
