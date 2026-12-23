@@ -46,13 +46,14 @@ spec:
                     protocol: TCP
                 serverNames:
                   - git.greyrock.io
-          - # Pocket ID's public ingress address. Keep in sync with public-edge-dnsendpoint.yaml.
-            # Restrict TLS SNI to the issuer hostname.
-            toCIDR:
-              - 104.168.59.58/32
+          # Envoy egress uses 10443 even though the Gateway listener is 443.
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: network
+                  gateway.networking.k8s.io/gateway-name: envoy-external
             toPorts:
               - ports:
-                  - port: "443"
+                  - port: "10443"
                     protocol: TCP
                 serverNames:
                   - id.greyrock.io
@@ -72,10 +73,6 @@ spec:
         pod:
           labels:
             egress.policy.home.arpa/internet: "true"
-          hostAliases:
-            - ip: 104.168.59.58
-              hostnames:
-                - id.greyrock.io
           securityContext:
             fsGroup: 10000
             fsGroupChangePolicy: OnRootMismatch
@@ -148,10 +145,15 @@ spec:
             env:
               S6_YES_I_WANT_A_WORLD_WRITABLE_RUN_BECAUSE_KUBERNETES: "1"
               # Hermes settings
+              HERMES_DASHBOARD_OIDC_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    key: CLIENT_ID
+                    name: hermes-oidc-credentials
               HERMES_DASHBOARD_OIDC_CLIENT_SECRET:
                 valueFrom:
                   secretKeyRef:
-                    key: client_secret
+                    key: CLIENT_SECRET
                     name: hermes-oidc-credentials
               HERMES_DISABLE_LAZY_INSTALLS: "true"
               HERMES_HOME: /opt/data

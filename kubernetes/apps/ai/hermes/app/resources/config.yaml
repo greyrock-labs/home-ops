@@ -5,9 +5,8 @@ dashboard:
   oauth:
     provider: self-hosted
     self_hosted:
-      client_id: hermes
       issuer: https://id.greyrock.io
-      scopes: openid profile email
+      scopes: openid profile groups
 
 gateway:
   multiplex_profiles: true

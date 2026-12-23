@@ -21,7 +21,8 @@ support. The Webapp uses the existing Pocket ID confidential client and generate
 Secret, using `/auth/callback` on its hostname. Pocket ID
 restricts access to `hermes-admins`. Every admitted account has full
 agent access. The gateway Webapp reads its OIDC provider from `dashboard.oauth`
-and its client secret from `HERMES_DASHBOARD_OIDC_CLIENT_SECRET`.
+and its client ID and secret from `HERMES_DASHBOARD_OIDC_CLIENT_ID` and
+`HERMES_DASHBOARD_OIDC_CLIENT_SECRET`.
 
 ## Configuration ownership
 
