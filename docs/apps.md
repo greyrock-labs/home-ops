@@ -46,7 +46,7 @@ Forgejo's own database, in the `pocketid` auth source. The chart finds that sour
 in the HelmRelease alone adds a second one; rename it in Forgejo's database first.
 
 Kritika signs in through Pocket ID (`kritika` client): `kritika-admins` get the admin role and
-`kritika-users` the member role. The local `admin` password still works when Pocket ID is down.
+`kritika-users` the member role. It has no local account, so signing in needs Pocket ID; reviews do not.
 
 `niks3` is the Nix binary cache (`nix-config` CI pushes the desktop system's build outputs; the NixOS hosts
 read from it). Objects live in the `niks3-cache` bucket of Garage on `nas` (`s3.greyrock.io`, [Garage](../docker/nas/README.md#garage)) with their own credentials
