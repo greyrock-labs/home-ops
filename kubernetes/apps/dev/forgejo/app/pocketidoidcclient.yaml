@@ -7,9 +7,9 @@ metadata:
 spec:
   allowedUserGroups:
     - name: forgejo-admins
-      namespace: security
+      namespace: dev
     - name: forgejo-users
-      namespace: security
+      namespace: dev
   # Must match the 'pocketid' oauth entry in the HelmRelease.
   callbackUrls:
     - https://git.greyrock.io/user/oauth2/pocketid/callback

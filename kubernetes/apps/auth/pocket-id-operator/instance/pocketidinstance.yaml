@@ -6,13 +6,7 @@ metadata:
   name: pocket-id
 spec:
   analyticsDisabled: true
-  appUrl: https://id.greyrock.io
-  # Postgres holds the data and the files, so the pod keeps no volume.
-  databaseUrl:
-    valueFrom:
-      secretKeyRef:
-        name: pocket-id-postgres-app
-        key: uri
+  appUrl: https://auth.greyrock.io
   # Cloudflare Email Sending, as Forgejo and Nextcloud use it.
   emailNotifications:
     loginCodes: enabled
@@ -23,8 +17,13 @@ spec:
       secretKeyRef:
         name: pocket-id-secret
         key: encryption-key
-  fileBackend: database
   image: ghcr.io/pocket-id/pocket-id:v3.3.0
+  metrics:
+    enabled: true
+  persistence:
+    enabled: true
+    # The kopiur claim from ks.yaml; it holds the SQLite databases and the uploads.
+    existingClaim: pocket-id
   resources:
     requests:
       cpu: 10m

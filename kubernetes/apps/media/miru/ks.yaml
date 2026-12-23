@@ -11,9 +11,9 @@ spec:
     - name: cloudnative-pg-barman-plugin
       namespace: database
     - name: pocket-id-instance
-      namespace: security
+      namespace: auth
     - name: pocket-id-provision
-      namespace: security
+      namespace: auth
   healthCheckExprs:
     - apiVersion: postgresql.cnpg.io/v1
       kind: Cluster

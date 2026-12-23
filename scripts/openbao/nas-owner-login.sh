@@ -12,7 +12,7 @@
 set -euo pipefail
 
 export BAO_ADDR=https://bao.greyrock.io
-issuer=https://id.greyrock.io
+issuer=https://auth.greyrock.io
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
 # bao is pinned in the repository's .mise.toml, which mise reads only from inside it.
@@ -50,8 +50,8 @@ setup)
   enabled oidc || bao auth enable oidc
   # unauth listing puts OIDC first on the UI login page; token and userpass sit under "Other"
   bao auth tune -listing-visibility=unauth oidc/ >/dev/null
-  client_id=$(kubectl -n security get secret openbao-oidc-credentials -o jsonpath='{.data.client_id}' | base64 -d)
-  kubectl -n security get secret openbao-oidc-credentials -o jsonpath='{.data.client_secret}' | base64 -d |
+  client_id=$(kubectl -n auth get secret openbao-oidc-credentials -o jsonpath='{.data.client_id}' | base64 -d)
+  kubectl -n auth get secret openbao-oidc-credentials -o jsonpath='{.data.client_secret}' | base64 -d |
     bao write auth/oidc/config \
       oidc_discovery_url="$issuer" \
       bound_issuer="$issuer" \

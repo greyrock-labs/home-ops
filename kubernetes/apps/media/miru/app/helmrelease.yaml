@@ -51,7 +51,7 @@ spec:
               # docs say it defaults to true there.
               OIDC_ENABLED: "true"
               OIDC_GROUPS_CLAIM: groups
-              OIDC_ISSUER_URL: https://id.greyrock.io
+              OIDC_ISSUER_URL: https://auth.greyrock.io
               OIDC_POST_LOGOUT_REDIRECT_URI: https://miru.greyrock.io/login
               OIDC_REDIRECT_URI: https://miru.greyrock.io/api/v1/auth/oidc/callback
               # The role comes from the `groups` claim (group names), released by the `groups` scope.

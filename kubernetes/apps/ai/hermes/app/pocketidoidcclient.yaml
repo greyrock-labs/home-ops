@@ -8,13 +8,11 @@ spec:
   # IdP-side gate; the group CR lives in the private provisioning repo.
   allowedUserGroups:
     - name: hermes-admins
-      namespace: security
+      namespace: ai
   # Constructed by the dashboard_auth plugin from webapp.public_url.
   callbackUrls:
     - https://hermes.greyrock.io/api/auth/oidc/callback
     - https://hermes.greyrock.io/auth/callback
-  # Immutable, so it stays until this object is recreated.
-  clientID: hermes
   isPublic: false
   launchUrl: https://hermes.greyrock.io
   pkceEnabled: true

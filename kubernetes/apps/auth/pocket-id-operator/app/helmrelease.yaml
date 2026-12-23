@@ -10,5 +10,9 @@ spec:
     name: pocket-id-operator
   interval: 30m
   values:
+    metrics:
+      enabled: true
+      serviceMonitor:
+        enabled: true
     operator:
       timezone: America/New_York

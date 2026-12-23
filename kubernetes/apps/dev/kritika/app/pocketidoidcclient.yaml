@@ -8,9 +8,9 @@ spec:
   # IdP-side gate; the group CRs live in the private provisioning repo.
   allowedUserGroups:
     - name: kritika-admins
-      namespace: security
+      namespace: dev
     - name: kritika-users
-      namespace: security
+      namespace: dev
   # Must match auth.oidc in the HelmRelease: <webUrl>/auth/callback/oidc.
   callbackUrls:
     - https://kritika.greyrock.io/auth/callback/oidc

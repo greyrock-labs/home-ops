@@ -280,7 +280,7 @@ revoked, and a new one is made only from the recovery key when needed
 (`bao operator generate-root`).
 
 - Pocket ID: the OIDC client `openbao`
-  (`kubernetes/apps/security/pocket-id-operator/instance/oidc-openbao.yaml`) releases tokens
+  (`kubernetes/apps/auth/pocket-id-operator/instance/pocketidoidcclient-openbao.yaml`) releases tokens
   only to the `openbao-admins` group (`pocket-id-provision`), which carries the custom claim
   `openbao_role: owner` that the OpenBao role requires (Pocket ID releases custom claims with
   the `profile` scope). It signs with RS256. The CLI logs in with `callbackmode=direct`

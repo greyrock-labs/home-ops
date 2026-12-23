@@ -38,7 +38,7 @@ spec:
                     key: uri
               DISABLE_LOCAL_AUTH: 1
               LOG_FORMAT: json
-              OAUTH2_OIDC_DISCOVERY_ENDPOINT: https://id.greyrock.io
+              OAUTH2_OIDC_DISCOVERY_ENDPOINT: https://auth.greyrock.io
               OAUTH2_OIDC_PROVIDER_NAME: Pocket ID
               OAUTH2_PROVIDER: oidc
               OAUTH2_REDIRECT_URL: https://miniflux.greyrock.io/oauth2/oidc/callback
@@ -122,7 +122,7 @@ spec:
                   - port: "10443"
                     protocol: TCP
                 serverNames:
-                  - id.greyrock.io
+                  - auth.greyrock.io
         ingress:
           - fromEndpoints:
               - matchLabels:

@@ -93,7 +93,7 @@ OpenBao has to be unsealed first. Restoring data afterwards is covered in
   VictoriaLogs, the exporters, kromgo and Gatus) and Pocket ID each have an ingress
   `CiliumNetworkPolicy` that lists their callers. A new consumer of, say, the Prometheus or
   Alertmanager API is dropped until it is added to that app's policy. Pocket ID accepts only
-  `envoy-external` (`id.greyrock.io`) and its operator, so OIDC clients must use the hostname,
+  `envoy-external` (`auth.greyrock.io`), its operator and Prometheus, so OIDC clients must use the hostname,
   not the in-cluster service.
 - **Multus** (`network/multus/`) attaches a second interface on the Internal or Cameras VLAN
   (`multus/networks/`) for apps that must sit on it directly: Scrypted and Bambuddy.
@@ -214,11 +214,13 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
 - **CrowdSec** (`crowdsec/`) runs the local API and the bouncer for `envoy-external`; the VPSs
   (`public-edge`, `fluxer`, `resolver-01`, `resolver-02`) report to it and pull its decisions. See
   [CrowdSec](network/public-edge.md#crowdsec).
-- **Pocket ID** (`security/pocket-id-operator/`) provides single sign-on at
-  `id.greyrock.io`. `pocket-id-operator` runs the operator; `pocket-id-instance` runs the
-  `PocketIDInstance` on a CloudNativePG cluster that also holds its files. Its encryption key is
+- **Pocket ID** (`auth/pocket-id-operator/`) provides single sign-on at
+  `auth.greyrock.io`. `pocket-id-operator` runs the operator; `pocket-id-instance` runs the
+  `PocketIDInstance` with SQLite and its uploads on the volume `pocket-id` (hourly kopiur
+  snapshots). Prometheus scrapes both, and the operator chart brings the alerts. The old
+  CloudNativePG cluster is still in `security`, unused, until it is removed. Its encryption key is
   `kv/cluster/pocket-id` (`encryption_key`).
-  Users and groups are in the private Forgejo repository `greyrock-labs/pocket-id-provision`,
+  Users, and groups in the namespace of the app they are for, are in the private Forgejo repository `greyrock-labs/pocket-id-provision`,
   which Flux pulls with the deploy key `kv/cluster/forgejo-pocket-id-provision-flux`
   (`private_key`). A push to it reaches Flux through the Receiver `pocket-id-provision` (token
   `kv/cluster/pocket-id-provision-webhook`, `token`), served on `flux-webhook.greyrock.io` like
@@ -227,8 +229,6 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   It sends mail, including login codes, through Cloudflare Email Sending with its own token
   (`kv/cluster/pocket-id-smtp`, `credential`). Non-admin
   users must verify their email address before they can use it.
-  The `auth` namespace holds the volume `pocket-id` (kopiur, hourly snapshots) and a copy of the
-  encryption key Secret, ready for Pocket ID to move there; nothing uses them yet.
 - **kguardian** (`kguardian/`) profiles workloads (network traffic, syscalls, images).
 - **openbao-kv-purge** (`security/openbao-kv-purge/`) hard-deletes OpenBao KV paths soft-deleted
   more than 30 days ago, daily. [README](../kubernetes/apps/security/openbao-kv-purge/README.md)

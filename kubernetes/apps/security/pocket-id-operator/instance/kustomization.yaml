@@ -2,13 +2,4 @@
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-resources:
-  - ./ciliumnetworkpolicy.yaml
-  - ./externalsecret-smtp.yaml
-  - ./externalsecret.yaml
-  - ./gitrepo-provision.yaml
-  - ./oidc-openbao.yaml
-  - ./oidc-zot.yaml
-  - ./pocketidinstance.yaml
-  - ./pushsecret-zot.yaml
-  - ./webhook-provision.yaml
+resources: []

@@ -5,7 +5,7 @@ dashboard:
   oauth:
     provider: self-hosted
     self_hosted:
-      issuer: https://id.greyrock.io
+      issuer: https://auth.greyrock.io
       scopes: openid profile groups
 
 gateway:

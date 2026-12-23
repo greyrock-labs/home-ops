@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
-# Issuer: https://id.greyrock.io
+# Issuer: https://auth.greyrock.io
 apiVersion: pocketid.internal/v1alpha1
 kind: PocketIDOIDCClient
 metadata:
@@ -9,7 +9,7 @@ spec:
   # NetBox grants new OIDC users no permissions; assign them in NetBox.
   allowedUserGroups:
     - name: netbox-users
-      namespace: security
+      namespace: network
   callbackUrls:
     - https://netbox.greyrock.io/oauth/complete/oidc/
   launchUrl: https://netbox.greyrock.io/

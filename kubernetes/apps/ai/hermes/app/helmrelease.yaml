@@ -56,7 +56,7 @@ spec:
                   - port: "10443"
                     protocol: TCP
                 serverNames:
-                  - id.greyrock.io
+                  - auth.greyrock.io
         ingress:
           - fromEndpoints:
               - matchLabels:
