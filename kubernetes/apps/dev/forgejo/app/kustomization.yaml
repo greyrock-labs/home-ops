@@ -17,5 +17,5 @@ resources:
   - ./ocirepository.yaml
   - ./helmrelease.yaml
   - ./externalsecret.yaml
+  - ./pocketidoidcclient.yaml
   - ./httproute.yaml
-  - ./oidcclient.yaml

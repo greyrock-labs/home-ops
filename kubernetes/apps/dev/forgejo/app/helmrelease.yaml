@@ -117,13 +117,13 @@ spec:
         webhook:
           ALLOWED_HOST_LIST: "*"
       oauth:
-        - name: pocket-id
+        - name: pocketid
           adminGroup: forgejo-admins
           autoDiscoverUrl: https://id.greyrock.io/.well-known/openid-configuration
           existingSecret: forgejo-oidc-credentials
           groupClaimName: groups
           provider: openidConnect
-          scopes: profile email groups
+          scopes: openid profile email groups
     extraContainerVolumeMounts:
       - name: signing-key
         mountPath: /data/signing

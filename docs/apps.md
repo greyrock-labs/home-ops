@@ -42,8 +42,8 @@ servers.
 Forgejo came back from the NixOS host `forge` with its database and repositories; Git SSH
 reaches it through public-edge. Forgejo signs in through Pocket ID (`forgejo`
 client, groups `forgejo-admins` and `forgejo-users`). The client's ID and secret are also kept in
-Forgejo's own database, in the `pocket-id` auth source; the client must not be recreated, so Flux
-never prunes it.
+Forgejo's own database, in the `pocketid` auth source. The chart finds that source by name, so renaming it
+in the HelmRelease alone adds a second one; rename it in Forgejo's database first.
 
 Kritika signs in through Pocket ID (`kritika` client): `kritika-admins` get the admin role and
 `kritika-users` the member role. The local `admin` password still works when Pocket ID is down.
