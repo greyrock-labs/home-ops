@@ -23,12 +23,13 @@ spec:
           for: 1h
           labels:
             severity: warning
-        # These hosts reboot once a week, so 8 days means the last scheduled night was skipped.
+        # These hosts may reboot every other night (even or odd days, so 3 days apart at most, around a
+        # month's end): 4 days means a scheduled night was skipped.
         - alert: NixosAutoRebootMissed
           annotations:
-            summary: "{{$labels.instance}} has needed a reboot for 8 days and did not reboot itself (`journalctl -u auto-reboot` on the host)"
+            summary: "{{$labels.instance}} has needed a reboot for 4 days and did not reboot itself (`journalctl -u auto-reboot` on the host)"
           expr: |
             last_over_time(nixos_reboot_required{auto="true"}[1h]) == 1
-          for: 8d
+          for: 4d
           labels:
             severity: warning

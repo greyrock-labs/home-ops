@@ -40,8 +40,8 @@ the job too; a server that is down still raises `TargetDown` for its node-export
 
 Reboots (`prometheusrules/nixos-reboot.yaml`), from `nixos_reboot_required`, which every NixOS host with a node-exporter
 reports: 1 while the deployed kernel is not the running one. `NixosRebootRequired` (warning, 1h): a host that never reboots
-itself (fluxer, the desktops, the NAS once it runs NixOS) needs one. `NixosAutoRebootMissed` (warning, 8d): one that reboots
-itself weekly (Tuesday or Thursday 04:30, nix-config `docs/servers/README.md`) did not; `journalctl -u auto-reboot` says why. The
+itself (fluxer, the desktops, the NAS once it runs NixOS) needs one. `NixosAutoRebootMissed` (warning, 4d): one that reboots
+itself every other night (even or odd days, 04:30, nix-config `docs/servers/README.md`) did not; `journalctl -u auto-reboot` says why. The
 desktops' node-exporters are a job of their own, `node-exporter-desktops`, with `TargetDown` silenced as for `comin`.
 
 OpenBao (`prometheusrules/openbao.yaml`; both instances carry `openbao=nas` or

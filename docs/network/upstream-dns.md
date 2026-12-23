@@ -96,7 +96,7 @@ On each VPS (nix-config):
 
 Technitium's settings are applied through its API by `technitium-settings.service` after every start,
 logging in with OpenBao `kv/hosts/<host>/technitium` (the admin password). For a new kernel each
-reboots itself, resolver-02 on Tuesday and resolver-01 on Thursday at 04:30, so home never loses both at once. The reinstall is in
+reboots itself, at 04:30 resolver-02 on even and resolver-01 on odd days of the month, so home never loses both at once. The reinstall is in
 [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md) (resolver-01's install, step 16).
 
 The console and Gatus names (`resolver-01.greyrock.io`, `status-resolver-01.greyrock.io` and the same for
