@@ -25,11 +25,13 @@ spec:
       auth_url: https://id.greyrock.io/authorize
       client_id: $__env{GF_AUTH_GENERIC_OAUTH_CLIENT_ID}
       client_secret: $__env{GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET}
+      # The email scope is not requested; the attribute keeps Grafana off its /emails probe.
+      email_attribute_path: preferred_username
       enabled: "true"
       name: Pocket ID
       role_attribute_path: "contains(groups[*], 'grafana-admins') && 'GrafanaAdmin' || 'None'"
       role_attribute_strict: "true"
-      scopes: openid profile email groups
+      scopes: openid profile groups
       token_url: https://id.greyrock.io/api/oidc/token
       use_pkce: "true"
     log:

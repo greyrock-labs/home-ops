@@ -137,7 +137,6 @@
             "scopes": [
               "openid",
               "profile",
-              "email",
               "groups"
             ],
             "claimMapping": {
