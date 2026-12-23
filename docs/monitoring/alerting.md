@@ -38,6 +38,9 @@ a host that is not scraped has no samples, so the rule stays quiet, and `TargetD
 for the `comin` job. `TargetDown` counts down targets per job, so the silence covers the servers in
 the job too; a server that is down still raises `TargetDown` for its node-exporter job.
 
+`CominStuck` (warning, 15m; `prometheusrules/comin.yaml`): comin fetched a new commit but neither evaluates nor builds it,
+which happens when commits follow each other faster than a host builds. `sudo systemctl restart comin` on the host fixes it.
+
 Reboots (`prometheusrules/nixos-reboot.yaml`), from `nixos_reboot_required`, which every NixOS host with a node-exporter
 reports: 1 while the deployed kernel is not the running one. `NixosRebootRequired` (warning, 1h): a host that never reboots
 itself (fluxer, the desktops, the NAS once it runs NixOS) needs one. `NixosAutoRebootMissed` (warning, 4d): one that reboots

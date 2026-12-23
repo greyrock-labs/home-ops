@@ -25,3 +25,14 @@ spec:
           for: 15m
           labels:
             severity: warning
+        # comin can cancel a build for a newer commit and then never evaluate that commit, with none of
+        # its own metrics failing. nixos_comin_stuck (nix-config nixos/modules/comin.nix, through
+        # node-exporter) is 1 while the commit it fetched is not the one it last evaluated and it does nothing.
+        - alert: CominStuck
+          annotations:
+            summary: comin on {{$labels.instance}} fetched a commit of nix-config that it does not build (`sudo systemctl restart comin` on the host)
+          expr: |
+            nixos_comin_stuck == 1
+          for: 15m
+          labels:
+            severity: warning
