@@ -20,8 +20,7 @@ Deployed by doco-cd from this directory (see [How things operate](../../docs/ope
 | `07-openbao`      | OpenBao at `bao.greyrock.io`, unsealed through the unlocker on dns-01; its nightly snapshot to R2. See [OpenBao](#openbao). |
 
 S3 (`s3.greyrock.io`) is [Garage](#garage). TrueNAS's built-in S3 service (systemd unit `truenas_s3`, on
-`10.1.20.12:9000`) held the buckets before. It still runs, but has no access key and no route; its old copies of the buckets stay under
-`/mnt/drone/s3/` and `/mnt/tank/s3/` until the owner destroys them.
+`10.1.20.12:9000`) held the buckets before. It still runs, but has no bucket, access key or route.
 
 ## Host configuration
 
@@ -72,7 +71,7 @@ policy (`scripts/openbao/README.md`).
 
 ## Garage
 
-[Garage](https://garagehq.deuxfleurs.fr/) runs beside TrueNAS's S3 service and has taken over all of its buckets;
+[Garage](https://garagehq.deuxfleurs.fr/) took over all buckets of TrueNAS's S3 service;
 NixOS later starts on the same metadata and data. The plan, the order and the status are in nix-config's
 [docs/servers/nas.md](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/nas.md) ("S3").
 
