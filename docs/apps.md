@@ -49,14 +49,16 @@ Kritika signs in through Pocket ID (`kritika` client): `kritika-admins` get the 
 `kritika-users` the member role. The local `admin` password still works when Pocket ID is down.
 
 `niks3` is the Nix binary cache (`nix-config` CI pushes the desktop system's build outputs; the NixOS hosts
-read from it). Objects live in the `niks3-cache` bucket on `nas` (`s3.greyrock.io`) with their own credentials
-(`kv/cluster/truenas-s3-nix-cache`); the bucket is private, so reads go through niks3's read proxy at
+read from it). Objects live in the `niks3-cache` bucket of Garage on `nas` (`s3.greyrock.io`, [Garage](../docker/nas/README.md#garage)) with their own credentials
+(`kv/cluster/garage-s3-niks3`); the bucket is private, so reads go through niks3's read proxy at
 `https://niks3.greyrock.io`, which needs no client credentials. Narinfos are signed with the key at
 `kv/cluster/niks3-signing-key` (public key `nix-cache-1:m/5YtOVRteRxabEaud00zjL6Te1XC3NoQI1Gl0Ke1iI=`); pushing
 the server's own API token is at `kv/cluster/niks3-api-token`. CI jobs in `greyrock-labs/nix-config` push with a
 short-lived Forgejo Actions OIDC token (issuer `https://git.greyrock.io/api/actions`, scope `write` only), so no
 stored credential is involved. Its CloudNativePG database tracks which objects belong to
-which store path for garbage collection (daily at 03:00, objects older than 30 days). The first deployment needs
+which store path for garbage collection (daily at 03:00, objects older than 30 days). At its start niks3 also installs a lifecycle rule on the bucket that aborts
+incomplete NAR uploads after 2 days, for uploads its database no longer knows; its key owns the bucket for that. If S3 refuses the key, niks3 exits
+at its start. The first deployment needs
 the database seeded once (`just k8s seed-cnpg dev niks3`) before the Kustomization is merged.
 
 The Forgejo Actions runner lives in its own namespace, `forgejo-runner`

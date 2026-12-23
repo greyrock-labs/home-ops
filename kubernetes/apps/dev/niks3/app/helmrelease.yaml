@@ -28,8 +28,6 @@ spec:
       existingSecret: niks3-postgres-app
     deploymentAnnotations:
       reloader.stakater.com/auto: "true"
-    extraArgs:
-      - --abort-incomplete-uploads-days=0
     metrics:
       serviceMonitor:
         enabled: true
