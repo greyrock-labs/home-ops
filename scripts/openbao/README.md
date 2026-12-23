@@ -299,8 +299,8 @@ revoked, and a new one is made only from the recovery key when needed
 
   ```sh
   op read "op://OpenBao/NAS OpenBao - userpass/password" | tr -d '\n' |
-    mise x -- bao login -address=https://bao.greyrock.io -method=userpass username=todd password=-
-  BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao login -method=oidc role=owner-cli callbackmode=direct
+    mise x -- bao login -no-print -address=https://bao.greyrock.io -method=userpass username=todd password=-
+  BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao login -no-print -method=oidc role=owner-cli callbackmode=direct
   ```
 
   The OIDC login needs `BAO_ADDR` with the port: in direct mode the CLI ignores `-address`

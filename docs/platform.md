@@ -217,8 +217,8 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
 - **Pocket ID** (`auth/pocket-id-operator/`) provides single sign-on at
   `auth.greyrock.io`. `pocket-id-operator` runs the operator; `pocket-id-instance` runs the
   `PocketIDInstance` with SQLite and its uploads on the volume `pocket-id` (hourly kopiur
-  snapshots). Prometheus scrapes both, and the operator chart brings the alerts. The old
-  CloudNativePG cluster is still in `security`, unused, until it is removed. Its encryption key is
+  snapshots). Prometheus scrapes both, and the operator chart brings the alerts. Its
+  encryption key is
   `kv/cluster/pocket-id` (`encryption_key`).
   Users, and groups in the namespace of the app they are for, are in the private Forgejo repository `greyrock-labs/pocket-id-provision`,
   which Flux pulls with the deploy key `kv/cluster/forgejo-pocket-id-provision-flux`

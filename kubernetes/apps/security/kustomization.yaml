@@ -9,4 +9,3 @@ components:
   - ../../components/namespace
 resources:
   - ./openbao-kv-purge/ks.yaml
-  - ./pocket-id-operator/ks.yaml
