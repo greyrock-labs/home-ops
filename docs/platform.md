@@ -227,6 +227,8 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   It sends mail, including login codes, through Cloudflare Email Sending with its own token
   (`kv/cluster/pocket-id-smtp`, `credential`). Non-admin
   users must verify their email address before they can use it.
+  The `auth` namespace holds the volume `pocket-id` (kopiur, hourly snapshots) and a copy of the
+  encryption key Secret, ready for Pocket ID to move there; nothing uses them yet.
 - **kguardian** (`kguardian/`) profiles workloads (network traffic, syscalls, images).
 - **openbao-kv-purge** (`security/openbao-kv-purge/`) hard-deletes OpenBao KV paths soft-deleted
   more than 30 days ago, daily. [README](../kubernetes/apps/security/openbao-kv-purge/README.md)

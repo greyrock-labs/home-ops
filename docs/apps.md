@@ -6,7 +6,7 @@ Every application in the cluster, by namespace. Each lives in
 [public edge](network/public-edge.md)). Hostnames are under `greyrock.io` unless shown.
 
 Platform namespaces (`kube-system`, `flux-system`, `cert-manager`, `external-secrets`,
-`database`, `miroir-system`, `system`, `security`, `crowdsec`, `kguardian`, `renovate`) are
+`database`, `miroir-system`, `system`, `security`, `auth`, `crowdsec`, `kguardian`, `renovate`) are
 described in [Kubernetes platform](platform.md); `observability` in [Monitoring](monitoring/README.md).
 
 Public routes outside the tables below: `crowdsec-lapi` (for `public-edge` and
