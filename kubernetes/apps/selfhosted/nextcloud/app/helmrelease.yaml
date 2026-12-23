@@ -35,6 +35,8 @@ spec:
                         - app
                 topologyKey: kubernetes.io/hostname
         successfulJobsHistoryLimit: 1
+    deploymentAnnotations:
+      secret.reloader.stakater.com/reload: nextcloud-oidc-credentials
     externalRedis:
       enabled: true
       host: nextcloud-valkey
@@ -69,6 +71,38 @@ spec:
       extraVolumes:
         - name: php-confd
           emptyDir: {}
+      extraEnv:
+        - name: OIDC_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: nextcloud-oidc-credentials
+              key: OIDC_CLIENT_ID
+        - name: OIDC_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: nextcloud-oidc-credentials
+              key: OIDC_CLIENT_SECRET
+      hooks:
+        # The provider lives in Nextcloud's database, so it is written on every start.
+        # A failure only costs the Pocket ID login, never the start.
+        before-starting: |-
+          #!/bin/sh
+          cd /var/www/html || exit 0
+          php occ app:install user_oidc || php occ app:enable user_oidc || {
+            echo "WARN: user_oidc is not available, Pocket ID login is off"
+            exit 0
+          }
+          # Accounts match on nextcloud_uid, a custom claim set in pocket-id-provision:
+          # users can edit their own username in Pocket ID, and "admin" would match
+          # Nextcloud's local admin.
+          php occ user_oidc:provider pocket-id \
+            --clientid="$OIDC_CLIENT_ID" \
+            --clientsecret-env=OIDC_CLIENT_SECRET \
+            --discoveryuri=https://auth.greyrock.io/.well-known/openid-configuration \
+            --scope="openid email profile" \
+            --mapping-uid=nextcloud_uid \
+            --unique-uid=0 || echo "WARN: the Pocket ID provider was not updated"
+          exit 0
       existingSecret:
         enabled: true
         secretName: nextcloud-secret
@@ -93,6 +127,15 @@ spec:
             'trusted_proxies' => array(
               0 => '127.0.0.1',
               1 => '10.244.0.0/16',
+            ),
+          ); ?>
+        oidc.config.php: |-
+          <?php
+          $CONFIG = array (
+            // auth.greyrock.io resolves to a LAN address, which Nextcloud refuses by default.
+            'allow_local_remote_servers' => true,
+            'user_oidc' => array(
+              'enrich_login_id_token_with_userinfo' => true,
             ),
           ); ?>
         misc.config.php: |-

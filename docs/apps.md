@@ -119,11 +119,17 @@ Both attach to a VLAN directly through Multus.
 | `karakeep`     | Bookmarks                                        | `karakeep`, internal                        |
 | `manyfold`     | 3D model library                                 | `manyfold`, internal                        |
 | `miniflux`     | RSS reader; CloudNativePG                        | `miniflux`, internal                        |
-| `nextcloud`    | File sync; SQLite and Valkey                     | `files`, internal                           |
+| `nextcloud`    | File sync; SQLite and Valkey; Pocket ID login    | `files`, internal                           |
 | `paperless`    | Document management; documents on NFS            | `paperless`, internal                       |
 | `searxng`      | Metasearch                                       | `search`, internal                          |
 | `thelounge`    | IRC client                                       | `thelounge`, internal                       |
 | `trusttracker` | Static site                                      | `trusttracker.cadshosting.com`, public      |
+
+Nextcloud signs in through Pocket ID (`nextcloud` client, group `nextcloud-users`) with the `user_oidc` app;
+the local login stays for `admin`. A start-up hook in the HelmRelease installs the app and writes the provider
+into Nextcloud's database. The Nextcloud account is the user's `nextcloud_uid` custom claim in
+`pocket-id-provision`, not the username, which users can change themselves. A new user needs the group and
+that claim; the account is created at the first login.
 
 ## network
 

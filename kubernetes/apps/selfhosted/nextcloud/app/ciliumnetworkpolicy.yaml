@@ -17,6 +17,17 @@ spec:
         - ports:
             - port: "6379"
               protocol: TCP
+    # Pocket ID for the OIDC login flow.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.networking.k8s.io/gateway-name: envoy-external
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+          serverNames:
+            - auth.greyrock.io
   ingress:
     - fromEndpoints:
         - matchLabels:

@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
+# Issuer: https://auth.greyrock.io
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: nextcloud
+spec:
+  allowedUserGroups:
+    - name: nextcloud-users
+      namespace: selfhosted
+  callbackUrls:
+    - https://files.greyrock.io/apps/user_oidc/code
+    - https://files.greyrock.io/index.php/apps/user_oidc/code
+  launchUrl: https://files.greyrock.io/
+  logoutCallbackUrls:
+    - https://files.greyrock.io/
+  # user_oidc sends an S256 PKCE challenge.
+  pkceEnabled: true
+  secret:
+    keys:
+      clientID: OIDC_CLIENT_ID
+      clientSecret: OIDC_CLIENT_SECRET
+  skipConsent: true

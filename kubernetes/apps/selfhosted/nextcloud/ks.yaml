@@ -8,6 +8,11 @@ spec:
   components:
     - ../../../../components/kopiur/backup
     - ../../../../components/valkey
+  dependsOn:
+    - name: pocket-id-instance
+      namespace: auth
+    - name: pocket-id-provision
+      namespace: auth
   interval: 1h
   path: "./kubernetes/apps/selfhosted/nextcloud/app"
   postBuild:
