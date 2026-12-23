@@ -107,7 +107,8 @@ NixOS later starts on the same metadata and data. The plan, the order and the st
   ```
 
 - **Buckets:** `claude-sync`, `niks3-cache`, `restic-todds-workstation`, `restic-todds-desktop`, `cnpg`, `kopiur`. A key gets access
-  to its bucket only when its consumer moves (`bucket allow`), until then every request with it is refused. Moved: `claude-sync`, `niks3-cache`.
+  to its bucket only when its consumer moves (`bucket allow`), until then every request with it is refused. Moved: `claude-sync`, `niks3-cache`,
+  `restic-todds-workstation`.
 - **Lifecycle rules:** only a key with `--owner` on the bucket may read or set them (`bucket allow --owner`). `niks3` has it, because niks3
   installs a rule at its start that aborts incomplete uploads under `nar/` after 2 days; every other key has read and write at most.
 
