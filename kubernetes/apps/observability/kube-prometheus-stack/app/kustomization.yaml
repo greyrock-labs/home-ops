@@ -14,3 +14,11 @@ resources:
   - ./ciliumnetworkpolicy-alertmanager.yaml
   - ./ciliumnetworkpolicy-operator.yaml
   - ./ciliumnetworkpolicy-prometheus.yaml
+configMapGenerator:
+  - name: zfs-dashboard
+    files:
+      - zfs.json=./resources/zfs.json
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled

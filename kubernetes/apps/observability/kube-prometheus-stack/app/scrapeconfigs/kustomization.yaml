@@ -9,3 +9,4 @@ resources:
   - ./node-exporter-desktops.yaml
   - ./openbao.yaml
   - ./smartctl-exporter.yaml
+  - ./zfs-exporter.yaml

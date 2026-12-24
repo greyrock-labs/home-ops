@@ -1,0 +1,17 @@
+---
+# zfs_exporter on the NAS (greyrock-labs/nix-config, nixos/modules/monitoring.nix), whose firewall
+# admits port 9134 from the cluster nodes only.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: &name zfs-exporter
+spec:
+  staticConfigs:
+    - targets:
+        - nas.internal.greyrock.io:9134
+  metricsPath: /metrics
+  relabelings:
+    - action: replace
+      targetLabel: job
+      replacement: *name

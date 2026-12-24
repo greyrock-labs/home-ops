@@ -88,3 +88,20 @@ spec:
     matchLabels:
       dashboards: grafana
   url: https://grafana.com/api/dashboards/15762/revisions/22/download
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: zfs
+spec:
+  configMapRef:
+    name: zfs-dashboard
+    key: zfs.json
+  datasources:
+    - datasourceName: prometheus
+      inputName: DS_PROMETHEUS
+  folder: ZFS
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana

@@ -27,6 +27,7 @@ Sources:
   apps' own monitors.
 - **Hosts on the LAN:** node-exporter and smartctl-exporter on `nas`, `dns-01`, `dns-02` and
   `tailscale-exit-01`, from their NixOS configuration in nix-config; all scraped through `kube-prometheus-stack/app/scrapeconfigs/`.
+  `nas` also has zfs_exporter (port 9134): the space of each pool and dataset.
 - **NixOS desktops:** node-exporter on `todds-desktop` and `todds-workstation` (job `node-exporter-desktops`), for the reboot alert.
 - **NixOS hosts:** comin's exporter (port 4243) on `todds-desktop.internal.greyrock.io`,
   `todds-workstation.internal.greyrock.io`, `tailscale-exit-01.internal.greyrock.io`,
@@ -57,6 +58,9 @@ data sources are Kubernetes resources (`GrafanaDashboard`, `GrafanaFolder`,
 `GrafanaDatasource`) kept next to the app they belong to, and selected by the label
 `dashboards: grafana`. Renovate keeps dashboards imported from grafana.com up to date and
 merges them automatically.
+
+The dashboard "ZFS" is our own (`kube-prometheus-stack/app/resources/zfs.json`): pool health, space and scrubs, and the
+size, snapshots and compression of each dataset.
 
 ## Logs
 
