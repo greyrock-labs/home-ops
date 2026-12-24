@@ -36,7 +36,17 @@ spec:
                 topologyKey: kubernetes.io/hostname
         successfulJobsHistoryLimit: 1
     deploymentAnnotations:
-      secret.reloader.stakater.com/reload: nextcloud-oidc-credentials
+      secret.reloader.stakater.com/reload: nextcloud-oidc-credentials,nextcloud-postgres-app,nextcloud-s3
+    externalDatabase:
+      enabled: true
+      type: postgresql
+      database: nextcloud
+      existingSecret:
+        enabled: true
+        secretName: nextcloud-postgres-app
+        usernameKey: username
+        passwordKey: password
+      host: nextcloud-postgres-rw
     externalRedis:
       enabled: true
       host: nextcloud-valkey
@@ -45,6 +55,8 @@ spec:
       registry: docker.io
       repository: library/nextcloud
       tag: 35.0.4-fpm-alpine@sha256:7482c7fdea7301b0b48b52a954a9bde5c88870118a6d7ac83993c23af8671cec
+    internalDatabase:
+      enabled: false
     nginx:
       enabled: true
     nextcloud:
@@ -117,7 +129,26 @@ spec:
           authtype: LOGIN
           port: 465
           secure: ssl
+      # File contents are in Garage on nas; names and folders exist only in the database.
+      objectStore:
+        s3:
+          enabled: true
+          bucket: nextcloud
+          existingSecret: nextcloud-s3
+          host: s3.greyrock.io
+          region: us-east-1
+          secretKeys:
+            accessKey: access-key
+            secretKey: secret-key
+          usePathStyle: true
       configs:
+        db.config.php: |-
+          <?php
+          $CONFIG = array (
+            // CNPG makes a new password when it recovers the cluster; config.php keeps the one from the install.
+            'dbuser' => getenv('POSTGRES_USER'),
+            'dbpassword' => getenv('POSTGRES_PASSWORD'),
+          ); ?>
         proxy.config.php: |-
           <?php
           $CONFIG = array (

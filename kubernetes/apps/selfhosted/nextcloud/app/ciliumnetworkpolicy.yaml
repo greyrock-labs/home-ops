@@ -12,6 +12,13 @@ spec:
   egress:
     - toEndpoints:
         - matchLabels:
+            k8s:cnpg.io/cluster: nextcloud-postgres
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
             app.kubernetes.io/name: nextcloud-valkey
       toPorts:
         - ports:

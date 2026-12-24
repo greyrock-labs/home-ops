@@ -6,18 +6,27 @@ metadata:
   name: nextcloud
 spec:
   components:
+    - ../../../../components/cnpg/pg18
     - ../../../../components/kopiur/backup
     - ../../../../components/valkey
   dependsOn:
+    - name: cloudnative-pg-barman-plugin
+      namespace: database
     - name: pocket-id-instance
       namespace: auth
     - name: pocket-id-provision
       namespace: auth
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      failed: status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'False')
+      current: status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'True')
   interval: 1h
   path: "./kubernetes/apps/selfhosted/nextcloud/app"
   postBuild:
     substitute:
       APP: nextcloud
+      CNPG_CAPACITY: 8Gi
       KOPIUR_CAPACITY: 100Gi
       KOPIUR_MOVER_UID: "0"
       KOPIUR_MOVER_GID: "82"

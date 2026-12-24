@@ -10,6 +10,7 @@ see [Restoring from the Cloudflare R2 offsite copy](restore-from-r2.md).
 | App volumes (config, state)            | miroir volumes on `kerfuffle` (`miroir-local` storage class); CI job scratch volumes on `k8s-02`'s pool are deleted with their pods |
 | Media and documents                    | `nas` pool `tank` over NFS (`/mnt/tank/media`, `/mnt/tank/apps/paperless`) |
 | PostgreSQL databases                   | CloudNativePG clusters on miroir volumes                                |
+| Nextcloud files                        | Garage bucket `nextcloud` on `nas`                                      |
 | Backups                                | S3 on `nas` (`https://s3.greyrock.io`), mirrored to Cloudflare R2: `kopiur` and `cnpg` in [Garage](../nas/README.md#garage) |
 
 The NAS hardware and drive layout are in the
@@ -64,6 +65,8 @@ The R2 copy can lag the NAS by up to a day.
 
 The `niks3-cache` bucket (the Nix binary cache) is deliberately not mirrored: it holds rebuildable build
 outputs, and losing it only costs a rebuild. Its CloudNativePG database is backed up like any other.
+
+The `nextcloud` bucket has no offsite copy yet: Task 6 of the [plan](../nextcloud-s3/plan.md) adds it. Its database is backed up like any other.
 
 ## Outside the cluster
 
