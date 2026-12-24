@@ -1,3 +1,8 @@
+---
+paths:
+  - "kubernetes/**/*.yaml"
+---
+
 # Sorting instructions for all yaml files
 
 Whenever asked to sort these files, follow these instructions:

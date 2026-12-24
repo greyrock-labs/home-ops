@@ -1,6 +1,6 @@
 # Repository instructions
 
-Canonical, agent-independent repository policy. `CLAUDE.md` and `.claude/skills` are symlinks to it and to `.agents/skills/`. Shared policy lives here, task workflows in `.agents/skills/`, conditional guidance in `.agents/instructions/`, kritika rules in `.agents/rules/`; do not duplicate policy elsewhere. Personal preferences, credentials, permissions and MCP config belong in user-level config, not this repo (`.codex/config.toml` is a legacy exception).
+Canonical, agent-independent repository policy. `CLAUDE.md` and `.claude/skills` are symlinks to it and to `.agents/skills/`; `.claude/rules/` links the instructions Claude Code loads by file path. Shared policy lives here, task workflows in `.agents/skills/`, conditional guidance in `.agents/instructions/`, kritika rules in `.agents/rules/`; do not duplicate policy elsewhere. Personal preferences, credentials, permissions and MCP config belong in user-level config, not this repo.
 
 ## Project conventions
 
@@ -11,7 +11,7 @@ Canonical, agent-independent repository policy. `CLAUDE.md` and `.claude/skills`
 - Editing YAML: read `.agents/instructions/sorting.instructions.md`, avoid unrelated sorting churn, never reorder config embedded in string fields.
 - Dependency reviews need upstream evidence (release notes, changelogs, source diffs, image metadata), not only Renovate's description. Report missing evidence as unverified; never invent tool results or compatibility claims.
 - Docs state a version only when it is part of the fact ("fails before 1.1.0"), never to record what is deployed or reviewed. Keep component docs beside their configuration; do not copy another home-ops repository's paths, architecture or commands without checking this tree.
-- Every change updates the docs it makes stale (`docs/`, READMEs, this file, skills) in the same PR. A change to `kubernetes/`, `docker/`, `ansible/` or `just` recipes with no Markdown is blocked unless a commit message or the PR description has `Docs: none - <reason>`. `.forgejo/scripts/docs_check.py` enforces this as a Claude Code and Codex hook on push and PR creation (`.claude/settings.json`, `.codex/hooks.json`; Codex hooks need trust via `/hooks`) and as the `Docs check` CI job (Renovate branches exempt). Kritika checks staleness with `.agents/rules/docs-current.md`.
+- Every change updates the docs it makes stale (`docs/`, READMEs, this file, skills) in the same PR. A change to `kubernetes/`, `docker/`, `ansible/` or `just` recipes with no Markdown is blocked unless a commit message or the PR description has `Docs: none - <reason>`. `.forgejo/scripts/docs_check.py` enforces this as a Claude Code hook on push and PR creation (`.claude/settings.json`) and as the `Docs check` CI job (Renovate branches exempt). Kritika checks staleness with `.agents/rules/docs-current.md`.
 
 ## Secrets and operational safety
 
