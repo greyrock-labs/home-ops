@@ -51,7 +51,7 @@ them (`garage key delete --yes <name>`).
 | `offsite-sync-cnpg` | Garage on `nas` | `kv/cluster/garage-s3-offsite-sync-cnpg` | `offsite-sync`, bucket `cnpg`, read-only |
 | `niks3` | Garage on `nas` | `kv/cluster/garage-s3-niks3` | niks3, bucket `niks3-cache` |
 | `nextcloud` | Garage on `nas` | `kv/cluster/garage-s3-nextcloud` | Nextcloud, bucket `nextcloud` |
-| `offsite-sync-nextcloud` | Garage on `nas` | `kv/cluster/garage-s3-offsite-sync-nextcloud` | nothing yet; for `offsite-sync`, bucket `nextcloud`, read-only ([plan](../nextcloud-s3/plan.md)) |
+| `offsite-sync-nextcloud` | Garage on `nas` | `kv/cluster/garage-s3-offsite-sync-nextcloud` | `offsite-sync`, bucket `nextcloud`, read-only |
 | `claude-sync-todds-desktop` | Garage on `nas` | `kv/workstation/garage-s3-claude-sync-todds-desktop` | claude-sync on `todds-desktop`, bucket `claude-sync` |
 | `claude-sync-todds-workstation` | Garage on `nas` | `kv/workstation/garage-s3-claude-sync-todds-workstation` | claude-sync on `todds-workstation`, bucket `claude-sync` |
 | `restic-todds-desktop` | Garage on `nas` | `kv/workstation/garage-s3-restic-todds-desktop` | restic on `todds-desktop`, bucket `restic-todds-desktop` |

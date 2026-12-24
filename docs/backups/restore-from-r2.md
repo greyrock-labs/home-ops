@@ -7,14 +7,15 @@ cluster. If only the cluster is lost and S3 on `nas` is intact, skip to
 ## What is where
 
 Everything that matters is backed up to S3 on `nas` (`https://s3.greyrock.io`) and mirrored
-nightly to R2. Both buckets are in [Garage](../nas/README.md#garage).
+nightly to R2. The buckets are in [Garage](../nas/README.md#garage).
 
 | Bucket on `nas` | R2 bucket                 | Contents                                                      | Mirrored by                                             |
 | -------------- | ------------------------- | ------------------------------------------------------------- | ------------------------------------------------------- |
 | `kopiur`       | `home-ops-kopiur-backups` | Kopia repository with every app PVC (`ClusterRepository/nas`) | `RepositoryReplication/r2`, 05:00 America/New_York      |
 | `cnpg`         | `home-ops-cnpg-backups`   | CloudNativePG base backups + WAL, one prefix per cluster      | `CronJob/offsite-sync` (rclone), 04:00 America/New_York |
+| `nextcloud`    | `home-ops-nextcloud-backups` | Nextcloud's file contents, encrypted; names are in its database | The same job, after `cnpg`                              |
 
-Both mirrors live in `system`: `kubernetes/apps/system/kopiur/repository/` and
+The mirrors live in `system`: `kubernetes/apps/system/kopiur/repository/` and
 `kubernetes/apps/system/offsite-sync/`. The R2 copy can lag the NAS by up to a
 day.
 
@@ -32,6 +33,10 @@ extracted subtitles; Jellyfin's images are on the backed-up `jellyfin` volume.
 | `cluster/garage-s3-kopiur`      | `access_key_id`, `secret_access_key`             | S3 keys for the `kopiur` bucket |
 | `cluster/garage-s3-cnpg`        | `access_key_id`, `secret_access_key`             | S3 keys for the `cnpg` bucket   |
 | `cluster/garage-s3-offsite-sync-cnpg` | `access_key_id`, `secret_access_key`       | `offsite-sync`, reading `cnpg`  |
+| `cluster/cloudflare-r2-nextcloud` | `access_key_id`, `secret_access_key`, `endpoint` | Reading `home-ops-nextcloud-backups` |
+| `cluster/rclone-crypt-nextcloud` | `password`, `password2`                         | Decrypting it                   |
+| `cluster/garage-s3-nextcloud`   | `access_key_id`, `secret_access_key`             | S3 keys for the `nextcloud` bucket |
+| `cluster/garage-s3-offsite-sync-nextcloud` | `access_key_id`, `secret_access_key`  | `offsite-sync`, reading `nextcloud` |
 
 They are read with your OpenBao login, or an agent's with `BAO_TOKEN` set
 ([.agents/instructions/openbao.instructions.md](../../.agents/instructions/openbao.instructions.md)).
@@ -47,7 +52,7 @@ egress charge.
 `offsite-sync` runs `rclone sync` **from** the NAS's `cnpg` bucket **to** R2. If the cluster is
 running while that bucket is empty, the 04:00 run deletes R2 objects
 to match, up to its `--max-delete 2000` cap. That is most of the CNPG
-backups. The Kopia replication fails safely instead, since it can't open an empty
+backups. An empty `nextcloud` bucket moves up to 2000 objects from `current/` to `deleted/`, where they stay for 30 days. The Kopia replication fails safely instead, since it can't open an empty
 source repository, but don't rely on it.
 
 So: **put the data back on the NAS before the cluster comes up**. If the
@@ -69,7 +74,7 @@ step 2 is verified.
 2. Bring back the NAS OpenBao (below): every other service on the NAS gets its secrets from it.
 3. Garage needs its two datasets and
    `kv/hosts/nas/garage` ([Garage](../nas/README.md#garage)). If they were lost it starts
-   empty: create both buckets and their keys, and store each key's ID and secret in its OpenBao path
+   empty: create the buckets and their keys, and store each key's ID and secret in its OpenBao path
    above (`access_key_id`, `secret_access_key`), a new version. `offsite-sync` only reads:
 
    ```sh
@@ -136,6 +141,23 @@ about 60 GB in total (Kopiur is most of it).
 
 Verify that each pair matches with `rclone size r2:<r2-bucket> --fast-list` and
 `rclone size t:<bucket> --fast-list`, using the same environment.
+
+### Nextcloud's files
+
+In the same shell, copy the files back through `crypt`. `deleted/` then fills in objects that the restored database still lists but a later run removed;
+copy the days since the last database backup, or all of them. Extra objects do no harm.
+
+```sh
+b() { mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field="$2" "cluster/$1"; }
+export RCLONE_CONFIG_N_TYPE=s3 RCLONE_CONFIG_N_PROVIDER=Cloudflare RCLONE_CONFIG_N_NO_CHECK_BUCKET=true
+export RCLONE_CONFIG_N_ACCESS_KEY_ID="$(b cloudflare-r2-nextcloud access_key_id)" RCLONE_CONFIG_N_SECRET_ACCESS_KEY="$(b cloudflare-r2-nextcloud secret_access_key)" RCLONE_CONFIG_N_ENDPOINT="$(b cloudflare-r2-nextcloud endpoint)"
+export RCLONE_CONFIG_C_TYPE=crypt RCLONE_CONFIG_C_REMOTE=n:home-ops-nextcloud-backups
+export RCLONE_CONFIG_C_PASSWORD="$(b rclone-crypt-nextcloud password | tr -d '\n' | mise x rclone -- rclone obscure -)" RCLONE_CONFIG_C_PASSWORD2="$(b rclone-crypt-nextcloud password2 | tr -d '\n' | mise x rclone -- rclone obscure -)"
+export RCLONE_CONFIG_NT_TYPE=s3 RCLONE_CONFIG_NT_PROVIDER=Other RCLONE_CONFIG_NT_ENDPOINT=https://s3.greyrock.io RCLONE_CONFIG_NT_FORCE_PATH_STYLE=true
+export RCLONE_CONFIG_NT_ACCESS_KEY_ID="$(b garage-s3-nextcloud access_key_id)" RCLONE_CONFIG_NT_SECRET_ACCESS_KEY="$(b garage-s3-nextcloud secret_access_key)"
+mise x rclone -- rclone copy c:current nt:nextcloud --fast-list --transfers 8 --progress
+mise x rclone -- rclone lsf --dirs-only c:deleted | sort -r | while read -r d; do mise x rclone -- rclone copy "c:deleted/$d" nt:nextcloud --ignore-existing </dev/null; done
+```
 
 ## 3. Bootstrap the cluster
 

@@ -37,6 +37,34 @@ spec:
             remoteRef:
               key: cluster/cloudflare-r2-backups
               property: endpoint
+          - secretKey: RCLONE_CONFIG_GARAGENEXTCLOUD_ACCESS_KEY_ID
+            remoteRef:
+              key: cluster/garage-s3-offsite-sync-nextcloud
+              property: access_key_id
+          - secretKey: RCLONE_CONFIG_GARAGENEXTCLOUD_SECRET_ACCESS_KEY
+            remoteRef:
+              key: cluster/garage-s3-offsite-sync-nextcloud
+              property: secret_access_key
+          - secretKey: RCLONE_CONFIG_R2NEXTCLOUD_ACCESS_KEY_ID
+            remoteRef:
+              key: cluster/cloudflare-r2-nextcloud
+              property: access_key_id
+          - secretKey: RCLONE_CONFIG_R2NEXTCLOUD_SECRET_ACCESS_KEY
+            remoteRef:
+              key: cluster/cloudflare-r2-nextcloud
+              property: secret_access_key
+          - secretKey: RCLONE_CONFIG_R2NEXTCLOUD_ENDPOINT
+            remoteRef:
+              key: cluster/cloudflare-r2-nextcloud
+              property: endpoint
+          - secretKey: NEXTCLOUD_CRYPT_PASSWORD
+            remoteRef:
+              key: cluster/rclone-crypt-nextcloud
+              property: password
+          - secretKey: NEXTCLOUD_CRYPT_PASSWORD2
+            remoteRef:
+              key: cluster/rclone-crypt-nextcloud
+              property: password2
     controllers:
       offsite-sync:
         type: cronjob
@@ -72,6 +100,22 @@ spec:
                 flags="--fast-list --size-only --max-delete 2000 --transfers 4 --stats-one-line --stats 1m -v"
                 echo "== cnpg"
                 rclone sync garagecnpg:cnpg r2:home-ops-cnpg-backups $flags || rc=1
+
+                # Encrypted. Nextcloud writes a changed file to the same object, so this one
+                # compares modification times too. What a run replaces or removes is kept
+                # under deleted/<date> for 30 days.
+                echo "== nextcloud"
+                export RCLONE_CONFIG_NCCRYPT_PASSWORD="$(printf %s "$NEXTCLOUD_CRYPT_PASSWORD" | rclone obscure -)"
+                export RCLONE_CONFIG_NCCRYPT_PASSWORD2="$(printf %s "$NEXTCLOUD_CRYPT_PASSWORD2" | rclone obscure -)"
+                rclone sync garagenextcloud:nextcloud nccrypt:current --backup-dir "nccrypt:deleted/$(date +%F)" \
+                  --fast-list --max-delete 2000 --transfers 4 --stats-one-line --stats 1m -v || rc=1
+                # By folder name: a moved object keeps its old modification time.
+                cutoff=$(date -d "@$(($(date +%s) - 2592000))" +%F)
+                for d in $(rclone lsf --dirs-only nccrypt:deleted 2>/dev/null); do
+                  if expr "${d%/}" \< "$cutoff" >/dev/null; then
+                    rclone purge "nccrypt:deleted/${d%/}" || rc=1
+                  fi
+                done
                 exit $rc
             env:
               HOME: /tmp
@@ -80,6 +124,15 @@ spec:
               RCLONE_CONFIG_GARAGECNPG_FORCE_PATH_STYLE: "true"
               RCLONE_CONFIG_GARAGECNPG_PROVIDER: Other
               RCLONE_CONFIG_GARAGECNPG_TYPE: s3
+              RCLONE_CONFIG_GARAGENEXTCLOUD_ENDPOINT: https://s3.greyrock.io
+              RCLONE_CONFIG_GARAGENEXTCLOUD_FORCE_PATH_STYLE: "true"
+              RCLONE_CONFIG_GARAGENEXTCLOUD_PROVIDER: Other
+              RCLONE_CONFIG_GARAGENEXTCLOUD_TYPE: s3
+              RCLONE_CONFIG_NCCRYPT_REMOTE: r2nextcloud:home-ops-nextcloud-backups
+              RCLONE_CONFIG_NCCRYPT_TYPE: crypt
+              RCLONE_CONFIG_R2NEXTCLOUD_NO_CHECK_BUCKET: "true"
+              RCLONE_CONFIG_R2NEXTCLOUD_PROVIDER: Cloudflare
+              RCLONE_CONFIG_R2NEXTCLOUD_TYPE: s3
               RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
               RCLONE_CONFIG_R2_PROVIDER: Cloudflare
               RCLONE_CONFIG_R2_TYPE: s3

@@ -60,13 +60,21 @@ fix for a cluster that fails to recover.
 | -------------- | ------------------------- | -------------------------------------------------------- |
 | `kopiur`       | `home-ops-kopiur-backups` | kopiur `RepositoryReplication/r2`, 05:00 America/New_York |
 | `cnpg`         | `home-ops-cnpg-backups`   | `CronJob/offsite-sync` (rclone), 04:00 America/New_York  |
+| `nextcloud`    | `home-ops-nextcloud-backups` | The same job, after `cnpg`, encrypted (rclone `crypt`) |
 
 The R2 copy can lag the NAS by up to a day.
 
 The `niks3-cache` bucket (the Nix binary cache) is deliberately not mirrored: it holds rebuildable build
 outputs, and losing it only costs a rebuild. Its CloudNativePG database is backed up like any other.
 
-The `nextcloud` bucket has no offsite copy yet: Task 6 of the [plan](../nextcloud-s3/plan.md) adds it. Its database is backed up like any other.
+The copy of `nextcloud` holds `current/`, the bucket as of the last run, and `deleted/<date>/`, what that day's run replaced or removed, kept for
+30 days. It compares size and modification time, because Nextcloud writes a changed file to the same object. File names are only in Nextcloud's
+database, so a restore needs both.
+
+| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| --- | --- | --- | --- |
+| `home-ops-nextcloud-backups` | Cloudflare, account API token, read and write on that bucket only | `kv/cluster/cloudflare-r2-nextcloud#access_key_id`, `#secret_access_key`, `#endpoint` | `offsite-sync` |
+| none (random values) | generated, not issued | `kv/cluster/rclone-crypt-nextcloud#password`, `#password2` | `offsite-sync`; without them the copy cannot be read |
 
 ## Outside the cluster
 

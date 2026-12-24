@@ -151,20 +151,13 @@ The desktop client uses HTTP/1.1, so #1953 does not change it: 2 GiB took 36 s. 
 
 - [x] **Step 1a:** Check that `cf` can do this.
   2026-12-24: a throwaway bucket and a token limited to it could write and read there and were refused on `home-ops-cnpg-backups`. Both deleted. The S3 access key is the token's `id`; the secret is the SHA-256 of its `value`.
-- [ ] **Step 1b:** With `cf`, create R2 bucket `home-ops-nextcloud-backups` and an account token of the same name with `Workers R2 Storage Bucket Item Write` on that bucket only. Store `access_key_id`, `secret_access_key` and `endpoint` at `kv/cluster/cloudflare-r2-nextcloud`.
+- [x] **Step 1b:** With `cf`, create R2 bucket `home-ops-nextcloud-backups` and an account token of the same name with `Workers R2 Storage Bucket Item Write` on that bucket only. Store `access_key_id`, `secret_access_key` and `endpoint` at `kv/cluster/cloudflare-r2-nextcloud`.
 - [ ] **Step 2:** Generate two random values into `kv/cluster/rclone-crypt-nextcloud`, keys `password` and `password2`. Give the owner the `bao kv metadata put` commands for all four new paths.
-- [ ] **Step 3:** Add remotes `garagenextcloud`, `r2nextcloud` and `nccrypt` (`crypt` over `r2nextcloud:home-ops-nextcloud-backups`; its passwords go through `rclone obscure -` at run time). After the `cnpg` sync, with its own `|| rc=1`:
+- [x] **Step 3:** Add remotes `garagenextcloud`, `r2nextcloud` and `nccrypt` (`crypt` over `r2nextcloud:home-ops-nextcloud-backups`; its passwords go through `rclone obscure -` at run time). After the `cnpg` sync, with its own `|| rc=1`:
 
-  ```sh
-  rclone sync garagenextcloud:nextcloud nccrypt:current $flags --backup-dir "nccrypt:deleted/$(date +%F)" || rc=1
-  # By folder name: moved objects keep their old modification time, so --min-age would delete them at once.
-  cutoff=$(date -d "@$(($(date +%s) - 2592000))" +%F)
-  for d in $(rclone lsf --dirs-only nccrypt:deleted 2>/dev/null); do
-    if expr "${d%/}" \< "$cutoff" >/dev/null; then rclone purge "nccrypt:deleted/${d%/}" || rc=1; fi
-  done
-  ```
+  It compares modification times, not only sizes: Nextcloud writes a changed file to the same object. The script is in the HelmRelease.
 
-- [ ] **Step 4:** Test the script in the pinned rclone image with local directories as remotes: a removed file lands in `deleted/<today>`, a folder dated 31 days ago is purged, and one dated 29 days ago stays.
+- [x] **Step 4:** Test the script in the pinned rclone image with local directories as remotes: a removed file lands in `deleted/<today>`, a folder dated 31 days ago is purged, and one dated 29 days ago stays.
 - [ ] **Step 5:** Open the PR; merge on green CI. Run the job once from the CronJob: it succeeds, and `rclone cryptcheck` finds no differences. Delete a test file in Nextcloud, empty the trash, run again: its object is under `deleted/`.
 - [ ] **Step 6:** In `restore-from-r2.md`, add the two new R2 paths, the bucket's restore through `crypt`, and this order: database, then `current/`, then missing objects from `deleted/`. Add the new sync to the warning about empty buckets.
 
