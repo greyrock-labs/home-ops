@@ -49,6 +49,9 @@ spec:
     tls: tls
     user: api_token
   timezone: America/New_York
+  # 7 d; how long the Pocket-ID login session (SESSION_DURATION) lasts.
+  ui:
+    sessionDuration: 10080
   userManagement:
     allowUserSignups: disabled
   versionCheckDisabled: true
