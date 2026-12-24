@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/externaldns.k8s.io/dnsendpoint_v1alpha1.json
+# The names Caddy serves on the NAS (nix-config docs/servers/nas.md), on the address it announces over BGP. Until the
+# NAS runs NixOS, dexd owns these records and external-dns leaves them alone.
+# dns-scope: internal keeps them out of Cloudflare (docs/platform.md); this instance writes them to dns-01's Technitium.
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: nas
+  labels:
+    dns-scope: internal
+spec:
+  endpoints:
+    - dnsName: bao.greyrock.io
+      recordType: A
+      targets:
+        - 10.1.25.21
+    - dnsName: s3.greyrock.io
+      recordType: A
+      targets:
+        - 10.1.25.21
+    - dnsName: garage.greyrock.io
+      recordType: A
+      targets:
+        - 10.1.25.21
+    - dnsName: registry.greyrock.io
+      recordType: A
+      targets:
+        - 10.1.25.21
+    - dnsName: coolercontrol.greyrock.io
+      recordType: A
+      targets:
+        - 10.1.25.21

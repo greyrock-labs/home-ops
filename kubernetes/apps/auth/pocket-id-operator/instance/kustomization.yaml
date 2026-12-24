@@ -8,8 +8,10 @@ resources:
   - ./externalsecret.yaml
   - ./gitrepo-provision.yaml
   - ./pocketidinstance.yaml
+  - ./pocketidoidcclient-garage-ui.yaml
   - ./pocketidoidcclient-openbao.yaml
   - ./pocketidoidcclient-zot.yaml
+  - ./pushsecret-garage-ui.yaml
   - ./pushsecret-zot.yaml
   - ./servicemonitor.yaml
   - ./webhook-provision.yaml

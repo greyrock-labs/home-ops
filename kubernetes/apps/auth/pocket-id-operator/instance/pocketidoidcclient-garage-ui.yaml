@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
+# Issuer: https://auth.greyrock.io. garage-ui runs on the NAS (nix-config docs/servers/nas.md) and reads the
+# credentials from OpenBao (pushsecret-garage-ui.yaml). It sends no code challenge, so PKCE stays off.
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: garage-ui
+spec:
+  allowedUserGroups:
+    - name: garage-admins
+  callbackUrls:
+    - https://garage.greyrock.io/auth/oidc/callback
+  launchUrl: https://garage.greyrock.io/
+  logoutCallbackUrls:
+    - https://garage.greyrock.io/login
+  pkceEnabled: false
+  skipConsent: true

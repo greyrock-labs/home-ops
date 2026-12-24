@@ -7,4 +7,5 @@ resources:
   - ./helmrelease.yaml
   - ./externalsecret.yaml
   - ./dns-hosts-dnsendpoint.yaml
+  - ./nas-dnsendpoint.yaml
   - ./resolvers-dnsendpoint.yaml
