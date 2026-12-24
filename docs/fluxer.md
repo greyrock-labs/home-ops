@@ -15,7 +15,8 @@ Its reinstall is that repository's runbook ("Install (step 30)").
 - **Email** goes through Cloudflare Email Sending as `noreply@cadshosting.com`, with its own token (OpenBao
   `kv/hosts/fluxer/cloudflare-email`).
 - **The tunnel** `wg-home` (`10.254.46.2/32`) to office-gw carries only Prometheus's scrapes (node-exporter on 9100,
-  comin on 4243), the OpenBao Agent's logins to the NAS and downloads from niks3, the Nix binary cache.
+  comin on 4243), the OpenBao Agent's logins to the NAS and comin's traffic to envoy-internal: downloads
+  from niks3, the Nix binary cache, and polls of Forgejo.
   Its private key is OpenBao `kv/ansible/fluxer/wireguard-mikrotik`; nix-config's install places it on the host.
 - **Checks:** `gatus-cadshosting` (<https://status.cadshosting.com>) watches `/_health`, `/api/v1/_health` and the
   backup heartbeat, and alerts through Pushover itself; see

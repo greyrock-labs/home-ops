@@ -74,8 +74,8 @@ spec:
       egress:
         allow:
           - "*"
-          # git.greyrock.io resolves to the envoy-external gateway in-cluster.
-          - 10.1.25.41
+          # git.greyrock.io resolves to the envoy-internal gateway in-cluster.
+          - 10.1.25.42
         deny:
           - 10.244.0.0/16
     env:

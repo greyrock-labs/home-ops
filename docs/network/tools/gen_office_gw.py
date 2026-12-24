@@ -120,13 +120,13 @@ F = [
     'chain=forward comment="lan: no guest" connection-state=new in-interface-list=LAN out-interface-list=GUEST action=drop',
     'chain=forward comment="internal: reject encrypted dns 853" dst-port=853 in-interface=!vlan30-container in-interface-list=LAN src-address=!10.1.20.0/24 out-interface-list=WAN protocol=tcp action=reject reject-with=icmp-network-unreachable',
     'chain=forward comment="internal: reject encrypted dns 853 udp" dst-port=853 in-interface=!vlan30-container in-interface-list=LAN src-address=!10.1.20.0/24 out-interface-list=WAN protocol=udp action=reject reject-with=icmp-network-unreachable',
-    'chain=forward comment="public edge: public-edge to envoy-external" connection-state=new dst-address=10.1.25.41 dst-port=8022,8080,8443 in-interface=wg-public-edge protocol=tcp action=accept',
+    'chain=forward comment="public edge: public-edge to envoy-external" connection-state=new dst-address=10.1.25.41 dst-port=8080,8443 in-interface=wg-public-edge protocol=tcp action=accept',
     'chain=forward comment=fasttrack connection-state=established,related action=fasttrack-connection',
     'chain=forward comment="accept established,related, untracked" connection-state=established,related,untracked action=accept',
     'chain=forward comment="upstream dns: resolver-01 doco-cd to NAS OpenBao" connection-state=new dst-address=10.1.25.21 dst-port=443 in-interface=wg-resolver-01 protocol=tcp action=accept',
     'chain=forward comment="upstream dns: resolver-02 doco-cd to NAS OpenBao" connection-state=new dst-address=10.1.25.21 dst-port=443 in-interface=wg-resolver-02 protocol=tcp action=accept',
     'chain=forward comment="public edge: public-edge doco-cd to NAS OpenBao" connection-state=new dst-address=10.1.25.21 dst-port=443 in-interface=wg-public-edge protocol=tcp action=accept',
-    # The Nix binary cache (niks3.greyrock.io on envoy-internal) for the NixOS VPSs, one rule per tunnel.
+    # The Nix binary cache and Forgejo (niks3 and git.greyrock.io on envoy-internal) for the NixOS VPSs, one rule per tunnel.
     'chain=forward comment="upstream dns: resolver-01 to niks3 on envoy-internal" connection-state=new dst-address=10.1.25.42 dst-port=443 in-interface=wg-resolver-01 protocol=tcp action=accept',
     'chain=forward comment="upstream dns: resolver-02 to niks3 on envoy-internal" connection-state=new dst-address=10.1.25.42 dst-port=443 in-interface=wg-resolver-02 protocol=tcp action=accept',
     'chain=forward comment="public edge: public-edge to niks3 on envoy-internal" connection-state=new dst-address=10.1.25.42 dst-port=443 in-interface=wg-public-edge protocol=tcp action=accept',

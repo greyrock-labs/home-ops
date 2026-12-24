@@ -54,6 +54,17 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
             gateway.networking.k8s.io/gateway-name: envoy-external
+    - # Forgejo by its public name, for the ID tokens jobs request
+      toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.networking.k8s.io/gateway-name: envoy-internal
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+          serverNames:
+            - git.greyrock.io
     - # niks3 binary cache, reached by its in-cluster Service (niks3.greyrock.io is behind the internal gateway)
       toEndpoints:
         - matchLabels:

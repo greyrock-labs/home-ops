@@ -105,7 +105,7 @@ Envoy Gateway (`network/envoy-gateway/`) runs two Gateways:
 
 | Gateway          | Address      | Serves                                                         |
 | ---------------- | ------------ | -------------------------------------------------------------- |
-| `envoy-internal` | `10.1.25.42` | LAN-only routes. The Guest network gets 403 on everything except the Wi-Fi voucher portal. |
+| `envoy-internal` | `10.1.25.42` | LAN-only routes, and Forgejo's SSH on port 22. The Guest network gets 403 on everything except the Wi-Fi voucher portal. |
 | `envoy-external` | `10.1.25.41` | Public routes, reached through `public-edge` ([Public edge](network/public-edge.md)). Checked by the CrowdSec bouncer; public sites stay up if the bouncer is down. `*.cadshosting.com` attaches to its own ListenerSet. |
 
 Apps publish an `HTTPRoute` against one of them. external-dns (`network/external-dns/`) has two

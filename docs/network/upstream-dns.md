@@ -71,7 +71,8 @@ On the router (see [router-baseline.md](router-baseline.md#firewall)), new conne
 the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver-02`). Above that,
 each may reach the NAS OpenBao (10.1.25.21
 tcp/443, for the host's OpenBao Agent) and
-envoy-internal (10.1.25.42 tcp/443, for the Nix binary cache `niks3.greyrock.io`),
+envoy-internal (10.1.25.42 tcp/443, for the Nix binary cache `niks3.greyrock.io` and Forgejo,
+`git.greyrock.io`, which comin polls),
 and `dns to dns servers` lets them query dns-01 and dns-02 on 53 (Gatus's public-name checks).
 Replies to home's queries, and to Prometheus's scrapes and Alertmanager's heartbeat pushes, pass
 as established.
@@ -81,8 +82,8 @@ On each VPS (nix-config):
 - `wg-home` (systemd-networkd), dialling `home-wan.greyrock.io`, MTU 1420. `AllowedIPs` are
   the router side, dns-01, dns-02, kerfuffle (10.1.20.10, the blackbox probe source and
   Prometheus), the NAS OpenBao (10.1.25.21; `bao.greyrock.io` maps to it in `/etc/hosts`, since
-  the record is only in the internal zone), envoy-internal (10.1.25.42, `niks3.greyrock.io`, also in
-  `/etc/hosts`) and Internal (10.1.10.0/24, for the consoles). `wg-home-endpoint` (at boot and every
+  the record is only in the internal zone), envoy-internal (10.1.25.42, `git.greyrock.io` and
+  `niks3.greyrock.io`, also in `/etc/hosts`) and Internal (10.1.10.0/24, for the consoles). `wg-home-endpoint` (at boot and every
   5 minutes) sets the endpoint to `home-wan.greyrock.io`'s IPv4 address, since the VPSs have no
   global IPv6 address.
 - NixOS firewall: public SSH (22/tcp) only. On `wg-home`: 53 udp/tcp from dns-01, dns-02

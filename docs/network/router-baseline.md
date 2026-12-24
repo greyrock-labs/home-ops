@@ -25,7 +25,7 @@ WireGuard tunnel to public-edge; see [public-edge.md](public-edge.md). `wg-resol
 (10.254.53.1/30) and `wg-resolver-02` (10.254.53.5/30) are the tunnels to the upstream DNS
 resolvers; see [upstream-dns.md](upstream-dns.md). `wg-fluxer` (10.254.46.1/30, port 51833)
 is the tunnel to fluxer, for Prometheus's scrapes of its exporters, its OpenBao Agent's logins to
-the NAS's OpenBao and its downloads from niks3; see
+the NAS's OpenBao and its connections to envoy-internal (niks3 and Forgejo); see
 [Fluxer](../fluxer.md). None of the four is in an interface list.
 
 VLAN 1 carries no addresses; it is only the native VLAN that RSTP runs on.
@@ -110,7 +110,7 @@ new from wg-resolver-01` / `wg-resolver-02` sit right below `accept established,
 so home's queries out and their replies pass, and nothing the VPSs start gets in. Exceptions
 sit above them: `dns to dns servers` (any source, so the VPSs' Gatus can query dns-01 and
 dns-02), and `upstream dns: resolver-01 to niks3 on envoy-internal` and `upstream dns:
-resolver-02 to niks3 on envoy-internal` (TCP 443 to 10.1.25.42 only, the Nix binary cache). Each
+resolver-02 to niks3 on envoy-internal` (TCP 443 to 10.1.25.42 only, the Nix binary cache and Forgejo). Each
 peer allows only its VPS's tunnel address. `fluxer: drop new from wg-fluxer`
 likewise lets kerfuffle's scrape in and nothing fluxer starts, except `fluxer: fluxer doco-cd to
 NAS OpenBao` (its OpenBao Agent's logins; the comment predates NixOS) and `fluxer: fluxer to niks3 on envoy-internal` above it (TCP 443 to 10.1.25.21
