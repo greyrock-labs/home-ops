@@ -129,6 +129,15 @@ spec:
           authtype: LOGIN
           port: 465
           secure: ssl
+      phpConfigs:
+        # The image allows 5 requests at a time, which one user's sync already reached.
+        zz-nextcloud.conf: |-
+          [www]
+          pm.max_children = 30
+          pm.start_servers = 8
+          pm.min_spare_servers = 4
+          pm.max_spare_servers = 16
+          pm.max_requests = 500
       # File contents are in Garage on nas; names and folders exist only in the database.
       objectStore:
         s3:

@@ -137,6 +137,9 @@ bucket. The volume holds the code and `config.php`, which has the instance's own
 environment, because CloudNativePG makes a new password when it recovers a cluster. Valkey is needed for upload speed too: without it Nextcloud writes every
 large upload twice.
 
+The desktop client uploads one large file at about 57 MB/s over Wi-Fi (2026-12-24): it sends 100 MB pieces one after the other, and each takes about 0.9 s in Nextcloud and Garage
+plus the time on the network. nginx has to receive a piece in full first (`fastcgi_request_buffering on`), which Nextcloud's documentation requires for uploads.
+
 ## network
 
 | App                         | What it is                                                                  | Hostname / gateway          |

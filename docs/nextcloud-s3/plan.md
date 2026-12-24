@@ -121,19 +121,25 @@ Dropped by the owner on 2026-12-24: the new install starts empty and nothing fro
 ## Task 4: Switch (needs the owner's go)
 
 - [ ] **Step 1:** The owner removes the Nextcloud account from every desktop client (three connections are known: two from CachyOS, one from NixOS), keeping the local files. Ask, and wait for the answer.
-- [ ] **Step 2:** From the PR's worktree, run `FLATE_PATH=$PWD/kubernetes/flux/cluster just --yes k8s seed-cnpg selfhosted nextcloud`. The shell sets `FLATE_PATH` to the main checkout, which has no database for Nextcloud yet. It finishes, and the `nextcloud-postgres-pg18` prefix exists in the `cnpg` bucket.
-- [ ] **Step 3:** State the exact change and get the go: everything on PVC `selfhosted/nextcloud` is deleted. Rollback is a revert of the PR and kopiur's last snapshot of the old install, which is kept for 7 days.
-- [ ] **Step 4:** Suspend the Kustomization, HelmRelease and CronJob; scale the Deployment to 0. Empty the volume from a temporary pod that mounts the PVC, then delete that pod. Clear Valkey (`FLUSHALL`), since it holds the old instance's cache and locks.
-- [ ] **Step 5:** Merge the PR on green CI, then resume the Kustomization and HelmRelease. Confirm the CronJob is no longer suspended.
-- [ ] **Step 6:** The HelmRelease and cluster are Ready. `occ status` shows `installed: true`; `occ config:system:get dbtype` shows `pgsql`; `objectstore arguments bucket` shows `nextcloud`. A CNPG base backup has completed.
+- [x] **Step 2:** From the PR's worktree, run `FLATE_PATH=$PWD/kubernetes/flux/cluster just --yes k8s seed-cnpg selfhosted nextcloud`. The shell sets `FLATE_PATH` to the main checkout, which has no database for Nextcloud yet. It finishes, and the `nextcloud-postgres-pg18` prefix exists in the `cnpg` bucket.
+- [x] **Step 3:** State the exact change and get the go: everything on PVC `selfhosted/nextcloud` is deleted. Rollback is a revert of the PR and kopiur's last snapshot of the old install, which is kept for 7 days.
+- [x] **Step 4:** Suspend the Kustomization, HelmRelease and CronJob; scale the Deployment to 0. Empty the volume from a temporary pod that mounts the PVC, then delete that pod. Clear Valkey (`FLUSHALL`), since it holds the old instance's cache and locks.
+- [x] **Step 5:** Merge the PR on green CI, then resume the Kustomization and HelmRelease. Confirm the CronJob is no longer suspended.
+- [x] **Step 6:** The HelmRelease and cluster are Ready. `occ status` shows `installed: true`; `occ config:system:get dbtype` shows `pgsql`; `objectstore arguments bucket` shows `nextcloud`. A CNPG base backup has completed.
+
+2026-12-24: done, with the owner's go. Offline from 14:04 to 14:07. Step 1 is open: every client has to drop its old account before it connects again.
 
 ## Task 5: Put the files back
 
-- [ ] **Step 1:** The owner signs in at `https://files.greyrock.io` through Pocket ID. `occ user:list` shows `todd`, not a second account.
-- [ ] **Step 2:** Make an app password for `todd` with `occ user:auth-tokens:add`, kept on tmpfs.
-- [ ] **Step 3:** The workstation is the source. `rclone copy` its `Documents` and `Downloads` to `https://files.greyrock.io/remote.php/dav/files/todd`, leaving out `.sync_*.db*`, `.nextcloudsync.log*` and `.~lock.*`.
-- [ ] **Step 4:** `rclone check --download` reports 0 differences and 0 missing. Modification times match on a sample of 10 files.
+- [x] **Step 1:** The owner signs in at `https://files.greyrock.io` through Pocket ID. `occ user:list` shows `todd`, not a second account.
+- [x] **Step 2:** Make an app password for `todd` with `occ user:auth-tokens:add`, kept on tmpfs.
+- [x] **Step 3:** The workstation is the source. `rclone copy` its `Documents` and `Downloads` to `https://files.greyrock.io/remote.php/dav/files/todd`, leaving out `.sync_*.db*`, `.nextcloudsync.log*` and `.~lock.*`.
+- [x] **Step 4:** `rclone check --download` reports 0 differences and 0 missing. Modification times match on a sample of 10 files.
 - [ ] **Step 5:** Delete the app password. The owner reconnects one client to its existing local folder; no local file is deleted and no conflict files appear. Then the others.
+
+2026-12-24: 332 files (8.6 GB) uploaded in 217 s. All match by a full download, with their dates. The app password is deleted; Step 5's reconnecting is open.
+Uploads were held back by Envoy's HTTP/2 window of 64 KiB (#1953): 512 MiB in 64 MiB pieces, 4 at once, went from 46 to 99 MiB/s.
+The desktop client uses HTTP/1.1, so #1953 does not change it: 2 GiB took 36 s. `todds-workstation` is reconnected with all 332 files intact; `todds-desktop` is open.
 
 ## Task 6: Offsite copy
 
