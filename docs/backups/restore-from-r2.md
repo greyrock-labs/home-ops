@@ -144,6 +144,8 @@ Verify that each pair matches with `rclone size r2:<r2-bucket> --fast-list` and
 
 ### Nextcloud's files
 
+Tested on 2026-12-24: the database was recovered from R2 into a temporary cluster, every file it listed was in the copy, and all 332 user files came back identical.
+
 In the same shell, copy the files back through `crypt`. `deleted/` then fills in objects that the restored database still lists but a later run removed;
 copy the days since the last database backup, or all of them. Extra objects do no harm.
 
