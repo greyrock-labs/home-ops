@@ -108,6 +108,9 @@ Envoy Gateway (`network/envoy-gateway/`) runs two Gateways:
 | `envoy-internal` | `10.1.25.42` | LAN-only routes, and Forgejo's SSH on port 22. The Guest network gets 403 on everything except the Wi-Fi voucher portal. |
 | `envoy-external` | `10.1.25.41` | Public routes, reached through `public-edge` ([Public edge](network/public-edge.md)). Checked by the CrowdSec bouncer; public sites stay up if the bouncer is down. `*.cadshosting.com` attaches to its own ListenerSet. |
 
+The shared `ClientTrafficPolicy` raises the HTTP/2 upload windows to 2 MiB per stream and 8 MiB per connection. With Envoy
+Gateway's default of 64 KiB per stream, one upload over Wi-Fi reached about 16 MiB/s. The listeners behind `public-edge` have their own policies and keep the default.
+
 Apps publish an `HTTPRoute` against one of them. external-dns (`network/external-dns/`) has two
 instances: one writes every route's name and every `DNSEndpoint` to Technitium, the other writes
 `envoy-external` routes and a few `DNSEndpoint`s to Cloudflare. A `DNSEndpoint` labelled

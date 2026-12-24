@@ -10,6 +10,9 @@ spec:
       trustedCIDRs:
         - 10.244.0.0/16
   http2:
+    # The default of 64 KiB per stream holds an upload over Wi-Fi to about 16 MiB/s.
+    initialConnectionWindowSize: 8Mi
+    initialStreamWindowSize: 2Mi
     onInvalidMessage: TerminateStream
   http3: {}
   targetSelectors:
