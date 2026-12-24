@@ -175,6 +175,8 @@ the same store.
   `/mnt/tank/apps/paperless`) and are mounted over NFS by the media, download and paperless
   apps. The zeroscaler component scales such apps to zero while the NFS probe fails, and back
   to one when it recovers.
+  The NAS maps every access to one user per share: `2000:2000` for media, `2001:2001` for
+  `paperless`, whose container runs as the same user.
 - **Snapshots:** snapshot-controller (`kube-system/snapshot-controller/`) for CSI snapshots.
 - **Backups:** kopiur snapshots every app volume to S3 on `nas`; see
   [Storage and backups](README.md#5-storage-and-backups).

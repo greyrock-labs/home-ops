@@ -89,8 +89,10 @@ spec:
               # Configure redis integration
               PAPERLESS_REDIS: redis://paperless-valkey:6379
               # Configure user permissions
-              # Only affects local storage; NFS access is mapall'd to k8s:users (1000:100) on nas
-              USERMAP_GID: "100"
+              # The same as the user the nas maps every NFS access to (2001:2001): at each start the image
+              # runs chown over the consume folder there, which fails when they differ
+              USERMAP_UID: "2001"
+              USERMAP_GID: "2001"
               # Configure admin user
               PAPERLESS_ADMIN_USER:
                 valueFrom:
