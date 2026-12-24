@@ -20,7 +20,7 @@ spec:
             summary: OpenBao {{ $labels.openbao }} is sealed
             description: >-
               The NAS OpenBao unseals through the unlocker on dns-01, the unlocker from its
-              key file (docker/nas/README.md, "OpenBao"; docs/network/dns-dhcp.md, "OpenBao unlocker").
+              key file (docs/nas/README.md, "OpenBao"; docs/network/dns-dhcp.md, "OpenBao unlocker").
           expr: max by (openbao) (vault_core_unsealed{job="openbao"}) == 0
           for: 5m
           labels:
@@ -47,7 +47,7 @@ spec:
                 unless vault_audit_log_response_failure{job="openbao"} offset 10m)
           labels:
             severity: critical
-        # docker/nas/07-openbao/backup.sh writes the timestamp after each upload to R2.
+        # openbao-backup on the NAS writes the timestamp after each upload to R2.
         # A failed or missed night, or a lost metric file, shows as staleness.
         - alert: OpenBaoSnapshotMissing
           annotations:

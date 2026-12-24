@@ -11,11 +11,11 @@ Canonical, agent-independent repository policy. `CLAUDE.md` and `.claude/skills`
 - Editing YAML: read `.agents/instructions/sorting.instructions.md`, avoid unrelated sorting churn, never reorder config embedded in string fields.
 - Dependency reviews need upstream evidence (release notes, changelogs, source diffs, image metadata), not only Renovate's description. Report missing evidence as unverified; never invent tool results or compatibility claims.
 - Docs state a version only when it is part of the fact ("fails before 1.1.0"), never to record what is deployed or reviewed. Keep component docs beside their configuration; do not copy another home-ops repository's paths, architecture or commands without checking this tree.
-- Every change updates the docs it makes stale (`docs/`, READMEs, this file, skills) in the same PR. A change to `kubernetes/`, `docker/`, `ansible/` or `just` recipes with no Markdown is blocked unless a commit message or the PR description has `Docs: none - <reason>`. `.forgejo/scripts/docs_check.py` enforces this as a Claude Code hook on push and PR creation (`.claude/settings.json`) and as the `Docs check` CI job (Renovate branches exempt). Kritika checks staleness with `.agents/rules/docs-current.md`.
+- Every change updates the docs it makes stale (`docs/`, READMEs, this file, skills) in the same PR. A change to `kubernetes/` or `just` recipes with no Markdown is blocked unless a commit message or the PR description has `Docs: none - <reason>`. `.forgejo/scripts/docs_check.py` enforces this as a Claude Code hook on push and PR creation (`.claude/settings.json`) and as the `Docs check` CI job (Renovate branches exempt). Kritika checks staleness with `.agents/rules/docs-current.md`.
 
 ## Secrets and operational safety
 
-- Never commit plaintext credentials, resolved secrets, kubeconfigs or Talos client config. Secrets live in OpenBao on the NAS (`scripts/openbao/README.md`): app secrets come from External Secrets (ClusterSecretStore `openbao`), never inline Helm values; doco-cd, the Ansible playbooks and the Talos templates use `kv:kv:<path>:<key>` references (the last two resolved by `scripts/openbao/inject.py`). Nothing automated reads 1Password; it holds OpenBao's break-glass material and the owner's own logins, which only the owner reads.
+- Never commit plaintext credentials, resolved secrets, kubeconfigs or Talos client config. Secrets live in OpenBao on the NAS (`scripts/openbao/README.md`): app secrets come from External Secrets (ClusterSecretStore `openbao`), never inline Helm values; the Talos templates use `kv:kv:<path>:<key>` references, resolved by `scripts/openbao/inject.py`. Nothing automated reads 1Password; it holds OpenBao's break-glass material and the owner's own logins, which only the owner reads.
 - Local template rendering can resolve real credentials: keep resolved output out of logs, responses and commits. Never run commands that dump config, environment or objects wholesale; query only needed fields. Agents read secrets through their own OpenBao login (`.agents/instructions/openbao.instructions.md`), never the owner's token without his go.
 - Persistent-volume changes, CloudNativePG bootstrap/recovery and object-store settings, backup policies, resource renames, and Flux `prune`/`suspend` changes risk data loss or availability: inspect consumers and rendered changes first. For CloudNativePG (`kubernetes/components/cnpg/`) read the cluster config and `just k8s seed-cnpg` first; never replace recovery with `initdb`.
 - Repository edits do not authorize live changes. Do not apply, reconcile, upgrade, delete, reset or seed infrastructure unless explicitly requested (one exception: stuck Flux objects, below).
@@ -53,8 +53,7 @@ Canonical, agent-independent repository policy. `CLAUDE.md` and `.claude/skills`
 - Merge is deploy: a Flux webhook refreshes the source and every Kustomization reconciles. Never run `flux reconcile` or force a sync after a merge. Once the object's last applied revision matches the merge commit, read its conditions and events; report applied and verified, or the real failure, and fix it.
 - Standing exception: a Kustomization or HelmRelease still failed after its cause is cleared (e.g. after a node reboot) is suspended and resumed right away, without asking. Any other reconcile, suspend or resume needs an explicit request.
 - `kubectl` changes to Flux-managed objects are reverted on the next apply. To hold a change (e.g. stopping writers during a migration), scale the workload down, and Flux too if it must stick. After a cutover, verify every consumer, reading and writing.
-- `docker/` is deployed by doco-cd, which polls `main`; removing or renaming a stack directory deletes the running stack. Ansible playbooks are run by hand, as written.
-- One-time cleanup (leftovers of an earlier version) is done manually, never as a playbook task; playbooks describe only desired state.
+- One-time cleanup (leftovers of an earlier version) is done manually, never as a task in a manifest or playbook, which describe only desired state.
 
 ### Renovate
 
@@ -72,7 +71,7 @@ Canonical, agent-independent repository policy. `CLAUDE.md` and `.claude/skills`
 
 ## Validation
 
-Use mise-managed tools and `just --list` (`mise install` runs an Ansible Galaxy hook; it is not read-only). For Kubernetes manifest changes, inspect rendered impact when tools and network allow:
+Use mise-managed tools and `just --list`. For Kubernetes manifest changes, inspect rendered impact when tools and network allow:
 
 ```sh
 flate test all --path ./kubernetes/flux/cluster
@@ -83,4 +82,4 @@ These may fetch upstream sources and do not replace checking CRDs, secrets or ru
 
 ## Task guidance
 
-Read the matching file first: add a Kubernetes app `.agents/skills/add-app/SKILL.md`; Docker-host app `.agents/skills/add-docker-app/SKILL.md`; Renovate update `.agents/skills/renovate-review/SKILL.md`; PR review also `.agents/instructions/pr-review.instructions.md`; reading or writing OpenBao `.agents/instructions/openbao.instructions.md`. These grant no tool permissions and do not override policy; CI consumers must load them explicitly.
+Read the matching file first: add a Kubernetes app `.agents/skills/add-app/SKILL.md`; Renovate update `.agents/skills/renovate-review/SKILL.md`; PR review also `.agents/instructions/pr-review.instructions.md`; reading or writing OpenBao `.agents/instructions/openbao.instructions.md`. These grant no tool permissions and do not override policy; CI consumers must load them explicitly.

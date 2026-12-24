@@ -256,7 +256,7 @@ only the service /32s. Next hops resolve through the static VLAN 20 route, which
 `scope=10` for that reason.
 
 The peers are kerfuffle (Cilium, `CiliumBGPClusterConfig`) and nas (FRR,
-`docker/nas/00-frr/config/frr.conf`); their addresses and ASNs are in NetBox.
+nix-config `nixos/modules/nas/bgp.nix`); their addresses and ASNs are in NetBox.
 
 The Cilium config selects all linux nodes with one `localASN` and both peers,
 so any k8s node peers the same way. nas advertises `10.1.25.21/32`; Cilium

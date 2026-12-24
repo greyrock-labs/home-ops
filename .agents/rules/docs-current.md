@@ -1,14 +1,14 @@
 ---
-paths: ["kubernetes/**", "docker/**", "ansible/**", ".justfile", "**/mod.just"]
+paths: ["kubernetes/**", ".justfile", "**/mod.just"]
 ---
 
 Documentation must stay true after this change. Check the Markdown that describes what the
 change touches: `docs/` (start from `docs/README.md`, which indexes it), the README next to
-the changed configuration, the host READMEs under `docker/<host>/`, `AGENTS.md` and the
+the changed configuration, `AGENTS.md` and the
 skills under `.agents/skills/`.
 
 Report as a finding every statement the change makes false: a renamed or removed host, app,
-path, hostname, IP address, 1Password item or field, schedule, retention, port, Ansible tag,
+path, hostname, IP address, 1Password item or field, schedule, retention, port,
 alert name or command, and every new app, host, stack, alert or backup that the existing docs
 list but this change does not add. Quote the stale sentence and name its file and line.
 

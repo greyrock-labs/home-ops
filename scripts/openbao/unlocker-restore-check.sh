@@ -10,8 +10,10 @@ set -euo pipefail
 [[ $# -eq 1 ]] || { sed -n '2,7p' "$0" >&2; exit 2; }
 ciphertext=$1
 repo=$(cd "$(dirname "$0")/../.." && pwd)
-image=$(sed -n 's/^ *image: *\(ghcr\.io\/openbao\/openbao:[^ ]*\)$/\1/p' \
-  "$repo/docker/nas/07-openbao/openbao.yaml")
+# The version of the `bao` in .mise.toml, which Renovate updates.
+version=$(sed -n 's/^openbao = "\(.*\)"$/\1/p' "$repo/.mise.toml")
+[[ -n $version ]] || { echo "no openbao version in .mise.toml" >&2; exit 1; }
+image=ghcr.io/openbao/openbao:$version
 name=openbao-restore-check-$$
 
 podman run -d --rm --name "$name" --network none -e BAO_DEV_ROOT_TOKEN_ID=check "$image" \

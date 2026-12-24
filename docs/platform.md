@@ -126,18 +126,17 @@ the lifetime: 6 days (`144h`) for the gateway certificates, 90 days for
 (`network/internal-greyrock-io-cert/`) and pushed to hardware that can't do ACME itself by the
 certificate-updater CronJobs listed in the [docs index](README.md#3-public-edge-and-certificates).
 
-The hosts get their certificates themselves: Traefik on nas
-(resolver `gts`, DNS-01 on Cloudflare, `*.greyrock.io`), and on NixOS public-edge and
-fluxer (Caddy, `acme_ca`/`acme_eab`, TLS-ALPN) and dns-01, dns-02, resolver-01 and resolver-02 (Caddy, DNS-01 on
+The hosts get their certificates themselves: public-edge and
+fluxer (Caddy, `acme_ca`/`acme_eab`, TLS-ALPN) and nas, dns-01, dns-02, resolver-01 and resolver-02 (Caddy, DNS-01 on
 Cloudflare, `*.greyrock.io`), all from Google Trust Services
 (`https://dv.acme-v02.api.pki.goog/directory`). Let's Encrypt allows only five certificates a
 week for the same set of names, and five hosts each requesting `*.greyrock.io` used that up
 after one key change and two rebuilds; GTS publishes only per-project hourly quotas. GTS
-requires a contact address (`acme@greyrock.io` on Traefik, the username in OpenBao
-`kv/shared/public-edge-acme` on Caddy) and an external account binding: each host has its own key, `kid` and `hmac` in OpenBao
-`kv/hosts/<host>/google-trust-services-eab`. A key binds one ACME account
+requires a contact address (the username in OpenBao
+`kv/shared/public-edge-acme`) and an external account binding: each host has its own key, `kid` and `hmac` in OpenBao
+`kv/hosts/<host>/google-trust-services-eab` (on nas `google-trust-services-eab-caddy`). A key binds one ACME account
 once and expires 7 days after it is created unused, so a rebuilt host whose account is lost
-needs a new key (`gcloud publicca external-account-keys create`). Neither Traefik nor Caddy can
+needs a new key (`gcloud publicca external-account-keys create`). Caddy cannot
 request a lifetime, so these certificates get GTS's default.
 
 CAA records on `greyrock.io` and `cadshosting.com` (added in Cloudflare by hand) allow
@@ -147,16 +146,13 @@ manage.
 
 TLS policy: every proxy we run accepts TLS 1.3 only and prefers the X25519MLKEM768 hybrid
 post-quantum key exchange, falling back to X25519 and P-256. That covers the Envoy Gateway
-ClientTrafficPolicies, the `pq-tls13` option on each Docker host's Traefik, and the `tls` block
-on each Caddy site. The gateway certificates use ECDSA P-384 keys, and Traefik's
-ACME resolvers request EC384. `*.internal.greyrock.io` stays RSA 2048 with a 90-day lifetime,
+ClientTrafficPolicies, and the `tls` block
+on each Caddy site. The gateway certificates use ECDSA P-384 keys. `*.internal.greyrock.io` stays RSA 2048 with a 90-day lifetime,
 because the devices the updater jobs push it to can't use anything newer.
 
-SSH policy: the NixOS hosts (tailscale-exit-01, dns-01, dns-02, resolver-01, resolver-02, public-edge, fluxer) allow only the
+SSH policy: the NixOS hosts (nas, tailscale-exit-01, dns-01, dns-02, resolver-01, resolver-02, public-edge, fluxer) allow only the
 hybrid post-quantum key exchanges (`mlkem768x25519-sha256`, `sntrup761x25519-sha512` and its older name
-`sntrup761x25519-sha512@openssh.com`), set in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config). TrueNAS
-manages `/etc/ssh` itself, so the nas playbook only checks that sshd prefers a post-quantum
-key exchange.
+`sntrup761x25519-sha512@openssh.com`), set in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config).
 
 ## Secrets
 
@@ -227,7 +223,7 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   (`private_key`). A push to it reaches Flux through the Receiver `pocket-id-provision` (token
   `kv/cluster/pocket-id-provision-webhook`, `token`), served on `flux-webhook.greyrock.io` like
   the home-ops one; each client sits beside its app, and the OpenBao client in
-  `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux, Nextcloud, Grafana, NetBox, Miru, Hermes, Forgejo, Kritika and Zot (on the NAS) sign in through it, with Zot's credentials pushed to `kv/cluster-push/pocket-id-zot`. The client for garage-ui (`garage.greyrock.io`, once the NAS runs NixOS) is pushed to `kv/cluster-push/pocket-id-garage-ui`.
+  `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux, Nextcloud, Grafana, NetBox, Miru, Hermes, Forgejo, Kritika, and Zot and garage-ui (both on the NAS) sign in through it, with their credentials pushed to `kv/cluster-push/pocket-id-zot` and `kv/cluster-push/pocket-id-garage-ui`.
   It sends mail, including login codes, through Cloudflare Email Sending with its own token
   (`kv/cluster/pocket-id-smtp`, `credential`). Non-admin
   users must verify their email address before they can use it.

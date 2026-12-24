@@ -25,13 +25,12 @@ Sources:
 
 - **Cluster:** kube-state-metrics, node-exporter and smartctl-exporter on every node, and the
   apps' own monitors.
-- **Hosts on the LAN:** node-exporter and smartctl-exporter on `nas`, `dns-01` and `dns-02`,
-  deployed by their `exporters` stacks, and on `tailscale-exit-01`, from its NixOS configuration
-  in nix-config; all scraped through `kube-prometheus-stack/app/scrapeconfigs/`.
+- **Hosts on the LAN:** node-exporter and smartctl-exporter on `nas`, `dns-01`, `dns-02` and
+  `tailscale-exit-01`, from their NixOS configuration in nix-config; all scraped through `kube-prometheus-stack/app/scrapeconfigs/`.
 - **NixOS desktops:** node-exporter on `todds-desktop` and `todds-workstation` (job `node-exporter-desktops`), for the reboot alert.
 - **NixOS hosts:** comin's exporter (port 4243) on `todds-desktop.internal.greyrock.io`,
   `todds-workstation.internal.greyrock.io`, `tailscale-exit-01.internal.greyrock.io`,
-  `dns-01.internal.greyrock.io`, `dns-02.internal.greyrock.io`, `fluxer.internal.greyrock.io`, `public-edge.internal.greyrock.io`, `resolver-01.internal.greyrock.io` and `resolver-02.internal.greyrock.io` (the four VPSs over their tunnels, like their
+  `dns-01.internal.greyrock.io`, `dns-02.internal.greyrock.io`, `fluxer.internal.greyrock.io`, `public-edge.internal.greyrock.io`, `resolver-01.internal.greyrock.io`, `resolver-02.internal.greyrock.io` and `nas.internal.greyrock.io` (the four VPSs over their tunnels, like their
   node-exporters), the deployment status of
   [nix-config](https://git.greyrock.io/greyrock-labs/nix-config); see
   [alerting](alerting.md#cluster-prometheus-and-alertmanager).

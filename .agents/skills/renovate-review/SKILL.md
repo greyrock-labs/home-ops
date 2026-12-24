@@ -38,8 +38,7 @@ components live under `kubernetes/components/`. Distinguish:
 - a HelmRelease's values, which can change rendering without any version
   change;
 - a Talos or Kubernetes version, under `kubernetes/talos/`;
-- a GitHub Action, a Renovate preset, an OpenTofu provider or module, a
-  Docker Compose image, or an ansible collection.
+- a GitHub Action, a Renovate preset, or an OpenTofu provider or module.
 
 A grouped PR carries several independent upgrades; cover each one. Do not
 assume a dependency's generic deployment layout exists here. The rendered
@@ -104,8 +103,7 @@ requires real upstream evidence, not only Renovate's description.
   proof.
 - **CI action / Renovate preset / IaC:** read the upstream release or
   compare view, then verify this repository's `.forgejo/workflows/` inputs
-  and outputs, `.renovate/` rules, `ansible/` automation, or `docker/`
-  runtime configuration as applicable.
+  and outputs, or `.renovate/` rules as applicable.
 
 Check raised minimum versions, removed APIs or fields, changed
 auth/storage/network defaults, one-way migrations, and security advisories
@@ -151,7 +149,7 @@ for compatibility and data safety where affected.
 
 For `app-template` or shared chart changes, look for multiple affected
 HelmReleases; chart defaults can change even when values in this repo do
-not. In `ansible/`, `docker/`, `.forgejo/` and `.renovate/`, search the
+not. In `.forgejo/` and `.renovate/`, search the
 corresponding consumers rather than assuming everything is a Kubernetes
 release. Apps configured through their own UI keep that configuration on
 their volume: a repository search proves nothing about them; say so when it

@@ -1,5 +1,6 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/observability.giantswarm.io/silence_v1alpha2.json
+# ZFS's cache (ARC) fills the NAS's memory and Linux counts it as used, on NixOS as on TrueNAS.
 apiVersion: observability.giantswarm.io/v1alpha2
 kind: Silence
 metadata:

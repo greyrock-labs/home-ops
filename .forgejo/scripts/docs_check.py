@@ -2,7 +2,7 @@
 """Fail a change to infrastructure that does not update any documentation.
 
 A change "touches infrastructure" when it changes a file under kubernetes/,
-docker/ or ansible/, the .justfile or a mod.just (Markdown files there count
+the .justfile or a mod.just (Markdown files there count
 as documentation). It "updates documentation" when it changes any Markdown
 file: docs/, a README next to the configuration, AGENTS.md, a skill.
 
@@ -23,7 +23,7 @@ Two ways to run it:
 """
 import argparse, json, re, shlex, subprocess, sys
 
-INFRA = re.compile(r"^(kubernetes|docker|ansible)/|^\.justfile$|(^|/)mod\.just$")
+INFRA = re.compile(r"^kubernetes/|^\.justfile$|(^|/)mod\.just$")
 WAIVER = re.compile(r"^\s*Docs:\s*none\b\W*\w", re.IGNORECASE | re.MULTILINE)
 BASES = ("forgejo/main", "origin/main")
 

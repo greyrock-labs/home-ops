@@ -9,7 +9,7 @@ them. Every other page goes deeper into one part of this picture.
 | ---------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Network                      | MikroTik router and switches, Ruckus ICX switches and Unleashed Wi-Fi              | By hand (and generators), recorded in NetBox                          |
 | `kerfuffle`                  | The Kubernetes cluster: a Talos control-plane node, `10.1.20.10`, the CI worker `k8s-02` (`10.1.20.31`) and Scrypted's detection worker `k8s-03` (`10.1.20.33`) | `kubernetes/` through Flux                                            |
-| `nas`                        | TrueNAS SCALE NAS: storage, S3 for backups, a container registry                   | `docker/nas/` through doco-cd; `ansible/nas/`                         |
+| `nas`                        | The NAS, on NixOS: storage, S3 for backups, OpenBao, a container registry ([nas](nas/README.md)) | [nix-config](https://git.greyrock.io/greyrock-labs/nix-config) `nixos/hosts/nas/`, deployed by comin |
 | `dns-01`, `dns-02`           | Two NUCs: DNS (Technitium) and DHCP (Kea), as a pair, on NixOS ([DNS and DHCP](network/dns-dhcp.md)) | [nix-config](https://git.greyrock.io/greyrock-labs/nix-config) `nixos/hosts/dns-01/`, `nixos/hosts/dns-02/`, deployed by comin |
 | `tailscale-exit-01`          | NixOS host: Tailscale subnet router and exit node for remote access to the LAN     | [nix-config](https://git.greyrock.io/greyrock-labs/nix-config) `nixos/hosts/tailscale-exit-01/`, deployed by comin |
 | `public-edge`                | RackNerd VPS: the public edge for `*.greyrock.io` and `*.cadshosting.com`          | NixOS, [nix-config](https://git.greyrock.io/greyrock-labs/nix-config) `nixos/hosts/public-edge/`, deployed by comin |
@@ -62,8 +62,7 @@ through a pull request; merging to `main` is deploying.
 | What changed       | How it is deployed                                                                                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `kubernetes/`      | Forgejo push-mirrors `main` to GitHub on every commit. A GitHub webhook calls the Flux `Receiver`, Flux fetches the new revision and every Kustomization reconciles. The 1-hour interval is only a fallback. |
-| `docker/<host>/`   | doco-cd on each host polls `main` and deploys the stacks one directory deep. Removing or renaming a stack directory removes the running stack.                  |
-| `ansible/`         | Playbooks are run by hand from a workstation.                                                                                                                   |
+| The NixOS hosts    | Configured in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config), not here: comin on each host polls its `main` and switches to it.                                                 |
 | `kubernetes/talos/`| Rendered with `scripts/openbao/inject.py` (OpenBao) and applied by hand with the `just talos` recipes.                                                          |
 | Network gear       | Changed by hand on the devices, then recorded in NetBox. DHCP reservations and DNS names flow the other way: from NetBox to Kea and Technitium.                 |
 
@@ -80,8 +79,8 @@ required on `main` but fails below 5 on Renovate's pull requests only. Details:
   CloudNativePG streams base backups and WAL. Both are mirrored nightly to Cloudflare R2.
   Details: [Restoring from R2](backups/restore-from-r2.md).
 - **Secrets** live in OpenBao on the NAS ([scripts/openbao/README.md](../scripts/openbao/README.md)).
-  External Secrets in the cluster, doco-cd on the Docker hosts, the Talos templates, the Ansible
-  playbooks and the agents read OpenBao. OpenBao's own break-glass material (its seal files, the
+  External Secrets in the cluster, the NixOS hosts' OpenBao Agents, the Talos templates and the agents
+  read OpenBao. OpenBao's own break-glass material (its seal files, the
   owner's fallback login and the R2 keys and age key its restore needs) is kept outside it, in the
   owner's 1Password.
 

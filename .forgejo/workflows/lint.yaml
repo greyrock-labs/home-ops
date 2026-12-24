@@ -83,7 +83,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Each host's policy must match its .doco-cd.yaml or nixos_hosts.yaml (scripts/openbao/README.md).
+      # Each host's policy must match its list in nixos_hosts.yaml (scripts/openbao/README.md).
       - name: Check the host policies are current
         shell: bash
         run: |

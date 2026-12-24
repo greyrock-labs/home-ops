@@ -8,7 +8,7 @@ application live next to that application's configuration and are linked from he
 
 ## 1. Overview
 
-[Overview](overview.md): what runs where: the house network, the Kubernetes cluster, the Docker hosts, the two VPSes,
+[Overview](overview.md): what runs where: the house network, the Kubernetes cluster, the NixOS hosts,
 and how a change in this repository reaches each of them.
 
 ## 2. Network
@@ -63,11 +63,11 @@ OpenBao, CloudNativePG, and the shared components in `kubernetes/components/`.
 - [Scrypted NVR](../kubernetes/apps/home-automation/scrypted/README.md)
 - [Forgejo runner](../kubernetes/apps/forgejo-runner/README.md)
 
-## 8. Docker hosts
+## 8. NixOS hosts
 
-- [nas](../docker/nas/README.md): TrueNAS NAS, S3, registry
+- [nas](nas/README.md): storage, NFS, S3, OpenBao, registry
 
-tailscale-exit-01, the Tailscale subnet router and exit node, dns-01 and dns-02 ([DNS and DHCP](network/dns-dhcp.md)), public-edge, the public edge VPS ([Public edge](network/public-edge.md)), and fluxer, the VPS running Fluxer ([Fluxer](fluxer.md)), are NixOS hosts configured in
+nas, tailscale-exit-01, the Tailscale subnet router and exit node, dns-01 and dns-02 ([DNS and DHCP](network/dns-dhcp.md)), public-edge, the public edge VPS ([Public edge](network/public-edge.md)), and fluxer, the VPS running Fluxer ([Fluxer](fluxer.md)), are NixOS hosts configured in
 [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md).
 
 ## 9. Home Assistant
@@ -80,8 +80,7 @@ tailscale-exit-01, the Tailscale subnet router and exit node, dns-01 and dns-02 
 ## 10. Runbooks
 
 [Runbooks](runbooks.md): rebuilding from the offsite copy or a bare cluster, Talos and
-Kubernetes upgrades, unsticking Flux, snapshots, restoring one app's volume, new databases, and rebuilding a Docker host
-or upgrading doco-cd.
+Kubernetes upgrades, unsticking Flux, snapshots, restoring one app's volume, new databases, and rebuilding a NixOS host.
 
 ## 11. Working in this repository
 
@@ -89,12 +88,11 @@ How changes move from a branch to running infrastructure, and what is expected o
 person or agent, making them.
 
 - [How things operate](operations.md): branches and PRs on Forgejo, AI review, merge is deploy
-  (Flux for `kubernetes/`, doco-cd for `docker/`, Ansible run by hand), Renovate, and what to
+  (Flux for `kubernetes/`, comin for the NixOS hosts), Renovate, and what to
   do when a deploy is stuck
 - [OpenBao](../scripts/openbao/README.md): where every machine reads its secrets, the design,
   the break-glass items and the tooling
 - [AGENTS.md](../AGENTS.md): repository policy, including how agents are expected to work
 - Skills: [add an app](../.agents/skills/add-app/SKILL.md),
-  [add a Docker app](../.agents/skills/add-docker-app/SKILL.md),
   [review a Renovate update](../.agents/skills/renovate-review/SKILL.md)
 - [OpenSpec](../openspec/README.md): recorded behavior and proposed changes

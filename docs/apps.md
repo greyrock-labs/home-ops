@@ -49,7 +49,7 @@ Kritika signs in through Pocket ID (`kritika` client): `kritika-admins` get the 
 `kritika-users` the member role. It has no local account, so signing in needs Pocket ID; reviews do not.
 
 `niks3` is the Nix binary cache (`nix-config` CI pushes the desktop system's build outputs; the NixOS hosts
-read from it). Objects live in the `niks3-cache` bucket of Garage on `nas` (`s3.greyrock.io`, [Garage](../docker/nas/README.md#garage)) with their own credentials
+read from it). Objects live in the `niks3-cache` bucket of Garage on `nas` (`s3.greyrock.io`, [Garage](nas/README.md#garage)) with their own credentials
 (`kv/cluster/garage-s3-niks3`); the bucket is private, so reads go through niks3's read proxy at
 `https://niks3.greyrock.io`, which needs no client credentials. Narinfos are signed with the key at
 `kv/cluster/niks3-signing-key` (public key `nix-cache-1:m/5YtOVRteRxabEaud00zjL6Te1XC3NoQI1Gl0Ke1iI=`); pushing

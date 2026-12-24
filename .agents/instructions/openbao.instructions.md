@@ -68,7 +68,7 @@ for ways around a refusal; report it.
   named, or a secret the task left with no reader (next item). A write to an existing path is a new version, so a wrong write is undone by rolling
   back (`bao kv rollback -version=<n>`), not by deleting.
 - No stale secrets (owner's standing rule): when a change removes or replaces the last reader of a
-  path (a stack, app, ExternalSecret, host or `.doco-cd.yaml` reference), the same task cleans it
+  path (a stack, app, ExternalSecret, host or `nixos_hosts.yaml` entry), the same task cleans it
   up without being asked. Grep the repository (and nix-config) to confirm nothing else reads it;
   revoke the credential where it was issued first (a Cloudflare token in the Cloudflare dashboard,
   by the owner; a Technitium API token through `/api/admin/sessions/delete`, since a session cannot

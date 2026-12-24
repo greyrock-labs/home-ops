@@ -187,28 +187,15 @@ just k8s seed-cnpg <namespace> <app>
 Never use this, or `initdb`, to recover an existing database: existing clusters recover from
 their backups on their own.
 
-## Rebuild a Docker host
+## Rebuild a NixOS host
 
-1. Reinstall the operating system: TrueNAS SCALE on `nas`.
-2. Run the host's playbook: `ansible/<host>/playbook.yaml`. Host-specific first steps are in each host's README ([nas](../docker/nas/README.md)).
-3. doco-cd, installed by the playbook, deploys the host's stacks from `main` within the hour.
-
-`tailscale-exit-01`, `dns-01`, `dns-02`, `resolver-01`, `resolver-02`, `public-edge` and `fluxer` are not Docker hosts: they run NixOS, and their reinstall is in
-[nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md).
-
-## Upgrade doco-cd
-
-doco-cd updates itself. After a doco-cd bump merges, each host's doco-cd deploys its own stack at
-the next poll and replaces itself with a short restart; a version that never turns
-healthy is rolled back and that commit is not retried. No playbook run is needed. Check the result
-with `docker inspect doco-cd --format '{{.Config.Image}} {{.State.Health.Status}}'` on the host.
-
-The playbooks' `doco-cd` tag only bootstraps a new host. On a host that has doco-cd, changing
-`.doco-cd/docker-compose.app.yaml` in the repository is enough.
+`nas`, `tailscale-exit-01`, `dns-01`, `dns-02`, `resolver-01`, `resolver-02`, `public-edge` and `fluxer` run NixOS. Their
+reinstall is in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md); what the cluster needs from the NAS is in
+[nas](nas/README.md).
 
 ## A new name doesn't resolve inside the cluster
 
-Service names in `greyrock.io` (for example a new `<host>-<app>.greyrock.io` created by dexd)
+Service names in `greyrock.io` (for example a new one in external-dns' `technitium` instance)
 exist only in home Technitium. If a pod looks the name up before it exists, CoreDNS caches the
 NXDOMAIN: its `cache` plugin keeps negative answers up to 30 minutes, and the `greyrock.io`
 SOA minimum (Cloudflare's, 1800 s) allows that long. Either wait, or, once approved, restart CoreDNS:

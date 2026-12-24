@@ -10,7 +10,7 @@ see [Restoring from the Cloudflare R2 offsite copy](restore-from-r2.md).
 | App volumes (config, state)            | miroir volumes on `kerfuffle` (`miroir-local` storage class); CI job scratch volumes on `k8s-02`'s pool are deleted with their pods |
 | Media and documents                    | `nas` pool `tank` over NFS (`/mnt/tank/media`, `/mnt/tank/apps/paperless`) |
 | PostgreSQL databases                   | CloudNativePG clusters on miroir volumes                                |
-| Backups                                | S3 on `nas` (`https://s3.greyrock.io`), mirrored to Cloudflare R2: `kopiur` and `cnpg` in [Garage](../../docker/nas/README.md#garage) |
+| Backups                                | S3 on `nas` (`https://s3.greyrock.io`), mirrored to Cloudflare R2: `kopiur` and `cnpg` in [Garage](../nas/README.md#garage) |
 
 The NAS hardware and drive layout are in the
 [NAS drive inventory](../nas/drive-inventory.md).
@@ -70,7 +70,7 @@ outputs, and losing it only costs a rebuild. Its CloudNativePG database is backe
 | Data                            | Backup                                                                                                                                                |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Technitium on `dns-01`/`dns-02` | Nightly from `dns-01`, age-encrypted, straight to R2 bucket `home-ops-technitium-backups`; see [DNS and DHCP](../network/dns-dhcp.md#backups) |
-| OpenBao on `nas`                | Nightly Raft snapshot, age-encrypted, straight to R2 bucket `home-ops-openbao-backups`; see [nas README](../../docker/nas/README.md#openbao) |
+| OpenBao on `nas`                | Nightly Raft snapshot, age-encrypted, straight to R2 bucket `home-ops-openbao-backups`; see [nas README](../nas/README.md#openbao) |
 | Fluxer on the `fluxer` VPS      | Fluxer's own backups, age-encrypted, to R2; see [Fluxer](../fluxer.md#backups)                                                                        |
 
 ## Not backed up

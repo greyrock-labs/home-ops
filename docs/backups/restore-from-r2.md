@@ -1,13 +1,13 @@
 # Restoring from the Cloudflare R2 offsite copy
 
-Use this when TrueNAS (`nas`) and its S3 data are gone, with or without the
+Use this when the NAS (`nas`) and its S3 data are gone, with or without the
 cluster. If only the cluster is lost and S3 on `nas` is intact, skip to
 [Bootstrap the cluster](#3-bootstrap-the-cluster).
 
 ## What is where
 
 Everything that matters is backed up to S3 on `nas` (`https://s3.greyrock.io`) and mirrored
-nightly to R2. Both buckets are in [Garage](../../docker/nas/README.md#garage).
+nightly to R2. Both buckets are in [Garage](../nas/README.md#garage).
 
 | Bucket on `nas` | R2 bucket                 | Contents                                                      | Mirrored by                                             |
 | -------------- | ------------------------- | ------------------------------------------------------------- | ------------------------------------------------------- |
@@ -65,29 +65,29 @@ step 2 is verified.
 
 ## 1. Rebuild S3 on the NAS
 
-1. Bring Traefik (`docker/nas/02-traefik`) back on `nas`.
-2. Bring back the NAS OpenBao (below).
-3. Garage runs from `docker/nas/04-garage` and needs its two datasets and
-   `kv/hosts/nas/garage` ([Garage](../../docker/nas/README.md#garage)). If they were lost it starts
+1. Install NixOS on `nas` again ([nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/nas.md)), with its pools and datasets.
+2. Bring back the NAS OpenBao (below): every other service on the NAS gets its secrets from it.
+3. Garage needs its two datasets and
+   `kv/hosts/nas/garage` ([Garage](../nas/README.md#garage)). If they were lost it starts
    empty: create both buckets and their keys, and store each key's ID and secret in its OpenBao path
    above (`access_key_id`, `secret_access_key`), a new version. `offsite-sync` only reads:
 
    ```sh
-   sudo docker exec garage /garage bucket create kopiur
-   sudo docker exec garage /garage key create kopiur
-   sudo docker exec garage /garage bucket allow --read --write --key kopiur kopiur
-   sudo docker exec garage /garage bucket create cnpg
-   sudo docker exec garage /garage key create cnpg
-   sudo docker exec garage /garage key create offsite-sync-cnpg
-   sudo docker exec garage /garage bucket allow --read --write --key cnpg cnpg
-   sudo docker exec garage /garage bucket allow --read --key offsite-sync-cnpg cnpg
+   sudo garage bucket create kopiur
+   sudo garage key create kopiur
+   sudo garage bucket allow --read --write --key kopiur kopiur
+   sudo garage bucket create cnpg
+   sudo garage key create cnpg
+   sudo garage key create offsite-sync-cnpg
+   sudo garage bucket allow --read --write --key cnpg cnpg
+   sudo garage bucket allow --read --key offsite-sync-cnpg cnpg
    ```
 
 ### OpenBao
 
-The next steps read their keys from the NAS OpenBao. If it was lost with TrueNAS,
+The next steps read their keys from the NAS OpenBao. If it was lost with the NAS,
 restore it from its snapshots in R2 first; that needs the unlocker on dns-01. The NAS's
-`openbao-backup` container gets its R2 keys from OpenBao itself, so fetch the newest snapshot
+`openbao-backup` job gets its R2 keys from OpenBao itself, so fetch the newest snapshot
 from the workstation with the bucket's keys in 1Password and decrypt it straight into a
 root-only file on the rebuilt NAS (bash, the owner's `op`, nothing is printed). These two reads
 stay in 1Password on purpose, since an OpenBao restore cannot depend on OpenBao: when the
@@ -106,9 +106,9 @@ mise x rclone -- rclone cat "r2:home-ops-openbao-backups/$object" |
   ssh nas.internal.greyrock.io 'sudo sh -c "umask 077; cat > /run/openbao-restore.snap"'
 ```
 
-Then restore it into the rebuilt `openbao` container as the
+Then restore it into the new, empty OpenBao as the
 [restore drill](../../scripts/openbao/README.md#restore-drill) describes for a real recovery
-(skip the drill's own download, which goes through `openbao-backup`).
+(skip the drill's own download).
 
 ## 2. Copy R2 back to the NAS
 
@@ -195,7 +195,7 @@ kubectl get clusters.postgresql.cnpg.io -A
    rm -rf "$D"
    ```
 
-## If TrueNAS can't be rebuilt for a while
+## If the NAS can't be rebuilt for a while
 
 You can run the cluster directly against R2, but it touches several manifests
 and new backups then land only in R2:

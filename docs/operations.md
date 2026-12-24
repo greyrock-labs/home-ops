@@ -20,8 +20,8 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
    `flate` reads the working tree, so commit every new file before trusting a clean render.
 3. **Open a pull request** against `main`. These run on it:
    - **Lint** (`.forgejo/workflows/lint.yaml`) and **Labeler** (`.forgejo/workflows/labeler.yaml`).
-   - **Docs check** (`.forgejo/workflows/docs-check.yaml`) fails a change to `kubernetes/`,
-     `docker/`, `ansible/` or the `just` recipes that touches no Markdown, unless a commit or the
+   - **Docs check** (`.forgejo/workflows/docs-check.yaml`) fails a change to `kubernetes/`
+     or the `just` recipes that touches no Markdown, unless a commit or the
      description has `Docs: none - <reason>`. Renovate branches are exempt. The same script
      (`.forgejo/scripts/docs_check.py`) blocks `git push` and PR creation in Claude Code
      sessions through `.claude/settings.json`.
@@ -65,37 +65,12 @@ merge commit. A Kustomization or HelmRelease that stays failed after its cause i
 example after a node reboot) is suspended and resumed. Changes made with `kubectl` to
 Flux-managed objects are reverted at the next reconcile.
 
-### Docker hosts (`docker/<host>/`)
-
-Each host runs doco-cd (`docker/<host>/.doco-cd/`, configured by `docker/<host>/.doco-cd.yaml`).
-It polls `main` every 5 minutes and deploys each stack directory one level deep. Stack directories are
-numbered for order (`01-traefik`, `02-technitium`, …). Deletion is on: removing or renaming a
-stack directory removes the running stack.
-
-On the NAS (TrueNAS, users managed in its UI) Claude Code's SSH key (`ansible/tank.pub`, private
-half in OpenBao `kv/workstation/forgejo-tank`) is saved on `truenas_admin`.
-
-doco-cd updates itself: the `name: doco-cd` document in each `.doco-cd.yaml` deploys
-`.doco-cd/docker-compose.app.yaml` with `SELF_UPDATE_ENABLED`, so a merged doco-cd bump is applied
-at the next poll. With `container_name` set it uses the `applier` strategy, a short restart per
-update. Ansible only bootstraps doco-cd on a new host. Each host has its own
-doco-cd credentials and its own API key and webhook secret (`api_secret_<host_>` and
-`webhook_secret_<host_>` in the `Doco-CD` item). The nas
-reads its secrets from OpenBao through its own AppRole
-([docker/nas/README.md](../docker/nas/README.md#doco-cd-and-openbao)).
-
-### Hosts (`ansible/`)
-
-Playbooks are run by hand from a workstation, as written; there is no automation that applies
-them. Only `ansible/nas/` is left.
-
 ### NixOS hosts
 
-tailscale-exit-01, dns-01, dns-02, resolver-01, resolver-02, public-edge and fluxer run NixOS, configured in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md)
-(`nixos/hosts/<host>/`) and deployed by comin, which pulls nix-config's `main`. Neither
-doco-cd nor Ansible manages them; they authorize two keys for `todd`: yours (`ansible/todd.pub`) and Claude
+nas, tailscale-exit-01, dns-01, dns-02, resolver-01, resolver-02, public-edge and fluxer run NixOS, configured in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md)
+(`nixos/hosts/<host>/`) and deployed by comin, which pulls nix-config's `main`. They authorize two keys for `todd`: yours (`ansible/todd.pub`) and Claude
 Code's (`ansible/tank.pub`). There is no separate account, so on the hosts Claude Code's actions appear as `todd`.
-dns-01's, dns-02's, resolver-01's, resolver-02's, public-edge's and fluxer's OpenBao Agents log in with their AppRoles; their policies `host-<host>` are generated from
+nas's, dns-01's, dns-02's, resolver-01's, resolver-02's, public-edge's and fluxer's OpenBao Agents log in with their AppRoles; their policies `host-<host>` are generated from
 `scripts/openbao/nixos_hosts.yaml` ([scripts/openbao/README.md](../scripts/openbao/README.md)).
 
 ### Talos (`kubernetes/talos/`)
@@ -120,7 +95,7 @@ DNS names to Technitium.
 - **Renovate automerges** every update once Kritika scores it 5 and the required checks pass
   (the shared preset turns automerge on; branch protection on `main` requires `Kritika / Review`
   and CI). High-risk updates always wait for the owner (`.renovate/autoMerge.json5`): Talos and
-  Kubernetes, Cilium, Flux, CloudNativePG, miroir, kopiur and doco-cd.
+  Kubernetes, Cilium, Flux, CloudNativePG, miroir and kopiur.
 - Renovate PRs left open (Kritika below 5, or high-risk) are worked through with the owner,
   following the
   [renovate-review skill](../.agents/skills/renovate-review/SKILL.md).

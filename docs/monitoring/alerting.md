@@ -43,9 +43,13 @@ which happens when commits follow each other faster than a host builds. `sudo sy
 
 Reboots (`prometheusrules/nixos-reboot.yaml`), from `nixos_reboot_required`, which every NixOS host with a node-exporter
 reports: 1 while the deployed kernel is not the running one. `NixosRebootRequired` (warning, 1h): a host that never reboots
-itself (fluxer, the desktops, the NAS once it runs NixOS) needs one. `NixosAutoRebootMissed` (warning, 4d): one that reboots
+itself (fluxer, the desktops, the NAS) needs one. `NixosAutoRebootMissed` (warning, 4d): one that reboots
 itself every other night (even or odd days, 04:30, nix-config `docs/servers/README.md`) did not; `journalctl -u auto-reboot` says why. The
 desktops' node-exporters are a job of their own, `node-exporter-desktops`, with `TargetDown` silenced as for `comin`.
+
+ZFS on the NAS (`prometheusrules/zfs.yaml`): `ZfsScrubOverdue` (warning, 1h: the last finished scrub of a pool is more than 40
+days ago; they run monthly) and `ZfsScrubErrors` (critical, 15m: it found errors), from `zfs_scrub_last_end_timestamp_seconds` and
+`zfs_scrub_last_errors`, which `zfs-scrub-metric` on the NAS writes every few minutes.
 
 OpenBao (`prometheusrules/openbao.yaml`; both instances carry `openbao=nas` or
 `openbao=unlocker`): `OpenBaoSealed` (critical, 5m), `OpenBaoDown` (critical, 10m: its
@@ -53,7 +57,7 @@ metrics listener does not answer), `OpenBaoAuditFailing` (critical: an audit wri
 `OpenBaoSnapshotMissing` (warning, 30m: no NAS snapshot has reached R2 in 26 h) and
 `OpenBaoUnlockerCertExpiring` (warning, 30m: the unlocker's certificate expires within 90
 days, or the nightly check stopped reporting it). `bao.greyrock.io` is in the blackbox
-`tls-certs` probe; see [docker/nas/README.md](../../docker/nas/README.md#openbao).
+`tls-certs` probe; see [the NAS](../nas/README.md#openbao).
 
 `OpenBaoKvPurgeMissing` (warning, 30m; beside the app in `security/openbao-kv-purge/`): the daily
 KV purge has not succeeded in 26 h; a failed run also raises `KubeJobFailed`. See

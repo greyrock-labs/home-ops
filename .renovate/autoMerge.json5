@@ -22,7 +22,6 @@
     {
       description: "High-risk packages never automerge, wherever they are used",
       matchPackageNames: [
-        "ghcr.io/kimdre/doco-cd",
         "/siderolabs/",
         "/kubelet/",
         "/cloudnative-pg/",

@@ -1,10 +1,10 @@
 # OpenBao tooling
 
-OpenBao on the NAS holds every secret the machines read: External Secrets in the cluster, doco-cd
-on the Docker hosts, the Talos templates, the Ansible playbooks and the agents. OpenBao's own
+OpenBao on the NAS holds every secret the machines read: External Secrets in the cluster, the
+NixOS hosts' OpenBao Agents, the Talos templates and the agents. OpenBao's own
 break-glass material is kept outside it, in the owner's 1Password. This README has the design and the scripts. The unlocker runs on dns-01
 ([docs/network/dns-dhcp.md](../../docs/network/dns-dhcp.md#openbao-unlocker)), the main OpenBao on
-the NAS ([docker/nas/README.md](../../docker/nas/README.md#openbao)).
+the NAS ([docs/nas/README.md](../../docs/nas/README.md#openbao)).
 
 | Script | Runs on | Does |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ the NAS ([docker/nas/README.md](../../docker/nas/README.md#openbao)).
 | `nas-init.sh` | the NAS, as root | initialises the NAS OpenBao and creates the snapshot job's token |
 | `nas-restore-check.sh` | the NAS, as root | restores a snapshot into a throwaway OpenBao that unseals through the unlocker |
 | `nas-owner-login.sh` | the owner's workstation | the owner policy, OIDC through Pocket ID and userpass on the NAS OpenBao; then revokes the root token |
-| `host_policies.py` | the workstation, CI | generates `policies/host-<host>.hcl` from each Docker host's `.doco-cd.yaml` and each NixOS host's list in `nixos_hosts.yaml` |
+| `host_policies.py` | the workstation, CI | generates `policies/host-<host>.hcl` from each NixOS host's list in `nixos_hosts.yaml` |
 | `apply.py` | the owner's workstation | applies the `kv/` mount, `policies/` and `roles/` to the NAS OpenBao; `plan` shows the changes first |
 | `inject.py` | the owner's workstation | renders the Talos templates: replaces `kv:kv:<path>:<key>` with values from OpenBao |
 
@@ -26,14 +26,14 @@ repository or a log.
 
 ### Topology
 
-- **Main OpenBao on the NAS** (`docker/nas/07-openbao`): one node, Raft storage on a TrueNAS
-  dataset, behind the NAS Traefik at `bao.greyrock.io`. It is the source of truth: values are
+- **Main OpenBao on the NAS** (NixOS, from nix-config): one node, Raft storage on a ZFS
+  dataset, behind the NAS's Caddy at `bao.greyrock.io`. It is the source of truth: values are
   created and changed there.
 - **One unlocker on dns-01** (NixOS `services.openbao`, from nix-config): a small OpenBao running only
   the transit engine, unsealed by the built-in `static` seal from a key file on its disk. The
   NAS OpenBao uses `seal "transit"` with its key `nas-unseal` at `https://10.1.20.23:8200`, an
   address so unsealing needs no DNS. A running NAS OpenBao needs the unlocker only to unseal;
-  if dns-01 is down at its start it exits and Docker restarts it until dns-01 returns. A lost
+  if dns-01 is down at its start it exits and systemd restarts it until dns-01 returns. A lost
   unlocker is rebuilt on any host from the `nas-unseal` break-glass backup.
 - **The unseal path has no extra dependencies:** the unlocker serves TLS itself (dns-01's firewall
   admits 8200/tcp only from the NAS), from a private CA that the NAS seal
@@ -45,22 +45,21 @@ repository or a log.
 One KV v2 mount, `kv/`, laid out by consumer, so each policy is a prefix. Item names are slugged
 (lowercase, anything else to `-`):
 
-- `kv/hosts/<host>/<item>`: values exactly one Docker host's stacks use; an item whose fields
-  serve different hosts is split per host (`kv/hosts/nas/google-trust-services-eab` key `hmac`).
+- `kv/hosts/<host>/<item>`: values exactly one host uses; an item whose fields
+  serve different hosts is split per host (`kv/hosts/nas/google-trust-services-eab-caddy` key `hmac`).
 - `kv/shared/<item>`: values more than one host uses, granted path by path. A value the cluster
   pushes and a host reads stays in `kv/cluster-push/`, one the cluster and a host both read in
   `kv/cluster/`; that host's policy grants the one path.
 - `kv/cluster/<item>`: the ExternalSecrets' sources.
 - `kv/cluster-push/<item>`: the PushSecrets' targets, the only non-admin paths External Secrets
   writes.
-- `kv/ansible/<host>/<item>`: values only the playbooks use (WireGuard keys, doco-cd's API and
-  webhook secrets).
+- `kv/ansible/<host>/<item>`: WireGuard keys of the VPSs, placed at their install (the name is from
+  the time of the playbooks).
 - `kv/workstation/<item>`: values tools on the owner's workstation use (mise's GitHub token, the
   Fluxer backups' age private key).
 - `kv/admin/<item>`: restricted, below.
 
-References are `kv:<mount>:<path>:<key>` (doco-cd's format), so
-`kv:kv:hosts/nas/technitium-dexd:token`; a path may contain `/`, no part may contain `:`.
+References in the Talos templates are `kv:<mount>:<path>:<key>`; a path may contain `/`, no part may contain `:`.
 
 **Restricted paths, `kv/admin/`:** no agent policy reads them. A credential goes here when it
 mints or changes other access, or is root over a whole system, and routine agent work never
@@ -68,8 +67,8 @@ needs it; app credentials, API tokens, OAuth client secrets and backup keys stay
 
 - `kv/admin/talos`: the Talos machine secrets and client config; the owner renders Talos with
   his own login.
-- `kv/admin/approle/<host>`: each Docker host's AppRole `role_id` and `secret_id`, placed by
-  the playbooks.
+- `kv/admin/approle/<host>`: each host's AppRole `role_id` and `secret_id`, placed at its
+  install.
 - `kv/admin/sops-age-keys`: the age keys the dotfiles render to `~/.config/sops/age/keys.txt`.
 
 OpenBao's own root material (recovery keys, root tokens, the unlocker's static key and CA key)
@@ -97,10 +96,9 @@ can be undone with `bao kv undelete`.
 
 | Consumer | Auth | Policy |
 | --- | --- | --- |
-| Each Docker host | AppRole per host; `secret_id` without TTL, bound with its tokens to the host's source address; tokens 1h | `host-<host>`: read `kv/hosts/<host>/*` and each other path its `.doco-cd.yaml` references, generated by `host_policies.py` |
-| doco-cd on that host | the host's token file | doco-cd's `openbao` provider takes only a token (`SECRET_PROVIDER_ACCESS_TOKEN_FILE`) and re-reads the file on every call, so an OpenBao Agent beside it logs in with the AppRole and keeps the file current; doco-cd exits at start if the file is missing or empty |
+| Each NixOS host with secrets | AppRole per host; `secret_id` without TTL, bound with its tokens to the host's source address; tokens 1h | `host-<host>`: read `kv/hosts/<host>/*` and each other path its list in `nixos_hosts.yaml` names, generated by `host_policies.py` |
 | External Secrets | Kubernetes auth, role `external-secrets`; OpenBao reviews the client's own JWT (no reviewer token), so the service account has `system:auth-delegator` | `external-secrets`: read `kv/cluster/*`; read, create and update `kv/cluster-push/*` `data/` and `metadata/` |
-| Talos rendering, Ansible, the owner | OIDC through Pocket ID, userpass fallback ("Owner logins") | `owner` |
+| Talos rendering, the owner | OIDC through Pocket ID, userpass fallback ("Owner logins") | `owner` |
 | KV purge CronJob | Kubernetes auth, role `openbao-kv-purge` (service account `openbao-kv-purge` in `security`); tokens 15m | `kv-purge`: read, list and delete `kv/metadata/*`; no `data/` |
 | Agents | Claude Code: AppRole `claude-code` bound to the owner's workstation and desktop; Hermes: Kubernetes role `hermes` | `agent`: `kv/` except `kv/admin/`, with the rules above ([.agents/instructions/openbao.instructions.md](../../.agents/instructions/openbao.instructions.md)) |
 | NAS → unlocker | one orphan periodic token, period `768h` | `transit/encrypt/nas-unseal`, `transit/decrypt/nas-unseal`, `auth/token/renew-self` |
@@ -115,11 +113,11 @@ while it runs. It lapses only if the NAS OpenBao stays off for more than 32 days
 
 ### Backups, monitoring and the audit log
 
-- Nightly Raft snapshots, encrypted with age and copied to R2 (`docker/nas/README.md`,
+- Nightly Raft snapshots, encrypted with age and copied to R2 (`docs/nas/README.md`,
   "OpenBao"); restoring them is in "Restore drill" and `docs/backups/restore-from-r2.md`.
 - Prometheus alerts: either instance sealed or down, snapshot older than a day, the unlocker's
   certificate 90 days ahead, audit device failing; `bao.greyrock.io` has the blackbox
-  certificate alerts of every Traefik certificate.
+  certificate alerts of every host's certificate.
 - The audit log (`/mnt/tank/apps/openbao/audit/audit.log` on the NAS) records every request.
   Read only the fields needed, never the whole entry: `sudo -n jq` over `time`, `type`,
   `request.path`, `request.remote_address`, `auth.policies` and `error`. It is how a change of
@@ -141,7 +139,7 @@ Documents in the `OpenBao` vault:
 | `Unlocker dns-01 - TLS key` | `tls.key` | its private key; placed beside it |
 | `Unlocker dns-01 - init` | `init.json` | the unlocker's recovery key and root token |
 | `Unlocker dns-01 - nas-unseal backup` | `nas-unseal.backup` | the transit backup that rebuilds a lost unlocker |
-| `Unlocker dns-01 - seal token` | `seal-token.json` | the NAS seal's token; the nas playbook installs it |
+| `Unlocker dns-01 - seal token` | `seal-token.json` | the NAS seal's token; placed in the NAS's `/var/lib/openbao-seal/` at its install |
 | `NAS OpenBao - init` | `init.json` | the NAS OpenBao's recovery key and first root token |
 | `NAS OpenBao - userpass` | (password item) | the owner's userpass fallback login (user `todd`) |
 
@@ -242,7 +240,7 @@ A rebuilt unlocker restores the backup the same way: `bao secrets enable transit
 
 ## Initialising the NAS OpenBao
 
-Once the stack runs (sealed, not initialised) and the playbook has placed the seal files:
+Once the service runs (sealed, not initialised) with its seal files in `/var/lib/openbao-seal`:
 
 ```sh
 ssh nas.internal.greyrock.io sudo bash -s < scripts/openbao/nas-init.sh
@@ -325,17 +323,21 @@ script then removes the instance, its data and the snapshot file. In bash:
 
 ```sh
 nas=nas.internal.greyrock.io bucket=r2:home-ops-openbao-backups
-object=$(ssh $nas sudo docker exec openbao-backup rclone lsf "$bucket" 2>/dev/null | sort | tail -n 1)
-ssh $nas sudo docker exec openbao-backup rclone cat "$bucket/$object" 2>/dev/null |
+export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+field() { mise x -- bao kv get -address=https://bao.greyrock.io -field="$1" kv/hosts/nas/cloudflare-r2-openbao-backups; }
+export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$(field access_key_id)" RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(field secret_access_key)"
+export RCLONE_CONFIG_R2_ENDPOINT="$(field endpoint)"
+object=$(mise x rclone -- rclone lsf "$bucket" | sort | tail -n 1)
+mise x rclone -- rclone cat "$bucket/$object" |
   age -d -i <(op read 'op://OpenBao/OpenBao Backups - age/password') |
   ssh $nas 'sudo sh -c "umask 077; cat > /run/openbao-restore.snap"'
 ssh $nas sudo bash -s < scripts/openbao/nas-restore-check.sh
 ```
 
 The key is post-quantum (`age1pq1…`), so `age` must be 1.3.0 or newer (`mise x age@1.4.0 -- age`).
-A real recovery restores the same way into the rebuilt `openbao` container
+A real recovery restores the same way into the new OpenBao
 (`bao operator raft snapshot restore -force`), logged in with a root token made from the
-recovery key. Its `config.hcl` must declare the same audit device as the snapshot's, down to
+recovery key. Its configuration must declare the same audit device as the snapshot's, down to
 the description: otherwise OpenBao seals itself right after the restore ("modifications to
 audit devices are not allowed"). The drill copies the stanza from the running config for that
 reason.
@@ -351,32 +353,25 @@ Policies, in `policies/`, one per consumer; the file name is the policy name:
 | Policy | For | Grants |
 | --- | --- | --- |
 | `owner` | the owner's OIDC and userpass logins | everything |
-| `host-<host>` | each host's AppRole | read `kv/hosts/<host>/*` and each other path its `.doco-cd.yaml` references, or for a NixOS host its list in `nixos_hosts.yaml`; generated by `host_policies.py` |
+| `host-<host>` | each host's AppRole | read `kv/hosts/<host>/*` and each other path its list in `nixos_hosts.yaml` names; generated by `host_policies.py` |
 | `external-secrets` | Kubernetes role `external-secrets` | read `kv/cluster/*`; create, read and update `kv/cluster-push/*`, data and metadata |
 | `agent` | AppRole `claude-code`, Kubernetes role `hermes` | all of `kv/` but `kv/admin/`: write, soft-delete, undelete, read and list metadata; destroy and `kv/admin/` denied, no metadata changes |
 
-A host policy must follow its `.doco-cd.yaml`, or for a NixOS host its list in `nixos_hosts.yaml` (the paths its
-nix-config secrets read besides `kv/hosts/<host>/*`): after changing either, run
+A host policy must follow its list in `nixos_hosts.yaml` (the paths its
+nix-config secrets read besides `kv/hosts/<host>/*`): after changing it, run
 `scripts/openbao/host_policies.py` and commit the result; `host_policies.py --check` fails while
 a policy is stale (the `Lint` workflow runs it), and refuses a reference to another host's
 prefix, `kv/admin/` or `kv/ansible/`.
 
 Roles, in `roles/<method>/<name>.json`, each the body written to `auth/<method>/role/<name>`:
 
-- `approle/<host>`: the seven hosts with secrets (the Docker hosts, and dns-01, dns-02, resolver-01, resolver-02, public-edge and fluxer, which run NixOS); tokens 1h, at most 4h;
-  `secret_id` without TTL or use limit, bound with the token to the address the host's requests
-  arrive from (`secret_id_bound_cidrs`, `token_bound_cidrs`). OpenBao sees the real client
-  address through Traefik's `X-Forwarded-For`. The NAS's own requests arrive from `10.1.25.21`
-  (measured from the NAS's shell on 2026-12-16, and from a host-network container on
-  2026-12-17); dns-01's from `10.1.20.23` and dns-02's from `10.1.20.25`, from the host network and
-  from their `doco-cd_default` bridges alike (2026-12-17; both now run NixOS, from the same addresses); the VPS hosts arrive with their tunnel
-  addresses (resolver-01 from `10.254.53.2` and resolver-02 from `10.254.53.6`, from their `doco-cd_default` bridges, public-edge from `10.254.45.2` and fluxer from `10.254.46.2`, from their `edge` bridges, 2026-12-17; both now run NixOS, from the same addresses). The `role_id` and `secret_id` are made and placed by each host's playbook and
-  kept in `kv/admin/approle/<host>`: the `openbao-agent` tag of the nas
-  playbook ([docker/nas/README.md](../../docker/nas/README.md#doco-cd-and-openbao)). dns-01, dns-02, resolver-01, resolver-02, public-edge and fluxer run NixOS: each
-  `secret_id` was minted by the owner at the host's install and placed by nix-config's installer, and the OpenBao Agent
-  logs in from the same tunnel address ([nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md), "Secrets"). From a
-  bridge network a NAS container arrives from `172.16.9.1`, so the nas's agent and doco-cd use
-  the host network.
+- `approle/<host>`: the seven NixOS hosts with secrets (nas, dns-01, dns-02, resolver-01, resolver-02, public-edge and fluxer); tokens
+  1h, at most 4h; `secret_id` without TTL or use limit, bound with the token to the address the host's requests
+  arrive from (`secret_id_bound_cidrs`, `token_bound_cidrs`). OpenBao sees the real client address through Caddy's
+  `X-Forwarded-For`: `10.1.25.21` for the NAS itself, `10.1.20.23` for dns-01, `10.1.20.25` for dns-02, and the VPSs' tunnel addresses
+  (resolver-01 `10.254.53.2`, resolver-02 `10.254.53.6`, public-edge `10.254.45.2`, fluxer `10.254.46.2`). Each `secret_id` was minted
+  by the owner at the host's install, is kept with the `role_id` in `kv/admin/approle/<host>`, and was placed by nix-config's
+  installer ([nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md), "Secrets").
 - `approle/claude-code`: Claude Code's login, policy `agent`, tokens 1h, at most 12h;
   `secret_id` without TTL, bound with the token to the owner's workstation (`10.1.10.15`) and
   desktop (`10.1.10.20`). A machine's `secret_id` is made with the owner's token and stored, with

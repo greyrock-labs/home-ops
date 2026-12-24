@@ -21,7 +21,7 @@ schedule, uploading only when the certificate changes.
 
 | Board (host)                        | BMC URL                                       | BMC IP     |
 | ----------------------------------- | --------------------------------------------- | ---------- |
-| nas (TrueNAS NAS)            | `https://kvm-nas.internal.greyrock.io` | 10.1.20.13 |
+| nas (the NAS)                | `https://kvm-nas.internal.greyrock.io` | 10.1.20.13 |
 | kerfuffle (Talos controlplane host) | `https://kvm-kerfuffle.internal.greyrock.io`  | 10.1.20.11 |
 
 The hostnames already resolve to the BMC IPs and are covered by the

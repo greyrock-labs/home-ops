@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
 """Generate policies/host-<host>.hcl, one per host with secrets.
 
-Two sources: docker/<host>/.doco-cd.yaml for a Docker host, and nixos_hosts.yaml for a NixOS host
-built from greyrock-labs/nix-config. Each host reads kv/hosts/<host>/* and, path by path, every
-other kv/ path its source names (kv/shared/, kv/cluster/, kv/cluster-push/): README.md, "Auth and
-policies". References in .doco-cd.yaml are `kv:kv:<path>:<key>`; nixos_hosts.yaml lists plain paths, an
-empty list for a host that reads only kv/hosts/<host>/*.
-A path under another host's prefix, kv/admin/ or kv/ansible/ is refused, and so is a host in both
-sources.
+The source is nixos_hosts.yaml, the NixOS hosts built from greyrock-labs/nix-config. Each host reads
+kv/hosts/<host>/* and, path by path, every other kv/ path its list names (kv/shared/, kv/cluster/,
+kv/cluster-push/): README.md, "Auth and policies". The list is empty for a host that reads only
+kv/hosts/<host>/*. A path under another host's prefix, kv/admin/ or kv/ansible/ is refused.
 
-doco-cd and the NixOS hosts' OpenBao Agent read a value with a KV v2 get (GET kv/data/<path>), so
+The hosts' OpenBao Agents read a value with a KV v2 get (GET kv/data/<path>), so
 `read` on data/ is all a host needs; its token renews itself through the default policy.
 
 Usage, from the repository root:
@@ -29,7 +26,6 @@ import yaml
 REPO = Path(__file__).resolve().parents[2]
 POLICIES = REPO / "scripts/openbao/policies"
 NIXOS_HOSTS = REPO / "scripts/openbao/nixos_hosts.yaml"
-KV_REF = re.compile(r"kv:(?:[^:]+:)?kv:([^:]+):([^:]+)")
 # A host name and a kv/ path as they may appear in a policy: no glob, quote, `..` or empty segment.
 HOST = re.compile(r"[a-z0-9][a-z0-9-]*")
 KV_PATH = re.compile(r"[a-z0-9][a-z0-9_-]*(?:/[a-z0-9][a-z0-9_.-]*)+")
@@ -45,17 +41,6 @@ def allowed(host: str, path: str, where: str) -> str:
     ):
         sys.exit(f"{where}: a host may not read kv/{path}")
     return path
-
-
-def host_paths(f: Path) -> set[str]:
-    host, paths = f.parent.name, set()
-    for doc in yaml.safe_load_all(f.read_text()):
-        for var, ref in ((doc or {}).get("external_secrets") or {}).items():
-            m = KV_REF.fullmatch(ref)
-            if not m:
-                sys.exit(f"{f.relative_to(REPO)}: {var}: {ref!r} is not kv:kv:…; doco-cd reads only OpenBao")
-            paths.add(allowed(host, m.group(1).strip("/"), f"{f.relative_to(REPO)}: {var}"))
-    return paths
 
 
 def nixos_hosts() -> dict[str, set[str]]:
@@ -92,15 +77,7 @@ def main() -> None:
     args = ap.parse_args()
 
     want = {}
-    for f in sorted(REPO.glob("docker/*/.doco-cd.yaml")):
-        host, paths = f.parent.name, host_paths(f)
-        if paths:
-            want[POLICIES / f"host-{host}.hcl"] = render(
-                host, paths, f"Docker host {host}: what its stacks read (docker/{host}/.doco-cd.yaml)."
-            )
     for host, paths in nixos_hosts().items():
-        if (REPO / "docker" / host / ".doco-cd.yaml").exists():
-            sys.exit(f"{NIXOS_HOSTS.relative_to(REPO)}: {host}: docker/{host}/.doco-cd.yaml too; one source per host")
         want[POLICIES / f"host-{host}.hcl"] = render(
             host, paths, f"NixOS host {host}: what its OpenBao Agent reads (scripts/openbao/nixos_hosts.yaml)."
         )

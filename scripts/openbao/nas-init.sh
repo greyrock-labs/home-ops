@@ -13,10 +13,9 @@
 set -euo pipefail
 umask 077
 
-container=${CONTAINER:-openbao}
+export BAO_ADDR=${BAO_ADDR:-http://10.1.25.21:8200}
 out=${OUT_DIR:-/run/openbao-init}
 token_dir=${TOKEN_DIR:-/mnt/tank/apps/openbao/backup}
-docker=${DOCKER:-docker}
 
 # stdin is /dev/null unless a call passes -i: with `bash -s` the script itself arrives on stdin.
 bao() {
@@ -25,8 +24,7 @@ bao() {
     stdin=(/dev/stdin)
     shift
   fi
-  "$docker" exec -i -e BAO_ADDR=http://127.0.0.1:8200 -e BAO_TOKEN "$container" \
-    bao "$@" <"${stdin[0]}"
+  command bao "$@" <"${stdin[0]}"
 }
 
 [[ -d $token_dir ]] || { echo "$token_dir is missing (the dataset step makes it)" >&2; exit 1; }
@@ -49,7 +47,7 @@ case $rc in
     ;;
   *) echo "cannot read OpenBao's init status (exit $rc)" >&2; exit 1 ;;
 esac
-BAO_TOKEN=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["root_token"])' "$out/init.json")
+BAO_TOKEN=$(jq -r .root_token "$out/init.json")
 export BAO_TOKEN
 
 # The seal unseals it through the unlocker right after init.
@@ -60,7 +58,7 @@ done
 bao status >/dev/null
 echo "unsealed through the unlocker"
 
-# The audit device (config.hcl) is set up again just after the first unseal; until then every
+# The audit device (in its configuration) is set up again just after the first unseal; until then every
 # request fails with "error fetching salt", because OpenBao refuses what it cannot audit. The
 # same check proves the root token belongs to this OpenBao before anything is written.
 for _ in $(seq 30); do
@@ -85,7 +83,7 @@ path "auth/token/renew-self" {
 EOF
 echo "policy openbao-snapshot written"
 
-# Periodic, renewed by every nightly run (docker/nas/07-openbao/backup.sh).
+# Periodic, renewed by every nightly run (openbao-backup, nix-config nixos/modules/nas/openbao.nix).
 bao token create -orphan -no-default-policy -policy=openbao-snapshot -period=768h \
   -display-name=openbao-snapshot -field=token >"$token_dir/snapshot-token"
 chmod 400 "$token_dir/snapshot-token"

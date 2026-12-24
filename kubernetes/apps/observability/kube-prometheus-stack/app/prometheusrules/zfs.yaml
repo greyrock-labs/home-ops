@@ -19,3 +19,21 @@ spec:
           for: 15m
           labels:
             severity: critical
+        # The NAS scrubs its pools on the 1st of each month and reports the last finished scrub of each through
+        # node-exporter (nix-config nixos/modules/nas/zfs.nix). A resilver hides a pool until its next scrub.
+        - alert: ZfsScrubOverdue
+          annotations:
+            summary: ZFS pool {{$labels.zpool}} on {{$labels.instance}} has not finished a scrub for 40 days
+          expr: |
+            time() - zfs_scrub_last_end_timestamp_seconds > 40 * 86400
+          for: 1h
+          labels:
+            severity: warning
+        - alert: ZfsScrubErrors
+          annotations:
+            summary: The last scrub of ZFS pool {{$labels.zpool}} on {{$labels.instance}} found {{$value}} errors
+          expr: |
+            zfs_scrub_last_errors > 0
+          for: 15m
+          labels:
+            severity: critical

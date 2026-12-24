@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/externaldns.k8s.io/dnsendpoint_v1alpha1.json
 # The dns hosts' Technitium console and webhook names (kea-sync, and dns-sync on dns-01), on each host's first address.
-# Both run NixOS without dexd (nix-config docs/servers/README.md); dns-01's names were adopted from dexd at its install.
+# Both run NixOS (nix-config docs/servers/README.md).
 # dns-scope: internal keeps them out of Cloudflare (docs/platform.md); this instance writes them to dns-01's Technitium.
 apiVersion: externaldns.k8s.io/v1alpha1
 kind: DNSEndpoint
