@@ -28,9 +28,9 @@ SSH as `todd`.
 [Garage](https://garagehq.deuxfleurs.fr/) holds every bucket.
 
 - **Names:** consumers use `s3.greyrock.io`, region `us-east-1`, path-style requests only. `garage.greyrock.io` is garage-ui and answers no S3 request.
-- **Storage:** `drone/garage/meta` (metadata, SQLite) and `tank/garage/data` (objects), owned by `3006:3006` with mode `0700`.
+- **Storage:** `drone/garage/meta` (metadata, SQLite) and `drone/garage/data` (objects), both on the SSD pool, owned by `3006:3006` with mode `0700`.
   Both are needed to read anything. Garage copies its metadata every 6 hours into `snapshots/` in the metadata directory and
-  keeps the last two; a ZFS snapshot of that directory may be inconsistent.
+  keeps the last two; a ZFS snapshot of that directory may be inconsistent. The layout gives the node a capacity of 1800G.
 - **One node, no replica:** `metadata_fsync` and `data_fsync` are on, so an acknowledged write is on disk.
 - **Version:** nixpkgs' `garage_2`, updated with nix-config's `flake.lock`.
 - **CLI:** on the NAS, `sudo garage status`.
