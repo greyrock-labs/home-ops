@@ -68,8 +68,8 @@ Flux-managed objects are reverted at the next reconcile.
 ### NixOS hosts
 
 nas, tailscale-exit-01, dns-01, dns-02, resolver-01, resolver-02, public-edge and fluxer run NixOS, configured in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md)
-(`nixos/hosts/<host>/`) and deployed by comin, which pulls nix-config's `main`. They authorize two keys for `todd`: yours (`ansible/todd.pub`) and Claude
-Code's (`ansible/tank.pub`). There is no separate account, so on the hosts Claude Code's actions appear as `todd`.
+(`nixos/hosts/<host>/`) and deployed by comin, which pulls nix-config's `main`. They authorize two keys for `todd`, both in nix-config: yours
+(`nixos/keys/todd.pub`) and Claude Code's (`nixos/keys/tank.pub`). There is no separate account, so on the hosts Claude Code's actions appear as `todd`.
 nas's, dns-01's, dns-02's, resolver-01's, resolver-02's, public-edge's and fluxer's OpenBao Agents log in with their AppRoles; their policies `host-<host>` are generated from
 `scripts/openbao/nixos_hosts.yaml` ([scripts/openbao/README.md](../scripts/openbao/README.md)).
 
