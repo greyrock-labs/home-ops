@@ -29,6 +29,8 @@ spec:
           - /usr/lib/postgresql/18/lib/
         extension_control_path:
           - /usr/share/postgresql/18/
+    parameters:
+      max_slot_wal_keep_size: 2GB
     shared_preload_libraries:
       - vchord
   primaryUpdateMethod: switchover
