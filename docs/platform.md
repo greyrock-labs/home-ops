@@ -193,7 +193,9 @@ CloudNativePG (`database/cloudnative-pg/`) runs one PostgreSQL cluster per app t
 Forgejo, kritika, NetBox, Unimus and Miniflux at the time of writing. Apps include the
 `kubernetes/components/cnpg/pgNN` component for their PostgreSQL major (`pg18` today; `pg19`
 is ready but unused), which brings the cluster, its object store, a nightly base backup and a
-pod monitor. A major upgrade means pointing the app's `ks.yaml` at the next `pgNN` directory,
+pod monitor. The PostgreSQL and extension images come from the `ClusterImageCatalog` in
+`database/cloudnative-pg/catalog/`, refreshed by hand from the published catalog; changing it
+restarts every cluster. An app that needs vectors also includes `cnpg/pgvector` or `cnpg/vchord`. A major upgrade means pointing the app's `ks.yaml` at the next `pgNN` directory,
 which also gives it a new `-pgNN` archive prefix; the directory comments explain why. Read the existing configuration and the
 `just k8s seed-cnpg` recipe before changing how a cluster bootstraps or recovers.
 
@@ -204,7 +206,7 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
 | Component     | Adds                                                                 |
 | ------------- | -------------------------------------------------------------------- |
 | `namespace`   | The namespace itself, used by every namespace directory              |
-| `cnpg`        | A PostgreSQL cluster with backups (`pg18`, `pg19`)                   |
+| `cnpg`        | A PostgreSQL cluster with backups (`pg18`, `pg19`), plus the `pgvector` and `vchord` extension add-ons |
 | `kopiur`      | Volume backup and restore for the app's PVC                          |
 | `valkey`      | A Valkey instance for the app                                        |
 | `gpu`         | A claim on the Intel GPU (dynamic resource allocation)               |

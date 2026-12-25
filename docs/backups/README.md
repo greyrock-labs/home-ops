@@ -52,8 +52,6 @@ to exist first, so a brand new database is seeded once with `just k8s seed-cnpg 
 before its app is pushed. Seeding is never part of disaster recovery, and `initdb` is not a
 fix for a cluster that fails to recover.
 
-`kritika-postgres` is deliberately not backed up.
-
 ## Offsite copy: Cloudflare R2
 
 | Bucket on `nas` | R2 bucket                 | Mirrored by                                              |
@@ -86,8 +84,8 @@ database, so a restore needs both.
 
 ## Not backed up
 
-Regenerable caches (`plex-cache`, `jellyfin-metadata`, `radarr-cache`, `sabnzbd-cache`) and
-`kritika-postgres`. `jellyfin-metadata` holds only extracted subtitles; Jellyfin's images and
+Regenerable caches (`plex-cache`, `jellyfin-metadata`, `radarr-cache`, `sabnzbd-cache`).
+`jellyfin-metadata` holds only extracted subtitles; Jellyfin's images and
 the Intro Skipper database are on the backed-up `jellyfin` volume, because `jellyfin.db`
 references the image files and does not fetch them again if they are lost. The current list is kept in
 [restore-from-r2.md](restore-from-r2.md#what-is-where).

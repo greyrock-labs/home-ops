@@ -19,8 +19,7 @@ The mirrors live in `system`: `kubernetes/apps/system/kopiur/repository/` and
 `kubernetes/apps/system/offsite-sync/`. The R2 copy can lag the NAS by up to a
 day.
 
-Not backed up anywhere: `kritika-postgres` (deliberately), and the regenerable
-cache volumes (`plex-cache`, `jellyfin-metadata`, `radarr-cache`,
+Not backed up anywhere: the regenerable cache volumes (`plex-cache`, `jellyfin-metadata`, `radarr-cache`,
 `sabnzbd-cache`), which rebuild themselves. `jellyfin-metadata` holds only
 extracted subtitles; Jellyfin's images are on the backed-up `jellyfin` volume.
 

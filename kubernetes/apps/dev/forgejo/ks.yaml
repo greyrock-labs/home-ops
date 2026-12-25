@@ -12,6 +12,8 @@ spec:
   dependsOn:
     - name: cloudnative-pg-barman-plugin
       namespace: database
+    - name: cloudnative-pg-catalog
+      namespace: database
     - name: miroir
       namespace: miroir-system
     - name: pocket-id-instance
