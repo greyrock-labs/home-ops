@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/database_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: silo
+spec:
+  cluster:
+    name: silo-postgres
+  # pgvector is not a trusted extension, so the unprivileged app role cannot create it.
+  # Silo's migrations create citext and pg_trgm themselves; those are trusted.
+  extensions:
+    - name: vector
+      ensure: present
+  name: silo
+  owner: silo

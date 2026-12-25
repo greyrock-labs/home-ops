@@ -1,0 +1,24 @@
+---
+# Silo's deployment document (SILO_CONFIG_FILE): official plugins and their settings.
+apiVersion: 1
+plugins:
+  silo.auth.oidc:
+    auth_binding:
+      capability_id: oidc
+      enabled: true
+      auto_provision: true
+      callback: stable
+    config:
+      access:
+        admin_groups: silo-admins
+        allowed_groups: |-
+          silo-users
+          silo-admins
+      connection:
+        client_id: silo
+        client_secret:
+          fromEnv: OIDC_CLIENT_SECRET
+        issuer_url: https://auth.greyrock.io
+        request_groups_scope: true
+      display_name:
+        value: Pocket ID

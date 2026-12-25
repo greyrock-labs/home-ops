@@ -20,7 +20,7 @@ The mirrors live in `system`: `kubernetes/apps/system/kopiur/repository/` and
 day.
 
 Not backed up anywhere: the regenerable cache volumes (`plex-cache`, `jellyfin-metadata`, `radarr-cache`,
-`sabnzbd-cache`), which rebuild themselves. `jellyfin-metadata` holds only
+`sabnzbd-cache`) and `silo-meilisearch`, which rebuild themselves. `jellyfin-metadata` holds only
 extracted subtitles; Jellyfin's images are on the backed-up `jellyfin` volume.
 
 ### Secrets you need (OpenBao on the NAS)
@@ -36,6 +36,7 @@ extracted subtitles; Jellyfin's images are on the backed-up `jellyfin` volume.
 | `cluster/rclone-crypt-nextcloud` | `password`, `password2`                         | Decrypting it                   |
 | `cluster/garage-s3-nextcloud`   | `access_key_id`, `secret_access_key`             | S3 keys for the `nextcloud` bucket |
 | `cluster/garage-s3-offsite-sync-nextcloud` | `access_key_id`, `secret_access_key`  | `offsite-sync`, reading `nextcloud` |
+| `cluster/garage-s3-silo`        | `access_key_id`, `secret_access_key`             | S3 keys for `silo-assets` and `silo-private` |
 
 They are read with your OpenBao login, or an agent's with `BAO_TOKEN` set
 ([.agents/instructions/openbao.instructions.md](../../.agents/instructions/openbao.instructions.md)).

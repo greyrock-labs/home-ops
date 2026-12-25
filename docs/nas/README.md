@@ -36,10 +36,10 @@ SSH as `todd`.
 - **Version:** nixpkgs' `garage_2`, updated with nix-config's `flake.lock`.
 - **CLI:** on the NAS, `sudo garage status`.
 - **Buckets:** `claude-sync`, `niks3-cache`, `restic-todds-workstation`, `restic-todds-desktop`, `restic-andys-desktop`, `cnpg`,
-  `kopiur`, `nextcloud`. A key has access to its own bucket and no other; garage-ui's reads all of them.
+  `kopiur`, `nextcloud`, `silo-assets`, `silo-private`. A key has access to its own bucket and no other; garage-ui's reads all of them.
 - **Lifecycle rules:** only a key with `--owner` on the bucket may read or set them (`bucket allow --owner`). `niks3` has it, because
-  niks3 installs a rule at its start that aborts incomplete uploads under `nar/` after 2 days; every other key has read and
-  write at most.
+  niks3 installs a rule at its start that aborts incomplete uploads under `nar/` after 2 days, and `silo`, because Silo sets the
+  CORS rule on its buckets at its start; every other key has read and write at most.
 
 Secrets, one per consumer. The S3 keys have the fields `access_key_id` and `secret_access_key`; Garage issues and revokes
 them (`garage key delete --yes <name>`).
@@ -53,6 +53,7 @@ them (`garage key delete --yes <name>`).
 | `niks3` | Garage on `nas` | `kv/cluster/garage-s3-niks3` | niks3, bucket `niks3-cache` |
 | `nextcloud` | Garage on `nas` | `kv/cluster/garage-s3-nextcloud` | Nextcloud, bucket `nextcloud` |
 | `offsite-sync-nextcloud` | Garage on `nas` | `kv/cluster/garage-s3-offsite-sync-nextcloud` | `offsite-sync`, bucket `nextcloud`, read-only |
+| `silo` | Garage on `nas` | `kv/cluster/garage-s3-silo` | Silo, buckets `silo-assets` and `silo-private` |
 | `claude-sync-todds-desktop` | Garage on `nas` | `kv/workstation/garage-s3-claude-sync-todds-desktop` | claude-sync on `todds-desktop`, bucket `claude-sync` |
 | `claude-sync-todds-workstation` | Garage on `nas` | `kv/workstation/garage-s3-claude-sync-todds-workstation` | claude-sync on `todds-workstation`, bucket `claude-sync` |
 | `restic-todds-desktop` | Garage on `nas` | `kv/workstation/garage-s3-restic-todds-desktop` | restic on `todds-desktop`, bucket `restic-todds-desktop` |

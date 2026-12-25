@@ -65,6 +65,9 @@ The R2 copy can lag the NAS by up to a day.
 The `niks3-cache` bucket (the Nix binary cache) is deliberately not mirrored: it holds rebuildable build
 outputs, and losing it only costs a rebuild. Its CloudNativePG database is backed up like any other.
 
+`silo-assets` and `silo-private` are not mirrored either: most artwork can be downloaded again, but posters and avatars uploaded
+to Silo exist only there.
+
 The copy of `nextcloud` holds `current/`, the bucket as of the last run, and `deleted/<date>/`, what that day's run replaced or removed, kept for
 30 days. It compares size and modification time, because Nextcloud writes a changed file to the same object. File names are only in Nextcloud's
 database, so a restore needs both.
@@ -84,7 +87,7 @@ database, so a restore needs both.
 
 ## Not backed up
 
-Regenerable caches (`plex-cache`, `jellyfin-metadata`, `radarr-cache`, `sabnzbd-cache`).
+Regenerable caches (`plex-cache`, `jellyfin-metadata`, `radarr-cache`, `sabnzbd-cache`) and Silo's search index (`silo-meilisearch`).
 `jellyfin-metadata` holds only extracted subtitles; Jellyfin's images and
 the Intro Skipper database are on the backed-up `jellyfin` volume, because `jellyfin.db`
 references the image files and does not fetch them again if they are lost. The current list is kept in

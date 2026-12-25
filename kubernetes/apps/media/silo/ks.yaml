@@ -1,0 +1,47 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: silo
+spec:
+  components:
+    # PostgreSQL 18, not 19: Silo's image dumps the database with the version 18 client,
+    # which refuses a newer server.
+    - ../../../../components/cnpg/pg18
+    - ../../../../components/cnpg/pgvector
+    - ../../../../components/gpu
+    - ../../../../components/kopiur/backup
+    - ../../../../components/valkey
+    - ../../../../components/zeroscaler
+  dependsOn:
+    - name: cloudnative-pg-barman-plugin
+      namespace: database
+    - name: cloudnative-pg-catalog
+      namespace: database
+    - name: intel-gpu-resource-driver
+      namespace: kube-system
+    - name: miroir
+      namespace: miroir-system
+    - name: pocket-id-instance
+      namespace: auth
+    - name: pocket-id-provision
+      namespace: auth
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      failed: status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'False')
+      current: status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'True')
+  interval: 1h
+  path: "./kubernetes/apps/media/silo/app"
+  postBuild:
+    substitute:
+      APP: silo
+      CNPG_CAPACITY: 8Gi
+      KOPIUR_CAPACITY: 5Gi
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: media

@@ -86,6 +86,7 @@ Media and downloads are on NFS from `nas`; these apps scale to zero while NFS is
 | -------------------- | ------------------------------------------------------------------ | ------------------------------------ |
 | `plex`               | Media server; also on its own load balancer `10.1.25.63`           | `plex`, public                       |
 | `jellyfin`           | Media server; also on its own load balancer `10.1.25.62`           | `jellyfin`, internal                 |
+| `silo`               | On test as Jellyfin's replacement: media server; CloudNativePG, Valkey, Meilisearch, S3; Pocket ID | `silo`, internal |
 | `seerr`              | Media requests                                                     | `requests`, public                   |
 | `audiobookshelf`     | Audiobooks and podcasts                                            | `audiobookshelf`, internal           |
 | `bookboss`           | E-book library with import folder and Hardcover metadata           | `bookboss`, internal                 |
@@ -98,6 +99,28 @@ Media and downloads are on NFS from `nas`; these apps scale to zero while NFS is
 | `posteryard`         | Poster management for the Jellyfin libraries                       | none                                 |
 | `posteryard-plex`    | Poster management for the Plex libraries                           | none                                 |
 | `plex-image-cleanup` | Removes unused images from Plex's metadata                         | none                                 |
+
+Silo is on test beside Jellyfin, which it is meant to replace. It is pre-release software published as numbered builds that cannot
+go back to an older one, so Renovate leaves it alone and an update is made by hand, after reading what changed upstream. Its
+Meilisearch stays on the version Silo's Dockerfile pins, because Meilisearch does not open data written by another version.
+The container starts `silo` directly as `2000:2000`; the image's own init needs root and would start a bundled PostgreSQL and Redis.
+Media is mounted read-only.
+
+Silo signs in through Pocket ID (`silo` client): members of `silo-users` may sign in, members of `silo-admins` are administrators.
+The plugin that does this is set up in `resources/silo.yaml`. The first account created in the browser is the owner; it keeps its
+password after it is linked to Pocket ID, so it also works while Pocket ID is down. Linking any other account turns its password off.
+Libraries and everything else are set in Silo's admin pages and live in its database.
+
+Artwork, preview images and downloaded subtitles are in the Garage bucket `silo-assets`, avatars and other private files in
+`silo-private`. Apps load artwork straight from `s3.greyrock.io` with presigned links. The volume holds the plugins. Silo's own
+backups are off, since CloudNativePG backs up the database. `SECRET_KEY` encrypts credentials in that database: Silo does not start
+on a restored database without the same key.
+
+| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| --- | --- | --- | --- |
+| none (random values) | generated, not issued | `kv/cluster/silo#secret_key`, `#meilisearch_master_key` | Silo; its Meilisearch |
+| `silo` | Garage on `nas` | `kv/cluster/garage-s3-silo#access_key_id`, `#secret_access_key` | Silo, buckets `silo-assets` and `silo-private` |
+| OIDC client `silo` | Pocket ID (`PocketIDOIDCClient`) | cluster Secret `media/silo-oidc-credentials` | Silo |
 
 ## home-automation
 

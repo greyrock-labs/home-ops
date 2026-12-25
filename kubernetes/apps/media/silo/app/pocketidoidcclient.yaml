@@ -1,0 +1,25 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
+# Issuer: https://auth.greyrock.io
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: silo
+spec:
+  allowedUserGroups:
+    - name: silo-users
+      namespace: media
+    - name: silo-admins
+      namespace: media
+  callbackUrls:
+    - https://silo.greyrock.io/api/v2/auth/oauth/callback
+  # Fixed, because Silo's plugin takes the client ID only as plain text in resources/silo.yaml.
+  clientID: silo
+  launchUrl: https://silo.greyrock.io/
+  logoutCallbackUrls:
+    - https://silo.greyrock.io/login
+  pkceEnabled: true
+  secret:
+    keys:
+      clientSecret: OIDC_CLIENT_SECRET
+  skipConsent: true

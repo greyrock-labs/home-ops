@@ -1,0 +1,318 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: silo
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: silo
+  interval: 30m
+  values:
+    defaultPodOptions:
+      securityContext:
+        fsGroup: 2000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 2000
+        runAsNonRoot: true
+        runAsUser: 2000
+    controllers:
+      silo:
+        forceRename: silo
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          labels:
+            egress.policy.home.arpa/internet: "true"
+          resourceClaims:
+            - name: gpu
+              resourceClaimTemplateName: silo-gpu
+          # Silo finishes requests in flight before it exits.
+          terminationGracePeriodSeconds: 120
+        containers:
+          app:
+            image:
+              repository: ghcr.io/silo-server/silo-server
+              # Pre-release builds with no way back: updated by hand only (.renovate/apps/silo.json5).
+              tag: build-3870
+            # The image's own init needs root and starts the bundled PostgreSQL and Redis.
+            command:
+              - silo
+            env:
+              DATABASE_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: silo-postgres-app
+                    key: uri
+              HOME: /tmp
+              MODE: integrated
+              OIDC_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: silo-oidc-credentials
+                    key: OIDC_CLIENT_SECRET
+              PORT: &port 8080
+              POSTGRES_TUNE: "off"
+              REDIS_URL: redis://silo-valkey:6379
+              SECRET_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: silo-secret
+                    key: SECRET_KEY
+              SILO_ARTWORK_STORAGE: s3
+              SILO_AUDIOBOOKSHELF_ENABLED: "false"
+              # CloudNativePG backs up the database.
+              SILO_BACKUP_BEFORE_UPGRADE: "false"
+              SILO_BACKUP_ENABLED: "false"
+              SILO_CONFIG_FILE: /etc/silo/silo.yaml
+              SILO_JELLYFIN_ENABLED: "false"
+              SILO_MEILISEARCH_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: silo-secret
+                    key: MEILI_MASTER_KEY
+              SILO_MEILISEARCH_URL: http://silo-meilisearch:7700
+              SILO_PLUGIN_CACHE_DIR: /config/silo/plugins
+              SILO_PUBLIC_URL: https://silo.greyrock.io
+              # "Public" is Silo's name for the artwork store. The bucket is private and
+              # apps get presigned links to it.
+              SILO_S3_PRIVATE_ACCESS_KEY: &s3AccessKey
+                valueFrom:
+                  secretKeyRef:
+                    name: silo-s3
+                    key: access-key
+              SILO_S3_PRIVATE_BUCKET: silo-private
+              SILO_S3_PRIVATE_ENDPOINT: &s3Endpoint https://s3.greyrock.io
+              SILO_S3_PRIVATE_PATH_STYLE: "true"
+              SILO_S3_PRIVATE_REGION: &s3Region us-east-1
+              SILO_S3_PRIVATE_SECRET_KEY: &s3SecretKey
+                valueFrom:
+                  secretKeyRef:
+                    name: silo-s3
+                    key: secret-key
+              SILO_S3_PUBLIC_ACCESS_KEY: *s3AccessKey
+              SILO_S3_PUBLIC_BUCKET: silo-assets
+              SILO_S3_PUBLIC_ENDPOINT: *s3Endpoint
+              SILO_S3_PUBLIC_PATH_STYLE: "true"
+              SILO_S3_PUBLIC_REGION: *s3Region
+              SILO_S3_PUBLIC_SECRET_KEY: *s3SecretKey
+              SILO_S3_PUBLIC_URL_AUTH: presigned
+              SILO_SEARCH_PROVIDER: meilisearch
+              SILO_SIGNUP_ENABLED: "false"
+              SILO_TRUSTED_PROXIES: 10.244.0.0/16
+              TZ: America/New_York
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *port
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+                  failureThreshold: 4
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/ready
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              # Database migrations run before Silo listens and may take up to 20 minutes.
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *port
+                  periodSeconds: 10
+                  failureThreshold: 120
+            resources:
+              claims:
+                - name: gpu
+              requests:
+                cpu: 100m
+                memory: 1Gi
+              limits:
+                memory: 6Gi
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+      meilisearch:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          labels:
+            egress.policy.home.arpa/block-all: "true"
+        containers:
+          app:
+            image:
+              repository: mirror.gcr.io/getmeili/meilisearch
+              # The version Silo's Dockerfile pins; Meilisearch does not open another version's data.
+              tag: v1.54.0
+            env:
+              MEILI_MASTER_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: silo-secret
+                    key: MEILI_MASTER_KEY
+              MEILI_MAX_INDEXING_MEMORY: 512MiB
+              MEILI_MAX_INDEXING_THREADS: "2"
+              MEILI_NO_ANALYTICS: "true"
+            probes:
+              liveness: &meiliProbe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &meiliPort 7700
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+                  failureThreshold: 4
+              readiness: *meiliProbe
+            resources:
+              requests:
+                cpu: 25m
+                memory: 256Mi
+              limits:
+                memory: 2Gi
+            securityContext: *securityContext
+    networkpolicies:
+      silo:
+        type: cilium
+        controller: silo
+        egress:
+          - toEndpoints:
+              - matchLabels:
+                  k8s:cnpg.io/cluster: silo-postgres
+            toPorts:
+              - ports:
+                  - port: "5432"
+                    protocol: TCP
+          - toEndpoints:
+              - matchLabels:
+                  app.kubernetes.io/name: silo-valkey
+            toPorts:
+              - ports:
+                  - port: "6379"
+                    protocol: TCP
+          - toControllers: [meilisearch]
+            toPorts:
+              - ports:
+                  - port: "7700"
+                    protocol: TCP
+          # Pocket ID for the OIDC login flow.
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: network
+                  gateway.networking.k8s.io/gateway-name: envoy-external
+            toPorts:
+              - ports:
+                  - port: "10443"
+                    protocol: TCP
+                serverNames:
+                  - auth.greyrock.io
+        ingress:
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: network
+                  gateway.networking.k8s.io/gateway-name: envoy-internal
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: media
+                  app.kubernetes.io/name: miru
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
+      meilisearch:
+        type: cilium
+        controller: meilisearch
+        ingress:
+          - fromControllers: [silo]
+            toPorts:
+              - ports:
+                  - port: "7700"
+                    protocol: TCP
+    persistence:
+      # Plugins and other files Silo keeps on disk; artwork is in S3.
+      config:
+        existingClaim: silo
+        advancedMounts:
+          silo:
+            app:
+              - path: /config/silo
+      deployment-document:
+        type: configMap
+        name: silo-configmap
+        advancedMounts:
+          silo:
+            app:
+              - path: /etc/silo/silo.yaml
+                subPath: silo.yaml
+                readOnly: true
+      # Silo rebuilds the search index, so it is not backed up.
+      meilisearch:
+        size: 5Gi
+        accessMode: ReadWriteOnce
+        storageClass: miroir-local
+        suffix: meilisearch
+        advancedMounts:
+          meilisearch:
+            app:
+              - path: /meili_data
+      nfs-nas-media:
+        type: nfs
+        server: nas.internal.greyrock.io
+        path: /mnt/tank/media
+        advancedMounts:
+          silo:
+            app:
+              - path: /data/nas-media
+                readOnly: true
+                subPath: media
+      # Transcodes and prepared downloads are under /tmp.
+      tmpfs:
+        type: emptyDir
+        advancedMounts:
+          silo:
+            app:
+              - path: /tmp
+                subPath: silo
+          meilisearch:
+            app:
+              - path: /tmp
+                subPath: meilisearch
+    route:
+      app:
+        hostnames:
+          - silo.greyrock.io
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
+    service:
+      app:
+        controller: silo
+        forceRename: silo
+        ports:
+          http:
+            port: *port
+        primary: true
+      meilisearch:
+        controller: meilisearch
+        ports:
+          http:
+            port: *meiliPort
