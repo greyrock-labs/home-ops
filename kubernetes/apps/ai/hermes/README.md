@@ -147,7 +147,8 @@ guides discovery; `forge-git repo path` resolves the canonical path and
 the helper does not reset or update an existing checkout.
 
 `hermes-forgejo` remains the source of the read-only
-`/mnt/secrets/forges/forgejo/git.greyrock.io` credential. `forge-auth` selects a
+`/mnt/secrets/forges/forgejo/git.greyrock.io` credential, and `hermes-github` of
+`/mnt/secrets/forges/github/github.com`. `forge-auth` selects a
 CLI by both provider and hostname, while Git's shared global config uses
 `git-credential-forge` and disables synthesized identities. `forge-git` resolves
 commit identity from the authenticated account API or an operator-supplied
