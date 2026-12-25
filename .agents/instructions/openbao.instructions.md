@@ -52,10 +52,15 @@ Agents log in with their own credential and policy `agent`, never with the owner
 ## What the agent policy allows
 
 All of `kv/` except `kv/admin/`: read, write (a new version), soft-delete (`bao kv delete`,
-the data stays) and undelete (`bao kv undelete`), and read and list metadata. Refused:
-anything under `kv/admin/`, `bao kv destroy`, `bao kv metadata delete` and every metadata
-change (`bao kv metadata put`, so `max_versions` and `delete_version_after` too). Do not look
-for ways around a refusal; report it.
+the data stays) and undelete (`bao kv undelete`), read and list metadata, and write a path's
+`custom_metadata` (not under `kv/cluster-push/`). Refused: anything under `kv/admin/`,
+`bao kv destroy`, `bao kv metadata delete` and every other metadata change (`max_versions`,
+`delete_version_after`). Do not look for ways around a refusal; report it.
+
+`custom_metadata` records where a secret came from (`issuer`, `name`, `used_by`). Write it when
+you store a new secret, never with a value or anything derived from one:
+`bao kv metadata patch -custom-metadata=<field>=<text> kv/<path>` changes only the fields it
+names, while `bao kv metadata put` replaces them all.
 
 ## When an agent may write or delete
 

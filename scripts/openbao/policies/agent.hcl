@@ -1,9 +1,9 @@
 # Agents (Claude Code through its own AppRole, Hermes through Kubernetes auth): README.md,
 # "Auth and policies", and .agents/instructions/openbao.instructions.md.
 # Everything in kv/ except kv/admin/: write, soft-delete and undelete (a KV v2 delete keeps the
-# data and `bao kv undelete` restores it), read and list metadata. Never destroy a version,
-# delete metadata or change it: max_versions and delete_version_after are metadata, and
-# lowering them would erase history without a destroy.
+# data and `bao kv undelete` restores it), read and list metadata, and write custom_metadata, the
+# record of where a secret came from. Never destroy a version or delete metadata, and never change
+# the rest of it: lowering max_versions would erase history without a destroy.
 path "kv/data/*" {
   capabilities = ["create", "read", "update", "delete"]
 }
@@ -16,8 +16,17 @@ path "kv/undelete/*" {
   capabilities = ["update"]
 }
 
-# No update or delete here; a deny would also block the read and list.
+# No delete here; a deny would also block the read and list. A write that names any other
+# parameter is refused, also when it is sent together with custom_metadata.
 path "kv/metadata/*" {
+  capabilities = ["read", "list", "update", "patch"]
+  allowed_parameters = {
+    "custom_metadata" = []
+  }
+}
+
+# External Secrets owns the custom_metadata here (managed-by=external-secrets).
+path "kv/metadata/cluster-push/*" {
   capabilities = ["read", "list"]
 }
 
