@@ -117,6 +117,13 @@ instances: one writes every route's name and every `DNSEndpoint` to Technitium, 
 `dns-scope: internal` (internal addresses, such as a VPS's tunnel address) reaches Technitium only: the Cloudflare
 instance skips it (`labelFilter: dns-scope!=internal`, which every object without the label matches).
 
+The names of the NixOS hosts' services are declared beside each service in nix-config
+([its docs](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/dns-records.md)), which generates one
+`DNSEndpoint` from them in `kubernetes/dns/`. Flux reads that folder only, from nix-config's GitHub mirror (GitRepository
+`nix-config`, Kustomization `nix-config-dns`, in `network/external-dns/technitium/`), so whatever is merged there is applied
+here. A push reaches Flux through the Receiver `nix-config` on `flux-webhook.greyrock.io`
+([its secret](apps.md#network)); the hourly interval is the fallback.
+
 ## Certificates
 
 cert-manager (`cert-manager/`) issues Google Trust Services certificates with DNS-01 on

@@ -1,0 +1,31 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/gitrepository_v1.json
+# The names of the NixOS hosts' services, declared beside each service in nix-config (its docs/dns-records.md). Read from
+# the GitHub mirror, like this repository.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: nix-config
+spec:
+  # Nothing but the manifests, so the rest of nix-config never reaches the cluster.
+  ignore: |
+    /*
+    !/kubernetes/
+  interval: 1h
+  ref:
+    branch: main
+  url: https://github.com/greyrock-labs/nix-config.git
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: nix-config-dns
+spec:
+  interval: 1h
+  path: ./kubernetes/dns
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: nix-config
+  targetNamespace: network

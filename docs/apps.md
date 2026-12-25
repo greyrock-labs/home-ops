@@ -167,3 +167,7 @@ OnlyOffice's desktop program uses the same server through "Connect to cloud".
 | `echo-server`               | Test endpoint                                                               | `echo-server`, internal     |
 | `internal-greyrock-io-cert` | The `*.internal.greyrock.io` certificate                                    | none                        |
 | `*-cert-updater-*`          | CronJobs that push that certificate to BMCs, cameras, the doorbell, JetKVM, the printer and the Wi-Fi controller | none |
+
+| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| --- | --- | --- | --- |
+| none (random value) | generated, not issued | `kv/cluster/nix-config-webhook#token` | the push webhook on `github.com/greyrock-labs/nix-config` and the Flux Receiver `network/nix-config`; both ends need the same value |
