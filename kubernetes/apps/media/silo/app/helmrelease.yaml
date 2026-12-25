@@ -158,7 +158,7 @@ spec:
             image:
               repository: mirror.gcr.io/getmeili/meilisearch
               # The version Silo's Dockerfile pins; Meilisearch does not open another version's data.
-              tag: v1.54.0
+              tag: v1.60.2
             env:
               MEILI_MASTER_KEY:
                 valueFrom:
