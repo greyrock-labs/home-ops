@@ -101,8 +101,8 @@ reboots itself, at 04:30 resolver-02 on even and resolver-01 on odd days of the 
 [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md) (resolver-01's install, step 16).
 
 The console and Gatus names (`resolver-01.greyrock.io`, `status-resolver-01.greyrock.io` and the same for
-resolver-02) point at each tunnel address in dns-01's Technitium, from the `resolvers` DNSEndpoint
-(`kubernetes/apps/network/external-dns/technitium/`, label `dns-scope: internal`, so not in Cloudflare). The consoles
+resolver-02) point at each tunnel address in dns-01's Technitium, declared in nix-config
+([platform](../platform.md#gateways-and-routes); label `dns-scope: internal`, so not in Cloudflare). The consoles
 and Gatus pages are reachable from Internal only, through the tunnel:
 `https://resolver-01.greyrock.io`, `https://status-resolver-01.greyrock.io`,
 and the same for resolver-02. Nothing answers on the public IPs except SSH and WireGuard.

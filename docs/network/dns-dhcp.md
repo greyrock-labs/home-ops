@@ -29,9 +29,8 @@ first, and Kea on the second, which the DHCP relays send to.
   Serves `<host>.greyrock.io` (the console) and `/hook` only on `<host>-kea-sync` and, on dns-01,
   `dns-01-dns-sync`.
 - **Names**: `<host>`, `<host>-kea-sync` and `dns-01-dns-sync` (`greyrock.io`, on each host's first
-  address) are the DNSEndpoint `dns-hosts`
-  (`kubernetes/apps/network/external-dns/technitium/`), written by the cluster's Technitium
-  external-dns.
+  address) are declared in nix-config and written by the cluster's Technitium external-dns
+  ([platform](../platform.md#gateways-and-routes)).
 - **Kea** DHCPv4, bound only to the host's Kea address. dns-01 is the hot-standby primary and
   answers every client; dns-02 takes over if dns-01 stops answering, and the two keep their leases
   in sync over 8005. `kea-sync` builds Kea's config from `kea-base.json` and NetBox; see "Kea DHCP".

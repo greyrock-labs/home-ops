@@ -6,8 +6,5 @@ resources:
   - ./ocirepository.yaml
   - ./helmrelease.yaml
   - ./externalsecret.yaml
-  - ./dns-hosts-dnsendpoint.yaml
-  - ./nas-dnsendpoint.yaml
   - ./nix-config-source.yaml
   - ./nix-config-webhook.yaml
-  - ./resolvers-dnsendpoint.yaml

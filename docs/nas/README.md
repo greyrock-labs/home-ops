@@ -19,8 +19,8 @@ operate what the rest of this repository depends on. Drive layout: [drive invent
 | sanoid, `zfs-scrub-metric` | ZFS snapshots; the last scrub of each pool as metrics ([alerting](../monitoring/alerting.md)) |
 | zfs_exporter | space of each pool and dataset as metrics, for the Grafana dashboard "ZFS" |
 
-The names are records of external-dns
-(`kubernetes/apps/network/external-dns/technitium/nas-dnsendpoint.yaml`). The host's secrets come from OpenBao through its
+The names are declared beside each service in nix-config and written by external-dns
+([platform](../platform.md#gateways-and-routes)). The host's secrets come from OpenBao through its
 own agent (AppRole `nas`, bound to `10.1.25.21`; [scripts/openbao/README.md](../../scripts/openbao/README.md)). Logins are over
 SSH as `todd`.
 
