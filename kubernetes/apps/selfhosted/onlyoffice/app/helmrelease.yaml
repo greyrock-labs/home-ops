@@ -29,7 +29,7 @@ spec:
               repository: docker.io/onlyoffice/documentserver
               tag: 10.0.0
             env:
-              # files.greyrock.io is a LAN address, which the server refuses to fetch from by default.
+              # Nextcloud's Service has a private address, which the server refuses to fetch from by default.
               ALLOW_PRIVATE_IP_ADDRESS: true
               # Nextcloud would read the default, Authorization, as a login.
               JWT_HEADER: AuthorizationJwt
@@ -103,19 +103,19 @@ spec:
           # Documents are read from and saved to Nextcloud, nothing else.
           - toEndpoints:
               - matchLabels:
-                  k8s:io.kubernetes.pod.namespace: network
-                  gateway.networking.k8s.io/gateway-name: envoy-internal
+                  app.kubernetes.io/name: nextcloud
+                  app.kubernetes.io/component: app
             toPorts:
               - ports:
-                  - port: "10443"
+                  - port: "80"
                     protocol: TCP
-                serverNames:
-                  - files.greyrock.io
         ingress:
           - fromEndpoints:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: network
                   gateway.networking.k8s.io/gateway-name: envoy-internal
+              - matchLabels:
+                  app.kubernetes.io/name: nextcloud
             toPorts:
               - ports:
                   - port: "80"

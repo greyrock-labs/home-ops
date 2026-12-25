@@ -172,6 +172,11 @@ spec:
             'check_data_directory_permissions' => false,
             'forwarded_for_headers' => array('HTTP_X_FORWARDED_FOR'),
             'skeletondirectory' => '',
+            // The second is for the Document Server. This list replaces the one in config.php.
+            'trusted_domains' => array(
+              0 => 'files.greyrock.io',
+              1 => 'nextcloud.selfhosted.svc.cluster.local',
+            ),
             'trusted_proxies' => array(
               0 => '127.0.0.1',
               1 => '10.244.0.0/16',
@@ -190,7 +195,10 @@ spec:
           <?php
           $CONFIG = array (
             'onlyoffice' => array(
+              // The browser loads the editor from the first; the pods talk to each other directly.
               'DocumentServerUrl' => 'https://office.greyrock.io/',
+              'DocumentServerInternalUrl' => 'http://onlyoffice.selfhosted.svc.cluster.local/',
+              'StorageUrl' => 'http://nextcloud.selfhosted.svc.cluster.local:8080/',
               'jwt_header' => 'AuthorizationJwt',
               'jwt_secret' => getenv('ONLYOFFICE_JWT_SECRET'),
             ),

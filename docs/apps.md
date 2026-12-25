@@ -142,8 +142,9 @@ The desktop client uploads one large file at about 57 MB/s over Wi-Fi (2026-12-2
 plus the time on the network. nginx has to receive a piece in full first (`fastcgi_request_buffering on`), which Nextcloud's documentation requires for uploads.
 
 Nextcloud opens office documents with OnlyOffice. Its `onlyoffice` app, installed by the same start-up hook, loads the editor from the
-Document Server (`onlyoffice`) at `office.greyrock.io`; the server reads the file from `files.greyrock.io` and sends it back there after
-the last person closes it. The settings are in `onlyoffice.config.php` in the HelmRelease, and a value saved on Nextcloud's admin page
+Document Server (`onlyoffice`) at `office.greyrock.io`, which only browsers and desktop programs use. The two pods talk to each other
+through their Services: the server reads the file from Nextcloud and sends it back after the last person closes it. Nextcloud answers only
+to names in `trusted_domains` (`proxy.config.php`), so its Service name is listed there. The settings are in `onlyoffice.config.php` in the HelmRelease, and a value saved on Nextcloud's admin page
 overrides them. `php occ onlyoffice:documentserver --check` in the Nextcloud pod tests both directions. The Document Server keeps nothing
 between restarts, and its network policy allows it Nextcloud only, so a document cannot pull in images by URL and there are no plugins.
 OnlyOffice's desktop program uses the same server through "Connect to cloud".
