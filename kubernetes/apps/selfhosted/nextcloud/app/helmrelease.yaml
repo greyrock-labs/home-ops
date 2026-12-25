@@ -115,12 +115,19 @@ spec:
           # Accounts match on nextcloud_uid, a custom claim set in pocket-id-provision:
           # users can edit their own username in Pocket ID, and "admin" would match
           # Nextcloud's local admin.
+          # Members of nextcloud-admins carry nextcloud_groups=admin. Without that claim the
+          # app skips the sync and an old admin stays one, so it falls back to groups, where
+          # nothing matches the whitelist.
           php occ user_oidc:provider pocket-id \
             --clientid="$OIDC_CLIENT_ID" \
             --clientsecret-env=OIDC_CLIENT_SECRET \
             --discoveryuri=https://auth.greyrock.io/.well-known/openid-configuration \
-            --scope="openid email profile" \
+            --scope="openid email profile groups" \
             --mapping-uid=nextcloud_uid \
+            --mapping-groups="nextcloud_groups | groups" \
+            --resolve-nested-claims=1 \
+            --group-provisioning=1 \
+            --group-whitelist-regex='/^admin$/' \
             --unique-uid=0 || echo "WARN: the Pocket ID provider was not updated"
           exit 0
       existingSecret:

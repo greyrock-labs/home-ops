@@ -130,7 +130,8 @@ Nextcloud signs in through Pocket ID (`nextcloud` client, group `nextcloud-users
 the local login stays for `admin`. A start-up hook in the HelmRelease installs the app and writes the provider
 into Nextcloud's database. The Nextcloud account is the user's `nextcloud_uid` custom claim in
 `pocket-id-provision`, not the username, which users can change themselves. A new user needs the group and
-that claim; the account is created at the first login.
+that claim; the account is created at the first login. Members of the Pocket ID group `nextcloud-admins` are Nextcloud
+admins: each login adds them to Nextcloud's `admin` group or removes them from it, so a change made in Nextcloud does not last.
 
 Nextcloud keeps file contents in the Garage bucket `nextcloud` on `nas`, as objects named `urn:oid:<fileid>`. File names and
 folders exist only in its CloudNativePG database, so neither is of use without the other, and nothing else may write to the
