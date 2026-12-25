@@ -93,6 +93,7 @@ Media and downloads are on NFS from `nas`; these apps scale to zero while NFS is
 | `bindery`            | Book search and download into the BookOrbit library                | `bindery`, internal                  |
 | `maintainerr`        | Rules to clean up unwatched media                                  | `maintainerr`, internal              |
 | `miru`               | Plex and Jellyfin playback history and stats; CloudNativePG        | `miru`, internal                     |
+| `motte`              | On test beside Maintainerr: dry-run cleanup rules on Miru history  | none                                 |
 | `watchstate`         | Syncs watch state between media servers                            | `watchstate`, internal               |
 | `posteryard`         | Poster management for the Jellyfin libraries                       | none                                 |
 | `posteryard-plex`    | Poster management for the Plex libraries                           | none                                 |

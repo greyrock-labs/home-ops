@@ -141,6 +141,11 @@ spec:
                   k8s:app.kubernetes.io/name: maintainerr
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: media
+                  k8s:app.kubernetes.io/controller: motte
+                  k8s:app.kubernetes.io/instance: motte
+                  k8s:app.kubernetes.io/name: motte
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: media
                   k8s:app.kubernetes.io/controller: seerr
                   k8s:app.kubernetes.io/instance: seerr
                   k8s:app.kubernetes.io/name: seerr

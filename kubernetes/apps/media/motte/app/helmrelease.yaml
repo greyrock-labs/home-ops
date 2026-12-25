@@ -1,0 +1,99 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: motte
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: motte
+  interval: 30m
+  values:
+    controllers:
+      motte:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          securityContext:
+            runAsGroup: 2000
+            runAsNonRoot: true
+            runAsUser: 2000
+        # Two workers must never act on one library.
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: ghcr.io/zariel/motte
+              tag: v0.4.0
+            envFrom:
+              - secretRef:
+                  name: motte-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /livez
+                    port: &port 8080
+                  failureThreshold: 3
+                  periodSeconds: 10
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: *port
+                  failureThreshold: 3
+                  periodSeconds: 10
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    networkpolicies:
+      motte:
+        type: cilium
+        egress:
+          - toEndpoints:
+              - matchLabels:
+                  k8s:app.kubernetes.io/controller: miru
+                  k8s:app.kubernetes.io/instance: miru
+                  k8s:app.kubernetes.io/name: miru
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  k8s:app.kubernetes.io/controller: sonarr
+                  k8s:app.kubernetes.io/instance: sonarr
+                  k8s:app.kubernetes.io/name: sonarr
+            toPorts:
+              - ports:
+                  - port: "8989"
+                    protocol: TCP
+        enableDefaultDeny:
+          ingress: true
+        ingress: []
+    persistence:
+      config:
+        type: configMap
+        name: motte-configmap
+        globalMounts:
+          - path: /etc/motte/motte.toml
+            subPath: motte.toml
+            readOnly: true
+          - path: /etc/motte/rules.d/rules.toml
+            subPath: rules.toml
+            readOnly: true

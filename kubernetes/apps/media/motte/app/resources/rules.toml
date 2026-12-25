@@ -1,0 +1,35 @@
+# Same rule as Maintainerr's "Delete watched Episodes after 3 days": watched, last
+# played over a day ago, and not a protected show.
+#
+# Motte cannot read Sonarr tags, so the shows tagged `dnd` are listed here by their
+# Sonarr title. Keep this list in step with the tag: a show missing here is not
+# protected. Episode titles read "<show> - <episode>".
+[[rules]]
+name = "watched-episodes"
+scope = "episode"
+action = "delete-file"
+grace = "72h"
+when = '''
+  size(watched_by) > 0 &&
+  idle > duration("24h") &&
+  ![
+    "bake off: the professionals",
+    "breaking bad",
+    "chernobyl",
+    "family guy",
+    "forged in fire",
+    "hannibal",
+    "heated rivalry",
+    "house of lies",
+    "interview with the vampire",
+    "orange is the new black",
+    "outlander",
+    "schitt's creek",
+    "schmigadoon!",
+    "ted lasso",
+    "teen wolf",
+    "the bear",
+    "the good place",
+    "the great british bake off"
+  ].exists(show, title.matches("(?i)^" + show + " - "))
+'''
