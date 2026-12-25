@@ -36,7 +36,7 @@ spec:
                 topologyKey: kubernetes.io/hostname
         successfulJobsHistoryLimit: 1
     deploymentAnnotations:
-      secret.reloader.stakater.com/reload: nextcloud-oidc-credentials,nextcloud-postgres-app,nextcloud-s3
+      secret.reloader.stakater.com/reload: nextcloud-oidc-credentials,nextcloud-onlyoffice,nextcloud-postgres-app,nextcloud-s3
     externalDatabase:
       enabled: true
       type: postgresql
@@ -94,12 +94,20 @@ spec:
             secretKeyRef:
               name: nextcloud-oidc-credentials
               key: OIDC_CLIENT_SECRET
+        - name: ONLYOFFICE_JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: nextcloud-onlyoffice
+              key: jwt-secret
       hooks:
         # The provider lives in Nextcloud's database, so it is written on every start.
         # A failure only costs the Pocket ID login, never the start.
         before-starting: |-
           #!/bin/sh
           cd /var/www/html || exit 0
+          # Its settings are in onlyoffice.config.php.
+          php occ app:install onlyoffice || php occ app:enable onlyoffice ||
+            echo "WARN: the onlyoffice app is not available, documents do not open in the browser"
           php occ app:install user_oidc || php occ app:enable user_oidc || {
             echo "WARN: user_oidc is not available, Pocket ID login is off"
             exit 0
@@ -176,6 +184,15 @@ spec:
             'allow_local_remote_servers' => true,
             'user_oidc' => array(
               'enrich_login_id_token_with_userinfo' => true,
+            ),
+          ); ?>
+        onlyoffice.config.php: |-
+          <?php
+          $CONFIG = array (
+            'onlyoffice' => array(
+              'DocumentServerUrl' => 'https://office.greyrock.io/',
+              'jwt_header' => 'AuthorizationJwt',
+              'jwt_secret' => getenv('ONLYOFFICE_JWT_SECRET'),
             ),
           ); ?>
         misc.config.php: |-

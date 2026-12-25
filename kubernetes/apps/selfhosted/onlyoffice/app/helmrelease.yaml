@@ -1,0 +1,133 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: onlyoffice
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: onlyoffice
+  interval: 30m
+  values:
+    controllers:
+      onlyoffice:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          labels:
+            egress.policy.home.arpa/block-all: "true"
+          # The image starts as root, which is an unprivileged user on the node.
+          hostUsers: false
+          # A stop writes open documents back first; an idle server already needs 30 s.
+          terminationGracePeriodSeconds: 180
+        # Open documents are held by one server.
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: docker.io/onlyoffice/documentserver
+              tag: 10.0.0
+            env:
+              # files.greyrock.io is a LAN address, which the server refuses to fetch from by default.
+              ALLOW_PRIVATE_IP_ADDRESS: true
+              # Nextcloud would read the default, Authorization, as a login.
+              JWT_HEADER: AuthorizationJwt
+              PLUGINS_ENABLED: false
+              WELCOME_PAGE_ENABLED: false
+            envFrom:
+              - externalSecretRef:
+                  identifier: onlyoffice
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthcheck
+                    port: &port 80
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 6
+              readiness: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthcheck
+                    port: *port
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 60
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 4Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                add:
+                  - CHOWN
+                  - DAC_OVERRIDE
+                  - FOWNER
+                  - KILL
+                  - NET_BIND_SERVICE
+                  - SETGID
+                  - SETUID
+                drop:
+                  - ALL
+    externalSecrets:
+      onlyoffice:
+        refreshInterval: 12h
+        secretStoreRef:
+          kind: ClusterSecretStore
+          name: openbao
+        target:
+          template:
+            data:
+              JWT_SECRET: "{{ .onlyoffice_jwt_secret }}"
+        dataFrom:
+          - extract:
+              key: cluster/onlyoffice
+            rewrite:
+              - regexp:
+                  source: "(.*)"
+                  target: "onlyoffice_$1"
+    networkpolicies:
+      onlyoffice:
+        type: cilium
+        egress:
+          # Documents are read from and saved to Nextcloud, nothing else.
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: network
+                  gateway.networking.k8s.io/gateway-name: envoy-internal
+            toPorts:
+              - ports:
+                  - port: "10443"
+                    protocol: TCP
+                serverNames:
+                  - files.greyrock.io
+        ingress:
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: network
+                  gateway.networking.k8s.io/gateway-name: envoy-internal
+            toPorts:
+              - ports:
+                  - port: "80"
+                    protocol: TCP
+    route:
+      app:
+        hostnames:
+          - office.greyrock.io
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+    service:
+      app:
+        ports:
+          http:
+            port: *port

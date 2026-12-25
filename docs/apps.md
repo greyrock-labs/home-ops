@@ -120,6 +120,7 @@ Both attach to a VLAN directly through Multus.
 | `manyfold`     | 3D model library                                 | `manyfold`, internal                        |
 | `miniflux`     | RSS reader; CloudNativePG                        | `miniflux`, internal                        |
 | `nextcloud`    | File sync; CloudNativePG, Valkey, S3; Pocket ID  | `files`, internal                           |
+| `onlyoffice`   | Document Server, the editor behind Nextcloud     | `office`, internal                          |
 | `paperless`    | Document management; documents on NFS            | `paperless`, internal                       |
 | `searxng`      | Metasearch                                       | `search`, internal                          |
 | `thelounge`    | IRC client                                       | `thelounge`, internal                       |
@@ -139,6 +140,17 @@ large upload twice.
 
 The desktop client uploads one large file at about 57 MB/s over Wi-Fi (2026-12-24): it sends 100 MB pieces one after the other, and each takes about 0.9 s in Nextcloud and Garage
 plus the time on the network. nginx has to receive a piece in full first (`fastcgi_request_buffering on`), which Nextcloud's documentation requires for uploads.
+
+Nextcloud opens office documents with OnlyOffice. Its `onlyoffice` app, installed by the same start-up hook, loads the editor from the
+Document Server (`onlyoffice`) at `office.greyrock.io`; the server reads the file from `files.greyrock.io` and sends it back there after
+the last person closes it. The settings are in `onlyoffice.config.php` in the HelmRelease, and a value saved on Nextcloud's admin page
+overrides them. `php occ onlyoffice:documentserver --check` in the Nextcloud pod tests both directions. The Document Server keeps nothing
+between restarts, and its network policy allows it Nextcloud only, so a document cannot pull in images by URL and there are no plugins.
+OnlyOffice's desktop program uses the same server through "Connect to cloud".
+
+| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| --- | --- | --- | --- |
+| none (random value) | generated, not issued | `kv/cluster/onlyoffice#jwt_secret` | the link between `onlyoffice` and `nextcloud`; both ends need the same value |
 
 ## network
 

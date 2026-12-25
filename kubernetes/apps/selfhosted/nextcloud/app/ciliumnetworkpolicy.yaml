@@ -35,6 +35,17 @@ spec:
               protocol: TCP
           serverNames:
             - auth.greyrock.io
+    # The OnlyOffice Document Server.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.networking.k8s.io/gateway-name: envoy-internal
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+          serverNames:
+            - office.greyrock.io
   ingress:
     - fromEndpoints:
         - matchLabels:
