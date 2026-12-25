@@ -73,6 +73,7 @@ spec:
             resources:
               requests:
                 cpu: 50m
+                memory: 192Mi
               limits:
                 memory: 1.5Gi
     persistence:

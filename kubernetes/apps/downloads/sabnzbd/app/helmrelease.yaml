@@ -85,6 +85,7 @@ spec:
             resources:
               requests:
                 cpu: 5m
+                memory: 2Gi
               limits:
                 memory: 6Gi
             securityContext:
