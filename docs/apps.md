@@ -111,6 +111,9 @@ The plugin that does this is set up in `resources/silo.yaml`. The first account 
 password after it is linked to Pocket ID, so it also works while Pocket ID is down. Linking any other account turns its password off.
 Libraries and everything else are set in Silo's admin pages and live in its database.
 
+Silo sends mail through Cloudflare Email Sending with its own token, as `no-reply@greyrock.io`. The mail settings come from the
+HelmRelease, so they cannot be changed in the admin pages.
+
 Silo cannot watch the media folders for changes, because they are on NFS, so real-time monitoring is off for each library. Sonarr
 and Radarr report imports, renames and deletions instead, through one webhook source they share under Admin > Autoscan, whose main
 switch must be on. Silo shows the webhook with its public address; both apps use
@@ -126,6 +129,7 @@ on a restored database without the same key.
 | --- | --- | --- | --- |
 | none (random values) | generated, not issued | `kv/cluster/silo#secret_key`, `#meilisearch_master_key` | Silo; its Meilisearch |
 | `silo` | Garage on `nas` | `kv/cluster/garage-s3-silo#access_key_id`, `#secret_access_key` | Silo, buckets `silo-assets` and `silo-private` |
+| `silo-smtp` | Cloudflare | `kv/cluster/silo-smtp#credential` | Silo, for sending mail |
 | API key `miru` (scope `admin:monitor:read`) | Silo, Admin > API Keys | `kv/cluster/silo-miru#api_key` | Miru |
 | `Sonarr/Radarr Webhook` (token in the address) | Silo, Admin > Autoscan | the databases of Sonarr and Radarr, webhook connection | Sonarr and Radarr, shared by the owner's choice |
 | OIDC client `silo` | Pocket ID (`PocketIDOIDCClient`) | cluster Secret `media/silo-oidc-credentials` | Silo |

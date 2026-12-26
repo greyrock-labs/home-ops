@@ -100,6 +100,18 @@ spec:
               SILO_S3_PUBLIC_URL_AUTH: presigned
               SILO_SEARCH_PROVIDER: meilisearch
               SILO_SIGNUP_ENABLED: "false"
+              SILO_SMTP_ENABLED: "true"
+              SILO_SMTP_FROM_ADDRESS: no-reply@greyrock.io
+              SILO_SMTP_FROM_NAME: Silo
+              SILO_SMTP_HOST: smtp.mx.cloudflare.net
+              SILO_SMTP_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: silo-smtp
+                    key: password
+              SILO_SMTP_PORT: "465"
+              SILO_SMTP_SECURITY: tls
+              SILO_SMTP_USER: api_token
               SILO_TRUSTED_PROXIES: 10.244.0.0/16
               TZ: America/New_York
             probes:
