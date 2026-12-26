@@ -1,0 +1,45 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
+# Silo's presigned artwork links, for apps away from home. Only reads of Silo's two buckets are public: the same
+# hostname serves the backups.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: silo-s3
+  annotations:
+    # Garage refuses an unsigned request.
+    gatus.home-operations.com/endpoint: |-
+      url: https://s3.greyrock.io/silo-assets/
+      conditions:
+        - "[STATUS] == 403"
+  labels:
+    # At home the name is the NAS itself; its record comes from nix-config.
+    dns-scope: external
+spec:
+  hostnames:
+    - s3.greyrock.io
+  parentRefs:
+    - name: envoy-external
+      namespace: network
+  rules:
+    - backendRefs:
+        - group: gateway.envoyproxy.io
+          kind: Backend
+          name: silo-s3
+      matches:
+        - method: GET
+          path: &assets
+            type: PathPrefix
+            value: /silo-assets
+        - method: HEAD
+          path: *assets
+        - method: OPTIONS
+          path: *assets
+        - method: GET
+          path: &private
+            type: PathPrefix
+            value: /silo-private
+        - method: HEAD
+          path: *private
+        - method: OPTIONS
+          path: *private

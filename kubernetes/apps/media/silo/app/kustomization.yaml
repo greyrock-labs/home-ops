@@ -8,6 +8,8 @@ resources:
   - ./pocketidoidcclient.yaml
   - ./ocirepository.yaml
   - ./helmrelease.yaml
+  - ./s3-backend.yaml
+  - ./s3-httproute.yaml
 configMapGenerator:
   - name: silo-configmap
     files:

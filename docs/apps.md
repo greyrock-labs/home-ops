@@ -86,7 +86,7 @@ Media and downloads are on NFS from `nas`; these apps scale to zero while NFS is
 | -------------------- | ------------------------------------------------------------------ | ------------------------------------ |
 | `plex`               | Media server; also on its own load balancer `10.1.25.63`           | `plex`, public                       |
 | `jellyfin`           | Media server; also on its own load balancer `10.1.25.62`           | `jellyfin`, internal                 |
-| `silo`               | On test as Jellyfin's replacement: media server; CloudNativePG, Valkey, Meilisearch, S3; Pocket ID | `silo`, internal |
+| `silo`               | On test as Jellyfin's replacement: media server; CloudNativePG, Valkey, Meilisearch, S3; Pocket ID | `silo`, public |
 | `seerr`              | Media requests                                                     | `requests`, public                   |
 | `audiobookshelf`     | Audiobooks and podcasts                                            | `audiobookshelf`, internal           |
 | `bookboss`           | E-book library with import folder and Hardcover metadata           | `bookboss`, internal                 |
@@ -121,9 +121,10 @@ switch must be on. Silo shows the webhook with its public address; both apps use
 `/data/nas-media/media/tv` to `/data/nas-media/tv`, and `/data/nas-media/media/movies` to `/data/nas-media/movies`.
 
 Artwork, preview images and downloaded subtitles are in the Garage bucket `silo-assets`, avatars and other private files in
-`silo-private`. Apps load artwork straight from `s3.greyrock.io` with presigned links. The volume holds the plugins. Silo's own
-backups are off, since CloudNativePG backs up the database. `SECRET_KEY` encrypts credentials in that database: Silo does not start
-on a restored database without the same key.
+`silo-private`. Apps load artwork straight from `s3.greyrock.io` with presigned links. At home that name is the NAS; from the
+internet it goes through `envoy-external`, where the route `silo-s3` passes only reads of these two buckets. The volume holds the
+plugins. Silo's own backups are off, since CloudNativePG backs up the database. `SECRET_KEY` encrypts credentials in that
+database: Silo does not start on a restored database without the same key.
 
 | Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
 | --- | --- | --- | --- |
