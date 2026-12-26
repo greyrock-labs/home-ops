@@ -138,7 +138,7 @@ non-zero; one CRC error is enough. `clear statistics ethernet <port>` turns it g
 The APs live on VLAN 99 in the same room blocks as the switches; see
 [wifi-baseline.md](wifi-baseline.md) for addresses and settings. 10.1.99.2
 (`unleashed.internal.greyrock.io`) is the Unleashed management address, not a device: it
-floats to whichever AP currently holds master.
+follows whichever AP currently holds master, normally `unleashed-master`.
 
 ## Unleashed config drift
 

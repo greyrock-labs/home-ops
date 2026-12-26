@@ -1,8 +1,9 @@
 # Wi-Fi baseline
 
-Ruckus Unleashed, eight APs (each one's firmware is in NetBox), replacing UniFi again (rebuilt 2026-11-20). The master
-AP floats; `unleashed.internal.greyrock.io` (10.1.99.2) follows whichever AP currently holds
-it, and each AP also has its own A record under `internal.greyrock.io`. Wi-Fi clients never see that
+Ruckus Unleashed, nine APs (each one's firmware is in NetBox), replacing UniFi again (rebuilt 2026-11-20). An
+R750, `unleashed-master`, is the preferred and dedicated master and broadcasts no Wi-Fi; the
+other eight serve the clients. If it fails, another AP takes the role:
+`unleashed.internal.greyrock.io` (10.1.99.2) follows whichever AP currently holds it, and each AP also has its own A record under `internal.greyrock.io`. Wi-Fi clients never see that
 record: Unleashed intercepts their lookups of `unleashed.internal.greyrock.io` and answers
 with the master AP's own address.
 
@@ -11,10 +12,15 @@ and the settings that deviate from defaults.
 
 ## APs
 
-All eight are on VLAN 99 with static addresses (mask /24, gateway 10.1.99.1, DNS the
+All nine are on VLAN 99 with static addresses (mask /24, gateway 10.1.99.1, DNS the
 DNS servers 10.1.20.23 and 10.1.20.25). Their switch ports carry VLAN 99 untagged and 10, 4000
 and 4001 tagged; see [switch-baseline.md](switch-baseline.md). Names, models, addresses,
 MACs and switch ports are in [NetBox](https://netbox.greyrock.io) (role Access Point).
+
+Dedicated master is only offered while the master is a high-end model (the R750 and R770, by the
+UI's tooltip), and according to a
+[Ruckus forum reply](https://community.ruckuswireless.com/t5/Unleashed/Dedicated-Master-removal/m-p/53426)
+turning it off takes a factory reset of that AP.
 
 AFC (6 GHz standard power) uses Minimum Floor 0 and Maximum Floor 1: ground floor is 0.
 Setting both to 0 disables AFC.
@@ -30,7 +36,7 @@ Setting both to 0 disables AFC.
 | Auto-channel method      | Background Scanning (not ChannelFly) |
 | Background scan interval | 600 s (5 GHz 60 s, 6 GHz 20 s)       |
 | TX power                 | Min                                  |
-| Radios serving 2.4 GHz   | all eight                            |
+| Radios serving 2.4 GHz   | all but the master                   |
 | Channelization           | 20 MHz                               |
 
 Only Grey Rock IoT is bound to 2.4 GHz. The previous build (October 2026) pinned every radio,

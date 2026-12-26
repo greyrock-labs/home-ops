@@ -112,7 +112,7 @@ header:
 
 Consequences to keep in mind when querying:
 
-- Relayed ICX lines carry the **master AP's** `remote_ip` - currently `office-ap`, and it
+- Relayed ICX lines carry the **master AP's** `remote_ip` - normally `unleashed-master`, and it
   changes if master fails over. Filter switches by message text, e.g.
   `_msg:~"garage-c08zp"`. Giving each switch its own `remote_ip` would mean pointing its
   `logging host` directly at `10.1.25.44`, which Unleashed may overwrite.
