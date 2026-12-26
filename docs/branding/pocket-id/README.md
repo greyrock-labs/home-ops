@@ -13,7 +13,16 @@ uploaded; nothing deploys these files.
 | Favicon | `favicon.svg` | square vector | SVG, PNG or ICO |
 | Default profile picture | `default-profile-picture.png` | 512x512 | PNG, JPEG or WebP, square |
 
-To change them, edit `generate.py`, run `python3 docs/branding/pocket-id/generate.py` (needs
+Colors, entered with the eyedropper under Settings, Appearance, Colors:
+
+| Color | Dark | Light |
+| --- | --- | --- |
+| Background | `#0D2029` | `#E4ECEC` |
+| Sidebar | `#0A1A22` | `#F3F7F7` |
+| Surface | `#07151C` | `#FFFFFF` |
+| Primary | `#4B8495` | `#4B8495` |
+
+To change the images, edit `generate.py`, run `python3 docs/branding/pocket-id/generate.py` (needs
 `google-chrome-stable`), and upload the new files under Settings, Appearance, Branding.
 
 - The logos are square because Pocket ID fits them in a 24 to 32 px square; the email logo is
@@ -21,3 +30,6 @@ To change them, edit `generate.py`, run `python3 docs/branding/pocket-id/generat
 - The sign-in background is cropped around its center: nearly portrait beside the panel, wide
   behind the card. Keep everything that matters in the middle 1440x1440.
 - The default profile picture replaces the initials of every user without a picture.
+- Background, Sidebar and Surface are saved per mode; the sun and moon switch in the preview picks
+  which one is edited. Primary is one color for both, the same as Silo's accent, and Pocket ID
+  darkens it slightly on buttons so white text stays readable.
