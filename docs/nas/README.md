@@ -59,7 +59,7 @@ them (`garage key delete --yes <name>`).
 | `restic-todds-desktop` | Garage on `nas` | `kv/workstation/garage-s3-restic-todds-desktop` | restic on `todds-desktop`, bucket `restic-todds-desktop` |
 | `restic-todds-workstation` | Garage on `nas` | `kv/workstation/garage-s3-restic-todds-workstation` | restic on `todds-workstation`, bucket `restic-todds-workstation` |
 | S3 key `garage-ui` | Garage on `nas` | `kv/hosts/nas/garage-s3-garage-ui` | garage-ui, read-only on every bucket |
-| admin token `garage-ui` | Garage on `nas` (`garage admin-token delete` revokes it) | `kv/hosts/nas/garage-ui-admin-token#token` | garage-ui; it cannot read or make keys, so the page of access keys shows an error |
+| admin token `garage-ui` | Garage on `nas` (`garage admin-token delete` revokes it) | `kv/hosts/nas/garage-ui-admin-token#token` | garage-ui; it manages buckets, keys and their grants, and can read every key's secret, but cannot make admin tokens |
 | OIDC client `garage-ui` | Pocket ID (`PocketIDOIDCClient`) | `kv/cluster-push/pocket-id-garage-ui#client_id`, `#client_secret` | garage-ui |
 
 ## OpenBao
