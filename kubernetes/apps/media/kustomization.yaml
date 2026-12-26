@@ -29,8 +29,6 @@ resources:
   - ./motte/ks.yaml
   - ./plex/ks.yaml
   - ./plex-image-cleanup/ks.yaml
-  - ./posteryard/ks.yaml
-  - ./posteryard-plex/ks.yaml
   - ./seerr/ks.yaml
   - ./silo/ks.yaml
   - ./watchstate/ks.yaml

@@ -96,8 +96,6 @@ Media and downloads are on NFS from `nas`; these apps scale to zero while NFS is
 | `miru`               | Plex, Jellyfin and Silo playback history and stats; CloudNativePG  | `miru`, internal                     |
 | `motte`              | On test beside Maintainerr: dry-run cleanup rules on Miru history  | none                                 |
 | `watchstate`         | Syncs watch state between media servers                            | `watchstate`, internal               |
-| `posteryard`         | Poster management for the Jellyfin libraries                       | none                                 |
-| `posteryard-plex`    | Poster management for the Plex libraries                           | none                                 |
 | `plex-image-cleanup` | Removes unused images from Plex's metadata                         | none                                 |
 
 Silo is on test beside Jellyfin, which it is meant to replace. It is pre-release software published as numbered builds that cannot
