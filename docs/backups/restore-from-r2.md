@@ -20,7 +20,7 @@ The mirrors live in `system`: `kubernetes/apps/system/kopiur/repository/` and
 day.
 
 Not backed up anywhere: the regenerable cache volumes (`plex-cache`, `radarr-cache`,
-`sabnzbd-cache`) and `silo-meilisearch`, which rebuild themselves.
+`sabnzbd-cache`), `silo-meilisearch` and `motte`, which rebuild themselves.
 
 ### Secrets you need (OpenBao on the NAS)
 

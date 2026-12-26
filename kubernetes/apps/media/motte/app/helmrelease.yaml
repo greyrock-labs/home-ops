@@ -16,6 +16,8 @@ spec:
           reloader.stakater.com/auto: "true"
         pod:
           securityContext:
+            fsGroup: 2000
+            fsGroupChangePolicy: OnRootMismatch
             runAsGroup: 2000
             runAsNonRoot: true
             runAsUser: 2000
@@ -97,3 +99,8 @@ spec:
           - path: /etc/motte/rules.d/rules.toml
             subPath: rules.toml
             readOnly: true
+      # The grace timers. Losing them only restarts each grace period.
+      state:
+        existingClaim: motte
+        globalMounts:
+          - path: /var/lib/motte

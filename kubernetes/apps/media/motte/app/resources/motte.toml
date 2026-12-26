@@ -1,5 +1,4 @@
-# On test: dry run only logs matches. It deletes nothing and
-# starts no grace timers. Live mode also needs a persistent /var/lib/motte.
+# On test: dry run only logs matches. It deletes nothing and starts no grace timers.
 dry_run = true
 miru_url = "http://miru.media.svc.cluster.local:8080"
 sonarr_url = "http://sonarr.downloads.svc.cluster.local:8989"

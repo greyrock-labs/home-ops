@@ -87,6 +87,7 @@ database, so a restore needs both.
 
 ## Not backed up
 
-Regenerable caches (`plex-cache`, `radarr-cache`, `sabnzbd-cache`) and Silo's search index (`silo-meilisearch`).
+Regenerable caches (`plex-cache`, `radarr-cache`, `sabnzbd-cache`), Silo's search index (`silo-meilisearch`) and
+Motte's grace timers (`motte`), which start over if lost.
 The current list is kept in
 [restore-from-r2.md](restore-from-r2.md#what-is-where).
