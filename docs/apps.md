@@ -111,6 +111,11 @@ The plugin that does this is set up in `resources/silo.yaml`. The first account 
 password after it is linked to Pocket ID, so it also works while Pocket ID is down. Linking any other account turns its password off.
 Libraries and everything else are set in Silo's admin pages and live in its database.
 
+Silo cannot watch the media folders for changes, because they are on NFS, so real-time monitoring is off for each library. Sonarr
+and Radarr report imports, renames and deletions instead, through one webhook source each under Admin > Autoscan. Silo shows the
+webhook with its public address; in Sonarr and Radarr use `http://silo.media.svc.cluster.local:8080/api/v2/autoscan/webhooks/<token>`.
+Both sources need the path rewrite `/data/nas-media/media` to `/data/nas-media`, since Silo mounts only the `media` folder.
+
 Artwork, preview images and downloaded subtitles are in the Garage bucket `silo-assets`, avatars and other private files in
 `silo-private`. Apps load artwork straight from `s3.greyrock.io` with presigned links. The volume holds the plugins. Silo's own
 backups are off, since CloudNativePG backs up the database. `SECRET_KEY` encrypts credentials in that database: Silo does not start
@@ -121,6 +126,8 @@ on a restored database without the same key.
 | none (random values) | generated, not issued | `kv/cluster/silo#secret_key`, `#meilisearch_master_key` | Silo; its Meilisearch |
 | `silo` | Garage on `nas` | `kv/cluster/garage-s3-silo#access_key_id`, `#secret_access_key` | Silo, buckets `silo-assets` and `silo-private` |
 | API key `miru` (scope `admin:monitor:read`) | Silo, Admin > API Keys | `kv/cluster/silo-miru#api_key` | Miru |
+| webhook source `radarr` (token in the address) | Silo, Admin > Autoscan | Radarr's own database, connection `Silo` | Radarr |
+| webhook source `sonarr` (token in the address) | Silo, Admin > Autoscan | Sonarr's own database, connection `Silo` | Sonarr |
 | OIDC client `silo` | Pocket ID (`PocketIDOIDCClient`) | cluster Secret `media/silo-oidc-credentials` | Silo |
 
 ## home-automation
