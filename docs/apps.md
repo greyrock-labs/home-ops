@@ -105,6 +105,10 @@ The plugin that does this is set up in `resources/silo.yaml`. The first account 
 password after it is linked to Pocket ID, so it also works while Pocket ID is down. Linking any other account turns its password off.
 Libraries and everything else are set in Silo's admin pages and live in its database.
 
+An account is in one Silo access group, which sets its libraries, quality, requests, downloads and limits; administrators are in none.
+The Pocket ID groups `silo-family` and `silo-friends` are for the access groups Family and Friends, through the group mapping in
+Silo's sign-in settings, where the first matching rule wins. They do not replace `silo-users`, which members also need to sign in.
+
 Silo sends mail through Cloudflare Email Sending with its own token, as `no-reply@greyrock.io`. The mail settings come from the
 HelmRelease, so they cannot be changed in the admin pages.
 
