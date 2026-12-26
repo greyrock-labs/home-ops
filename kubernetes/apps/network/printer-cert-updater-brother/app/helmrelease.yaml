@@ -66,7 +66,7 @@ spec:
           bundle:
             image:
               repository: docker.io/alpine/openssl
-              tag: 3.5.10@sha256:72ac6c059a033219aa3360ed623af5f77e875f03e8ed652c6a122b40c940e272
+              tag: 3.5.10@sha256:f401ae0371b85a817461243aed367f9381e71189c284c8939d6f0addd97ab002
             command:
               - /bin/sh
               - -c
