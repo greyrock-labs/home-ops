@@ -135,6 +135,11 @@ spec:
                   k8s:app.kubernetes.io/controller: recyclarr
                   k8s:app.kubernetes.io/instance: recyclarr
                   k8s:app.kubernetes.io/name: recyclarr
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: media
+                  k8s:app.kubernetes.io/controller: silo
+                  k8s:app.kubernetes.io/instance: silo
+                  k8s:app.kubernetes.io/name: silo
             toPorts:
               - ports:
                   - port: "7878"

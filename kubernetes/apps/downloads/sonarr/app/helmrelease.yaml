@@ -140,6 +140,11 @@ spec:
                   k8s:app.kubernetes.io/controller: motte
                   k8s:app.kubernetes.io/instance: motte
                   k8s:app.kubernetes.io/name: motte
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: media
+                  k8s:app.kubernetes.io/controller: silo
+                  k8s:app.kubernetes.io/instance: silo
+                  k8s:app.kubernetes.io/name: silo
             toPorts:
               - ports:
                   - port: "8989"

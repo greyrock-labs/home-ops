@@ -114,6 +114,10 @@ switch must be on. Silo shows the webhook with its public address; both apps use
 `http://silo.media.svc.cluster.local:8080/api/v2/autoscan/webhooks/<token>`. The source maps each root folder to Silo's path:
 `/data/nas-media/media/tv` to `/data/nas-media/tv`, and `/data/nas-media/media/movies` to `/data/nas-media/movies`.
 
+Silo sends approved requests to Sonarr at `http://sonarr.downloads.svc.cluster.local:8989` and to Radarr at
+`http://radarr.downloads.svc.cluster.local:7878`. Both servers are added in Silo's admin pages with the app's own API key
+(`kv/cluster/sonarr#api_key`, `kv/cluster/radarr#api_key`), which Silo keeps in its database; a changed key must be entered there too.
+
 Artwork, preview images and downloaded subtitles are in the Garage bucket `silo-assets`, avatars and other private files in
 `silo-private`. Apps load artwork straight from `s3.greyrock.io` with presigned links. At home that name is the NAS; from the
 internet it goes through `envoy-external`, where the route `silo-s3` passes only reads of these two buckets. The volume holds the
