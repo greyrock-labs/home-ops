@@ -93,7 +93,7 @@ Media and downloads are on NFS from `nas`; these apps scale to zero while NFS is
 | `bookorbit`          | E-book library with import dock; CloudNativePG                     | `bookorbit`, internal                |
 | `bindery`            | Book search and download into the BookOrbit library                | `bindery`, internal                  |
 | `maintainerr`        | Rules to clean up unwatched media                                  | `maintainerr`, internal              |
-| `miru`               | Plex and Jellyfin playback history and stats; CloudNativePG        | `miru`, internal                     |
+| `miru`               | Plex, Jellyfin and Silo playback history and stats; CloudNativePG  | `miru`, internal                     |
 | `motte`              | On test beside Maintainerr: dry-run cleanup rules on Miru history  | none                                 |
 | `watchstate`         | Syncs watch state between media servers                            | `watchstate`, internal               |
 | `posteryard`         | Poster management for the Jellyfin libraries                       | none                                 |
@@ -120,6 +120,7 @@ on a restored database without the same key.
 | --- | --- | --- | --- |
 | none (random values) | generated, not issued | `kv/cluster/silo#secret_key`, `#meilisearch_master_key` | Silo; its Meilisearch |
 | `silo` | Garage on `nas` | `kv/cluster/garage-s3-silo#access_key_id`, `#secret_access_key` | Silo, buckets `silo-assets` and `silo-private` |
+| API key `miru` (scope `admin:monitor:read`) | Silo, Admin > API Keys | `kv/cluster/silo-miru#api_key` | Miru |
 | OIDC client `silo` | Pocket ID (`PocketIDOIDCClient`) | cluster Secret `media/silo-oidc-credentials` | Silo |
 
 ## home-automation

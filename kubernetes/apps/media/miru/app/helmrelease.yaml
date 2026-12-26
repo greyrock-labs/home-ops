@@ -43,6 +43,12 @@ spec:
               # Lets the new pod pass /readyz as a standby during a rolling update while
               # only the advisory-lock holder runs watchers and scheduled syncs.
               LEADER_ELECTION_ENABLED: "true"
+              # Plex and Jellyfin are set in the Admin UI. The token comes from miru-secret.
+              MEDIA_SERVER_SILO_EXTERNAL_URL: https://silo.greyrock.io
+              MEDIA_SERVER_SILO_NAME: Silo
+              MEDIA_SERVER_SILO_SLUG: silo
+              MEDIA_SERVER_SILO_TYPE: silo
+              MEDIA_SERVER_SILO_URL: http://silo.media.svc.cluster.local:8080
               MIRU_PORT: &port 8080
               MIRU_TRUST_PROXY_HEADERS: "true"
               OIDC_ADMIN_GROUPS: miru-admins
