@@ -169,6 +169,7 @@ spec:
             resources:
               requests:
                 cpu: 10m
+                memory: 128Mi
               limits:
                 memory: 256Mi
             securityContext:
@@ -289,6 +290,7 @@ Show the user the created files and get confirmation before committing. Commit s
 - **Using volsync** — this repo migrated to kopiur; `components/volsync` no longer exists.
 - **Forgetting `reloader.stakater.com/auto`** — without it, secret/config changes don't restart pods.
 - **`readOnlyRootFilesystem: true` without a tmpfs** — apps that write to `/tmp` will crash; mount an emptyDir.
+- **A memory limit without a memory request** — Kubernetes then requests the whole limit, which can fill the node on paper and stop other pods from scheduling. Set the request to normal use, and correct it once Prometheus has real numbers.
 - **Skipping the sorting conventions** — HelmRelease values follow `.agents/instructions/sorting.instructions.md`.
 - **Adding a CiliumNetworkPolicy by default** — only some apps lock down ingress; copy `searxng`'s if the user asks for one.
 - **Adding `wait`, `commonMetadata`, or `timeout` to `ks.yaml`** — all three are boilerplate now. Leave `wait` unset unless another Kustomization depends on this one and it has no `healthChecks` (then, and only then, `wait: true`).

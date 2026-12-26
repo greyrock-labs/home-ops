@@ -18,6 +18,9 @@ spec:
         enabled: true
         size: 20Gi
         storageClassName: miroir-local
+      resources:
+        requests:
+          memory: 640Mi
       retentionPeriod: 14d
       route:
         enabled: true

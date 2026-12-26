@@ -11,6 +11,9 @@ spec:
   interval: 30m
   values:
     kind: Deployment
+    resources:
+      requests:
+        memory: 64Mi
     deschedulerPolicyAPIVersion: descheduler/v1alpha2
     deschedulerPolicy:
       metricsProviders:

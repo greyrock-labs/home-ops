@@ -81,7 +81,7 @@ spec:
                 - name: gpu
               requests:
                 cpu: 100m
-                memory: 1Gi
+                memory: 1792Mi
               limits:
                 memory: 9248M
             securityContext:

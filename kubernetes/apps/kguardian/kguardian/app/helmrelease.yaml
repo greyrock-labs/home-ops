@@ -27,6 +27,9 @@ spec:
     controller:
       excludedNamespaces:
         - kguardian
+      resources:
+        requests:
+          memory: 512Mi
     database:
       persistence:
         storageClassName: miroir-local

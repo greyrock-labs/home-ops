@@ -68,6 +68,9 @@ spec:
                     secretKeyRef:
                       name: grafana-oidc-credentials
                       key: secret
+              resources:
+                requests:
+                  memory: 544Mi
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
