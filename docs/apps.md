@@ -85,19 +85,16 @@ Media and downloads are on NFS from `nas`; these apps scale to zero while NFS is
 | App                  | What it is                                                         | Hostname / gateway                   |
 | -------------------- | ------------------------------------------------------------------ | ------------------------------------ |
 | `plex`               | Media server; also on its own load balancer `10.1.25.63`           | `plex`, public                       |
-| `jellyfin`           | Media server; also on its own load balancer `10.1.25.62`           | `jellyfin`, internal                 |
-| `silo`               | On test as Jellyfin's replacement: media server; CloudNativePG, Valkey, Meilisearch, S3; Pocket ID | `silo`, public |
-| `seerr`              | Media requests                                                     | `requests`, public                   |
+| `silo`               | Media server; CloudNativePG, Valkey, Meilisearch, S3; Pocket ID | `silo`, public |
 | `audiobookshelf`     | Audiobooks and podcasts                                            | `audiobookshelf`, internal           |
 | `bookboss`           | E-book library with import folder and Hardcover metadata           | `bookboss`, internal                 |
 | `bookorbit`          | E-book library with import dock; CloudNativePG                     | `bookorbit`, internal                |
 | `bindery`            | Book search and download into the BookOrbit library                | `bindery`, internal                  |
-| `maintainerr`        | Rules to clean up unwatched media                                  | `maintainerr`, internal              |
-| `miru`               | Plex, Jellyfin and Silo playback history and stats; CloudNativePG  | `miru`, internal                     |
-| `motte`              | On test beside Maintainerr: dry-run cleanup rules on Miru history  | none                                 |
+| `miru`               | Plex and Silo playback history and stats; CloudNativePG            | `miru`, internal                     |
+| `motte`              | On test: dry-run cleanup rules on Miru history                     | none                                 |
 | `plex-image-cleanup` | Removes unused images from Plex's metadata                         | none                                 |
 
-Silo is on test beside Jellyfin, which it is meant to replace. It is pre-release software published as numbered builds that cannot
+Silo is pre-release software published as numbered builds that cannot
 go back to an older one, so Renovate leaves it alone and an update is made by hand, after reading what changed upstream. Its
 Meilisearch stays on the version Silo's Dockerfile pins, because Meilisearch does not open data written by another version.
 The container starts `silo` directly as `2000:2000`; the image's own init needs root and would start a bundled PostgreSQL and Redis.

@@ -43,7 +43,7 @@ spec:
               # Lets the new pod pass /readyz as a standby during a rolling update while
               # only the advisory-lock holder runs watchers and scheduled syncs.
               LEADER_ELECTION_ENABLED: "true"
-              # Plex and Jellyfin are set in the Admin UI. The token comes from miru-secret.
+              # Plex is set in the Admin UI. The Silo token comes from miru-secret.
               MEDIA_SERVER_SILO_EXTERNAL_URL: https://silo.greyrock.io
               MEDIA_SERVER_SILO_NAME: Silo
               MEDIA_SERVER_SILO_SLUG: silo

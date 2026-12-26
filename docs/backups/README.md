@@ -87,8 +87,6 @@ database, so a restore needs both.
 
 ## Not backed up
 
-Regenerable caches (`plex-cache`, `jellyfin-metadata`, `radarr-cache`, `sabnzbd-cache`) and Silo's search index (`silo-meilisearch`).
-`jellyfin-metadata` holds only extracted subtitles; Jellyfin's images and
-the Intro Skipper database are on the backed-up `jellyfin` volume, because `jellyfin.db`
-references the image files and does not fetch them again if they are lost. The current list is kept in
+Regenerable caches (`plex-cache`, `radarr-cache`, `sabnzbd-cache`) and Silo's search index (`silo-meilisearch`).
+The current list is kept in
 [restore-from-r2.md](restore-from-r2.md#what-is-where).

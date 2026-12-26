@@ -1,5 +1,5 @@
-# Same rule as Maintainerr's "Delete watched Episodes after 3 days": watched, last
-# played over a day ago, and not a protected show.
+# Delete watched episodes after 3 days: watched, last played over a day ago, and not
+# a protected show.
 #
 # Motte cannot read Sonarr tags, so the shows tagged `dnd` are listed here by their
 # Sonarr title. Keep this list in step with the tag: a show missing here is not

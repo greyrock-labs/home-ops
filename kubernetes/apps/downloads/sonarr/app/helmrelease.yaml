@@ -109,14 +109,6 @@ spec:
           - toEndpoints:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: media
-                  app.kubernetes.io/name: jellyfin
-            toPorts:
-              - ports:
-                  - port: "8096"
-                    protocol: TCP
-          - toEndpoints:
-              - matchLabels:
-                  k8s:io.kubernetes.pod.namespace: media
                   app.kubernetes.io/controller: silo
                   app.kubernetes.io/name: silo
             toPorts:
@@ -145,19 +137,9 @@ spec:
                   k8s:app.kubernetes.io/name: recyclarr
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: media
-                  k8s:app.kubernetes.io/controller: maintainerr
-                  k8s:app.kubernetes.io/instance: maintainerr
-                  k8s:app.kubernetes.io/name: maintainerr
-              - matchLabels:
-                  k8s:io.kubernetes.pod.namespace: media
                   k8s:app.kubernetes.io/controller: motte
                   k8s:app.kubernetes.io/instance: motte
                   k8s:app.kubernetes.io/name: motte
-              - matchLabels:
-                  k8s:io.kubernetes.pod.namespace: media
-                  k8s:app.kubernetes.io/controller: seerr
-                  k8s:app.kubernetes.io/instance: seerr
-                  k8s:app.kubernetes.io/name: seerr
             toPorts:
               - ports:
                   - port: "8989"

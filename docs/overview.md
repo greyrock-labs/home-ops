@@ -51,7 +51,7 @@ truth for addresses, VLANs, devices and DHCP reservations. Details: [Network](RE
   as an exit node.
 
 Some services have their own load-balancer address instead of a route: the Kubernetes API
-(`10.1.25.50`), Plex (`10.1.25.63`), Jellyfin (`10.1.25.62`) and syslog into VictoriaLogs
+(`10.1.25.50`), Plex (`10.1.25.63`) and syslog into VictoriaLogs
 (`10.1.25.44`).
 
 ## How a change reaches each piece

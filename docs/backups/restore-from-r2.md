@@ -19,9 +19,8 @@ The mirrors live in `system`: `kubernetes/apps/system/kopiur/repository/` and
 `kubernetes/apps/system/offsite-sync/`. The R2 copy can lag the NAS by up to a
 day.
 
-Not backed up anywhere: the regenerable cache volumes (`plex-cache`, `jellyfin-metadata`, `radarr-cache`,
-`sabnzbd-cache`) and `silo-meilisearch`, which rebuild themselves. `jellyfin-metadata` holds only
-extracted subtitles; Jellyfin's images are on the backed-up `jellyfin` volume.
+Not backed up anywhere: the regenerable cache volumes (`plex-cache`, `radarr-cache`,
+`sabnzbd-cache`) and `silo-meilisearch`, which rebuild themselves.
 
 ### Secrets you need (OpenBao on the NAS)
 
