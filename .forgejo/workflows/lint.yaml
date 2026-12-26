@@ -100,7 +100,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # A route must not take over a CNAME nix-config publishes (docs/platform.md).
+      # A route that shares a name with nix-config needs dns-scope: external (docs/platform.md).
       - name: Check the routes against nix-config's DNS records
         shell: bash
         run: |

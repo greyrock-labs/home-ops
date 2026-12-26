@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Fail when a route would take over a CNAME that nix-config publishes in the internal zone.
+"""Fail when a route shares a name with nix-config's DNS records and is not labelled dns-scope: external.
 
-Technitium's external-dns reads both the routes here and nix-config's DNSEndpoint. A route's record is a CNAME, so an A
-or AAAA of nix-config wins by itself. Between two CNAMEs external-dns picks by target name, so the route needs the label
-dns-scope: external, which keeps it out of the internal zone (docs/platform.md, "Gateways and routes").
+Technitium's external-dns reads both the routes here and nix-config's DNSEndpoint. The label keeps the route out of the
+internal zone, so nix-config's record stands (docs/platform.md, "Gateways and routes"). Without it external-dns warns about
+the conflict on every pass when nix-config has an A or AAAA, and may take the route's record when it has a CNAME.
 
 Needs PyYAML; BaseLoader keeps every value a string. --records reads nix-config's manifest from a file instead of its GitHub mirror.
 """
@@ -12,23 +12,27 @@ import argparse, pathlib, sys, urllib.parse, urllib.request
 import yaml
 
 RECORDS_URL = "https://raw.githubusercontent.com/greyrock-labs/nix-config/main/kubernetes/dns/dnsendpoint.yaml"
+DOCS_URL = "https://git.greyrock.io/greyrock-labs/home-ops/src/branch/main/docs/platform.md#gateways-and-routes"
+HELP = f"""
+To fix it, label each route above dns-scope: external, so that nix-config's record stands at home:
+  - an HTTPRoute: metadata.labels
+  - app-template: route.<name>.labels in the HelmRelease's values
+If home should use the route instead, remove the name from nix-config.
+Docs: {DOCS_URL}"""
 
 
 def normalize(name):
     return str(name).rstrip(".").lower()
 
 
-def cnames(text):
+def records(text):
     names = set()
-    endpoints = 0
     for doc in yaml.load_all(text, Loader=yaml.BaseLoader):
         if not doc or doc.get("kind") != "DNSEndpoint":
             continue
         for endpoint in doc["spec"]["endpoints"]:
-            endpoints += 1
-            if endpoint["recordType"] == "CNAME":
-                names.add(normalize(endpoint["dnsName"]))
-    if not endpoints:
+            names.add(normalize(endpoint["dnsName"]))
+    if not names:
         sys.exit("nix-config's manifest has no DNS records; the check cannot tell anything")
     return names
 
@@ -67,7 +71,7 @@ def main():
     else:
         with urllib.request.urlopen(RECORDS_URL, timeout=30) as response:
             text = response.read().decode()
-    aliases = cnames(text)
+    published = records(text)
 
     seen = 0
     conflicts = []
@@ -75,15 +79,16 @@ def main():
         for doc in yaml.load_all(path.read_text(), Loader=yaml.BaseLoader):
             for hostname, labels in routes(doc):
                 seen += 1
-                if hostname in aliases and labels.get("dns-scope") != "external":
+                if hostname in published and labels.get("dns-scope") != "external":
                     conflicts.append((path, hostname))
     if not seen:
         sys.exit(f"no route hostnames found under {args.path}")
     for path, hostname in conflicts:
-        print(f"{path}: {hostname} is a CNAME in nix-config; label the route dns-scope: external to keep that record")
+        print(f"{path}: {hostname} is also a DNS record of nix-config")
     if conflicts:
+        print(HELP)
         return 1
-    print(f"dns conflict check: ok ({seen} route hostnames, {len(aliases)} CNAMEs in nix-config)")
+    print(f"dns conflict check: ok ({seen} route hostnames, {len(published)} names in nix-config)")
     return 0
 
 

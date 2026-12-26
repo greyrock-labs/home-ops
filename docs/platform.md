@@ -116,10 +116,11 @@ instances: one writes every route's name and every `DNSEndpoint` to Technitium, 
 `envoy-external` routes and a few `DNSEndpoint`s to Cloudflare. A `DNSEndpoint` labelled
 `dns-scope: internal` (internal addresses, such as a VPS's tunnel address) reaches Technitium only: the Cloudflare
 instance skips it (`labelFilter: dns-scope!=internal`, which every object without the label matches).
-When nix-config also publishes a route's name, its record wins in the internal zone. For an A or AAAA that needs nothing: a
-route's record is a CNAME, and external-dns drops the CNAME, with a warning on every pass. Between two CNAMEs it would pick by
-target name, so that route needs the label `dns-scope: external`, which the Technitium instance skips (`labelFilter`) and
-Cloudflare still publishes. The Lint job `DNS conflicts with nix-config` fails a pull request that forgets it.
+A route whose name nix-config also publishes needs the label `dns-scope: external`: the Technitium instance skips it
+(`labelFilter`), so nix-config's record stands at home, and Cloudflare still publishes the route. It goes in an HTTPRoute's
+`metadata.labels`, or in app-template's `route.<name>.labels`. Without the label external-dns warns about the conflict every
+minute, and between two CNAMEs it may take the route's. The Lint job `DNS conflicts with nix-config` fails a pull request
+that forgets it.
 
 The names of the NixOS hosts' services are declared beside each service in nix-config
 ([its docs](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/dns-records.md)), which generates one
