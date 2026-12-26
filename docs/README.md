@@ -95,4 +95,5 @@ person or agent, making them.
 - [AGENTS.md](../AGENTS.md): repository policy, including how agents are expected to work
 - Skills: [add an app](../.agents/skills/add-app/SKILL.md),
   [review a Renovate update](../.agents/skills/renovate-review/SKILL.md)
+- [Silo branding](branding/silo/README.md): the Grey Rock logos and sign-in image, and the script that draws them
 - [OpenSpec](../openspec/README.md): recorded behavior and proposed changes
