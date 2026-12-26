@@ -31,4 +31,3 @@ resources:
   - ./plex-image-cleanup/ks.yaml
   - ./seerr/ks.yaml
   - ./silo/ks.yaml
-  - ./watchstate/ks.yaml
