@@ -6,7 +6,8 @@
       matchFileNames: ["kubernetes/apps/media/silo/**"],
       matchPackageNames: [
         "ghcr.io/silo-server/silo-server",
-        "mirror.gcr.io/getmeili/meilisearch",
+        // The shared preset maps mirror.gcr.io to docker.io, so the rule sees that name.
+        "docker.io/getmeili/meilisearch",
       ],
       enabled: false,
     },
