@@ -112,9 +112,10 @@ password after it is linked to Pocket ID, so it also works while Pocket ID is do
 Libraries and everything else are set in Silo's admin pages and live in its database.
 
 Silo cannot watch the media folders for changes, because they are on NFS, so real-time monitoring is off for each library. Sonarr
-and Radarr report imports, renames and deletions instead, through one webhook source each under Admin > Autoscan. Silo shows the
-webhook with its public address; in Sonarr and Radarr use `http://silo.media.svc.cluster.local:8080/api/v2/autoscan/webhooks/<token>`.
-Both sources need the path rewrite `/data/nas-media/media` to `/data/nas-media`, since Silo mounts only the `media` folder.
+and Radarr report imports, renames and deletions instead, through one webhook source they share under Admin > Autoscan, whose main
+switch must be on. Silo shows the webhook with its public address; both apps use
+`http://silo.media.svc.cluster.local:8080/api/v2/autoscan/webhooks/<token>`. The source maps each root folder to Silo's path:
+`/data/nas-media/media/tv` to `/data/nas-media/tv`, and `/data/nas-media/media/movies` to `/data/nas-media/movies`.
 
 Artwork, preview images and downloaded subtitles are in the Garage bucket `silo-assets`, avatars and other private files in
 `silo-private`. Apps load artwork straight from `s3.greyrock.io` with presigned links. The volume holds the plugins. Silo's own
@@ -126,8 +127,7 @@ on a restored database without the same key.
 | none (random values) | generated, not issued | `kv/cluster/silo#secret_key`, `#meilisearch_master_key` | Silo; its Meilisearch |
 | `silo` | Garage on `nas` | `kv/cluster/garage-s3-silo#access_key_id`, `#secret_access_key` | Silo, buckets `silo-assets` and `silo-private` |
 | API key `miru` (scope `admin:monitor:read`) | Silo, Admin > API Keys | `kv/cluster/silo-miru#api_key` | Miru |
-| webhook source `radarr` (token in the address) | Silo, Admin > Autoscan | Radarr's own database, connection `Silo` | Radarr |
-| webhook source `sonarr` (token in the address) | Silo, Admin > Autoscan | Sonarr's own database, connection `Silo` | Sonarr |
+| `Sonarr/Radarr Webhook` (token in the address) | Silo, Admin > Autoscan | the databases of Sonarr and Radarr, webhook connection | Sonarr and Radarr, shared by the owner's choice |
 | OIDC client `silo` | Pocket ID (`PocketIDOIDCClient`) | cluster Secret `media/silo-oidc-credentials` | Silo |
 
 ## home-automation
