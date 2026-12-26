@@ -14,6 +14,8 @@ spec:
     logLevel: info
     domainFilters:
       - greyrock.io
+    # An object labelled dns-scope: external is for Cloudflare only (docs/platform.md).
+    labelFilter: dns-scope!=external
     podAnnotations:
       secret.reloader.stakater.com/reload: externaldns-technitium-secret
     policy: sync

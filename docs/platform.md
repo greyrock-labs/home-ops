@@ -116,6 +116,8 @@ instances: one writes every route's name and every `DNSEndpoint` to Technitium, 
 `envoy-external` routes and a few `DNSEndpoint`s to Cloudflare. A `DNSEndpoint` labelled
 `dns-scope: internal` (internal addresses, such as a VPS's tunnel address) reaches Technitium only: the Cloudflare
 instance skips it (`labelFilter: dns-scope!=internal`, which every object without the label matches).
+A route labelled `dns-scope: external` reaches Cloudflare only, for a name whose internal record comes from somewhere else: the
+Technitium instance skips it the same way.
 
 The names of the NixOS hosts' services are declared beside each service in nix-config
 ([its docs](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/dns-records.md)), which generates one
