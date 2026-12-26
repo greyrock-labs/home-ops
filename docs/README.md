@@ -96,4 +96,5 @@ person or agent, making them.
 - Skills: [add an app](../.agents/skills/add-app/SKILL.md),
   [review a Renovate update](../.agents/skills/renovate-review/SKILL.md)
 - [Silo branding](branding/silo/README.md): the Grey Rock logos and sign-in image, and the script that draws them
+- [Pocket ID branding](branding/pocket-id/README.md): the same for Pocket ID, with the size each image needs
 - [OpenSpec](../openspec/README.md): recorded behavior and proposed changes
