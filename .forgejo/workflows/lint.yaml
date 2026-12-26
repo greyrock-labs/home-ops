@@ -90,3 +90,20 @@ jobs:
           python3 -m venv /tmp/venv
           /tmp/venv/bin/pip install --quiet pyyaml
           /tmp/venv/bin/python scripts/openbao/host_policies.py --check
+
+  dns-conflicts:
+    name: DNS conflicts with nix-config
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A route must not take over a CNAME nix-config publishes (docs/platform.md).
+      - name: Check the routes against nix-config's DNS records
+        shell: bash
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --quiet pyyaml
+          /tmp/venv/bin/python .forgejo/scripts/dns_conflict_check.py
