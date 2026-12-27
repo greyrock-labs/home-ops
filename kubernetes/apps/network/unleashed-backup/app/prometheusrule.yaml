@@ -1,0 +1,23 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: unleashed-backup-rules
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: unleashed-backup.rules
+      rules:
+        # A failed run also raises KubeJobFailed. This one also catches no run at all.
+        - alert: UnleashedBackupMissing
+          annotations:
+            summary: The Unleashed backup (network/unleashed-backup) has not succeeded in over 26 hours
+          expr: |
+            time() - kube_cronjob_status_last_successful_time{namespace="network", cronjob="unleashed-backup"} > 26 * 3600
+              or absent(kube_cronjob_status_last_successful_time{namespace="network", cronjob="unleashed-backup"})
+          for: 30m
+          labels:
+            severity: warning

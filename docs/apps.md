@@ -203,6 +203,7 @@ OnlyOffice's desktop program uses the same server through "Connect to cloud".
 | `netbox`                    | Network source of truth ([NetBox](network/netbox.md)); CloudNativePG        | `netbox`, internal          |
 | `netbox-inbound`            | Hourly sync from the devices into NetBox                                    | none                        |
 | `unimus`                    | Network device configuration backups; CloudNativePG                         | `unimus`, internal          |
+| `unleashed-backup`          | Daily backup of the Wi-Fi controller ([README](../kubernetes/apps/network/unleashed-backup/README.md)) | none |
 | `unleashed-voucher-manager` | Guest Wi-Fi voucher portal, the only internal route guests can reach        | `voucher`, internal         |
 | `echo-server`               | Test endpoint                                                               | `echo-server`, internal     |
 | `internal-greyrock-io-cert` | The `*.internal.greyrock.io` certificate                                    | none                        |

@@ -30,6 +30,7 @@ resources:
   - ./netbox-inbound/ks.yaml
   - ./printer-cert-updater-brother/ks.yaml
   - ./router-cert-updater-mikrotik/ks.yaml
+  - ./unleashed-backup/ks.yaml
   - ./unleashed-voucher-manager/ks.yaml
   - ./unimus/ks.yaml
   - ./wifi-cert-updater-ruckus/ks.yaml

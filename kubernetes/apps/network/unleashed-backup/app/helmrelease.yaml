@@ -1,0 +1,110 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: unleashed-backup
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: unleashed-backup
+  interval: 30m
+  values:
+    controllers:
+      unleashed-backup:
+        type: cronjob
+        cronjob:
+          # One login per run: repeated failures lock the account.
+          backoffLimit: 0
+          concurrencyPolicy: Forbid
+          failedJobsHistory: 1
+          # Before wifi-cert-updater-ruckus (03:00), which can reboot the controller.
+          schedule: "30 2 * * *"
+          successfulJobsHistory: 1
+          ttlSecondsAfterFinished: 86400
+        pod:
+          labels:
+            egress.policy.home.arpa/block-all: "true"
+          securityContext:
+            fsGroup: 2000
+            fsGroupChangePolicy: OnRootMismatch
+            runAsGroup: 2000
+            runAsNonRoot: true
+            runAsUser: 2000
+        containers:
+          app:
+            image:
+              repository: docker.io/library/python
+              tag: 3.15.3-trixie@sha256:75ff2c421ef26d5a83ea3bfa5296d8fb66942745325809744f930547dc74067d
+            command:
+              - python3
+              - /script/unleashed-backup.py
+            env:
+              BACKUP_DIR: /backups
+              KEEP_DAILY: "30"
+              KEEP_MONTHLY: "12"
+              PYTHONDONTWRITEBYTECODE: "1"
+              PYTHONUNBUFFERED: "1"
+              UNLEASHED_URL: https://unleashed.internal.greyrock.io
+            envFrom:
+              - externalSecretRef:
+                  identifier: unleashed-backup
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+              startup:
+                enabled: false
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+    externalSecrets:
+      unleashed-backup:
+        data:
+          - secretKey: UNLEASHED_PASSWORD
+            remoteRef:
+              key: cluster/unleashed-backup
+              property: password
+          - secretKey: UNLEASHED_USERNAME
+            remoteRef:
+              key: cluster/unleashed-backup
+              property: username
+        refreshInterval: 12h
+        secretStoreRef:
+          kind: ClusterSecretStore
+          name: openbao
+    networkpolicies:
+      unleashed-backup:
+        type: cilium
+        egress:
+          # The Unleashed controller. DNS comes from allow-dns-egress.
+          - toCIDR:
+              - 10.1.99.2/32
+            toPorts:
+              - ports:
+                  - port: "443"
+                    protocol: TCP
+    persistence:
+      backups:
+        existingClaim: unleashed-backup
+        globalMounts:
+          - path: /backups
+      script:
+        type: configMap
+        name: unleashed-backup
+        globalMounts:
+          - path: /script
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

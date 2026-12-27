@@ -168,6 +168,12 @@ Admin-level role, using OpenBao `kv/cluster/cert-updater`; repeated failed login
 account (`API_CommonUserAdminLock`). See
 [docs/wifi-cert-updater-ruckus/design.md](../wifi-cert-updater-ruckus/design.md).
 
+## Backup
+
+`unleashed-backup` (`kubernetes/apps/network/unleashed-backup/`) saves the controller's own backup file nightly at
+02:30, keeping 30 daily and 12 monthly copies. How to restore one is in its
+[README](../../kubernetes/apps/network/unleashed-backup/README.md#restoring).
+
 ## Logging
 
 The APs and the six ICX switches log to the controller (`logging host 10.1.99.2`), which

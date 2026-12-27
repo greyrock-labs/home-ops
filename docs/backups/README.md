@@ -85,6 +85,9 @@ database, so a restore needs both.
 | OpenBao on `nas`                | Nightly Raft snapshot, age-encrypted, straight to R2 bucket `home-ops-openbao-backups`; see [nas README](../nas/README.md#openbao) |
 | Fluxer on the `fluxer` VPS      | Fluxer's own backups, age-encrypted, to R2; see [Fluxer](../fluxer.md#backups)                                                                        |
 
+The Unleashed Wi-Fi controller is backed up by a CronJob onto an app volume, so it follows the kopiur path above; see
+[unleashed-backup](../../kubernetes/apps/network/unleashed-backup/README.md).
+
 ## Not backed up
 
 Regenerable caches (`plex-cache`, `radarr-cache`, `sabnzbd-cache`), Silo's search index (`silo-meilisearch`) and

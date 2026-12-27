@@ -63,6 +63,9 @@ days, or the nightly check stopped reporting it). `bao.greyrock.io` is in the bl
 KV purge has not succeeded in 26 h; a failed run also raises `KubeJobFailed`. See
 [openbao-kv-purge](../../kubernetes/apps/security/openbao-kv-purge/README.md#alerts).
 
+`UnleashedBackupMissing` (warning, 30m; beside the app in `network/unleashed-backup/`): the daily Wi-Fi controller backup has
+not succeeded in 26 h. See [unleashed-backup](../../kubernetes/apps/network/unleashed-backup/README.md#alerts).
+
 Silences are managed by silence-operator (`kubernetes/apps/observability/silence-operator/silences/`):
 `KubeHpaMaxedOut`, `NodeMemoryHighUtilization` on nas, and `TargetDown` for the `comin` job (the
 desktops sleep).
