@@ -1,6 +1,6 @@
 # DNS and DHCP: dns-01 and dns-02
 
-Two NUC13ANHi5s in VLAN 20 that replace Control D and the RB5009's DNS and DHCP. Both run NixOS,
+Two NUC13ANHi5s in VLAN 20 that serve DNS and DHCP for the whole house. Both run NixOS,
 configured and deployed (comin) from
 [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md)
 (`nixos/modules/dns/`, `nixos/hosts/dns-01/`, `nixos/hosts/dns-02/`); their install and reinstall are
@@ -18,7 +18,7 @@ first, and Kea on the second, which the DHCP relays send to.
 ## Services
 
 - **Technitium**: DNS on the host's first address. Its DHCP server stays off; Kea does DHCP. The
-  stock `Default` scope was deleted on both nodes, so there is no scope to enable by mistake. The
+  stock `Default` scope does not exist on either node, so there is no scope to enable by mistake. The
   firewall keeps the console's port 5380 closed, so it is reachable only through Caddy at
   `<host>.greyrock.io`. The `admin` password is in `kv/shared/technitium`. Filtering is done by
   Technitium's apps; see "Blocking" below. Outside names are forwarded to resolver-01 and
@@ -48,14 +48,14 @@ to its control socket with nix-config's `scripts/kea-command.py` (its docstring 
 
 ## Kea DHCP
 
-Kea serves DHCP for every VLAN; the router has no DHCP servers left. The router's and
+Kea serves DHCP for every VLAN; the router has no DHCP servers. The router's and
 office-crs309's DHCP relays send each VLAN to both Kea addresses, except VLAN 20: Kea is on
 it and hears its broadcasts directly, so it has no relay. Kea is
 authoritative, so a client asking to keep a lease Kea does not know gets an answer at once
 instead of silence.
 
-`kea-base.json` (nix-config `nixos/modules/dns/`) holds the subnets (the router's old DHCP
-settings: pools, lease times, DNS, NTP, domain, netboot) and the HA setup, but no reservations,
+`kea-base.json` (nix-config `nixos/modules/dns/`) holds the subnets (pools, lease
+times, DNS, NTP, domain, netboot) and the HA setup, but no reservations,
 so no MAC addresses are in a repository. Its `MSFT` client class matches Windows clients (vendor
 class `MSFT 5.0`) and sends Microsoft's vendor option 43, sub-option 1 = 2, which turns off
 NetBIOS over TCP/IP on adapters left at "Default". Reservations live only in NetBox: the IP
@@ -263,8 +263,8 @@ on its own and the NAS unseals through it, with nothing outside the house involv
   binds cluster ports 8201 and 9202, which stay closed.
 - **Files:** `static.key`, `tls.crt` and `tls.key` in `/var/lib/openbao-unseal/` (root, 0400),
   handed to the service with systemd's `LoadCredential`, from documents in the owner's 1Password
-  vault `OpenBao`, which no service account reads. They were placed at dns-01's install
-  (nix-config); a changed file needs `systemctl restart openbao`, which reads them only at start.
+  vault `OpenBao`, which no service account reads. dns-01's install (nix-config)
+  places them; a changed file needs `systemctl restart openbao`, which reads them only at start.
 - **TLS:** a private CA (20 years) signs the certificate (10 years; SANs
   `dns-01.internal.greyrock.io` and `10.1.20.23`). The NAS OpenBao pins that CA. Making and
   re-issuing them, and every break-glass item: [scripts/openbao/README.md](../../scripts/openbao/README.md).

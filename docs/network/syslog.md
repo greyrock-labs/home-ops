@@ -90,7 +90,7 @@ Captured with `talosctl pcap` on kerfuffle. None of it is clean RFC3164:
   Nothing can be parsed into `hostname`.
 - **ICX lines are relayed by the Unleashed master AP, not sent by the switches.** The
   master wraps each switch line in its own header, giving a double timestamp:
-  `<239>Sep 22 10:55:43  Sep 22 10:55:48 <switch-name> MGMT Agent: ...` (captured 2026-09). The parser then
+  `<239>Sep 22 10:55:43  Sep 22 10:55:48 <switch-name> MGMT Agent: ...` The parser then
   reads `Sep` as `app_name` and yields a bogus `facility=29`. The switch name only exists
   in the message text.
 - **Clocks disagree.** Some APs stamp UTC, some local time, and RFC3164 carries no zone.
@@ -128,8 +128,8 @@ associate, key install, VLAN assignment and `AUTHORIZED`, each with the client M
 power-cycled client produces no event when it drops (no deauth is sent); the reconnect is
 what appears, starting with the AP clearing its stale entry.
 
-The switches send almost nothing. A once-a-minute `Registrar Query Failure` line came from
-the RUCKUS One registrar and stops once `manager disable` is on every ICX (see
+The switches send almost nothing. A once-a-minute `Registrar Query Failure` line means the
+RUCKUS One registrar is on; set `manager disable` on that ICX (see
 [switch-baseline.md](switch-baseline.md)).
 
 ## Storage

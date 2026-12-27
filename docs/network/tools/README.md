@@ -1,6 +1,6 @@
 # Network build generators
 
-Scripts that produce the configs the 2026-11 rebuild was built from. They hold the port maps
+Scripts that produce the switch and router build configs. They hold the port maps
 and conventions described in [switch-baseline.md](../switch-baseline.md) and
 [router-baseline.md](../router-baseline.md). [NetBox](https://netbox.greyrock.io) is the
 source of truth for that data; when a port moves, update NetBox and the data here together,
@@ -10,7 +10,7 @@ so a rebuilt device comes out the same as the running one. None of them emit sec
 | ------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `gen_icx.py`       | FastIron 10.0 CLI config for one ICX8200                   | `gen_icx.py <office\|gameroom\|garage>-<c08zp\|c08pf> <out.txt>`                                    |
 | `gen_crs309.py`    | RouterOS import for one CRS309 (office also routes 10/20)  | `gen_crs309.py <office\|gameroom\|garage> <out.rsc>`                                                |
-| `gen_office_gw.py` | First RB5009 build (record only, see below)                | `gen_office_gw.py <sept-backup.txt> <reservations.csv> <out-main.rsc> <out-ipv6.rsc> <hostnames.txt>` |
+| `gen_office_gw.py` | RB5009 base import (not the running config, see below)     | `gen_office_gw.py <out-main.rsc> <out-stage4-ipv6.rsc>`                                             |
 
 ## Building a device
 
@@ -25,22 +25,22 @@ so a rebuilt device comes out the same as the running one. None of them emit sec
   Unimus's job: it backs up every switch and the router (export with secrets, every version,
   diffs) into its PostgreSQL database; import an export on a no-defaults router on the same
   RouterOS version. An export lacks local user passwords, certificates and SSH host keys; no
-  binary backup is kept. `gen_office_gw.py` generates the router's build import
-  (`gen_office_gw.py <out-main.rsc> <out-stage4-ipv6.rsc>`); it is not needed for a restore.
+  binary backup is kept. `gen_office_gw.py` generates a base import that
+  differs from the running router; it is not needed for a restore.
 
 Generated output goes outside the repo; it is reproducible from these scripts.
 
 ## Unleashed client names
 
 `unleashed_rename.py` sets Unleashed's client names from the reservations CSV (name and MAC
-per row), with an optional UniFi export as a fallback for clients without a reservation. It
+per row), with an optional second CSV (`name,mac`) as a fallback for clients without a reservation. It
 logs in once and stops on a failed login, so it cannot lock the account. Without `--apply` it
 only lists the changes.
 
 ```
 UL_USER=$(kubectl -n network get secret wifi-cert-updater-ruckus -o jsonpath='{.data.UPDATER_USERNAME}' | base64 -d) \
 UL_PASS=$(kubectl -n network get secret wifi-cert-updater-ruckus -o jsonpath='{.data.RUCKUS_PASSWORD}' | base64 -d) \
-python3 unleashed_rename.py ~/Downloads/dhcp-reservations-2026-11-19.csv [--fallback <unifi-clients.csv>] [--apply]
+python3 unleashed_rename.py <reservations.csv> [--fallback <clients.csv>] [--apply]
 ```
 
 
@@ -50,8 +50,8 @@ python3 unleashed_rename.py ~/Downloads/dhcp-reservations-2026-11-19.csv [--fall
 for one radio, reading each AP's own CLI in parallel; the master is read through `ap-mode`.
 It is read-only and needs `expect` plus the Unleashed login in `UL_USER` / `UL_PASS`
 (the admin login in the owner's 1Password item "Ruckus Unleashed"; agents have no access). See
-[wifi-baseline.md](../wifi-baseline.md) for what the numbers meant during the 2026-11 2.4 GHz
-work.
+[wifi-baseline.md](../wifi-baseline.md) for what the numbers mean
+on 2.4 GHz.
 
 ```
 UL_USER=... UL_PASS=... ./unleashed_airtime.sh [wifi0|wifi1|wifi2]

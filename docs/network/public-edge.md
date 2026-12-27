@@ -23,8 +23,7 @@ For cadshosting.com, see [cadshosting.com](#cadshostingcom).
 public-edge runs NixOS, configured in
 [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md)
 (`nixos/hosts/public-edge/`, `nixos/modules/public-edge.nix`, `wg-home.nix`, `crowdsec.nix`, `geo-block.nix`) and
-deployed by comin. It was installed in place over Fedora IoT with nixos-anywhere on 2026-12-22 (nix-config step 28);
-its reinstall is that runbook.
+deployed by comin. Its reinstall is nix-config's step 28 runbook (nixos-anywhere).
 
 - The tunnel `wg-home` (systemd-networkd): address `10.254.45.2/32`, MTU 1420, one peer (`office-gw`) with allowed
   IPs `10.1.25.41/32`, kerfuffle's `10.1.20.10/32` (Prometheus scraping node-exporter on 9100 and comin on 4243),
@@ -42,8 +41,7 @@ Keys are in OpenBao `kv/ansible/public-edge/wireguard-mikrotik`: `private_key` i
 public-edge's and `server_public_key` the router's (public-edge's public key follows from its
 private key, `wg pubkey`). nix-config's install places the private key on the host
 (`/var/lib/wireguard/wg-home.key`).
-The router's `public-edge` peer must carry the same `public_key`; public-edge's pair was rotated
-on 2026-11-20.
+The router's `public-edge` peer must carry public-edge's public key.
 
 Caddy (`services.caddy` with the layer4 module, nix-config `pkgs/caddy-l4`) answers
 `status-public-edge.greyrock.io` (Gatus) itself.
@@ -78,7 +76,7 @@ The RB5009 (`office-gw`, 10.1.99.1).
   else from it to the router hits that drop.
 - Forward: `public edge: public-edge to envoy-external` accepts new TCP to `10.1.25.41`
   ports 8080 and 8443. `public edge: public-edge doco-cd to NAS OpenBao` accepts new
-  TCP to `10.1.25.21` port 443 (the OpenBao Agent's logins; the comment predates NixOS). `public edge: public-edge to niks3 on envoy-internal` accepts
+  TCP to `10.1.25.21` port 443 (the OpenBao Agent's logins, despite the name). `public edge: public-edge to niks3 on envoy-internal` accepts
   new TCP to `10.1.25.42` port 443 (the Nix binary cache and Forgejo, for comin). `public edge: drop everything else` drops the rest from the
   tunnel.
 - No srcnat. Envoy's policy matches on `10.254.45.2`, so the source must arrive unchanged.
@@ -90,7 +88,7 @@ the handshake completes and every packet after it is dropped, and connections to
 edge hang with no response.
 
 `10.1.25.41` is a BGP-advertised /32 the router learns from Cilium; traffic to it leaves on
-VLAN 20 with no NAT.
+transit (VLAN 4090) toward `office-crs309` with no NAT.
 
 ## Cluster
 
@@ -278,8 +276,7 @@ kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines
 ### Adding a host
 
 A new VPS reports to LAPI as a machine (its agent) and pulls decisions as a bouncer (its
-firewall bouncer). #1226, which added resolver-01 and resolver-02 under their old names natter
-and blather, is a complete example. `<host>` is the host's inventory name (`resolver-01`); in
+firewall bouncer). resolver-01's entries in the files below are a complete example. `<host>` is the host's inventory name (`resolver-01`); in
 kv keys and secret keys its hyphens become underscores (`<host_>`, `resolver_01`).
 
 1. In OpenBao `kv/cluster/crowdsec`, add `bouncer_key_<host_>` and

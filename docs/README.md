@@ -18,7 +18,7 @@ The physical and logical network everything else sits on.
 - [Router baseline](network/router-baseline.md): `office-gw` (RB5009), VLANs and routing
 - [Switch baseline](network/switch-baseline.md): Ruckus ICX8200 and MikroTik CRS309
 - [Wi-Fi baseline](network/wifi-baseline.md): Ruckus Unleashed
-- [Network build generators](network/tools/README.md) and the [office L3 cutover](network/tools/l3/README.md)
+- [Network build generators](network/tools/README.md) and the [office L3 routing](network/tools/l3/README.md)
 - [DNS and DHCP](network/dns-dhcp.md): dns-01 and dns-02 (Technitium and Kea, NixOS)
 - [NetBox](network/netbox.md): the source of truth, and the syncs to Kea, Technitium and back from the devices
 

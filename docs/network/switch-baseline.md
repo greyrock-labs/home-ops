@@ -1,7 +1,7 @@
 # Switch baseline
 
-Reference for the 2026 network rebuild. Covers both switch families: six Ruckus ICX8200
-running FastIron 10.0, and three MikroTik CRS309 running RouterOS 7. Records the shared
+Covers both switch families: six Ruckus ICX8200 running FastIron 10.0, and three MikroTik
+CRS309 running RouterOS 7. Records the shared
 conventions, and the platform syntax that differs from the published documentation.
 
 Configs themselves are not stored here. This file
@@ -24,9 +24,9 @@ VLAN 4090; the RB5009 routes the rest (see [router-baseline.md](router-baseline.
 (`office-crs309.internal.greyrock.io`; `office-gw` routes it via 10.255.0.2), and has
 **no address on VLAN 99**. The loopback is also its BGP router ID. Loopbacks come from
 10.255.255.0/24, one /32 per device. A switch that
-routes must not sit in the management subnet: with 10.1.99.10/24 on `vlan99-mgmt` it
-delivered VLAN 10/20 traffic straight into VLAN 99 while the replies returned through
-`office-gw`, which dropped them as invalid. A management VRF does not fix it on this
+routes must not sit in the management subnet: with an address on `vlan99-mgmt` it would
+deliver VLAN 10/20 traffic straight into VLAN 99 while the replies return through
+`office-gw`, which drops them as invalid. A management VRF does not fix it on this
 hardware: the 98DX8208's L3 offload has one routing table and ignores the VRF, so frames for
 the VRF address are routed in hardware by the main table and loop through `office-gw` until
 the TTL expires. With no VLAN 99 address, traffic between VLAN 10/20 and VLAN 99 always
@@ -34,9 +34,9 @@ crosses the RB5009, in both directions. `vlan99-mgmt` stays, unaddressed, for ne
 bench work.
 
 Changing the switch's addressing can leave stale entries in the switch chip's L3 table that
-`/ip route` and `/ip arp` no longer show; the symptom is routed traffic to a few hosts
-silently disappearing. Turning `l3-hw-offloading` off and on did not clear them on
-2026-11-21; a reboot did.
+`/ip route` and `/ip arp` do not show; the symptom is routed traffic to a few hosts
+silently disappearing. Turning `l3-hw-offloading` off and on does not clear them; a reboot
+does.
 
 Each room has a CRS309 spine with a C08ZP and a C08PF leaf; the spines are chained Office →
 Game Room → Garage, so Garage traffic transits Game Room and Office. Rooms are joined by
@@ -45,11 +45,10 @@ Game Room → Garage, so Garage traffic transits Game Room and Office. Rooms are
 ## VLANs
 
 VLAN IDs, names and subnets are in NetBox. VLAN 1 carries no addresses. It stays untagged
-on the trunks only because RSTP runs on it. VLAN 2 (`UniFi-Mgmt`) carried the UniFi devices during the migration and was
-removed from every switch on 2026-11-20.
+on the trunks only because RSTP runs on it.
 
 `10.1.25.0/24` is the Cilium load-balancer pool. It is **not** a VLAN — those /32s are
-BGP-announced to the RB5009.
+BGP-announced to the RB5009 and `office-crs309`.
 
 ## Conventions
 
@@ -74,8 +73,8 @@ BGP-announced to the RB5009.
   rules. On the CRS309s it is set explicitly rather than by `time-zone-autodetect`, so a
   switch clock never depends on an external lookup service.
 - **NTP** points at `time1`-`time4` by IP (10.1.20.16-19) with `disable serve`, so switches
-  are clients only. Names worked, but every switch then looked them up constantly, which
-  cluttered the DNS query logs.
+  are clients only. Names also work, but every switch then looks them up constantly, which
+  clutters the DNS query logs.
 - **Jumbo frames on every switch.** Talos hosts run `mtu: 9000` on `bond0`
   (`kubernetes/talos/cluster.yaml.j2`). `jumbo` is global on FastIron and needs a reload.
 - **IGMP/MLD snooping on every VLAN.** Exactly one active querier per VLAN in the L2
@@ -93,11 +92,10 @@ BGP-announced to the RB5009.
   `stack-port ethernet 1/2/1` alone does not replace the pair, and `stack enable` refuses
   while a tagged port is still a stack port.
 - Unleashed and the CLI co-manage these switches; the majority of config is done by CLI.
-- **SSH public key** on every ICX: `todd.pub` from the laptop's TFTP root
-  (`/private/tftpboot`), loaded at the `#` prompt with
-  `copy tftp flash <laptop ip> todd.pub ssh-pub-key-file` and checked with
-  `show ip client-pub-key`. `ip ssh pub-key-file tftp` is gone on 10.0; only its
-  `remove` form is left.
+- **SSH public key** on every ICX: `todd.pub` from a TFTP server on the workstation, loaded at
+  the `#` prompt with `copy tftp flash <workstation ip> todd.pub ssh-pub-key-file` and checked
+  with `show ip client-pub-key`. On 10.0, `ip ssh pub-key-file` has only its `remove` form,
+  not `tftp`.
 
 
 ## Verifying a switch
@@ -117,7 +115,7 @@ To confirm the reload happened at all, `show version` shows
 
 The rest, once per switch. Note that `show span` and `show 802-1w` are separate commands
 for separate protocols - 802.1D and RSTP. Wanting "not configured" from one and a live
-instance from the other is the same statement twice: RSTP replaced 802.1D on VLAN 1.
+instance from the other is the same statement twice: VLAN 1 runs RSTP, not 802.1D.
 
 
 | Command                                     | Want to see                                                                          |
@@ -143,23 +141,21 @@ follows whichever AP currently holds master, normally `unleashed-master`.
 ## Unleashed config drift
 
 These switches are co-managed. Unleashed re-asserts parts of
-its own template, so some CLI settings revert across a reboot. Observed after reload in the
-earlier build, having been verified absent beforehand:
+its own template, so some CLI settings revert across a reboot:
 
 | Setting                 | Reverts to                  | Impact                                                                                                                   |
 | ----------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `global-stp`            | re-added                    | **None.** Verified inert: `show span` still reports "not configured" on every VLAN and RSTP keeps VLAN 1. Cosmetic only. |
 | `cli timeout 240`       | `cli timeout 0`             | Cosmetic - no idle timeout.                                                                                              |
-| `snmp-server community` | an extra community appended | Seen once in the earlier build. Leave both in place.                                                                     |
+| `snmp-server community` | an extra community appended | Rare. Leave both in place.                                                                                               |
 
 Decision: do not fight the template. `global-stp` does nothing here, so re-clear it if you
 care about a tidy config and otherwise ignore it. What matters is that none of the
-functional config - VLANs, trunks, RSTP, multicast, jumbo, static addressing, NTP - drifted.
+functional config - VLANs, trunks, RSTP, multicast, jumbo, static addressing, NTP - drifts.
 
 ## FastIron 10.0 gotchas
 
-Each of these cost a round trip on the first switch. The published docs describe the
-08.0.x/09.0.x behaviour and are wrong for 10.0.
+The published docs describe the 08.0.x/09.0.x behaviour and are wrong for 10.0.
 
 | Doing this                                         | Actual 10.0 behaviour                                                                                                                                                                                                                                                 |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -168,9 +164,9 @@ Each of these cost a round trip on the first switch. The published docs describe
 | Removing the per-VE binding first                  | Refused while the client is on globally. Disable globally, *then* `no ip dhcp-client ve default`, *then* set the static address.                                                                                                                                      |
 | `dual-mode` / `dual-mode 1`                        | Deprecated since 08.0.80. Unnecessary — a port tagged into other VLANs keeps its untagged VLAN 1 membership. Verify with `Tag=Yes, Pvid=1`.                                                                                                                           |
 | `no ip multicast disable-flooding`                 | Deprecated. Use `ip multicast flood-unregistered` and `ipv6 multicast flood-unregistered`. The IPv6 form of `disable-flooding` does not exist at all.                                                                                                                 |
-| A global command after a `vlan`/`interface` stanza | Silently ignored or misfiled into the sub-context. `no global-stp` landed nowhere; `no ip dhcp-client enable` was written into an interface. **Always `exit` to global config first.**                                                                                |
+| A global command after a `vlan`/`interface` stanza | Silently ignored or misfiled into the sub-context. `no global-stp` lands nowhere; `no ip dhcp-client enable` is written into an interface. **Always `exit` to global config first.**                                                                                |
 | `no global-stp` before VLAN 1 is on 802.1w         | Silently does not stick. Removal only takes once `spanning-tree 802-1w` is active on VLAN 1, so sequence it *after* the VLAN 1 stanza. Confirm with `show running-config | include global-stp` printing nothing.                                                      |
-| `ipv6 mld version 2`                               | Accepted without error but **silently unreliable** — it applied on two units and left a third on MLDv1. Use the canonical `ipv6 multicast version 2` instead, and verify with `show ipv6 multicast`: want `Version=2`, `dft V2` and `(SG)` caches, not `V1` / `(*G)`. |
+| `ipv6 mld version 2`                               | Accepted without error but **silently unreliable** — it can leave a unit on MLDv1. Use the canonical `ipv6 multicast version 2` instead, and verify with `show ipv6 multicast`: want `Version=2`, `dft V2` and `(SG)` caches, not `V1` / `(*G)`. |
 | `global-rstp`                                      | Does not exist. 802.1w is per-VLAN: `spanning-tree 802-1w`. Remove `global-stp`, and `no spanning-tree` on the VLAN before enabling 802.1w.                                                                                                                           |
 | `spanning-tree 802-1w priority 32768`              | Accepted but absent from running-config, because it equals the default. Confirm via the bridge ID in `show 802-1w` — a leading `8000` is 32768.                                                                                                                       |
 | `ip mtu 9198` on `ve 99` before the `jumbo` reload | Rejected: the range is 1280-1500 until jumbo is live. Set it after the reload. `ip mtu` also sets the IPv6 MTU.                                                                                                                                                       |
@@ -212,16 +208,15 @@ the active unit makes its config static. 10.0 has no `stack secure-setup`.
 ### Upgrading a factory C08PF
 
 Factory units ship on `10.0.00`. On that release the switch's own `scp` binary is broken
-(`wrong ELF class`), and the RouterOS TFTP server on `office-gw` never answered the
-switch's request, so the image comes from the macOS TFTP server on a laptop
-(`/private/tftpboot`). Set the block size first - a factory unit asks for 8192-byte blocks,
+(`wrong ELF class`), and `office-gw` serves no TFTP, so the image comes from a TFTP server
+on the workstation. Set the block size first - a factory unit asks for 8192-byte blocks,
 which fragment and stall the transfer at 0%:
 
 ```
 configure terminal
 ip tftp blocksize 1400
 exit
-copy tftp flash <laptop ip> ICX8200/Images/RDR10010g_cd6ufi.bin primary
+copy tftp flash <workstation ip> ICX8200/Images/RDR10010g_cd6ufi.bin primary
 show flash
 boot system flash primary
 ```
@@ -249,7 +244,7 @@ RouterOS expresses the same trunk profile differently: a `pvid` on each bridge p
   `10218` is the CRS3xx maximum and lines up with the 10200 the ICX switches report.
 - **Bridge priority is hex.** `0x1000` / `0x2000` / `0x3000` for 4096 / 8192 / 12288.
 - **Unregistered multicast floods by default** via the per-port `unknown-multicast-flood=yes`,
-  so IGMP snooping can stay enabled here without the Matter/HomeKit problem the ICX7150s had.
+  so IGMP snooping can stay enabled here without breaking Matter or HomeKit.
   RouterOS covers IGMP and MLD in the one feature.
 - **Align snooping versions.** The bridge defaults to `igmp-version=2` / `mld-version=1`
   while office-c08zp queries at IGMPv3 / MLDv2. Set `igmp-version=3 mld-version=2`.
@@ -290,16 +285,14 @@ On the 16MB units a ~17MB package cannot be staged at all, so a manual `.npk` up
 not possible there. CRS309 has no `/partitions` support either, so there is no fallback
 image and recovery is netinstall only.
 
-**All three failed an in-place 7.24 -> 7.24.4 upgrade**, including the 32MB unit with
-18.7MB free. Free space is therefore *not* the explanation - whatever the cause, it is
-common to the platform or that version pair, not the board revision. Do not assume the
-roomier board is safe to upgrade in place.
+**Do not upgrade in place, on either board.** A 7.24 -> 7.24.4 in-place upgrade fails on all
+three, including the 32MB unit with 18.7MB free, so free space is *not* the explanation: the
+cause is common to the platform or that version pair, not the board revision.
 
-**Use netinstall straight to the target version.** That is how all three were built. With the build blocks here, netinstall
-plus one paste restores a switch in a couple of minutes, which is both faster and more
-predictable than chasing an in-place upgrade that has failed three times out of three.
-Keep Netinstall and the target `.npk` staged beforehand, and put the switch on stable
-power - one of these logged `rebooted without proper shutdown, probably power outage`.
+**Use netinstall straight to the target version.** With the generated config
+([tools/](tools/README.md)), netinstall plus one import restores a switch in a couple of
+minutes. Keep Netinstall and the target `.npk` staged beforehand, and put the switch on
+stable power.
 
 
 ## Garage stack
@@ -450,10 +443,9 @@ Supported, but tighten it:
 
 ## CRS309 netinstall from the RB5009
 
-Goal: reflash a CRS309 from `office-gw` over VLAN 99 without unracking. This is how the
-three were built on 2026-11-19.
+Goal: reflash a CRS309 from `office-gw` over VLAN 99 without unracking.
 
-**The `netinstall` package on the RB5009 is disabled** (since the 2026-11-20 cleanup).
+**The `netinstall` package on the RB5009 is disabled.**
 Enable it first: `/system package enable netinstall`, then reboot the router.
 
 CRS309-1G-8S+ is 32-bit ARM (98DX8208, 800MHz dual core), so `arch=arm`. It has one copper

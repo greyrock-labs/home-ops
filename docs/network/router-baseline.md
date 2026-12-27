@@ -1,7 +1,6 @@
 # Router baseline
 
-`office-gw`, an RB5009UG+S+, the only gateway since the UniFi removal
-(cut over 2026-11-20). Every VLAN except 10 and 20 is routed here; `office-crs309` routes
+`office-gw`, an RB5009UG+S+, is the only gateway. Every VLAN except 10 and 20 is routed here; `office-crs309` routes
 those two in hardware (see [tools/l3/README.md](tools/l3/README.md)). Its management
 endpoint is `office-gw.internal.greyrock.io` (10.1.99.1). See
 [switch-baseline.md](switch-baseline.md) for the switch side and
@@ -66,8 +65,8 @@ a fresh delegation is the initial grant, not instability.
 
 The prefix is keyed to the client DUID, not the interface. RouterOS uses a type 3
 DUID-LL derived from `ether1`'s MAC, so it survives reboots and a config reset and the
-same /56 comes back. Replacing the router hardware is what changes it and renumbers
-everything downstream - the 2026-11-20 cutover from the UDM did exactly that.
+same /56 comes back. Replacing the router hardware changes it and renumbers everything
+downstream.
 
 ### Subnets
 
@@ -91,7 +90,7 @@ the DNS servers and NTP, guest cannot reach `LAN` or `RESTRICTED`). v6 forward i
 ending in `drop everything else not coming from LAN`.
 
 The consequence is that anything outside the `LAN` list gets v4 connectivity for free and
-no v6 connectivity at all. Guest needed three explicit v6 rules above that final drop to
+no v6 connectivity at all. Guest has three explicit v6 rules above that final drop to
 mirror its v4 policy - drop to `LAN`, drop to `RESTRICTED`, accept to `WAN`, in that
 order. Cameras and work need no equivalent: they have no v6 address and no RA, so the
 final drop covers them.
@@ -113,7 +112,7 @@ dns-02), and `upstream dns: resolver-01 to niks3 on envoy-internal` and `upstrea
 resolver-02 to niks3 on envoy-internal` (TCP 443 to 10.1.25.42 only, the Nix binary cache and Forgejo). Each
 peer allows only its VPS's tunnel address. `fluxer: drop new from wg-fluxer`
 likewise lets kerfuffle's scrape in and nothing fluxer starts, except `fluxer: fluxer doco-cd to
-NAS OpenBao` (its OpenBao Agent's logins; the comment predates NixOS) and `fluxer: fluxer to niks3 on envoy-internal` above it (TCP 443 to 10.1.25.21
+NAS OpenBao` (its OpenBao Agent's logins, despite the name) and `fluxer: fluxer to niks3 on envoy-internal` above it (TCP 443 to 10.1.25.21
 and to 10.1.25.42 only); `public edge: public-edge to niks3 on envoy-internal` does the same for
 public-edge; `wireguard fluxer` accepts UDP
 51833 only from 192.3.55.67.
@@ -193,10 +192,10 @@ VLAN 20 directly:
 | 4001 (work)   | `relay-vlan4001` on `vlan4001-work`, local-address 192.168.24.1                         |
 
 Every relay sends to 10.1.20.29,10.1.20.30. RouterOS creates a relay disabled and accepts no
-comment on one. `LOCALSVC` still lets cameras, guest and work reach the router on 67/udp for
+comment on one. `LOCALSVC` lets cameras, guest and work reach the router on 67/udp for
 their relays. The router has no DHCP servers.
 
-Kea copies the old router settings: 8h leases (guest 4h); pools from `.6` (`.100` on VLANs 20 and 99,
+Kea's settings: 8h leases (guest 4h); pools from `.6` (`.100` on VLANs 20 and 99,
 `.2` on guest and work); the two Technitium servers for DNS everywhere except work (guest lands in
 Advanced Blocking's `guest` group); the four time servers (10.1.20.16-.19) except on guest and
 work; the domain `internal.greyrock.io` except on VLAN 20, guest and work.
@@ -204,17 +203,16 @@ work; the domain `internal.greyrock.io` except on VLAN 20, guest and work.
 **VLAN 20 hands out no domain.** Talos takes it as a search domain and passes it to every
 pod, and `*.internal.greyrock.io` answers NOERROR with no records for names that do not
 exist (public resolvers included). glibc moves on to the next candidate, but musl (Alpine)
-stops at the first NOERROR, so with `ndots:5` an Alpine container's
-`dl-cdn.alpinelinux.org` became `dl-cdn.alpinelinux.org.internal.greyrock.io` and failed
-with "no address for host". This broke every image build's `apk add` after the 2026-11-20
-cutover until the domain was removed.
+stops at the first NOERROR. With a domain and `ndots:5`, an Alpine container's
+`dl-cdn.alpinelinux.org` becomes `dl-cdn.alpinelinux.org.internal.greyrock.io` and fails
+with "no address for host", which breaks every image build's `apk add`.
 
 Work hands out Cloudflare and Google (1.1.1.1, 8.8.8.8) so a work VPN client does not
 depend on anything at home.
 
 Reservations live only in NetBox: each is an IP address tagged `dhcp-reservation`, with the
 device name as its description and `MAC <mac>; DHCP server <dhcp-vlanNN>` in its comments.
-The `dhcp-vlanNN` name only picks the Kea subnet now. Reservations for hosts with static
+The `dhcp-vlanNN` name only picks the Kea subnet. Reservations for hosts with static
 addresses (Scrypted, Bambuddy, nas) only hold the address and name. kea-sync puts
 every change into Kea within seconds, and dns-sync puts the address's `dns_name` into
 Technitium's `internal.greyrock.io` (A and PTR). DHCP itself registers nothing; Technitium's Top Clients shows
@@ -239,9 +237,9 @@ from `boot.netboot.xyz`: Kea's `HTTPClient` class sends the boot file URL
 
 ## Containers
 
-None, and no USB storage. The `container` device mode is still enabled and VLAN 30
-(`vlan30-container`, in the `LAN` interface list) is still configured; acme.sh, the only
-container, was replaced by
+None, and no USB storage. The `container` device mode is enabled and VLAN 30
+(`vlan30-container`, in the `LAN` interface list) is configured, with nothing on it. The
+router's certificate comes from
 [router-cert-updater-mikrotik](../router-cert-updater-mikrotik/design.md).
 
 `/container envs` takes `key=`, and `/container mounts` takes `list=`, with

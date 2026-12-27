@@ -51,7 +51,7 @@ answer: a timeout, or any code other than NOERROR, NXDOMAIN or YXDOMAIN (so a na
 resolvers SERVFAIL also goes to Quad9 and Cloudflare). With both tunnels down the backups
 answer once the resolvers time out (`forwarderTimeout` 2000 ms × 3 retries), so the first
 lookup of an uncached name gets SERVFAIL after the 2 s client timeout and its retry answers.
-Checked 2026-12-07: with the resolvers up, the router saw no traffic from dns-01 to port 853.
+With the resolvers up, dns-01 sends nothing to port 853.
 
 The global forwarders above still apply to the `greyrock.io` Forwarder zone (`this-server`),
 which has no backups.

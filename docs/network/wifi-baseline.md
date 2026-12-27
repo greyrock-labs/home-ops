@@ -1,6 +1,6 @@
 # Wi-Fi baseline
 
-Ruckus Unleashed, nine APs (each one's firmware is in NetBox), replacing UniFi again (rebuilt 2026-11-20). An
+Ruckus Unleashed, nine APs (each one's firmware is in NetBox). An
 R750, `unleashed-master`, is the preferred and dedicated master and broadcasts no Wi-Fi; the
 other eight serve the clients. If it fails, another AP takes the role:
 `unleashed.internal.greyrock.io` (10.1.99.2) follows whichever AP currently holds it, and each AP also has its own A record under `internal.greyrock.io`. Wi-Fi clients never see that
@@ -27,8 +27,8 @@ Setting both to 0 disables AFC.
 
 ### Radios
 
-5 and 6 GHz channels are on Auto (decision 2026-11-20). 2.4 GHz is held on one channel
-(2026-11-22), set on the System Default AP group:
+5 and 6 GHz channels are on Auto. 2.4 GHz is held on one channel, set on the System Default
+AP group:
 
 | 2.4 GHz setting          | Value                                |
 | ------------------------ | ------------------------------------ |
@@ -39,9 +39,7 @@ Setting both to 0 disables AFC.
 | Radios serving 2.4 GHz   | all but the master                   |
 | Channelization           | 20 MHz                               |
 
-Only Grey Rock IoT is bound to 2.4 GHz. The previous build (October 2026) pinned every radio,
-set 5 GHz to 40 MHz and 6 GHz to 160 MHz, kept 2.4 GHz on only two APs, and restricted
-5 GHz to 36, 44, 52, 108, 132, 149 and 157 after radar hits on 60 and 100.
+Only Grey Rock IoT is bound to 2.4 GHz.
 
 #### Why 2.4 GHz is held on channel 6
 
@@ -51,30 +49,19 @@ lists them as connected, they pass no traffic (orange LED on a Kasa), and Matter
 unavailable until they reconnect or are power-cycled. Stranded clients retrying and probing
 also show up as "busy" airtime on nearby radios.
 
-With all eight 2.4 GHz radios on Auto (ChannelFly, channels 1/6/11, power Min, then 1/8),
-Nov 20–22 had hourly plug drops. The worst cases followed channel moves: ChannelFly's
-early-morning optimisation moved five APs between 04:17 and 05:17 on Nov 22, and plugs on
-the moved APs dropped at 05:35, 06:00 and 07:40. Radios also showed 2.4 GHz busy spells of
-20–78% that followed the AP across channels. On Nov 21 the Office radio's capacity fell
-from 848 to 47 and its plugs dropped off together.
+ChannelFly moves channels often, mostly in the early morning, and each move drops the plugs on
+that AP within the next few hours. So 2.4 GHz uses Background Scanning with channel 6 as the
+only allowed channel, on every AP but the master, at Min power. Held this way there are no channel changes, no
+plug drops and no AP above 7% busy; with ChannelFly the same radios show busy spells of 20–78%.
 
-Things tried along the way that did not fix it on their own: power Min to 1/8, background
-scan 60 s to 600 s, 2.4 GHz off on the Office AP, removing channel 11 (adjacent to Thread on
-channel 25), and 2.4 GHz on only Office and Garage at 1/2 power.
+These do not fix it on their own: a different TX power, a longer background scan interval,
+turning 2.4 GHz off on some APs, or removing channel 11 (adjacent to Thread on channel 25).
 
-The fix, applied at about 11:50 on Nov 22: auto-channel by Background Scanning instead of
-ChannelFly, then channel 6 as the only allowed 2.4 GHz channel, power back to Min and
-2.4 GHz back on for every AP. Through 09:15 on Nov 23 (21 hours) there were no plug drops, no channel
-changes (including the 04:00–06:00 window), and no AP above 7% busy. A live Matter read
-of all 76 nodes matched Home Assistant's cached state.
+Not the cause: AP hardware, the switches, directed multicast (threshold 1 = off), PoE and
+cabling, or Thread and other interference. A Razer wireless mouse in the game room raises that
+AP's busy figure while in use, without causing drops.
 
-Ruled out: hardware (the three R770s from serial batch `932439`, built week 3 of 2024, ran
-clean once channels were fixed); the switches (UniFi ran clean on them); directed multicast
-(threshold 1 = off); PoE and cabling; Thread or other interference as the main cause.
-Unrelated but found on the way: a Razer wireless mouse in the game room raised that AP's
-busy while in use, without causing drops.
-
-If 2.4 GHz misbehaves again, check for channel changes first, then use the per-AP
+If 2.4 GHz misbehaves, check for channel changes first, then use the per-AP
 `get airtime wifi0` reading (see [CLI](#cli)).
 
 After an AP reboot, its 2.4 GHz WLAN takes about five minutes to come back, and clients that
@@ -132,7 +119,7 @@ profile lists only hostnames that resolve:
 | US Cellular | `epdg.epc.mnc580.mcc311.pub.3gppnetwork.org`                                                                                                                         |
 | Others      | `epdg.epc.mnc006.mcc454…`, `epdg.epc.mnc001.mcc505…`, `epdg.epc.mnc002.mcc505…`, `epdg.epc.mnc720.mcc302…` (all `.pub.3gppnetwork.org`)                              |
 
-There is no Sprint profile; its network is gone and its names do not resolve. The IP
+There is no Sprint profile; its names do not resolve. The IP
 column is left blank: the ePDG names rotate between addresses, so a fixed IP is stale
 part of the time.
 
