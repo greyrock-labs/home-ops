@@ -254,7 +254,7 @@ parts to restore.
 A small OpenBao on dns-01 that does one thing: hold the transit key `nas-unseal`, with which the
 NAS OpenBao unseals itself (`seal "transit"`,
 [scripts/openbao/README.md](../../scripts/openbao/README.md#design)). The unlocker unseals itself
-with OpenBao's built-in `static` seal from a key file on dns-01, so after a power cut it comes up
+with OpenBao's built-in `static` seal from a key encrypted to dns-01's TPM, so after a power cut it comes up
 on its own and the NAS unseals through it, with nothing outside the house involved.
 
 - **Service:** nixpkgs' `services.openbao` (unit `openbao`; nix-config
@@ -265,10 +265,12 @@ on its own and the NAS unseals through it, with nothing outside the house involv
   A second listener on `10.1.20.23:9201` serves only `/v1/sys/metrics` (unauthenticated, plain
   HTTP), admitted only from the cluster nodes; the API listener refuses metrics. Raft, one node,
   binds cluster ports 8201 and 9202, which stay closed.
-- **Files:** `static.key`, `tls.crt` and `tls.key` in `/var/lib/openbao-unseal/` (root, 0400),
-  handed to the service with systemd's `LoadCredential`, from documents in the owner's 1Password
-  vault `OpenBao`, which no service account reads. dns-01's install (nix-config)
-  places them; a changed file needs `systemctl restart openbao`, which reads them only at start.
+- **Files:** in `/var/lib/openbao-unseal/` (root only), the static key and the TLS key only as
+  `.cred` files encrypted to dns-01's TPM, which systemd decrypts for the service, and `tls.crt`.
+  The disk alone therefore does not open the unlocker. Their originals are documents in the owner's
+  1Password vault `OpenBao`, which no service account reads. Making the files, replacing the static
+  key and what to do after a TPM or mainboard change: [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md#openbao-unlocker-keys).
+  A changed file needs `systemctl restart openbao`, which reads them only at start.
 - **TLS:** a private CA (20 years) signs the certificate (10 years; SANs
   `dns-01.internal.greyrock.io` and `10.1.20.23`). The NAS OpenBao pins that CA. Making and
   re-issuing them, and every break-glass item: [scripts/openbao/README.md](../../scripts/openbao/README.md).

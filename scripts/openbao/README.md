@@ -30,14 +30,14 @@ repository or a log.
   dataset, behind the NAS's Caddy at `bao.greyrock.io`. It is the source of truth: values are
   created and changed there.
 - **One unlocker on dns-01** (NixOS `services.openbao`, from nix-config): a small OpenBao running only
-  the transit engine, unsealed by the built-in `static` seal from a key file on its disk. The
+  the transit engine, unsealed by the built-in `static` seal from a key encrypted to dns-01's TPM. The
   NAS OpenBao uses `seal "transit"` with its key `nas-unseal` at `https://10.1.20.23:8200`, an
   address so unsealing needs no DNS. A running NAS OpenBao needs the unlocker only to unseal;
   if dns-01 is down at its start it exits and systemd restarts it until dns-01 returns. A lost
   unlocker is rebuilt on any host from the `nas-unseal` break-glass backup.
 - **The unseal path has no extra dependencies:** the unlocker serves TLS itself (dns-01's firewall
   admits 8200/tcp only from the NAS), from a private CA that the NAS seal
-  config pins. After a power cut the unlocker unseals from its key file, then the NAS through it,
+  config pins. After a power cut the unlocker unseals with its TPM-encrypted key, then the NAS through it,
   without the internet. The unlocker reads nothing from the NAS OpenBao.
 
 ### Layout in OpenBao
@@ -135,9 +135,9 @@ Documents in the `OpenBao` vault:
 | --- | --- | --- |
 | `Unseal CA - key` | `unseal-ca.key` | the CA's private key, never on a host |
 | `Unseal CA - certificate` | `unseal-ca.crt` | the CA the NAS OpenBao pins (`tls_ca_cert`) |
-| `Unlocker dns-01 - static key` | `static.key` | the unlocker's static seal key; placed in dns-01's `/var/lib/openbao-unseal/` |
-| `Unlocker dns-01 - TLS certificate` | `tls.crt` | the unlocker's certificate; placed beside it |
-| `Unlocker dns-01 - TLS key` | `tls.key` | its private key; placed beside it |
+| `Unlocker dns-01 - static key` | `static.key` | the unlocker's static seal key; on dns-01 only encrypted to its TPM ([nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md#openbao-unlocker-keys)) |
+| `Unlocker dns-01 - TLS certificate` | `tls.crt` | the unlocker's certificate; placed in dns-01's `/var/lib/openbao-unseal/` |
+| `Unlocker dns-01 - TLS key` | `tls.key` | its private key; on dns-01 only encrypted to its TPM |
 | `Unlocker dns-01 - init` | `init.json` | the unlocker's recovery key and root token |
 | `Unlocker dns-01 - nas-unseal backup` | `nas-unseal.backup` | the transit backup that rebuilds a lost unlocker |
 | `Unlocker dns-01 - seal token` | `seal-token.json` | the NAS seal's token; placed in the NAS's `/var/lib/openbao-seal/` at its install |
@@ -184,14 +184,15 @@ openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
 chmod 600 "$host-unseal.key"
 op document edit "Unlocker $host - TLS certificate" "$host-unseal.crt" --vault OpenBao
 op document edit "Unlocker $host - TLS key" "$host-unseal.key" --vault OpenBao
-for f in crt key; do
-  ssh "$host.internal.greyrock.io" sudo tee "/var/lib/openbao-unseal/tls.$f" >/dev/null <"$host-unseal.$f"
-done
+ssh "$host.internal.greyrock.io" sudo tee /var/lib/openbao-unseal/tls.crt >/dev/null <"$host-unseal.crt"
+# The key reaches the host's disk only encrypted to its TPM.
+ssh "$host.internal.greyrock.io" sudo systemd-creds encrypt --with-key=tpm2 --tpm2-pcrs= --name=tls.key \
+  - /var/lib/openbao-unseal/tls.key.cred <"$host-unseal.key"
 ssh "$host.internal.greyrock.io" sudo systemctl restart openbao
 cd "$repo" && rm -rf "$dir"
 ```
 
-`unlocker-keys.sh cert` runs the same `openssl` pipeline. `tee` keeps the files' owner and mode
+`unlocker-keys.sh cert` runs the same `openssl` pipeline. `tee` keeps the certificate's owner and mode
 (root, 0400); the unlocker reads them only at start, hence the restart.
 
 ## Initialising the unlocker
