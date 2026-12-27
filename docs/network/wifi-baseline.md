@@ -25,12 +25,6 @@ UI's tooltip), and according to a
 [Ruckus forum reply](https://community.ruckuswireless.com/t5/Unleashed/Dedicated-Master-removal/m-p/53426)
 turning it off takes a factory reset of that AP.
 
-A preferred master cannot be set in dedicated mode, and none is needed. Before turning dedicated
-mode on, make sure the preferred master is empty: a value set earlier stays in the configuration, out
-of sight, and can no longer be cleared. If it names another AP, that AP keeps taking the master role
-from the R750, and only a factory reset of the master, which also resets every AP connected to it,
-clears it.
-
 ### How an AP joins
 
 A new or reset AP needs no setup of its own:
