@@ -39,7 +39,7 @@ a('add comment="internet only" name=WORK')
 a('add comment="dhcp only" include=RESTRICTED,GUEST,WORK name=LOCALSVC')
 # DHCP is Kea on dns-01/dns-02 (10.1.20.29/.30); the router relays the VLANs it routes.
 a("/ip dhcp-relay")
-for k, iface, local in [("vlan50", "vlan50-iot", "10.1.50.1"), ("vlan60", "vlan60-cameras", "10.1.60.1"),
+for k, iface, local in [("vlan1", "bridge", "10.1.1.1"), ("vlan50", "vlan50-iot", "10.1.50.1"), ("vlan60", "vlan60-cameras", "10.1.60.1"),
                         ("vlan99", "vlan99-mgmt", "10.1.99.1"), ("vlan4000", "vlan4000-guest", "192.168.23.1"),
                         ("vlan4001", "vlan4001-work", "192.168.24.1")]:
     a(f"add dhcp-server=10.1.20.29,10.1.20.30 disabled=no interface={iface} local-address={local} name=relay-{k}")
@@ -76,6 +76,7 @@ for i in ("vlan10-internal", "vlan20-servers", "vlan30-container", "vlan50-iot",
 a("add interface=vlan60-cameras list=RESTRICTED")
 a("add interface=vlan4000-guest list=GUEST")
 a("add interface=vlan4001-work list=WORK")
+a('add comment="vlan 1 dhcp relay" interface=bridge list=LOCALSVC')
 a("/ip neighbor discovery-settings")
 a("set discover-interface-list=LAN")
 a("/ip address")
@@ -83,6 +84,7 @@ for addr, iface in [("10.1.10.1/24", "vlan10-internal"), ("10.1.20.1/24", "vlan2
                     ("10.1.50.1/24", "vlan50-iot"), ("10.1.60.1/24", "vlan60-cameras"), ("10.1.99.1/24", "vlan99-mgmt"),
                     ("192.168.23.1/24", "vlan4000-guest"), ("192.168.24.1/24", "vlan4001-work")]:
     a(f"add address={addr} interface={iface}")
+a('add address=10.1.1.1/24 comment="vlan 1: device setup" interface=bridge')
 a('add address=10.254.45.1/24 comment="public edge: public-edge" interface=wg-public-edge')
 a("/ip cloud")
 a("set ddns-enabled=yes")
@@ -93,6 +95,8 @@ a("set allow-remote-requests=no mdns-repeat-ifaces=vlan10-internal,vlan20-server
 a("/ip firewall address-list")
 a("add address=10.1.20.23 comment=dns-01 list=dns")
 a("add address=10.1.20.25 comment=dns-02 list=dns")
+a("add address=10.1.99.15 comment=unleashed-master list=unleashed")
+a('add address=10.1.99.16 comment="unleashed second master (reserved)" list=unleashed')
 a("/ip firewall filter")
 F = [
     'chain=input comment="accept established,related,untracked" connection-state=established,related,untracked action=accept',
@@ -109,6 +113,8 @@ F = [
     'chain=forward comment="dns to dns servers udp" dst-address-list=dns dst-port=53 protocol=udp action=accept',
     'chain=forward comment="dns to dns servers tcp" dst-address-list=dns dst-port=53 protocol=tcp action=accept',
     'chain=forward comment=ntp dst-address=10.1.20.16/30 dst-port=123 protocol=udp action=accept',
+    'chain=forward comment="vlan 1: aps to unleashed" connection-state=new dst-address-list=unleashed in-interface=bridge action=accept',
+    'chain=forward comment="vlan 1: setup only, no forwarding" connection-state=new in-interface=bridge action=drop',
     'chain=forward comment="cameras: no forwarding out of vlan 60" connection-state=new in-interface-list=RESTRICTED log=yes log-prefix=cam-block action=drop',
     'chain=forward comment="guest: reject encrypted dns 853 tcp" dst-port=853 in-interface-list=GUEST out-interface-list=WAN protocol=tcp action=reject reject-with=icmp-network-unreachable',
     'chain=forward comment="guest: reject encrypted dns 853 udp" dst-port=853 in-interface-list=GUEST out-interface-list=WAN protocol=udp action=reject reject-with=icmp-network-unreachable',

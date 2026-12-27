@@ -1,10 +1,11 @@
 # Wi-Fi baseline
 
 Ruckus Unleashed, nine APs (each one's firmware is in NetBox). An
-R750, `unleashed-master`, is the preferred and dedicated master and broadcasts no Wi-Fi; the
-other eight serve the clients. If it fails, another AP takes the role:
-`unleashed.internal.greyrock.io` (10.1.99.2) follows whichever AP currently holds it, and each AP also has its own A record under `internal.greyrock.io`. Wi-Fi clients never see that
-record: Unleashed intercepts their lookups of `unleashed.internal.greyrock.io` and answers
+R750, `unleashed-master`, is the dedicated master and broadcasts no Wi-Fi; the
+other eight serve the clients. In dedicated mode no other AP can become master: while the R750 is
+down, the APs wait for it and reconnect when it returns.
+`unleashed.internal.greyrock.io` (10.1.99.2) is the management interface on the master, and each AP also has its own A record under `internal.greyrock.io`. Wi-Fi clients never see the
+management record: Unleashed intercepts their lookups of `unleashed.internal.greyrock.io` and answers
 with the master AP's own address.
 
 Configs are not stored here. This documents the decisions
@@ -12,15 +13,42 @@ and the settings that deviate from defaults.
 
 ## APs
 
-All nine are on VLAN 99 with static addresses (mask /24, gateway 10.1.99.1, DNS the
-DNS servers 10.1.20.23 and 10.1.20.25). Their switch ports carry VLAN 99 untagged and 10, 4000
-and 4001 tagged; see [switch-baseline.md](switch-baseline.md). Names, models, addresses,
+All nine are managed on VLAN 99, tagged. The R750 has a static address, 10.1.99.15 (mask /24,
+gateway 10.1.99.1, DNS 10.1.20.23 and 10.1.20.25), with Access VLAN 99. The other eight use DHCP
+with a reservation each, so a reset AP comes back on its own address; their IP setting in Unleashed
+stays on DHCP. 10.1.99.16 is kept for a second dedicated master. The switch ports carry VLAN 1
+untagged and 10, 99, 4000 and 4001 tagged; see [switch-baseline.md](switch-baseline.md). Names, models, addresses,
 MACs and switch ports are in [NetBox](https://netbox.greyrock.io) (role Access Point).
 
 Dedicated master is only offered while the master is a high-end model (the R750 and R770, by the
 UI's tooltip), and according to a
 [Ruckus forum reply](https://community.ruckuswireless.com/t5/Unleashed/Dedicated-Master-removal/m-p/53426)
 turning it off takes a factory reset of that AP.
+
+**Never set a preferred master.** Turning on dedicated mode hides that setting but keeps its value,
+and it can then be neither changed nor cleared. If it names another AP, that AP keeps taking the
+master role away from the R750. Only a factory reset of the master clears it, and that also resets
+every AP connected to it.
+
+### How an AP joins
+
+A new or reset AP needs no setup of its own:
+
+1. It boots untagged on VLAN 1 and gets a 10.1.1.x address from Kea, with option 43 naming the two
+   master addresses ([dns-dhcp.md](dns-dhcp.md#kea-dhcp)).
+2. It joins the R750. The router lets VLAN 1 reach only those two addresses, DNS and NTP
+   ([router-baseline.md](router-baseline.md#vlan-1)).
+3. The R750 moves it to tagged VLAN 99 (AP management VLAN 99 in the AP policy), it restarts, and it
+   gets its reserved address.
+
+That takes about four minutes. Add the reservation first; without one the AP lands in the VLAN 99
+pool. Then set its name and GPS in Unleashed. To see whether an AP is a member, open
+`https://<ip>/`: a member redirects to `/client.cgi?sysInfo`, the master to `/admin/login.jsp` and
+an AP that has not been set up to `/admin/wizard.jsp`.
+
+An R770 can crash and restart by itself a few minutes after joining. The master then logs the
+reboot reason `kernel panic` with `mlme_restart_req_timeout`, a fault in the Wi-Fi driver during a
+channel change.
 
 AFC (6 GHz standard power) uses Minimum Floor 0 and Maximum Floor 1: ground floor is 0.
 Setting both to 0 disables AFC.
@@ -32,8 +60,9 @@ AP group:
 
 | 2.4 GHz setting          | Value                                |
 | ------------------------ | ------------------------------------ |
-| Allowed channels         | 6 only (Channel stays Auto)          |
-| Auto-channel method      | Background Scanning (not ChannelFly) |
+| Channel                  | 6, fixed                             |
+| Allowed channels         | 6 only                               |
+| Automatic channel        | off (no ChannelFly)                  |
 | Background scan interval | 600 s (5 GHz 60 s, 6 GHz 20 s)       |
 | TX power                 | Min                                  |
 | Radios serving 2.4 GHz   | all but the master                   |
@@ -50,7 +79,7 @@ unavailable until they reconnect or are power-cycled. Stranded clients retrying 
 also show up as "busy" airtime on nearby radios.
 
 ChannelFly moves channels often, mostly in the early morning, and each move drops the plugs on
-that AP within the next few hours. So 2.4 GHz uses Background Scanning with channel 6 as the
+that AP within the next few hours. So 2.4 GHz is fixed on channel 6, the
 only allowed channel, on every AP but the master, at Min power. Held this way there are no channel changes, no
 plug drops and no AP above 7% busy; with ChannelFly the same radios show busy spells of 20–78%.
 
@@ -105,6 +134,16 @@ Each AP also answers SSH on its own address with the same login and drops into t
 | `get boarddata`     | serial (first four digits are week and year of manufacture), board |
 
 `tools/unleashed_airtime.sh` reads channel and airtime from every AP at once.
+
+## Email
+
+Unleashed sends its alerts itself, as `admin@greyrock.io` through Cloudflare Email Sending:
+`smtp.mx.cloudflare.net`, port 465, TLS on, STARTTLS off, username `api_token`, and the token as
+the password.
+
+| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| --- | --- | --- | --- |
+| `grey-rock-ruckus-unleashed` | Cloudflare | not in OpenBao; entered in Unleashed's email server settings | Unleashed, for sending alerts |
 
 ## Wi-Fi Calling profiles
 

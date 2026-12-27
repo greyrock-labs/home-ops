@@ -58,7 +58,11 @@ instead of silence.
 times, DNS, NTP, domain, netboot) and the HA setup, but no reservations,
 so no MAC addresses are in a repository. Its `MSFT` client class matches Windows clients (vendor
 class `MSFT 5.0`) and sends Microsoft's vendor option 43, sub-option 1 = 2, which turns off
-NetBIOS over TCP/IP on adapters left at "Default". Reservations live only in NetBox: the IP
+NetBIOS over TCP/IP on adapters left at "Default". Its `RUCKUS` class matches Ruckus APs (vendor
+class starting `Ruckus`; an AP sends `Ruckus CPE`) and sends option 43, sub-option 3 =
+`10.1.99.15,10.1.99.16`, the addresses where an AP looks for its Unleashed master. VLAN 1
+(10.1.1.0/24, pool `.100`-`.150`, 10-minute leases) serves only APs that are joining
+([wifi-baseline.md](wifi-baseline.md#how-an-ap-joins)). Reservations live only in NetBox: the IP
 addresses tagged `dhcp-reservation`, whose comments hold `MAC <mac>; DHCP server <dhcp-vlanNN>`;
 the server name picks the subnet through each subnet's `router-dhcp-server` user context. On
 VLAN 20 the pool starts at `.100`: everything below is for reservations and static service

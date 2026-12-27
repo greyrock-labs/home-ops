@@ -2,14 +2,14 @@
 """Generate an ICX8200 (FastIron 10.0) CLI config.
 
 usage: gen_icx.py <switch> <out.txt>
-Trunks: VLAN 1 untagged (RSTP only), 10/20/50/60/99/4000/4001 tagged.
-AP ports: VLAN 99 untagged, 10/4000/4001 tagged. See docs/network/switch-baseline.md.
+Trunks: VLAN 1 untagged, 10/20/50/60/99/4000/4001 tagged.
+AP ports: VLAN 1 untagged (first boot), 10/99/4000/4001 tagged. See docs/network/switch-baseline.md.
 """
 import sys
 
 name, out = sys.argv[1:3]
 
-AP_TAGGED = [10, 4000, 4001]
+AP_TAGGED = [10, 99, 4000, 4001]
 S = {
     "garage-c08zp": {
         "ip": "10.1.99.31", "querier": False,
@@ -74,9 +74,7 @@ def members(v):
     tagged = [up]
     untagged = []
     for p in c["ap"]:
-        if v == 99:
-            untagged.append(p)
-        elif v in AP_TAGGED:
+        if v in AP_TAGGED:
             tagged.append(p)
     for p, u in c["access"].items():
         if u == v:

@@ -27,7 +27,19 @@ is the tunnel to fluxer, for Prometheus's scrapes of its exporters, its OpenBao 
 the NAS's OpenBao and its connections to envoy-internal (niks3 and Forgejo); see
 [Fluxer](../fluxer.md). None of the four is in an interface list.
 
-VLAN 1 carries no addresses; it is only the native VLAN that RSTP runs on.
+### VLAN 1
+
+VLAN 1 is the untagged VLAN on the trunks (RSTP runs on it) and on the AP ports, where a new or
+reset AP gets its first address. The router has 10.1.1.1/24 on `bridge` itself, and `relay-vlan1`
+sends its DHCP to Kea. `bridge` is in no list but `LOCALSVC`.
+
+It is for joining Unleashed only. `vlan 1: aps to unleashed` accepts new connections to the
+`unleashed` address list (10.1.99.15, the master, and 10.1.99.16, reserved for a second one), and
+`vlan 1: setup only, no forwarding` right below it drops every other new connection. Both sit below
+the DNS and NTP accepts, so those work too. Connections into VLAN 1 are not blocked, so a new AP's
+own web page can be opened from the LAN.
+
+### Routes
 
 A static route sends 10.255.255.10/32, `office-crs309`'s management loopback, via 10.255.0.2.
 
@@ -38,12 +50,12 @@ Traffic from VLANs 10 and 20 arrives on transit, so it keeps its `LAN` policy. `
 `GUEST` and `vlan4001-work` is `WORK`, all deliberately outside `LAN` - the v4 input chain
 and both v6 chains end in a drop for anything not from `LAN`.
 
-`LOCALSVC` covers cameras, guest and work so they can still reach the router's DHCP relays
-despite being outside `LAN`. It does this with `include=RESTRICTED,GUEST,WORK` rather
-than direct members - the lists are pulled in dynamically.
+`LOCALSVC` covers cameras, guest, work and VLAN 1 so they can still reach the router's DHCP relays
+despite being outside `LAN`. Cameras, guest and work come in through
+`include=RESTRICTED,GUEST,WORK`, pulled in dynamically; VLAN 1 (`bridge`) is a direct member.
 
-**`/interface list member print` shows nothing for a list built from includes.** An empty
-member listing is not an empty list; check `/interface list print` for the `INCLUDE`
+**`/interface list member print` does not show what a list gets from includes.** For `LOCALSVC` it
+shows only `bridge`; check `/interface list print` for the `INCLUDE`
 column before concluding anything is missing.
 
 ## IPv6

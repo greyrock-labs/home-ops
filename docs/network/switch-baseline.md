@@ -44,8 +44,8 @@ Game Room → Garage, so Garage traffic transits Game Room and Office. Rooms are
 
 ## VLANs
 
-VLAN IDs, names and subnets are in NetBox. VLAN 1 carries no addresses. It stays untagged
-on the trunks only because RSTP runs on it.
+VLAN IDs, names and subnets are in NetBox. VLAN 1 is untagged on the trunks, where RSTP
+runs on it, and on the AP ports, where a new or reset AP gets its first address (10.1.1.0/24).
 
 `10.1.25.0/24` is the Cilium load-balancer pool. It is **not** a VLAN — those /32s are
 BGP-announced to the RB5009 and `office-crs309`.
@@ -53,10 +53,12 @@ BGP-announced to the RB5009 and `office-crs309`.
 ## Conventions
 
 - **Trunks** carry VLAN 1 untagged and 10/20/50/60/99/4000/4001 tagged.
-- **AP ports** carry VLAN 99 untagged (AP management) and 10/4000/4001 tagged. Power the
+- **AP ports** carry VLAN 1 untagged (a new AP's first boot; see
+  [wifi-baseline.md](wifi-baseline.md#how-an-ap-joins)) and 10/99/4000/4001 tagged, with 99 for AP
+  management. On FastIron, `no untagged` in VLAN 99 puts the port back in VLAN 1 by itself. Power the
   port off before swapping an AP and back on afterwards (`no inline power` / `inline power`).
-- **Port VLAN lists are written native-first.** `99,10,4000,4001` means untagged 99,
-  tagged 10/4000/4001.
+- **Port VLAN lists are written native-first.** `1,10,99,4000,4001` means untagged 1,
+  tagged 10/99/4000/4001.
 - **Hostnames** are `<room>-<model>`: `<room>-c08zp`, `<room>-c08pf` and `<room>-crs309`. Rooms are `office`, `gameroom`, `garage`; the router is `office-gw`. Uplink ports are named `uplink-<room>-crs309`.
 - **Management** is static on VLAN 99 (`ve 99` on FastIron, `vlan99-mgmt` on RouterOS),
   gateway 10.1.99.1, DNS the two Technitium servers 10.1.20.23 and 10.1.20.25, domain
@@ -135,13 +137,13 @@ non-zero; one CRC error is enough. `clear statistics ethernet <port>` turns it g
 
 The APs live on VLAN 99 in the same room blocks as the switches; see
 [wifi-baseline.md](wifi-baseline.md) for addresses and settings. 10.1.99.2
-(`unleashed.internal.greyrock.io`) is the Unleashed management address, not a device: it
-follows whichever AP currently holds master, normally `unleashed-master`.
+(`unleashed.internal.greyrock.io`) is the Unleashed management address on the
+dedicated master, `unleashed-master`, not a device of its own.
 
 ## Unleashed config drift
 
-These switches are co-managed. Unleashed re-asserts parts of
-its own template, so some CLI settings revert across a reboot:
+These switches are co-managed. When a switch is added, Unleashed logs in over SSH as `super`, adds
+its `snmp-server community` line and saves the config itself. It re-asserts parts of its own template, so some CLI settings revert across a reboot:
 
 | Setting                 | Reverts to                  | Impact                                                                                                                   |
 | ----------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
