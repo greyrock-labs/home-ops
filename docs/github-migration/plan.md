@@ -6,7 +6,7 @@ Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 
 **Why:** the Forgejo runners are not worth keeping, and Claude Code's cloud sessions need repositories on GitHub.
 
-**Status:** stage 1 done (2026-12-28). **Next step:** stage 2.
+**Status:** stages 1 and 2 done (2026-12-28). **Next step:** stage 3.
 
 ## How this work runs
 
@@ -98,7 +98,9 @@ Each stage below runs these steps for its repository and adds its own.
 - **M5. Configure GitHub. Owner:**
   - merging: squash only, auto-merge allowed, head branches deleted after merge;
   - Actions: the automatic token is read-only by default, and approval is required for all outside contributors;
-  - give the agent's team write access, and install the Kritika and Renovate apps on the repository.
+  - give the agent's team write access, and install the Renovate app on the repository;
+  - turn the repository on in Kritika (`https://kritika.greyrock.io`, account `github/greyrock-labs`, Repositories). Its App
+    is already installed on all of them. On GitHub the bot is called with `@greyrock-kritika review`.
 
   Read the approval setting back:
   `gh api repos/greyrock-labs/<repo>/actions/permissions/fork-pr-contributor-approval` must say
@@ -159,18 +161,32 @@ Done 2026-12-28.
 
 ## Stage 2: Kritika on both forges
 
+Done 2026-12-28. A review on GitHub is first seen in stage 3, when the first repository is turned on.
+
 In `home-ops`, through Forgejo.
 
 Kritika's configuration takes GitHub Apps and Forgejo connections side by side. `home-ops` needs its reviews on Forgejo
 until stage 8, so if the two don't work together here, stop and rework this stage.
 
-- [ ] **Owner:** create the App `greyrock-kritika`, with webhook URL `https://kritika.greyrock.io/hooks/github`, and store
+- [x] **Owner:** create the App `greyrock-kritika`, with webhook URL `https://kritika.greyrock.io/hooks/github`, and store
   its client ID, private key and webhook secret.
-- [ ] Add `config.apps.github` for the account `greyrock-labs`, and move the HTTPRoute from `envoy-internal` to
+  - The stored key signs in as the App, with the guide's permissions (Contents: write, so it can resolve its own threads) and
+    events. It is installed on **all repositories**, so M5 has no Kritika install. A repository is reviewed only
+    once it is turned on in Kritika, and none of the GitHub ones is yet.
+- [x] Add `config.apps.github` for the account `greyrock-labs`, and move the HTTPRoute from `envoy-internal` to
   `envoy-external`. Allow Forgejo's pod to reach `kritika.greyrock.io` through `envoy-external`
   (`dev/forgejo/app/ciliumnetworkpolicy-egress.yaml`, which today names only `auth.greyrock.io` there).
-- [ ] Test from outside the house: the page loads, sign-in works, and the data endpoints answer 401 without it.
-- [ ] Test that a Forgejo pull request still gets its review, and that `@lab-assistant review` still starts one.
+  - #2070. At startup Kritika registered the repositories of `github/greyrock-labs` and kept serving `home`, the Forgejo
+    connection. For four minutes after the merge the cluster's DNS cache still gave Forgejo the old address.
+- [x] Test from outside the house: the page loads, sign-in works, and the data endpoints answer 401 without it.
+  - From the VPS `fluxer`: the page loads, the data endpoints and unsigned webhooks answer 401, and the metrics are not
+    there. The owner signed in through Pocket ID, where nobody can sign up.
+- [x] Test that a Forgejo pull request still gets its review, and that `@lab-assistant review` still starts one.
+  - Both on #2071. One review in between failed because OpenAI's content filter refused the prompt; asking again worked.
+- [x] Test that GitHub's webhooks arrive (added).
+  - A push delivery, sent again by the owner, was answered 202 and handled on the `github` connection. For the first minutes
+    after the merge GitHub failed to connect, most likely because it had looked the name up before it was public. Publish a
+    name before anything on GitHub points at it.
 
 ## Stage 3: the trial, `renovate-config` and `esphome-config`
 
@@ -310,7 +326,7 @@ Each has a check in the stage named. None of them has been tried.
 
 | Assumption | Checked in |
 | --- | --- |
-| Kritika can serve GitHub and Forgejo at the same time | Stage 2 |
+| Kritika reviews a GitHub pull request; its App connection and webhooks work beside Forgejo's | Stage 3 |
 | Cloud sessions can act as `greyrock-agent-smith` | Stage 3 |
 | Memories need to be copied; two addresses of `home-ops` were seen to have separate ones | Stage 3, M9 |
 | ARC works with the persistent Docker directory and the custom sidecar | Stage 6 |
