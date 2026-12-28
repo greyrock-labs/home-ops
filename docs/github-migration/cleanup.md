@@ -1,16 +1,18 @@
 # Cleanup after the move to GitHub
 
-What the [move from Forgejo to GitHub](plan.md) leaves behind. Until the owner says the move is settled, **nothing here is
-deleted, revoked or soft-deleted**: Forgejo is the way back. The push mirrors' deploy keys are the exception: they go
-with the mirror, in step M4.
+What the [move from Forgejo to GitHub](plan.md) leaves behind. The owner said on 2026-12-28 that the move is settled. **Each
+item is deleted, revoked or soft-deleted only with the owner's go**, after saying exactly what goes. The push mirrors' deploy
+keys were the exception: they went with the mirror, in step M4.
 
 Add a leftover here in the same pull request that creates it. Before removing anything, check again that nothing reads
 it. Tick a box when it is gone and everything that used it is healthy.
 
 ## Before anything is removed
 
-- [ ] The owner has said the move is settled.
-- [ ] The owner has decided what happens to Hermes.
+- [x] The owner has said the move is settled.
+  - On 2026-12-28. Each removal still gets the owner's go, one item at a time.
+- [x] The owner has decided what happens to Hermes.
+  - It goes as a whole.
 - [ ] A last backup of Forgejo exists, database and volume, and a restore of it has been tested. It holds the pull
   request and issue history, which is nowhere else.
 - [ ] The owner has decided how long that backup is kept. Removing the app must not remove it by accident, because the
@@ -34,7 +36,8 @@ These look like leftovers and are not.
 - [ ] `flux-system/konflate`: the release, its route and its MCP endpoint.
 - [ ] Kritika: the `forgejo` connection, its secret and the egress rule to `envoy-internal`.
 - [ ] niks3: the `forgejo` OIDC provider.
-- [ ] Hermes: the Forgejo secret, its mount and its network rule, unless Hermes goes as a whole.
+- [ ] Hermes as a whole: `ai/hermes` with its volume and backups, its Pocket ID client, its Agent Gateway client, the network rules that name it
+  (Agent Gateway, SearXNG), its OpenBao role and its docs.
 - [ ] The old `forgejo-pocket-id-provision` ExternalSecret (`auth/pocket-id-operator/instance/`), unused since stage 7.
 - [ ] `fjo` in `.mise.toml`.
 - [ ] Monitoring, dashboards and alerts that name any of these.
@@ -48,7 +51,7 @@ Revoke each credential where it was issued, then soft-delete the path.
 - [ ] `kv/cluster/cloudflare-email`: Forgejo's mail token, and nothing else reads it. Fluxer has its own.
 - [ ] `kv/cluster/forgejo-kritika`
 - [ ] `kv/cluster/forgejo-konflate` and `kv/cluster/konflate`
-- [ ] `kv/cluster/forgejo-hermes`
+- [ ] `kv/cluster/forgejo-hermes`, and with Hermes `kv/cluster/hermes`, `kv/cluster/github-hermes` and `kv/cluster-push/agent-gateway-hermes`
 - [ ] `kv/cluster/forgejo-renovate`, `kv/cluster/github-renovate` and `kv/cluster/renovate`
 - [ ] `kv/cluster/forgejo-kubernetes-runner`
 - [ ] `kv/cluster/forgejo-pocket-id-provision-flux`: unused since stage 7. Its deploy key is on Forgejo's `pocket-id-provision`.
@@ -64,7 +67,7 @@ Revoke each credential where it was issued, then soft-delete the path.
   stage 4.
 - [ ] The release bot's token (`RELEASE_BOT_TOKEN`), unused since stage 4, and the Claude Desktop update token
   (`CLAUDE_DESKTOP_UPDATE_TOKEN`), which no workflow in `nix-config` reads since its #227.
-- [ ] The Pocket ID groups `forgejo-admins` and `forgejo-users`, in `pocket-id-provision`.
+- [ ] The Pocket ID groups `forgejo-admins`, `forgejo-users` and `hermes-admins`, in `pocket-id-provision`.
 
 The Forgejo accounts themselves (`tank`, `agent-smith`, `keymaker`, and the Renovate, Kritika and konflate bots), the
 Actions secrets and the build cache images go with Forgejo.
