@@ -39,6 +39,10 @@ Agents log in with their own credential and policy `agent`, never with the owner
   repository). Its token is in `kv/workstation/github-agent-smith` (`token`), issued as
   `claude-code-local` and valid until 2027-12-28; only the wrappers `tgit` and `tgh` use it.
 
+  Cloud sessions use a separate GitHub CLI login of the same account, without expiry. It is stored in
+  the owner's Claude account, sent there by `/web-setup`, and revoked on GitHub in the agent's account
+  under Settings > Applications > Authorized OAuth Apps, entry GitHub CLI.
+
   Its login key for the hosts is `ssh_private_key` in `kv/workstation/forgejo-tank`, the
   only key there. The path keeps the name of the agent's old Forgejo account.
   Home Assistant's SSH add-on accepts it too, for the user `hassio`.
