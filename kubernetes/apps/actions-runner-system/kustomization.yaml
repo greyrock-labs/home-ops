@@ -1,0 +1,19 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: actions-runner-system
+components:
+  - ../../components/flux-alerts
+  - ../../components/namespace
+patches:
+  # The runner's Docker sidecar is privileged, which enforced baseline refuses.
+  - target:
+      kind: Namespace
+    patch: |
+      - op: add
+        path: /metadata/labels
+        value:
+          pss.policy.greyrock.io/baseline: audit
+resources:
+  - ./actions-runner-controller/ks.yaml

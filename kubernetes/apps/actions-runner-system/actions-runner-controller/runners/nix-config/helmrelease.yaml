@@ -1,0 +1,104 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nix-config-runner
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: nix-config-runner
+  interval: 30m
+  values:
+    # containerMode stays unset: ARC's own Docker mode has no room for the cgroup setup, the lock and the volume below.
+    controllerServiceAccount:
+      name: actions-runner-controller
+      namespace: actions-runner-system
+    githubConfigSecret: nix-config-runner-secret
+    githubConfigUrl: https://github.com/greyrock-labs/nix-config
+    maxRunners: 1
+    minRunners: 0
+    template:
+      metadata:
+        labels:
+          egress.policy.home.arpa/block-all: "true"
+          runner: nix-config-runner
+      spec:
+        automountServiceAccountToken: false
+        initContainers:
+          - name: dind
+            image: docker:29-dind
+            securityContext:
+              privileged: true
+            restartPolicy: Always
+            # Put dockerd's containers under this container's own cgroup, so the
+            # limits below bound the build. By default they land in a host-root
+            # `docker` cgroup beside the pod and escape every pod limit.
+            command:
+              - sh
+              - -c
+            args:
+              - |
+                set -e
+                cg=$(cut -d: -f3 /proc/self/cgroup)
+                own=/sys/fs/cgroup$cg
+                mkdir -p "$own/dind"
+                for pid in $(cat "$own/cgroup.procs"); do echo "$pid" > "$own/dind/cgroup.procs" 2>/dev/null || true; done
+                echo "+memory +cpu" > "$own/cgroup.subtree_control"
+                # /var/lib/docker is one persistent volume: a second runner waits
+                # here until the first exits, instead of sharing it with a second dockerd.
+                exec 9>/var/lib/docker/.nix-job.lock
+                flock 9
+                # Only the socket, for the runner image's docker group (123); no TCP port.
+                exec dockerd-entrypoint.sh dockerd --host=unix:///var/run/docker.sock --group=123 --cgroup-parent="$cg"
+            resources:
+              requests:
+                cpu: "4"
+                memory: 8Gi
+              limits:
+                cpu: "12"
+                memory: 40Gi
+            volumeMounts:
+              - name: docker-storage
+                mountPath: /var/lib/docker
+              - name: docker-socket
+                mountPath: /var/run
+            startupProbe:
+              exec:
+                command:
+                  - docker
+                  - info
+              initialDelaySeconds: 5
+              periodSeconds: 1
+              # Lets the sidecar wait on the lock above for up to 10 minutes.
+              failureThreshold: 600
+        containers:
+          - name: runner
+            image: ghcr.io/actions/actions-runner:2.339.1
+            command:
+              - /home/runner/run.sh
+            env:
+              - name: DOCKER_HOST
+                value: unix:///var/run/docker.sock
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                memory: 4Gi
+            volumeMounts:
+              - name: docker-socket
+                mountPath: /var/run
+        nodeSelector:
+          greyrock.io/workload: ci
+        tolerations:
+          - effect: NoSchedule
+            key: greyrock.io/workload
+            operator: Equal
+            value: ci
+        volumes:
+          - name: docker-storage
+            persistentVolumeClaim:
+              claimName: nix-config-runner-docker
+          - name: docker-socket
+            emptyDir: {}

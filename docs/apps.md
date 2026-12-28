@@ -60,8 +60,8 @@ read from it). Objects live in the `niks3-cache` bucket of Garage on `nas` (`s3.
 `https://niks3.greyrock.io`, which needs no client credentials. Narinfos are signed with the key at
 `kv/cluster/niks3-signing-key` (public key `nix-cache-1:m/5YtOVRteRxabEaud00zjL6Te1XC3NoQI1Gl0Ke1iI=`); pushing
 the server's own API token is at `kv/cluster/niks3-api-token`. CI jobs in `greyrock-labs/nix-config` push with a
-short-lived Forgejo Actions OIDC token (issuer `https://git.greyrock.io/api/actions`, scope `write` only), so no
-stored credential is involved. Its CloudNativePG database tracks which objects belong to
+short-lived Actions OIDC token, from Forgejo (issuer `https://git.greyrock.io/api/actions`) or GitHub (issuer
+`https://token.actions.githubusercontent.com`), with scope `write` only, so no stored credential is involved. Its CloudNativePG database tracks which objects belong to
 which store path for garbage collection (daily at 03:00, objects older than 30 days). At its start niks3 also installs a lifecycle rule on the bucket that aborts
 incomplete NAR uploads after 2 days, for uploads its database no longer knows; its key owns the bucket for that. If S3 refuses the key, niks3 exits
 at its start. The first deployment needs
@@ -71,6 +71,9 @@ The Forgejo Actions runner lives in its own namespace, `forgejo-runner`
 ([README](../kubernetes/apps/forgejo-runner/README.md)).
 Its job pods and Kritika's review runners run on the CI worker node `k8s-02`
 ([platform](platform.md#node-and-operating-system)).
+
+The GitHub Actions runner for `nix-config` is in `actions-runner-system`
+([README](../kubernetes/apps/actions-runner-system/README.md)). Its jobs run on `k8s-02` too.
 
 ## downloads
 

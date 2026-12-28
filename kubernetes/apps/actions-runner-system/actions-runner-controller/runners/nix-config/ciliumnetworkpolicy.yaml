@@ -1,0 +1,38 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nix-config-runner
+spec:
+  endpointSelector:
+    matchLabels:
+      runner: nix-config-runner
+  enableDefaultDeny:
+    ingress: true
+  egress:
+    - # niks3 binary cache, reached by its in-cluster Service (niks3.greyrock.io is behind the internal gateway)
+      toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: niks3
+            k8s:io.kubernetes.pod.namespace: dev
+      toPorts:
+        - ports:
+            - protocol: TCP
+              port: "5751"
+    - # NAS S3: niks3 hands jobs presigned URLs on s3.greyrock.io to upload cache objects
+      toCIDR:
+        - 10.1.25.21/32
+      toPorts:
+        - ports:
+            - protocol: TCP
+              port: "443"
+    - # Internet egress, GitHub included
+      toCIDRSet:
+        - cidrGroupRef: internet
+      toPorts:
+        - ports:
+            - protocol: TCP
+              port: "80"
+            - protocol: TCP
+              port: "443"

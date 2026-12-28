@@ -23,6 +23,16 @@ spec:
           issuer: https://git.greyrock.io/api/actions
           scopes:
             - write
+        github:
+          audience: https://niks3.greyrock.io
+          bound_claims:
+            repository:
+              - greyrock-labs/nix-config
+            repository_owner:
+              - greyrock-labs
+          issuer: https://token.actions.githubusercontent.com
+          scopes:
+            - write
     cacheURL: https://niks3.greyrock.io
     database:
       existingSecret: niks3-postgres-app
