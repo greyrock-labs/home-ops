@@ -133,7 +133,7 @@ F = [
     'chain=forward comment="upstream dns: resolver-01 doco-cd to NAS OpenBao" connection-state=new dst-address=10.1.25.21 dst-port=443 in-interface=wg-resolver-01 protocol=tcp action=accept',
     'chain=forward comment="upstream dns: resolver-02 doco-cd to NAS OpenBao" connection-state=new dst-address=10.1.25.21 dst-port=443 in-interface=wg-resolver-02 protocol=tcp action=accept',
     'chain=forward comment="public edge: public-edge doco-cd to NAS OpenBao" connection-state=new dst-address=10.1.25.21 dst-port=443 in-interface=wg-public-edge protocol=tcp action=accept',
-    # The Nix binary cache and Forgejo (niks3 and git.greyrock.io on envoy-internal) for the NixOS VPSs, one rule per tunnel.
+    # The Nix binary cache (niks3 on envoy-internal) for the NixOS VPSs, one rule per tunnel.
     'chain=forward comment="upstream dns: resolver-01 to niks3 on envoy-internal" connection-state=new dst-address=10.1.25.42 dst-port=443 in-interface=wg-resolver-01 protocol=tcp action=accept',
     'chain=forward comment="upstream dns: resolver-02 to niks3 on envoy-internal" connection-state=new dst-address=10.1.25.42 dst-port=443 in-interface=wg-resolver-02 protocol=tcp action=accept',
     'chain=forward comment="public edge: public-edge to niks3 on envoy-internal" connection-state=new dst-address=10.1.25.42 dst-port=443 in-interface=wg-public-edge protocol=tcp action=accept',

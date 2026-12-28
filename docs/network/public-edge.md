@@ -114,12 +114,6 @@ what keeps other hosts from sending forged PROXY headers.
 to the CrowdSec bouncer over ext_authz; see [CrowdSec](#crowdsec). `envoy-internal` has no
 such policy.
 
-Forgejo is not public: its HTTPRoute and its TCPRoute (listener `ssh`, port 22) attach to
-`envoy-internal`. It runs `SSH_SERVER_USE_PROXY_PROTOCOL: true`, and the
-`forgejo-ssh-proxy` BackendTrafficPolicy sends PROXY v2 to the pod.
-`forgejo-ingress` allows port 2222 only from `envoy-internal` pods, and port 3000 from
-anywhere.
-
 ## cadshosting.com
 
 cadshosting.com is a second public domain on the same edge, kept unlinked from greyrock.io.

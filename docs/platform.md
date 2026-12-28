@@ -105,7 +105,7 @@ Envoy Gateway (`network/envoy-gateway/`) runs two Gateways:
 
 | Gateway          | Address      | Serves                                                         |
 | ---------------- | ------------ | -------------------------------------------------------------- |
-| `envoy-internal` | `10.1.25.42` | LAN-only routes, and Forgejo's SSH on port 22. The Guest network gets 403 on everything except the Wi-Fi voucher portal. |
+| `envoy-internal` | `10.1.25.42` | LAN-only routes. The Guest network gets 403 on everything except the Wi-Fi voucher portal. |
 | `envoy-external` | `10.1.25.41` | Public routes, reached through `public-edge` ([Public edge](network/public-edge.md)). Checked by the CrowdSec bouncer; public sites stay up if the bouncer is down. `*.cadshosting.com` attaches to its own ListenerSet. |
 
 The shared `ClientTrafficPolicy` raises the HTTP/2 upload windows to 2 MiB per stream and 8 MiB per connection. With Envoy
@@ -195,7 +195,7 @@ the same store.
 ## Databases
 
 CloudNativePG (`database/cloudnative-pg/`) runs one PostgreSQL cluster per app that needs one:
-Forgejo, kritika, NetBox, Unimus and Miniflux at the time of writing. Apps include the
+kritika, NetBox, Unimus and Miniflux at the time of writing. Apps include the
 `kubernetes/components/cnpg/pgNN` component for their PostgreSQL major (`pg18` today; `pg19`
 is ready but unused), which brings the cluster, its object store, a nightly base backup and a
 pod monitor. The PostgreSQL and extension images come from the `ClusterImageCatalog` in
@@ -239,7 +239,7 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   `kv/cluster/github-pocket-id-provision-flux` (`private_key`). A push to it reaches Flux through the Receiver `pocket-id-provision` (token
   `kv/cluster/pocket-id-provision-webhook`, `token`), served on `flux-webhook.greyrock.io` like
   the home-ops one; each client sits beside its app, and the OpenBao client in
-  `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux, Nextcloud, Grafana, NetBox, Miru, Silo, Forgejo, Kritika, and Zot and garage-ui (both on the NAS) sign in through it, with their credentials pushed to `kv/cluster-push/pocket-id-zot` and `kv/cluster-push/pocket-id-garage-ui`.
+  `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux, Nextcloud, Grafana, NetBox, Miru, Silo, Kritika, and Zot and garage-ui (both on the NAS) sign in through it, with their credentials pushed to `kv/cluster-push/pocket-id-zot` and `kv/cluster-push/pocket-id-garage-ui`.
   It sends mail, including login codes, through Cloudflare Email Sending with its own token
   (`kv/cluster/pocket-id-smtp`, `credential`). Non-admin
   users must verify their email address before they can use it.

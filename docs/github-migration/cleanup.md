@@ -13,10 +13,8 @@ it. Tick a box when it is gone and everything that used it is healthy.
   - On 2026-12-28. Each removal still gets the owner's go, one item at a time.
 - [x] The owner has decided what happens to Hermes.
   - It goes as a whole.
-- [ ] A last backup of Forgejo exists, database and volume, and a restore of it has been tested. It holds the pull
-  request and issue history, which is nowhere else.
-- [ ] The owner has decided how long that backup is kept. Removing the app must not remove it by accident, because the
-  backup component's snapshots are tied to the app.
+- [x] The owner has decided what happens to Forgejo's last backup.
+  - No backup, on 2026-12-28: its pull request and issue history goes with it. Every branch's last commit and every release is on GitHub.
 
 ## Keep
 
@@ -31,7 +29,8 @@ These look like leftovers and are not.
 
 - [ ] `dev/forgejo`: the release, its PostgreSQL cluster, Valkey, volume, routes (including Git over SSH on port 22 of
   `envoy-internal`), network policies and Pocket ID client.
-- [ ] `forgejo-runner`: the namespace, the runner's cache volume and the 120Gi `forgejo-runner-nix-docker` claim.
+- [x] `forgejo-runner`: the namespace, the runner's cache volume and the 120Gi `forgejo-runner-nix-docker` claim.
+  - #18. Both volumes and the namespace are gone, and everything else is healthy.
 - [x] `renovate`: the Renovate operator, its job and its webhook.
   - #13. The namespace and the operator's five CRDs were deleted by hand. Everything else is healthy.
 - [x] `flux-system/konflate`: the release, its route and its MCP endpoint.
@@ -65,7 +64,8 @@ decision), so their paths don't wait for that.
   - Soft-deleted on 2026-12-28. The owner revoked the GitHub token; the Forgejo one goes with Forgejo.
 - [x] `kv/cluster/forgejo-renovate`, `kv/cluster/github-renovate` and `kv/cluster/renovate`
   - Soft-deleted on 2026-12-28, after the owner deleted the GitHub token `renovate-bot`.
-- [ ] `kv/cluster/forgejo-kubernetes-runner`
+- [x] `kv/cluster/forgejo-kubernetes-runner`
+  - Soft-deleted on 2026-12-28. Its registration goes with Forgejo.
 - [x] `kv/cluster/forgejo-pocket-id-provision-flux`: unused since stage 7. Its deploy key is on Forgejo's `pocket-id-provision`.
   - Soft-deleted on 2026-12-28. The owner lets the deploy key go with Forgejo.
 - [ ] `kv/shared/forgejo-nix-config-package-hashes` and `kv/shared/forgejo-nix-config-dns-records`: unused since stage 6. The
