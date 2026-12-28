@@ -14,8 +14,7 @@ spec:
       secret.reloader.stakater.com/auto: "true"
     config:
       webUrl: https://kritika.greyrock.io
-      # The GitHub App greyrock-kritika. The name is its webhook path, /hooks/github,
-      # and must differ from the Forgejo connection's.
+      # The GitHub App greyrock-kritika. The name is its webhook path, /hooks/github.
       apps:
         github:
           accounts:
@@ -43,21 +42,6 @@ spec:
             - groups
           rolesClaim: groups
           roleMappingExpr: "'kritika-admins' in roles ? 'admin' : ('kritika-users' in roles ? 'member' : '')"
-      forgejo:
-        home:
-          host: git.greyrock.io
-          # The accounts this connection serves, not the bot that owns the
-          # integration: kritika lists and polls repositories per account.
-          accounts:
-            - greyrock-labs
-          audience: u:3:97fa4d03-04e2-4dc4-b2e0-4191e78c040e
-          privateKey:
-            env: KRITIKA_FORGEJO_PRIVATE_KEY
-          # A second integration scoped to read:repository alone, so runner
-          # pods never hold a writable token.
-          runnerAudience: u:3:4f89790b-4c5a-406b-b6d6-ea024321a668
-          webhookSecret:
-            env: KRITIKA_FORGEJO_WEBHOOK_SECRET
       embedding:
         model: agentgateway/qwen/qwen3-embedding-8b
         dims: 1024
@@ -73,7 +57,7 @@ spec:
       review:
         model: agentgateway/gpt/gpt-6-luna
       # Every PR is reviewed and scored, but only Renovate's fails Kritika / Review
-      # below 5; branch protection holds it, and Forgejo automerges the ones that
+      # below 5; the ruleset on main holds it, and Renovate automerges the ones that
       # pass (docs/operations.md). Other PRs show their score and pass.
       confidence:
         model: agentgateway/gpt/gpt-6-luna
@@ -89,8 +73,6 @@ spec:
       egress:
         allow:
           - "*"
-          # git.greyrock.io resolves to the envoy-internal gateway in-cluster.
-          - 10.1.25.42
         deny:
           - 10.244.0.0/16
     env:
