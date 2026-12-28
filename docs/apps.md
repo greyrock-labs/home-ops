@@ -58,9 +58,9 @@ read from it). Objects live in the `niks3-cache` bucket of Garage on `nas` (`s3.
 `https://niks3.greyrock.io`, which needs no client credentials. Narinfos are signed with the key at
 `kv/cluster/niks3-signing-key` (public key `nix-cache-1:m/5YtOVRteRxabEaud00zjL6Te1XC3NoQI1Gl0Ke1iI=`); pushing
 the server's own API token is at `kv/cluster/niks3-api-token`. CI jobs in `greyrock-labs/nix-config` push with a
-short-lived Actions OIDC token, from Forgejo (issuer `https://git.greyrock.io/api/actions`) or GitHub (issuer
+short-lived GitHub Actions OIDC token (issuer
 `https://token.actions.githubusercontent.com`), with scope `write` only, so no stored credential is involved. Its CloudNativePG database tracks which objects belong to
-which store path for garbage collection (daily at 03:00, objects older than 30 days). At its start niks3 also installs a lifecycle rule on the bucket that aborts
+which store path for garbage collection (daily at 03:00, objects older than 30 days; only a failed run's pod is kept). At its start niks3 also installs a lifecycle rule on the bucket that aborts
 incomplete NAR uploads after 2 days, for uploads its database no longer knows; its key owns the bucket for that. If S3 refuses the key, niks3 exits
 at its start. The first deployment needs
 the database seeded once (`just k8s seed-cnpg dev niks3`) before the Kustomization is merged.
