@@ -21,7 +21,7 @@ it. Tick a box when it is gone and everything that used it is healthy.
 These look like leftovers and are not.
 
 - `ssh_private_key` in `kv/workstation/forgejo-tank`: the agent's login key on every host. Don't delete the path.
-- `kv/cluster/nix-config-webhook` and Flux's GitHub webhook token: both already serve GitHub.
+- `kv/cluster/nix-config-webhook`, `kv/cluster/pocket-id-provision-webhook` and Flux's GitHub webhook token: all serve GitHub.
 - The VPS firewall rules to `envoy-internal`: niks3 still needs them.
 - The labels and taint on `k8s-02`: ARC, Kritika's runners and other CI work use them.
 
@@ -35,7 +35,7 @@ These look like leftovers and are not.
 - [ ] Kritika: the `forgejo` connection, its secret and the egress rule to `envoy-internal`.
 - [ ] niks3: the `forgejo` OIDC provider.
 - [ ] Hermes: the Forgejo secret, its mount and its network rule, unless Hermes goes as a whole.
-- [ ] The old `forgejo-pocket-id-provision` ExternalSecret.
+- [ ] The old `forgejo-pocket-id-provision` ExternalSecret (`auth/pocket-id-operator/instance/`), unused since stage 7.
 - [ ] Monitoring, dashboards and alerts that name any of these.
 - [ ] The DNS name `git.greyrock.io`.
 
@@ -50,7 +50,7 @@ Revoke each credential where it was issued, then soft-delete the path.
 - [ ] `kv/cluster/forgejo-hermes`
 - [ ] `kv/cluster/forgejo-renovate`, `kv/cluster/github-renovate` and `kv/cluster/renovate`
 - [ ] `kv/cluster/forgejo-kubernetes-runner`
-- [ ] `kv/cluster/forgejo-pocket-id-provision-flux`
+- [ ] `kv/cluster/forgejo-pocket-id-provision-flux`: unused since stage 7. Its deploy key is on Forgejo's `pocket-id-provision`.
 - [ ] `kv/shared/forgejo-nix-config-package-hashes` and `kv/shared/forgejo-nix-config-dns-records`: unused since stage 6. The
   commit App replaced them.
 - [ ] `kv/workstation/forgejo-tank`: only `password`, `token` and `signing_private_key`. See [Keep](#keep).

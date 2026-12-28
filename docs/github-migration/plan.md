@@ -6,8 +6,8 @@ Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 
 **Why:** the Forgejo runners are not worth keeping, and Claude Code's cloud sessions need repositories on GitHub.
 
-**Status:** stages 1 to 6 done (2026-12-28), except for checking stage 4's next real release and Renovate's first update.
-**Next step:** stage 7. Still to count, in a session in the local `nix-config` checkout: its 33 memories (M9).
+**Status:** stages 1 to 7 done (2026-12-28), except for checking stage 4's next real release and Renovate's first update.
+**Next step:** stage 8.
 
 ## How this work runs
 
@@ -83,7 +83,7 @@ where it is stored, who uses it.
 
 The agent token is named `claude-code-local` and expires 2027-12-28; the organization allows at most 365 days. GitHub's
 documentation lists no checks permission for this kind of token. It reads check results on public repositories without one
-(tested); on the private `pocket-id-provision` that is untested.
+(tested). On the private `pocket-id-provision` it can't (403), while commit statuses can be read; there are no checks there.
 
 App names are unique across GitHub, so each gets a `greyrock-` prefix. The two CI Apps exist because a pull request
 opened, or a commit pushed, with a workflow's automatic token does not start CI by itself.
@@ -107,7 +107,8 @@ Each stage below runs these steps for its repository and adds its own.
   - give the agent's team write access;
   - add the repository to the Renovate app, after M8: without required checks nothing holds an update back;
   - turn the repository on in Kritika (`https://kritika.greyrock.io`, account `github/greyrock-labs`, Repositories). Its App
-    is already installed on all of them. On GitHub the bot is called with `@greyrock-kritika review`. Turn it on before the
+    is installed on selected repositories since stage 7: the five that are not `pocket-id-provision`. A new repository has to be
+    added there first. On GitHub the bot is called with `@greyrock-kritika review`. Turn it on before the
     first pull request opens: it skips one opened earlier, comments included, until that is closed and reopened.
 
   Only the owner's login can read the approval setting back (the agent's token gets 403). It must say
@@ -333,7 +334,8 @@ The trial passes when all of these have been seen on `esphome-config`:
   - A push to `main` of a pull request's own head commit is **accepted** once its checks have passed, and GitHub marks the pull
     request as merged. #1 went in that way, by a push meant to be refused. Its checks had passed and it was one commit, so
     the result is what a squash would have given. Test a refusal with a commit that has no pull request.
-  - M9: a cloud session reported all 33 saved: 24 unchanged, 9 rewritten or shortened. The local count after M6 is not checked yet.
+  - M9: a cloud session reported all 33 saved: 24 unchanged, 9 rewritten or shortened. A session in the local
+    checkout after M6 still counted 33.
 - [x] In M7: `flake-check.yaml` runs on `nix-config-runner` with `id-token: write` and keeps its one-at-a-time group;
   `ci-flake.sh` watches the new workflow path; the package-changes comment uses GitHub's API. The other jobs use hosted runners.
   - It is a job of `ci.yaml`. The group has `queue: max`: by default GitHub keeps one waiting run and cancels the others.
@@ -371,18 +373,29 @@ It passes when all of these have been seen:
 
 This repository decides who is in the admin groups, so a mistake here can lock people out.
 
-- [ ] **Owner, before it is created on GitHub:** decide whether the Kritika App may reach it. The App is installed on all
+- [x] **Owner, before it is created on GitHub:** decide whether the Kritika App may reach it. The App is installed on all
   repositories, so its write access would cover this one too, even with reviews off. The alternative is **Only select
   repositories** on the App's installation, which then needs a click for each new repository.
-- [ ] Create it on GitHub as **private**, before anything is pushed, and check that it is not publicly visible.
-- [ ] **Owner:** add the read-only deploy key and store it.
-- [ ] Run M1 to M10, without Kritika or Renovate, and without M8: a private repository can't have enforced rules on the
+  - It may not. The App is now installed on five selected repositories; its own list of them does not hold this one.
+- [x] Create it on GitHub as **private**, before anything is pushed, and check that it is not publicly visible.
+  - GitHub answers 404 without a login, for the page, the API and the download, also after the push.
+- [x] **Owner:** add the read-only deploy key and store it.
+  - `flux-pocket-id-provision`. The agent made and stored the key, and the owner added its public half.
+- [x] Run M1 to M10, without Kritika or Renovate, and without M8: a private repository can't have enforced rules on the
   Free plan. Until stage 9 nothing enforces the owner's approval, as on Forgejo today, so the agent asks for it on every
   pull request.
-- [ ] In `home-ops`, point the `pocket-id-provision` GitRepository (`auth/pocket-id-operator/instance/`) at GitHub, with
+  - Nothing was open, there were no memories or issues to carry over, and it never had a push mirror. `main` is the same
+    commit on both. Its first pull request added a README and `AGENTS.md`, which has the rule to ask the owner before every merge.
+  - The setting for outside contributors' workflows was not made: it is for public repositories, and this one has no workflows.
+  - The owner deleted Forgejo's webhook and added one on GitHub with the same token, so the token still has one sender.
+    Going back needs that webhook on Forgejo again.
+- [x] In `home-ops`, point the `pocket-id-provision` GitRepository (`auth/pocket-id-operator/instance/`) at GitHub, with
   the new key and GitHub's host keys. Compare the commit before and after: it must be the same, so that Flux prunes no
   user or group.
-- [ ] Sign in to one app as an admin and as a normal user.
+  - #2082. The same commit before and after, and every user and group kept its ID. The next merge on GitHub reached Flux
+    through the webhook in 6 seconds.
+- [x] Sign in to one app as an admin and as a normal user.
+  - The owner's report: still an admin in Grafana, and a normal user's sign-in works.
 
 ## Stage 8: `home-ops`
 
@@ -408,7 +421,8 @@ Flux already reads `home-ops` from GitHub, and its webhook is already there, so 
 
 - [ ] Use GitHub for everything. Forgejo, its runner, the Renovate operator and konflate keep running, unused.
 - [ ] **Owner:** say when the move is settled.
-- [ ] **Owner:** move the organization to the Team plan. Then run M8 on `pocket-id-provision`, with 1 required approval.
+- [ ] **Owner:** move the organization to the Team plan. Then run M8 on `pocket-id-provision`, with 1 required approval,
+  and change its `AGENTS.md`, which says that GitHub does not enforce the approval.
 - [ ] **Owner:** decide what happens to Hermes, which still signs in to Forgejo.
 - [ ] Work through the [cleanup list](cleanup.md).
 
