@@ -119,9 +119,12 @@ On every machine:
   - Removed from `todds-workstation` and `todds-desktop`, keyring entries included.
 - [x] Any checkout that still points at `git.greyrock.io`.
   - None on either desktop.
-- [ ] The Forgejo sections of the global Claude settings.
-- [ ] The private memory exports from step M3 (those of `nix-config`, `unleashed-voucher-manager` and `home-ops` are on the workstation), once the imported ones are confirmed.
-- [ ] Claude's memories stored under the Forgejo addresses.
+- [x] The Forgejo sections of the global Claude settings.
+  - Rewritten for GitHub alone, the same file on both desktops.
+- [x] The private memory exports from step M3 (those of `nix-config`, `unleashed-voucher-manager` and `home-ops` are on the workstation), once the imported ones are confirmed.
+  - Deleted on 2026-12-28. The local checkout of `home-ops` still has all 137 memories.
+- [x] Claude's memories stored under the Forgejo addresses.
+  - Nothing deleted: the local checkouts kept their folders after the move and still use them.
 
 ## Last
 
@@ -129,7 +132,9 @@ On every machine:
 
 ## Added during the move
 
-- [ ] The Forgejo deploy key `homeassistant` on `esphome-config`, and its private key on Home Assistant. The ESPHome
+- [x] The Forgejo deploy key `homeassistant` on `esphome-config`, and its private key on Home Assistant. The ESPHome
   checkout there reads the public GitHub repository without a key since stage 3.
-- [ ] Auto mode's description of the repositories in the owner's Claude settings (`autoMode` in
+  - The owner deleted the key pair on 2026-12-28. The checkout still reads `main` from GitHub.
+- [x] Auto mode's description of the repositories in the owner's Claude settings (`autoMode` in
   `~/.claude/settings.json`), which calls Forgejo the only push remote.
+  - The owner applied the GitHub text on both desktops.

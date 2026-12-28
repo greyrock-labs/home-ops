@@ -41,6 +41,7 @@ Agents log in with their own credential and policy `agent`, never with the owner
 
   Its login key for the hosts is `ssh_private_key` in `kv/workstation/forgejo-tank`, the
   only key there. The path keeps the name of the agent's old Forgejo account.
+  Home Assistant's SSH add-on accepts it too, for the user `hassio`.
 
 ## What the agent policy allows
 
