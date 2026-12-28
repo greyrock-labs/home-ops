@@ -61,6 +61,9 @@ spec:
       embedding:
         model: agentgateway/qwen/qwen3-embedding-8b
         dims: 1024
+        # Bytes in one request. The model's providers take 32,768 tokens, and a
+        # token is at least one byte; Kritika's default is 200,000.
+        maxBatchChars: 32768
       providers:
         agentgateway:
           type: openai
