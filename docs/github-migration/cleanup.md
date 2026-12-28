@@ -76,9 +76,12 @@ decision), so their paths don't wait for that.
   - Soft-deleted on 2026-12-28. Its registration goes with Forgejo.
 - [x] `kv/cluster/forgejo-pocket-id-provision-flux`: unused since stage 7. Its deploy key is on Forgejo's `pocket-id-provision`.
   - Soft-deleted on 2026-12-28. The owner lets the deploy key go with Forgejo.
-- [ ] `kv/shared/forgejo-nix-config-package-hashes` and `kv/shared/forgejo-nix-config-dns-records`: unused since stage 6. The
+- [x] `kv/shared/forgejo-nix-config-package-hashes` and `kv/shared/forgejo-nix-config-dns-records`: unused since stage 6. The
   commit App replaced them.
-- [ ] `kv/workstation/forgejo-tank`: only `password`, `token` and `signing_private_key`. See [Keep](#keep).
+  - Soft-deleted on 2026-12-28, every version.
+- [x] `kv/workstation/forgejo-tank`: only `password`, `token` and `signing_private_key`. See [Keep](#keep).
+  - Version 3 holds only `ssh_private_key`, and versions 1 and 2 are soft-deleted. `claude-tank-setup`, run from nothing, still gave the same
+    host key, and `dns-01` accepts it.
 
 ## Accounts and tokens
 
@@ -86,8 +89,9 @@ decision), so their paths don't wait for that.
   no repository has one left.
 - [ ] The token the voucher manager's releases used for GHCR (`GHCR_TOKEN`), issued by the owner's GitHub account. Unused since
   stage 4.
-- [ ] The release bot's token (`RELEASE_BOT_TOKEN`), unused since stage 4, and the Claude Desktop update token
+- [x] The release bot's token (`RELEASE_BOT_TOKEN`), unused since stage 4, and the Claude Desktop update token
   (`CLAUDE_DESKTOP_UPDATE_TOKEN`), which no workflow in `nix-config` reads since its #227.
+  - Both were Forgejo tokens, kept in Forgejo's Actions secrets, and went with it. No workflow on GitHub reads either name.
 - [ ] The Pocket ID groups `forgejo-admins`, `forgejo-users` and `hermes-admins`, in `pocket-id-provision`.
 
 The Forgejo accounts themselves (`tank`, `agent-smith`, `keymaker`, and the Renovate, Kritika and konflate bots), the
@@ -103,8 +107,9 @@ Actions secrets and the build cache images go with Forgejo.
 
 On every machine:
 
-- [ ] The Forgejo half of `claude-tank-setup` and `ssh-identity-guard.sh` (sources in `nix-config`). Keep the part that
+- [x] The Forgejo half of `claude-tank-setup` and `ssh-identity-guard.sh` (sources in `nix-config`). Keep the part that
   fetches the host login key.
+  - `nix-config` #10, deployed on `todds-workstation` and `todds-desktop`. GitHub and SSH to the hosts work with it.
 - [ ] Saved `fjo` and `tea` logins, and the tools.
 - [ ] Any checkout that still points at `git.greyrock.io`.
 - [ ] The Forgejo sections of the global Claude settings.
