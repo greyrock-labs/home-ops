@@ -49,22 +49,17 @@ spec:
         documentPrompt: "Represent the document for retrieval: "
         queryPrompt: "Represent the query for retrieving supporting documents: "
         similarFloor: 0.3
-      # A normal luna step takes well under a minute. One that runs away while it
-      # writes its answer takes five, and ends the review when it hits the output
-      # cap; a timeout hands the step to the fallback instead.
       providers:
         # The ChatGPT plan, signed in with `kritika chatgpt login chatgpt` (docs/apps.md).
         chatgpt:
           type: chatgpt
-          timeout: 1m
         openrouter:
           type: openrouter
           apiKey:
             env: KRITIKA_OPENROUTER_API_KEY
-          timeout: 1m
       review:
-        model: chatgpt/~luna-latest
-        fallback: openrouter/~openai/gpt-luna-latest
+        model: chatgpt/~sol-latest
+        fallback: openrouter/~openai/gpt-sol-latest
         approve: true
       # Every PR is reviewed and scored, but only Renovate's fails Kritika / Review
       # below 5; the ruleset on main holds it, and Renovate automerges the ones that
@@ -113,9 +108,15 @@ spec:
         existingSecret: kritika-postgres-app
       runner:
         existingSecret: kritika-postgres-runner
-    # Each replica caches the runners' downloads on an emptyDir of its own.
+    # The replicas share the runners' downloads in a Garage bucket (docs/nas/README.md).
     gatewayCache:
       enabled: true
+      storage:
+        type: s3
+        endpoint: https://s3.greyrock.io
+        region: us-east-1
+        bucket: kritika-cache
+        existingSecret: kritika-cache
     runner:
       podTemplate:
         spec:
@@ -164,7 +165,5 @@ spec:
           cnpg.io/cluster: kritika-postgres
     resources:
       requests:
-        cpu: 50m
-        memory: 128Mi
-      limits:
-        memory: 512Mi
+        cpu: 10m
+        memory: 64Mi
