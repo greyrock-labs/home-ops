@@ -29,9 +29,8 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
      description has `Docs: none - <reason>`. It runs again when the description is edited, and
      Renovate branches are exempt. The same script (`.github/scripts/docs_check.py`) blocks
      `git push` and PR creation in Claude Code sessions through `.claude/settings.json`.
-   - **kritika** (`kubernetes/apps/dev/kritika/`) posts an AI code review. `.kritika.yaml` gives
-     it `AGENTS.md` and `.agents/instructions/pr-review.instructions.md` as context, loads the
-     `renovate-review` skill into every review, and gives its runners `flate` and `crane` (pinned
+   - **kritika** (`kubernetes/apps/dev/kritika/`) posts an AI code review. `.kritika.yaml` loads the
+     `reviewing-pull-requests` skill into every review and gives its runners `flate` (pinned
      there, bumped by Renovate); it also picks up the rule files in `.agents/rules/` and the other skills in
      `.agents/skills/`. It reads
      these from `main`, so a change to them applies from the next pull request on. It scores
@@ -98,7 +97,7 @@ DNS names to Technitium.
   Kubernetes, Cilium, Flux, CloudNativePG, miroir and kopiur.
 - Renovate PRs left open (Kritika below 5, or high-risk) are worked through with the owner,
   following the
-  [renovate-review skill](../.agents/skills/renovate-review/SKILL.md).
+  [reviewing-pull-requests skill](../.agents/skills/reviewing-pull-requests/SKILL.md).
 
 ## Housekeeping
 
