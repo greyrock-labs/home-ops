@@ -6,8 +6,8 @@ Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 
 **Why:** the Forgejo runners are not worth keeping, and Claude Code's cloud sessions need repositories on GitHub.
 
-**Status:** stages 1 to 4 done (2026-12-28), except stage 4's copy of the memories to the cloud (M9) and the check of its next
-real release. **Next step:** M9 of stage 4 in a cloud session, and stage 5, which does not wait for it.
+**Status:** stages 1 to 4 done (2026-12-28), except for checking stage 4's next real release and Renovate's first update.
+**Next step:** stage 5.
 
 ## How this work runs
 
@@ -250,7 +250,7 @@ The trial passes when all of these have been seen on `esphome-config`:
   Forgejo cannot show them. If they are no longer at hand, make a new pair and replace `cosign.pub`. Images signed
   before that verify only with the old one.
   - The App is `greyrock-release`. The owner still had the key, and it matches `cosign.pub`, so nothing changes for old images.
-- [x] Run M1 to M10, except M9. In M7:
+- [x] Run M1 to M10. In M7:
   - `release-pr.sh`, `auto-release.sh` and `publish-release.sh` use GitHub's API and the release App;
   - images are pushed with the automatic token (`packages: write`) in place of the owner's token, after giving the
     repository write access to the existing package;
@@ -262,8 +262,11 @@ The trial passes when all of these have been seen on `esphome-config`:
   - unleashed-voucher-manager #1 on GitHub. The ruleset refuses a direct push, and a merge while a check is missing or failing. No issues to
     carry over. The one checkout is on the workstation; todds-desktop has none of the three repositories moved so far.
   - `auto-release.sh` reads GitHub's merge state in place of the commit statuses, so the ruleset decides what counts as green.
-- [ ] M9: copy the memories to the cloud. There are 6, and the local checkout still has all of them after M6. The export is on
+- [x] M9: copy the memories to the cloud. There are 6, and the local checkout still has all of them after M6. The export is on
   the workstation, outside any repository.
+  - A cloud session read the attached export and reported all 6 saved: 2 word for word, 2 shortened by what `AGENTS.md` already
+    says, 2 rewritten for GitHub.
+  - Cloud sessions can't be given `home-ops` yet, so until stage 8 they can't follow a memory that points at its instructions.
 - [x] Run the release workflow with `dry_run`: tests and both platforms build, nothing is published.
   - Passed in 11 minutes with nothing cached. Login, signing and publishing were skipped, and `latest` did not move.
 - [ ] Check the next real release: image, signature, tag and release notes. It is also the first use of the package's write
@@ -381,7 +384,6 @@ Each has a check in the stage named. None of them has been tried.
 
 | Assumption | Checked in |
 | --- | --- |
-| A cloud session can import an attached export of memories | Stage 4, M9 |
 | ARC works with the persistent Docker directory and the custom sidecar | Stage 6 |
 | niks3 accepts GitHub's tokens beside Forgejo's | Stage 6 |
 | The Mend app can do the weekly Nix lock file maintenance | Stage 6 |
