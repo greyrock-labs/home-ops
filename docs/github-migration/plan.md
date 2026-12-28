@@ -2,14 +2,14 @@
 
 Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 [github.com/greyrock-labs](https://github.com/greyrock-labs). What is left behind is collected in the
-[cleanup list](cleanup.md), and nothing on that list is removed until the owner says the move is settled.
+[cleanup list](cleanup.md), and each item on it is removed only with the owner's go.
 
 **Why:** the Forgejo runners are not worth keeping, and Claude Code's cloud sessions need repositories on GitHub.
 
-**Status:** every repository is on GitHub, and stages 1 to 8 are done (2026-12-28) except for two checks in stage 4: the next real release of
-`unleashed-voucher-manager` and Renovate's first update there. Neither had happened yet when M9 of `home-ops` was done.
-**Next step:** stage 9, once the owner says the move is settled. Until then, the next local session in `~/src/greyrock-labs/home-ops` counts the local
-memories (137 at the export) and notes the result under stage 8.
+**Status:** every repository is on GitHub, and the owner said on 2026-12-28 that the move is settled. Stages 1 to 8 are done except for two checks in
+stage 4: the next real release of `unleashed-voucher-manager` and Renovate's first update there. Neither had happened by then. Stage 9 has started.
+**Next step:** go on with the [cleanup list](cleanup.md), one item at a time and each with the owner's go: Hermes first, as a whole. The Team plan
+waits for the owner.
 
 ## How this work runs
 
@@ -40,7 +40,7 @@ memories (137 at the export) and notes the result under stage 8.
 | Renovate | The hosted Mend app, set up as in [onedr0p/home-ops](https://github.com/onedr0p/home-ops) |
 | Kritika | A GitHub App, with the whole site on `envoy-external` behind its Pocket ID sign-in |
 | konflate | Dropped. CI runs `flate` and checks that new images exist |
-| Hermes | Not migrated. Its future is open, and it loses its Forgejo access when Forgejo stops |
+| Hermes | Not migrated. It is removed completely (decided in stage 9) |
 | History | Git history is already on GitHub. Pull requests and issues are not imported; they stay in Forgejo's last backup |
 
 ### Rules on `main`
@@ -419,7 +419,8 @@ Flux already reads `home-ops` from GitHub, and its webhook is already there, so 
   - M8: the ruleset refuses a direct push, and a merge while checks are missing or failing (#2, closed).
   - M9: a cloud session went through all 137 in the export: 56 saved unchanged, 35 rewritten, 46 left out, none refused. The cloud's memory was
     empty before and lists 91 now.
-- [ ] Count the memories of the local checkout, in the next local session in `~/src/greyrock-labs/home-ops`. There were 137 at the export.
+- [x] Count the memories of the local checkout, in the next local session in `~/src/greyrock-labs/home-ops`. There were 137 at the export.
+  - Still 137, on 2026-12-28.
 - [x] Move the scripts to `.github/scripts/`, and update the hook path in `.claude/settings.json`. Teach
   `docs_check.py --hook` about `gh pr create` and creating a pull request with `gh api`; test that it blocks both, and
   that it lets reads through.
@@ -439,10 +440,12 @@ Flux already reads `home-ops` from GitHub, and its webhook is already there, so 
 ## Stage 9: settle, then clean up
 
 - [ ] Use GitHub for everything. Forgejo, its runner, the Renovate operator and konflate keep running, unused.
-- [ ] **Owner:** say when the move is settled.
+- [x] **Owner:** say when the move is settled.
+  - Said on 2026-12-28.
 - [ ] **Owner:** move the organization to the Team plan. Then run M8 on `pocket-id-provision`, with 1 required approval,
   and change its `AGENTS.md`, which says that GitHub does not enforce the approval.
-- [ ] **Owner:** decide what happens to Hermes, which still signs in to Forgejo.
+- [x] **Owner:** decide what happens to Hermes, which still signs in to Forgejo.
+  - Decided on 2026-12-28: it is removed completely. What goes is on the [cleanup list](cleanup.md).
 - [ ] Work through the [cleanup list](cleanup.md).
 
 ## Later
