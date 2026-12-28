@@ -6,7 +6,7 @@ Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 
 **Why:** the Forgejo runners are not worth keeping, and Claude Code's cloud sessions need repositories on GitHub.
 
-**Status:** not started. **Next step:** stage 1.
+**Status:** stage 1 done (2026-12-28). **Next step:** stage 2.
 
 ## How this work runs
 
@@ -70,13 +70,17 @@ where it is stored, who uses it.
 
 | Credential | Permissions | Stored at |
 | --- | --- | --- |
-| Agent token, local sessions | Contents, pull requests, issues and workflows: write. Actions, checks and commit statuses: read | `kv/workstation/github-agent-smith` |
+| Agent token, local sessions | Contents, pull requests, issues and workflows: write. Actions and commit statuses: read. All repositories, so the team decides where it can write | `kv/workstation/github-agent-smith` |
 | Agent login, cloud sessions | Whatever `/web-setup` requires, for the same account but as a separate login | The owner's Claude account |
 | Kritika App | As its [setup guide](https://kritika.home-operations.com/setup/) lists | `kv/cluster/github-kritika` |
 | ARC App, installed on `nix-config` only | Administration: write, metadata: read (what ARC needs to register on one repository) | `kv/cluster/github-arc-nix-config` |
 | Release App, on `unleashed-voucher-manager` only | Contents, pull requests: write | Actions secrets there |
 | Desktop update App, on `nix-config` only | Contents, pull requests: write | Actions secrets there |
 | Flux deploy key for `pocket-id-provision` | Read-only | `kv/cluster/github-pocket-id-provision-flux` |
+
+The agent token is named `claude-code-local` and expires 2027-12-28; the organization allows at most 365 days. GitHub's
+documentation lists no checks permission for this kind of token. It reads check results on public repositories without one
+(tested); on the private `pocket-id-provision` that is untested.
 
 App names are unique across GitHub, so each gets a `greyrock-` prefix. The two CI Apps exist because a pull request
 opened with a workflow's automatic token does not start CI by itself.
@@ -126,20 +130,32 @@ GitHub's `main` to it, restore the push mirror and point the checkouts back.
 
 ## Stage 1: accounts and access
 
-- [ ] **Owner:** create `greyrock-agent-smith`, with two-factor sign-in, and invite it to the organization as a member.
-- [ ] **Owner:** set the organization members' base permission to none.
-- [ ] **Owner:** create a team `Agents` holding that account. It gets write access per repository in M5.
-- [ ] **Owner:** create the agent's local token and store it with the command the agent provides.
-- [ ] In `nix-config`: extend `claude-tank-setup` and `ssh-identity-guard.sh` so git and `gh` use
+Done 2026-12-28.
+
+- [x] **Owner:** create `greyrock-agent-smith`, with two-factor sign-in, and invite it to the organization as a member.
+  - The account exists (`gh api user`, ID 374776082). Its token was issued for `greyrock-labs`. Two-factor sign-in is the
+    owner's report; the token can't read it.
+- [x] **Owner:** set the organization members' base permission to none.
+  - The owner's report; the token can't read the setting. The account has read, and no write, on the four public
+    repositories to be moved.
+- [x] **Owner:** create a team `Agents` holding that account. It gets write access per repository in M5.
+  - The owner's report; the token can't read teams. The first check of it is M5 of the trial.
+- [x] **Owner:** create the agent's local token and store it with the command the agent provides.
+  - Works, and its label, issuer, reader and expiry are in the path's metadata.
+- [x] In `nix-config`: extend `claude-tank-setup` and `ssh-identity-guard.sh` so git and `gh` use
   `greyrock-agent-smith` for GitHub remotes and `tank` for Forgejo ones. The SSH rule stays as it is, and `tank_key`
   stays the login key for the hosts.
-  - Commits carry the account's noreply address. They need no signing key: GitHub signs the squash merge.
-  - Test: `gh api user` answers `greyrock-agent-smith`; git with the owner's identity is still refused for both
-    forges; a Forgejo push still works as `tank`.
-- [ ] Write the owner's standing rules that only exist in his global Claude settings (credentials, secret records, stale
-  secrets, identity, live changes) into `home-ops` `AGENTS.md`, since cloud sessions load only what is in the
-  repository. The other repositories get the same section in M7.
-- [ ] **Owner:** update the Forgejo identity sections of the global Claude settings to cover both accounts.
+  - nix-config #271. `tgit` uses `greyrock-agent-smith` as soon as **any** remote of a checkout is on GitHub, so M6 replaces
+    the Forgejo remote and never adds GitHub beside it. `tgh` is `gh` as that account; plain `gh` is blocked, reads too.
+  - Commits carry the account's noreply address and are not signed: GitHub signs the squash merge.
+  - Tested: `tgh api user` answers `greyrock-agent-smith`; plain git writes are refused for both forges
+    (`scripts/test-identity-guard.sh`, 29 commands); the Forgejo pushes of this stage went out as `tank`. A dry-run push to
+    GitHub was refused for `greyrock-agent-smith` by name, as it should be before M5.
+- [x] Write the owner's standing rules that only existed in the global Claude settings into `home-ops` `AGENTS.md`, since
+  cloud sessions load only what is in the repository. The other repositories get the same section in M7.
+  - #2068, the sections on credentials and identity. The rules on live changes were already there.
+- [x] **Owner:** update the Forgejo identity sections of the global Claude settings to cover both accounts.
+  - Same file on both machines, compared by hash. It also lets the machines share the one GitHub token, as they share `tank`.
 
 ## Stage 2: Kritika on both forges
 
