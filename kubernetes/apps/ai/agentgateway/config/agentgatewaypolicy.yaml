@@ -18,21 +18,7 @@ spec:
       action: Require
       policy:
         matchExpressions:
-          # Hermes can call provider-independent aliases, but not concrete provider IDs.
-          # Keep the embedding alias out of this list; it is reserved for Kritika.
-          - >-
-            !has(apiKey.client) || apiKey.client != "hermes" || request.method != "POST" ||
-            llm.requestModel in [
-              "gpt/gpt-6-luna",
-              "gpt/gpt-6.1-sol",
-              "gpt/gpt-6.3-astra",
-              "gpt/gpt-6.2-sol",
-              "mistral/mistral-large-4",
-              "mistral/mistral-5-flash",
-              "mistral/mistral-5-nano",
-              "mistral/mistral-small-4",
-              "qwen/qwen4-35b-a3b"
-            ]
+          # Keep the embedding alias to Kritika.
           - >-
             !has(apiKey.client) || apiKey.client != "kritika" ||
             (request.method == "GET" && (request.path == "/v1/models" || request.path.startsWith("/v1/models/"))) ||
@@ -48,7 +34,6 @@ spec:
     rateLimit:
       local:
         # Token budget per client, to cap runaway agent loops.
-        # A Hermes call sends about 85k tokens, so this allows about 20 calls per minute.
         - key: apiKey.client
           tokens: 2000000
           unit: Minutes
@@ -75,29 +60,3 @@ spec:
     - group: gateway.networking.k8s.io
       kind: Gateway
       name: agentgateway
----
-apiVersion: agentgateway.dev/v1alpha1
-kind: AgentgatewayPolicy
-metadata:
-  name: agentgateway-mcp
-spec:
-  targetSelectors:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      matchLabels:
-        agentgateway.dev/route: mcp
-  traffic:
-    # Only Hermes can use the MCP servers.
-    apiKeyAuthentication:
-      mode: Strict
-      secretRef:
-        name: agentgateway-client-hermes
-    rateLimit:
-      conditional:
-        # Tool calls per client per tool, to stop repeated tool-call loops.
-        - condition: mcp.methodName == "tools/call"
-          policy:
-            local:
-              - key: apiKey.client + "/" + mcp.tool.name
-                requests: 30
-                unit: Minutes
