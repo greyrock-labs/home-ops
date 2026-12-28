@@ -31,17 +31,14 @@ The concrete Qwen4 rewrite is reversible, so its metadata key
 `openrouter/qwen4-35b-a3b` resolves to the upstream OpenRouter ID
 `qwen/qwen4-35b-a3b`. Virtual aliases currently use weighted routing with one
 target at weight 1. This keeps today's routing behavior and lets AgentGateway
-resolve metadata through the virtual target. The concrete Qwen4 model is visible in discovery so Hermes
-can inspect both identifiers; its existing model authorization still limits
-the concrete route and its discovery entry to the Hermes client.
+resolve metadata through the virtual target. No client is
+authorized to call Qwen4 today.
 
 The authenticated `/v1/models` endpoint must be checked after Flux applies
 this change. The model metadata should appear for both
 `openrouter/qwen4-35b-a3b` and `qwen/qwen4-35b-a3b`; the virtual model's
 context window should be 1,048,576. Existing clients may cache model lists,
-so refresh their model catalogue or restart them after rollout. Hermes may
-also need its persistent model catalogue refreshed if its current 128K value
-is cached. No Hermes configuration change is needed when discovery works.
+so refresh their model catalogue or restart them after rollout.
 
 The in-cluster OpenAI-compatible base URL is `http://agentgateway.ai.svc.cluster.local:8080/v1`. Clients normally use the virtual identifiers below. The concrete identifiers still select a specific provider. GPT names retain their version punctuation. The longer Mistral aliases distinguish the model family from the existing provider identifiers.
 
@@ -58,13 +55,13 @@ The in-cluster OpenAI-compatible base URL is `http://agentgateway.ai.svc.cluster
 | Qwen4 35B-A3B | OpenRouter | `qwen/qwen4-35b-a3b` | `openrouter/qwen4-35b-a3b` | `qwen/qwen4-35b-a3b` | `openrouter-qwen4-35b-a3b` | Chat Completions |
 | Qwen3 Embedding 8B | OpenRouter, strict ZDR required | `qwen/qwen3-embedding-8b` | `openrouter/qwen3-embedding-8b` | `qwen/qwen3-embedding-8b` | `openrouter-qwen3-embedding-8b` | Embeddings |
 
-Virtual aliases use weighted routing with one target at weight 1. With one target, this preserves the current provider choice and does not add gateway-level retries or failover. Mistral 5 passes Hermes' `low`, `high`, or `max` Chat Completions `reasoning_effort` through unchanged; Hermes and AgentGateway do not translate these levels on this route. When Hermes omits the parameter, Mistral's documented default is `high`. Mistral Small still maps absent or `none` reasoning effort to `none`, and other values to `high`. The Qwen target delegates provider failover to OpenRouter, within its endpoint allowlist. GPT-6 models continue through CLIProxyAPI. Revisit this workaround and return to native failover once the upstream pinned-target metadata fix is available in a stable AgentGateway release. Before adding multiple weighted targets, verify checkpoint, adapters, quantization, limits, modalities, tool and reasoning behavior, API formats, privacy, and access policy. [AgentGateway virtual model routing](https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/models/virtual/), [v1.8.1 controller source](https://github.com/agentgateway/agentgateway/blob/v1.8.1/controller/pkg/agentgateway/translator/model_collections.go), [upstream pinned-target fix](https://github.com/agentgateway/agentgateway/pull/4659)
+Virtual aliases use weighted routing with one target at weight 1. With one target, this preserves the current provider choice and does not add gateway-level retries or failover. Mistral 5 passes the client's `low`, `high`, or `max` Chat Completions `reasoning_effort` through unchanged. When the client omits the parameter, Mistral's documented default is `high`. Mistral Small still maps absent or `none` reasoning effort to `none`, and other values to `high`. The Qwen target delegates provider failover to OpenRouter, within its endpoint allowlist. GPT-6 models continue through CLIProxyAPI. Revisit this workaround and return to native failover once the upstream pinned-target metadata fix is available in a stable AgentGateway release. Before adding multiple weighted targets, verify checkpoint, adapters, quantization, limits, modalities, tool and reasoning behavior, API formats, privacy, and access policy. [AgentGateway virtual model routing](https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/models/virtual/), [v1.8.1 controller source](https://github.com/agentgateway/agentgateway/blob/v1.8.1/controller/pkg/agentgateway/translator/model_collections.go), [upstream pinned-target fix](https://github.com/agentgateway/agentgateway/pull/4659)
 
 ## OpenRouter privacy and routing
 
 AgentGateway sends OpenRouter traffic using the `agentgateway-openrouter` ExternalSecret with its own key at `kv/cluster/openrouter-agent-gateway` (field `password`) in OpenBao. The native OpenRouter provider uses `https://openrouter.ai/api/v1`. Its concrete models set the upstream model ID and overwrite the final `provider` object with ZDR and no data collection. Qwen additionally requires endpoint support for all request parameters. Qwen3 Embedding 8B requests ZDR, denies data collection, and disables provider fallback. OpenRouter still requires the account or key guardrail to enforce **ZDR only** so safety-retention endpoints are excluded. The policies discard caller-supplied model fallback, preset, plug-in, and storage options where those apply. The model policies restrict Chat Completions and embeddings to their designated clients and apply equally when a virtual alias selects the target. [OpenRouter provider routing](https://openrouter.ai/docs/guides/routing/provider-selection)
 
-For Qwen, the ordered allowlist is `featherless/bf16`, `coreweave/bf16`, `modal/fp8`. OpenRouter may fail over inside this list. All three endpoints were listed with `safety_retention: false`, a 1,048,576-token context, tool calling, reasoning, structured output, and implicit caching. Their advertised maximum outputs were 32,768, 943,718, and 262,144 tokens respectively. Hermes should use the lowest output ceiling if it needs requests to work across all three. The model accepts images, but endpoint image handling remains untested. [Qwen model catalogue](https://openrouter.ai/qwen/qwen4-35b-a3b), [OpenRouter ZDR registry](https://openrouter.ai/api/v1/endpoints/zdr)
+For Qwen, the ordered allowlist is `featherless/bf16`, `coreweave/bf16`, `modal/fp8`. OpenRouter may fail over inside this list. All three endpoints were listed with `safety_retention: false`, a 1,048,576-token context, tool calling, reasoning, structured output, and implicit caching. Their advertised maximum outputs were 32,768, 943,718, and 262,144 tokens respectively. A client should use the lowest output ceiling if its requests must work across all three. The model accepts images, but endpoint image handling remains untested. [Qwen model catalogue](https://openrouter.ai/qwen/qwen4-35b-a3b), [OpenRouter ZDR registry](https://openrouter.ai/api/v1/endpoints/zdr)
 
 Before rollout, assign a workspace-wide or key guardrail to the AgentGateway **inference** key, or set equivalent organization privacy defaults. Under **All other models**, enforce ZDR and select **ZDR only** so Safety Retention endpoints are excluded. Disable provider training and OpenRouter prompt/completion logging or publication opt-ins. If using a model allowlist for this key, allow `qwen/qwen4-35b-a3b` and `qwen/qwen3-embedding-8b`. Set the shared prepaid spending limit in OpenRouter. The per-request ZDR flag can otherwise admit Safety Retention endpoints on self-serve accounts. The inference key cannot inspect guardrail assignments, so verify effective settings in the dashboard before sending real data. [OpenRouter privacy and model access](https://learn.openrouter.ai/courses/guardrails/control-model-access), [guardrail assignment API](https://openrouter.ai/docs/api/api-reference/guardrails/list-key-assignments)
 
@@ -72,12 +69,11 @@ Before rollout, assign a workspace-wide or key guardrail to the AgentGateway **i
 
 Concrete models and provider credentials live in `config/models/chatgpt/`, `config/models/mistral/`, and `config/models/openrouter/`. Each concrete model has its own file. All provider-independent aliases live in `config/models/virtual-models.yaml`.
 
-Strict client API-key authentication and the 2,000,000-token-per-minute local budget are shared across aliases and keyed by `apiKey.client`. The Hermes client may POST only to the virtual aliases listed in `config/agentgatewaypolicy.yaml`, never to a concrete provider ID; OpenRouter Qwen requires the Hermes client. Qwen3 Embedding 8B is authorized only for Kritika. Each client uses its own gateway credential. The chart enables its native proxy PodMonitor and Grafana dashboard (folder AgentGateway), and the network policy gives Prometheus access to the metrics port. Metrics include request counts, status, latency, token usage, cache counts when supplied, time to first token, and time per output token. The added `llm_client` label identifies authenticated applications, while the metadata-only access log includes the requested alias and the client. Built-in model labels capture the provider and upstream model the gateway sees. This configuration enables no content logging, request capture, or trace export. OpenRouter's Activity page supplies the chosen inference sub-provider, internal failover details, and actual charges. Gateway cost estimates depend on its catalogue and returned usage, and do not enforce a dollar limit. [AgentGateway telemetry](https://agentgateway.dev/blog/2026-12-01-agentgateway-v1.8.1/)
+Strict client API-key authentication and the 2,000,000-token-per-minute local budget are shared across aliases and keyed by `apiKey.client`. Each client may POST only to the virtual aliases that `config/agentgatewaypolicy.yaml` lists for it. Qwen3 Embedding 8B is authorized only for Kritika. Each client uses its own gateway credential. The chart enables its native proxy PodMonitor and Grafana dashboard (folder AgentGateway), and the network policy gives Prometheus access to the metrics port. Metrics include request counts, status, latency, token usage, cache counts when supplied, time to first token, and time per output token. The added `llm_client` label identifies authenticated applications, while the metadata-only access log includes the requested alias and the client. Built-in model labels capture the provider and upstream model the gateway sees. This configuration enables no content logging, request capture, or trace export. OpenRouter's Activity page supplies the chosen inference sub-provider, internal failover details, and actual charges. Gateway cost estimates depend on its catalogue and returned usage, and do not enforce a dollar limit. [AgentGateway telemetry](https://agentgateway.dev/blog/2026-12-01-agentgateway-v1.8.1/)
 
 ## Clients and rollout
 
 - KGuardian uses `mistral/mistral-5-nano` for Chat Completions. Its Flux Kustomization depends on the AgentGateway configuration. Change the configured model and the gateway's KGuardian allowlist together when switching models.
-- Hermes already uses the AgentGateway base URL and discovers models from `/v1/models`. Both Mistral 5 aliases are authorized for the Hermes key and appear in that discovery list. Set any desired profile model to `mistral/mistral-5-nano` or `mistral/mistral-5-flash`; profile choices live on the persistent volume. Existing profile defaults and routing remain unchanged. Other profiles currently use Qwen and GPT models as configured.
 - Kritika review and confidence use the AgentGateway OpenAI-compatible provider and `gpt/gpt-6-luna`, served by the existing CLIProxyAPI concrete model. Embeddings use `qwen/qwen3-embedding-8b` through AgentGateway with 1,024 dimensions. Kritika caps each request at 32,768 bytes (`embedding.maxBatchChars`), because the providers take 32,768 tokens and larger requests fail with "No endpoints found". OpenRouter lists the model at $0.01 per million input tokens. Replacing the prior embedding model makes Kritika rebuild every repository's index. Kritika no longer receives the direct OpenRouter credential. [OpenRouter model details](https://openrouter.ai/qwen/qwen3-embedding-8b), [Kritika embedder](https://pkg.go.dev/github.com/home-operations/kritika/internal/model)
 - Existing ChatGPT/Codex training settings apply to CLIProxyAPI. Mistral documents separate training and retention controls and generally retains eligible API input and output for 30 days unless ZDR applies. Those provider account settings were outside this change. [OpenAI data controls](https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance), [Mistral privacy policy](https://legal.mistral.ai/terms/privacy-policy/), [Mistral governance](https://docs.mistral.ai/studio/governance)
 
@@ -99,7 +95,7 @@ In another shell, run the following with an OpenBao token that can read `kv/clus
 set +x
 gateway=http://127.0.0.1:18080/v1
 gateway_call() {
-  bao kv get -field=credential kv/cluster-push/agent-gateway-hermes |
+  bao kv get -field=credential kv/cluster-push/agent-gateway-kguardian |
     awk 'NF { print "Authorization: Bearer " $0 }' |
     curl --disable -fsS --max-time 60 --header @- "$@"
 }
@@ -109,9 +105,6 @@ gateway_call "$gateway/models" | jq -e '
   .data[] | select(.id == "openrouter/qwen4-35b-a3b" or .id == "qwen/qwen4-35b-a3b") |
   {id, context_window, max_input_tokens, max_tokens, architecture, capabilities, supported_parameters, preferred_endpoints}'
 
-payload=$(jq -nc '{model:"gpt/gpt-6-luna",input:"Reply OK."}')
-gateway_call -H 'Content-Type: application/json' --data "$payload" \
-  "$gateway/responses" | jq '{model,usage}'
 embedding_payload=$(jq -nc \
   '{model:"qwen/qwen3-embedding-8b",input:"Synthetic code embedding probe.",dimensions:1024}')
 bao kv get -field=credential kv/cluster-push/agent-gateway-kritika |
@@ -119,7 +112,7 @@ bao kv get -field=credential kv/cluster-push/agent-gateway-kritika |
   curl --disable -fsS --max-time 60 --header @- \
     -H 'Content-Type: application/json' --data "$embedding_payload" \
     "$gateway/embeddings" | jq '{model,usage,dimensions:(.data[0].embedding|length)}'
-for model in mistral/small-4 mistral/mistral-small-4; do
+for model in mistral/5-nano mistral/mistral-5-nano; do
   payload=$(jq -nc --arg model "$model" \
     '{model:$model,messages:[{role:"user",content:"Reply OK."}],max_tokens:16}')
   gateway_call -H 'Content-Type: application/json' --data "$payload" \
@@ -127,17 +120,8 @@ for model in mistral/small-4 mistral/mistral-small-4; do
 done
 ```
 
-With the Hermes key, `mistral/small-4` returns 403 and `mistral/mistral-small-4` succeeds. Probe both Qwen identifiers with synthetic text. Inspect the returned usage, run one streamed tool call and one structured response, and confirm the chosen endpoint in OpenRouter Activity. The discovery list is shared and can include models the application cannot invoke.
-
-```sh
-for model in openrouter/qwen4-35b-a3b qwen/qwen4-35b-a3b; do
-  payload=$(jq -nc --arg model "$model" \
-    '{model:$model,messages:[{role:"user",content:"Reply PONG."}],max_tokens:64}')
-  gateway_call -H 'Content-Type: application/json' --data "$payload" \
-    "$gateway/chat/completions" | jq '{model,reply:.choices[0].message.content,usage}'
-done
-```
+With the KGuardian key, `mistral/5-nano` returns 403 and `mistral/mistral-5-nano` succeeds. The discovery list is shared and can include models the application cannot invoke.
 
 ## Rollback
 
-Move any Hermes profiles using Qwen to an existing model before removing the OpenRouter Kustomization entry and its two virtual aliases. To roll back KGuardian's Nano migration, restore `mistral/mistral-small-4` in both its `values.ai.model` and the gateway's KGuardian allowlist. Before removing virtual models, move any clients using those aliases to models they are authorized to call and confirm they are serving traffic. Flux prunes removed resources after the rollback revision reaches the mirror and reconciles.
+Kritika's embeddings use OpenRouter, so move them first before removing the OpenRouter Kustomization entry and its virtual aliases. To roll back KGuardian's Nano migration, restore `mistral/mistral-small-4` in both its `values.ai.model` and the gateway's KGuardian allowlist. Before removing virtual models, move any clients using those aliases to models they are authorized to call and confirm they are serving traffic. Flux prunes removed resources after the rollback revision reaches the mirror and reconciles.

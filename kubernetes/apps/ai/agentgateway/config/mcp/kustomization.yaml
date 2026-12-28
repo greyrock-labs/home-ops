@@ -5,10 +5,4 @@ kind: Kustomization
 resources:
   - ./claude-code
   - ./context7
-  - ./flux
-  - ./grafana
-  - ./home-assistant
-  - ./kguardian
-  - ./kubectl
-  - ./kubesearch
   - ./netbox

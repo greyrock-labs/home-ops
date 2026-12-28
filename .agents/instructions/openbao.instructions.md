@@ -42,15 +42,6 @@ Agents log in with their own credential and policy `agent`, never with the owner
   Its login key for the hosts is `ssh_private_key` in `kv/workstation/forgejo-tank`. The other keys
   there belong to its old Forgejo account and go in the
   [cleanup after the move](../../docs/github-migration/cleanup.md).
-- Hermes, in the cluster: Kubernetes auth, role `hermes`, with the service-account token
-  mounted at `/mnt/secrets/openbao/token`:
-
-  ```sh
-  export BAO_TOKEN="$(bao write -field=token auth/kubernetes/login role=hermes \
-    jwt=@/mnt/secrets/openbao/token)"
-  ```
-
-  `BAO_ADDR` is set in the pod.
 
 ## What the agent policy allows
 

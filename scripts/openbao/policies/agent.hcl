@@ -1,4 +1,4 @@
-# Agents (Claude Code through its own AppRole, Hermes through Kubernetes auth): README.md,
+# Agents (Claude Code through its own AppRole): README.md,
 # "Auth and policies", and .agents/instructions/openbao.instructions.md.
 # Everything in kv/ except kv/admin/: write, soft-delete and undelete (a KV v2 delete keeps the
 # data and `bao kv undelete` restores it), read and list metadata, and write custom_metadata, the
