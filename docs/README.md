@@ -59,7 +59,6 @@ OpenBao, CloudNativePG, and the shared components in `kubernetes/components/`.
 
 - [Application catalog](apps.md): every app by namespace, with hostnames and how each is reached
 - [Scrypted NVR](../kubernetes/apps/home-automation/scrypted/README.md)
-- [Forgejo runner](../kubernetes/apps/forgejo-runner/README.md)
 - [GitHub Actions runner for nix-config](../kubernetes/apps/actions-runner-system/README.md)
 
 ## 8. NixOS hosts
