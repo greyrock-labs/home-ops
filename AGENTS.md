@@ -20,6 +20,22 @@ Canonical, agent-independent repository policy. `CLAUDE.md` and `.claude/skills`
 - Persistent-volume changes, CloudNativePG bootstrap/recovery and object-store settings, backup policies, resource renames, and Flux `prune`/`suspend` changes risk data loss or availability: inspect consumers and rendered changes first. For CloudNativePG (`kubernetes/components/cnpg/`) read the cluster config and `just k8s seed-cnpg` first; never replace recovery with `initdb`.
 - Repository edits do not authorize live changes. Do not apply, reconcile, upgrade, delete, reset or seed infrastructure unless explicitly requested (one exception: stuck Flux objects, below).
 
+### Credentials: one consumer each, recorded, removed when unused
+
+These are the owner's hard rules, in every repository.
+
+- **Never reused.** A token, API key, password or other credential has exactly one app, host or purpose. Never point a second consumer at an existing secret path or copy a value to another path, unless the owner says so for that case; an earlier yes never carries over. A new consumer gets its own credential and its own path. Before wiring an ExternalSecret, environment reference or `kv:` reference, grep for who already reads that path; if anyone does, stop and tell the owner. Check a stored value by hash, never by printing it.
+- **Always recorded.** The PR that wires up a new credential records its name at the issuer (the exact label), the issuer (where it is revoked), the OpenBao path and key, and what uses it. The same goes into the path's custom metadata (`issuer`, `name`, `used_by`; command in `.agents/instructions/openbao.instructions.md`). Take the label from the command or link the owner was given; ask for it only if the owner made the credential another way. Never record the value, a hash or a prefix.
+- **Never stale.** When a change leaves a secret without a reader, the same task revokes it where it was issued, soft-deletes the path, checks that everything that used it is healthy and notes the cleanup. Exception: what the move to GitHub leaves behind waits on `docs/github-migration/cleanup.md`.
+
+### Identity: agents never act as the owner
+
+- Every commit, push, PR, comment, review, merge, label and workflow run by an agent uses the agent's own account: `tank` on Forgejo (`git.greyrock.io`), `greyrock-agent-smith` on GitHub. Never the owner's account, git identity, `gh` or `tea` login, SSH keys or 1Password agent, not even for a read.
+- Local Claude Code sessions use the wrappers in `$XDG_RUNTIME_DIR/bao-claude-code/`: `tgit` for git (it picks the account from the checkout's remotes), `tgh` for `gh`, and `fjo` for Forgejo. `~/.local/bin/claude-tank-setup` creates them; a hook blocks plain `git` writes, `gh` and `ssh`. Never change a repository's or the global git config: the owner uses the same checkouts.
+- SSH to a host uses only the agent's own key (`tank_key` there), with the owner's connections and agent bypassed: `-o ControlMaster=no -o ControlPath=none -o IdentityAgent=none -o IdentitiesOnly=yes -i <key>`. Without a key for a device, stop and tell the owner; the network gear is the one exception, where the hook allows the owner's login.
+- Cloud sessions have no wrappers. Before the first write there, `gh api user` must answer `greyrock-agent-smith`; if it answers anything else, stop.
+- If the agent's account fails, fix that or tell the owner; never fall back to the owner's. Work that ran as the owner by mistake is reported, not repeated. The owner can make an exception, per action and only when asked first.
+
 ## How work is expected to happen
 
 ### Scope and approval

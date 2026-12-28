@@ -39,6 +39,10 @@ Agents log in with their own credential and policy `agent`, never with the owner
   password, API token, SSH key and commit-signing key are in `kv/workstation/forgejo-tank`
   (`password`, `token`, `ssh_private_key`, `signing_private_key`); git and `fjo` use them in
   place of the owner's 1Password-backed key, and commits are signed with the signing key.
+
+  Its GitHub account is `greyrock-agent-smith` (team `Agents`, write per repository as each one
+  moves). Its token is in `kv/workstation/github-agent-smith` (`token`), issued as
+  `claude-code-local` and valid until 2027-12-28; only the wrappers `tgit` and `tgh` use it.
 - Hermes, in the cluster: Kubernetes auth, role `hermes`, with the service-account token
   mounted at `/mnt/secrets/openbao/token`:
 
