@@ -74,7 +74,7 @@ Strict client API-key authentication and the 2,000,000-token-per-minute local bu
 ## Clients and rollout
 
 - KGuardian uses `mistral/mistral-5-nano` for Chat Completions. Its Flux Kustomization depends on the AgentGateway configuration. Change the configured model and the gateway's KGuardian allowlist together when switching models.
-- Kritika review and confidence use the AgentGateway OpenAI-compatible provider and `gpt/gpt-6-luna`, served by the existing CLIProxyAPI concrete model. Embeddings use `qwen/qwen3-embedding-8b` through AgentGateway with 1,024 dimensions. Kritika caps each request at 32,768 bytes (`embedding.maxBatchChars`), because the providers take 32,768 tokens and larger requests fail with "No endpoints found". OpenRouter lists the model at $0.01 per million input tokens. Replacing the prior embedding model makes Kritika rebuild every repository's index. Kritika no longer receives the direct OpenRouter credential. [OpenRouter model details](https://openrouter.ai/qwen/qwen3-embedding-8b), [Kritika embedder](https://pkg.go.dev/github.com/home-operations/kritika/internal/model)
+- Kritika no longer calls the gateway: it uses its own ChatGPT sign-in and OpenRouter key (`docs/apps.md`). Its client key, its allowlist and the `qwen/qwen3-embedding-8b` alias stay until the new route is proven, then go.
 - Existing ChatGPT/Codex training settings apply to CLIProxyAPI. Mistral documents separate training and retention controls and generally retains eligible API input and output for 30 days unless ZDR applies. Those provider account settings were outside this change. [OpenAI data controls](https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance), [Mistral privacy policy](https://legal.mistral.ai/terms/privacy-policy/), [Mistral governance](https://docs.mistral.ai/studio/governance)
 
 ## Post-deployment checks
@@ -124,4 +124,4 @@ With the KGuardian key, `mistral/5-nano` returns 403 and `mistral/mistral-5-nano
 
 ## Rollback
 
-Kritika's embeddings use OpenRouter, so move them first before removing the OpenRouter Kustomization entry and its virtual aliases. To roll back KGuardian's Nano migration, restore `mistral/mistral-small-4` in both its `values.ai.model` and the gateway's KGuardian allowlist. Before removing virtual models, move any clients using those aliases to models they are authorized to call and confirm they are serving traffic. Flux prunes removed resources after the rollback revision reaches the mirror and reconciles.
+To roll back KGuardian's Nano migration, restore `mistral/mistral-small-4` in both its `values.ai.model` and the gateway's KGuardian allowlist. Before removing virtual models, move any clients using those aliases to models they are authorized to call and confirm they are serving traffic. Flux prunes removed resources after the rollback revision reaches the mirror and reconciles.

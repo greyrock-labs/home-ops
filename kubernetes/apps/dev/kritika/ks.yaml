@@ -15,8 +15,6 @@ spec:
       namespace: database
     - name: cloudnative-pg-catalog
       namespace: database
-    - name: agentgateway-config
-      namespace: ai
   healthChecks:
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
