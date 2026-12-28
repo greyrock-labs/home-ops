@@ -45,7 +45,7 @@ just talos upgrade-node kerfuffle
 The node power-cycles into the new image (10-minute timeout). With a single control-plane node,
 the whole cluster is down until it is back. Upgrade the workers the same way
 (`just talos upgrade-node k8s-02`, `just talos upgrade-node k8s-03`); while k8s-02 reboots, CI jobs
-and Renovate wait, and while k8s-03 does, Scrypted has no object detection. Afterwards, a Kustomization or HelmRelease that stays failed
+wait, and while k8s-03 does, Scrypted has no object detection. Afterwards, a Kustomization or HelmRelease that stays failed
 although its cause is gone is suspended and resumed (see below).
 
 If `upgrade-node` exits with an error while waiting for the node to become Ready, the node can

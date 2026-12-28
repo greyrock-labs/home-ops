@@ -36,25 +36,31 @@ These look like leftovers and are not.
 - [ ] `flux-system/konflate`: the release, its route and its MCP endpoint.
 - [ ] Kritika: the `forgejo` connection, its secret and the egress rule to `envoy-internal`.
 - [ ] niks3: the `forgejo` OIDC provider.
-- [ ] Hermes as a whole: `ai/hermes` with its volume and backups, its Pocket ID client, its Agent Gateway client, the network rules that name it
+- [x] Hermes as a whole: `ai/hermes` with its volume and backups, its Pocket ID client, its Agent Gateway client, the network rules that name it
   (Agent Gateway, SearXNG), its OpenBao role and its docs.
-- [ ] The old `forgejo-pocket-id-provision` ExternalSecret (`auth/pocket-id-operator/instance/`), unused since stage 7.
+  - #12. Its 30 snapshots were deleted before the merge. Nothing named Hermes is left in the cluster, and everything else is healthy.
+    The eight MCP routes that only its key could open went too. Qwen4 stays in Agent Gateway, without a client.
+- [x] The old `forgejo-pocket-id-provision` ExternalSecret (`auth/pocket-id-operator/instance/`), unused since stage 7.
+  - #11. Flux still reads the repository, and every user and group is there.
 - [ ] `fjo` in `.mise.toml`.
 - [ ] Monitoring, dashboards and alerts that name any of these.
 - [ ] The DNS name `git.greyrock.io`.
 
 ## OpenBao
 
-Revoke each credential where it was issued, then soft-delete the path.
+Revoke each credential where it was issued, then soft-delete the path. Credentials that Forgejo issued go with Forgejo (the owner's
+decision), so their paths don't wait for that.
 
 - [ ] `kv/cluster/forgejo`
 - [ ] `kv/cluster/cloudflare-email`: Forgejo's mail token, and nothing else reads it. Fluxer has its own.
 - [ ] `kv/cluster/forgejo-kritika`
 - [ ] `kv/cluster/forgejo-konflate` and `kv/cluster/konflate`
-- [ ] `kv/cluster/forgejo-hermes`, and with Hermes `kv/cluster/hermes`, `kv/cluster/github-hermes` and `kv/cluster-push/agent-gateway-hermes`
+- [x] `kv/cluster/forgejo-hermes`, and with Hermes `kv/cluster/hermes`, `kv/cluster/github-hermes` and `kv/cluster-push/agent-gateway-hermes`
+  - Soft-deleted on 2026-12-28. The owner revoked the GitHub token; the Forgejo one goes with Forgejo.
 - [ ] `kv/cluster/forgejo-renovate`, `kv/cluster/github-renovate` and `kv/cluster/renovate`
 - [ ] `kv/cluster/forgejo-kubernetes-runner`
-- [ ] `kv/cluster/forgejo-pocket-id-provision-flux`: unused since stage 7. Its deploy key is on Forgejo's `pocket-id-provision`.
+- [x] `kv/cluster/forgejo-pocket-id-provision-flux`: unused since stage 7. Its deploy key is on Forgejo's `pocket-id-provision`.
+  - Soft-deleted on 2026-12-28. The owner lets the deploy key go with Forgejo.
 - [ ] `kv/shared/forgejo-nix-config-package-hashes` and `kv/shared/forgejo-nix-config-dns-records`: unused since stage 6. The
   commit App replaced them.
 - [ ] `kv/workstation/forgejo-tank`: only `password`, `token` and `signing_private_key`. See [Keep](#keep).

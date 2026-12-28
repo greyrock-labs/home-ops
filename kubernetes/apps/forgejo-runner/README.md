@@ -81,10 +81,9 @@ sandbox for hostile code or a move to dedicated compute.
   cache) uses a 50Gi PVC on the node-local `miroir-local` class and
   persists across runner pod replacements; `/tmp` remains `emptyDir`. Each
   DinD job gets a separate 25Gi generic ephemeral PVC for `/var/lib/docker`,
-  which Kubernetes removes with the job pod; the `nix` label (below) instead keeps one persistent 120Gi claim. Renovate uses a 10Gi claim on the
-  same class for each per-run scratch volume. These volumes are node-local and
+  which Kubernetes removes with the job pod; the `nix` label (below) instead keeps one persistent 120Gi claim. These volumes are node-local and
   unreplicated; their contents are disposable. Workflow job pods (both
-  podspecs), Kritika's review runners and Renovate's job pods select the
+  podspecs) and Kritika's review runners select the
   `greyrock.io/workload=ci` node `k8s-02` and tolerate its taint, so CI no
   longer competes with the apps on `kerfuffle`; the runner controller stays on
   `kerfuffle` with its cache PVC. `k8s-02` has its own miroir pool on the SATA
@@ -92,11 +91,10 @@ sandbox for hostile code or a move to dedicated compute.
   CI jobs (eight saturated `kerfuffle` when it ran everything; on the dedicated
   node that only costs job speed). The bound is memory: a DinD job is limited
   to 6Gi (2Gi job plus 4Gi sidecar), so eight of them are 48 of the node's 64
-  GiB, leaving room for Renovate, Kritika and the system. Measured peak over
-  two hours of mostly lint jobs: 1.3 CPU cores and 1.5 GiB. Plus Renovate's configured parallelism of
-  five, so simultaneous jobs can request up to 305Gi from the `k8s-02` pool
-  (639 GB): seven DinD jobs at 25Gi, the persistent 120Gi `nix` claim and five Renovate
-  claims at 10Gi. Miroir uses an LVM thin pool, so monitor physical pool and metadata
+  GiB, leaving room for Kritika and the system. Measured peak over
+  two hours of mostly lint jobs: 1.3 CPU cores and 1.5 GiB. Simultaneous jobs
+  can request up to 295Gi from the `k8s-02` pool (639 GB): seven DinD jobs at 25Gi and the persistent
+  120Gi `nix` claim. Miroir uses an LVM thin pool, so monitor physical pool and metadata
   usage as well as PVC requests. Requests/limits, images, labels,
   native-sidecar ordering, and shutdown settings are otherwise unchanged. There
   was no applicable ResourceQuota or LimitRange in `dev`; none is silently
