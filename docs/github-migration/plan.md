@@ -6,8 +6,9 @@ Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 
 **Why:** the Forgejo runners are not worth keeping, and Claude Code's cloud sessions need repositories on GitHub.
 
-**Status:** stages 1 to 7 done (2026-12-28), except for checking stage 4's next real release and Renovate's first update.
-**Next step:** stage 8.
+**Status:** every repository is on GitHub, and stages 1 to 8 are done (2026-12-28) except for M9 of `home-ops` and, in stage 4, checking the next real
+release and Renovate's first update.
+**Next step:** M9 of `home-ops`, in a cloud session. Stage 9 starts when the owner says the move is settled.
 
 ## How this work runs
 
@@ -22,7 +23,6 @@ Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 - Steps marked **Owner** need an account, a purchase, an admin setting or a secret that only the owner handles. The
   agent gives the exact clicks or commands when the stage reaches them.
 - A leftover goes on the [cleanup list](cleanup.md) in the same pull request that creates it.
-- Until a repository moves, it works as it does today: pull requests on Forgejo, as `tank`.
 - This plan and the cleanup list are public. No secret values, session contents or memory exports go in them.
 - When the cleanup is finished, both files are deleted and the lasting facts live in the normal docs.
 
@@ -408,15 +408,31 @@ Flux already reads `home-ops` from GitHub, and its webhook is already there, so 
   - the docs check, which also has to run when a description is edited, and still skips Renovate's branches;
   - `flate test`;
   - an image check: `flate diff images` against `main`, then `crane manifest` for each new image.
-- [ ] Move the scripts to `.github/scripts/`, and update the hook path in `.claude/settings.json`. Teach
+  - M1: two Renovate pull requests (kopiur and miroir, both high-risk) were closed for the app to open again. Of the issues, one was
+    done as home-ops #3 on GitHub (the descheduler's extra permissions) and one goes with the Renovate operator. M10: nothing left to recreate.
+  - M2 to M6: `main` was the same commit on both, without tags. 137 memories exported. Flux applied that commit before and after the freeze. The
+    workstation and todds-desktop had nothing unpushed. The workstation's checkout had a push address of its own (`remote.origin.pushurl`)
+    that `git remote set-url` leaves alone; it is gone.
+  - M7: home-ops #1. The docs check is a workflow of its own. yamllint runs on all files now, which needed two lines fixed.
+    `flate` takes 14 seconds in CI and the images 11, both skipped when nothing under `kubernetes/` changed.
+  - M8: the ruleset refuses a direct push, and a merge while checks are missing or failing (#2, closed).
+  - Still open: M9. A cloud session saves the memories from the export, which is on the workstation, and ticks this box. The next local
+    session counts the ones here; there were 137.
+- [x] Move the scripts to `.github/scripts/`, and update the hook path in `.claude/settings.json`. Teach
   `docs_check.py --hook` about `gh pr create` and creating a pull request with `gh api`; test that it blocks both, and
   that it lets reads through.
-- [ ] Port `workaround_check.py` to GitHub's API.
-- [ ] Update `AGENTS.md`, `docs/operations.md`, `docs/README.md`, `docs/apps.md`, `docs/platform.md`, the skills and
+  - Tested with 17 commands, `tgit` and `tgh` included.
+- [x] Port `workaround_check.py` to GitHub's API.
+  - A run on GitHub passed. No workaround comment is left in the repository, so it has not opened an issue there yet.
+- [x] Update `AGENTS.md`, `docs/operations.md`, `docs/README.md`, `docs/apps.md`, `docs/platform.md`, the skills and
   `.agents/instructions/`. Replace what they say about konflate.
-- [ ] Close the open Renovate pull requests and the old dashboard. Check that the high-risk list in
+  - Also `docs/overview.md` and the OpenSpec baseline, which called Forgejo the authoritative repository.
+- [x] Close the open Renovate pull requests and the old dashboard. Check that the high-risk list in
   `.renovate/autoMerge.json5` still holds: one of those updates must stay open with a score of 5.
-- [ ] Merge a harmless change and check that Flux applies that commit.
+  - The app opened kopiur (#4) and miroir (#5) again. Both have a 5, passing checks and automerge off, and stay open for the owner. A
+    `mise-action` update opened with them (#6) also got a 5, and `renovate[bot]` merged it.
+- [x] Merge a harmless change and check that Flux applies that commit.
+  - #1 and #3: every Kustomization was on the merged commit within a minute, and none failed.
 
 ## Stage 9: settle, then clean up
 
