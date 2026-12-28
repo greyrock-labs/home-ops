@@ -438,7 +438,7 @@ Flux already reads `home-ops` from GitHub, and its webhook is already there, so 
 
 ## Stage 9: settle, then clean up
 
-- [ ] Use GitHub for everything. Forgejo, its runner and konflate keep running, unused, until their turn in the cleanup.
+- [ ] Use GitHub for everything. Forgejo and its runner keep running, unused, until their turn in the cleanup.
 - [x] **Owner:** say when the move is settled.
   - Said on 2026-12-28.
 - [x] **Owner:** move the organization to the Team plan. Then run M8 on `pocket-id-provision`, with 1 required approval,

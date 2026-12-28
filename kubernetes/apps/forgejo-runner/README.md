@@ -41,8 +41,7 @@ sandbox for hostile code or a move to dedicated compute.
   Existing jobs ran in `dev`, not the obsolete block's `forgejo` value.
 - **Job egress:** the moved policy explicitly selects Forgejo in `dev` on TCP
   3000. Controller/cache endpoint selectors remain namespace-local because both
-  sides move together. Model egress targets Agent Gateway (`ai`, TCP 8080); Konflate
-  (`flux-system`, TCP 8080), external Envoy (`network`), and Internet HTTP/HTTPS
+  sides move together. Model egress targets Agent Gateway (`ai`, TCP 8080); external Envoy (`network`), and Internet HTTP/HTTPS
   remain allowed. On the internal Envoy, jobs reach only `git.greyrock.io` (TCP 10443, by server name), where
   they request Forgejo ID tokens. The niks3 Nix binary cache (`dev`, TCP 5751, by its in-cluster Service
   `niks3.dev.svc.cluster.local`, because `niks3.greyrock.io` is a name on the internal gateway
@@ -52,9 +51,9 @@ sandbox for hostile code or a move to dedicated compute.
   repository implements policies additively, so the empty egress rule contributes
   no allow and the endpoint remains default-denied except for matching allow
   rules. No job Kubernetes-API egress is added. Forgejo's existing ingress
-  permits TCP 3000 from all sources. LiteLLM and Konflate ingress effects were
-  not confirmed from authoritative complete policy sources; verify those
-  endpoints during the smoke test.
+  permits TCP 3000 from all sources. LiteLLM ingress effects were
+  not confirmed from authoritative complete policy sources; verify that
+  endpoint during the smoke test.
 - **Controller traffic:** the existing broad default-egress policy still covers
   the controller, including API access and Forgejo. Its cache/proxy remains
   reachable from jobs. Moving namespaces does not itself restrict controller
@@ -167,7 +166,7 @@ to drain active workflows or serialize the cutover.
 4. Keep general CI paused and allow only controlled smoke workflows after the
    destination network policies are installed. Exercise default and `docker`
    labels, checkout, log streaming, cancellation/cleanup, cache upload/download,
-   Internet dependency access, and representative LiteLLM/Konflate workflows.
+   Internet dependency access, and representative LiteLLM workflows.
    Inspect admitted job pods: namespace, labels, token automount, ServiceAccount,
    privileged DinD, and native sidecars. Verify intended allowed flows and
    negative tests (API, Forgejo's Redis, unrelated cluster services); do not
