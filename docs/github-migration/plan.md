@@ -6,9 +6,10 @@ Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 
 **Why:** the Forgejo runners are not worth keeping, and Claude Code's cloud sessions need repositories on GitHub.
 
-**Status:** every repository is on GitHub, and stages 1 to 8 are done (2026-12-28) except for M9 of `home-ops` and, in stage 4, checking the next real
-release and Renovate's first update.
-**Next step:** M9 of `home-ops`, in a cloud session. Stage 9 starts when the owner says the move is settled.
+**Status:** every repository is on GitHub, and stages 1 to 8 are done (2026-12-28) except for two checks in stage 4: the next real release of
+`unleashed-voucher-manager` and Renovate's first update there. Neither had happened yet when M9 of `home-ops` was done.
+**Next step:** stage 9, once the owner says the move is settled. Until then, the next local session in `~/src/greyrock-labs/home-ops` counts the local
+memories (137 at the export) and notes the result under stage 8.
 
 ## How this work runs
 
@@ -402,7 +403,7 @@ This repository decides who is in the admin groups, so a mistake here can lock p
 
 Flux already reads `home-ops` from GitHub, and its webhook is already there, so deployment does not change.
 
-- [ ] Run M1 to M10. In M7, `ci.yaml` has these jobs:
+- [x] Run M1 to M10. In M7, `ci.yaml` has these jobs:
   - `actionlint`, `yamllint`, the OpenBao host policies and the DNS conflict check, as today;
   - `labeler`, skipped for pull requests from forks, whose token can't write labels;
   - the docs check, which also has to run when a description is edited, and still skips Renovate's branches;
@@ -416,8 +417,9 @@ Flux already reads `home-ops` from GitHub, and its webhook is already there, so 
   - M7: home-ops #1. The docs check is a workflow of its own. yamllint runs on all files now, which needed two lines fixed.
     `flate` takes 14 seconds in CI and the images 11, both skipped when nothing under `kubernetes/` changed.
   - M8: the ruleset refuses a direct push, and a merge while checks are missing or failing (#2, closed).
-  - Still open: M9. A cloud session saves the memories from the export, which is on the workstation, and ticks this box. The next local
-    session counts the ones here; there were 137.
+  - M9: a cloud session went through all 137 in the export: 56 saved unchanged, 35 rewritten, 46 left out, none refused. The cloud's memory was
+    empty before and lists 91 now.
+- [ ] Count the memories of the local checkout, in the next local session in `~/src/greyrock-labs/home-ops`. There were 137 at the export.
 - [x] Move the scripts to `.github/scripts/`, and update the hook path in `.claude/settings.json`. Teach
   `docs_check.py --hook` about `gh pr create` and creating a pull request with `gh api`; test that it blocks both, and
   that it lets reads through.
