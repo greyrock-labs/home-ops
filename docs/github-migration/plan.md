@@ -6,8 +6,8 @@ Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 
 **Why:** the Forgejo runners are not worth keeping, and Claude Code's cloud sessions need repositories on GitHub.
 
-**Status:** stages 1 to 4 done (2026-12-28), except for checking stage 4's next real release and Renovate's first update.
-**Next step:** stage 5.
+**Status:** stages 1 to 5 done (2026-12-28), except for checking stage 4's next real release and Renovate's first update.
+**Next step:** stage 6. No job has run on the new runner yet.
 
 ## How this work runs
 
@@ -76,7 +76,7 @@ where it is stored, who uses it.
 | Kritika App | As its [setup guide](https://kritika.home-operations.com/setup/) lists | `kv/cluster/github-kritika` |
 | ARC App, installed on `nix-config` only | Administration: write, metadata: read (what ARC needs to register on one repository) | `kv/cluster/github-arc-nix-config` |
 | Release App `greyrock-release`, on `unleashed-voucher-manager` only | Contents, pull requests: write | There: Actions secret `RELEASE_APP_PRIVATE_KEY`, variable `RELEASE_APP_CLIENT_ID` |
-| Desktop update App, on `nix-config` only | Contents, pull requests: write | Actions secrets there |
+| CI commit App, on `nix-config` only | Contents: write | Actions secrets there |
 | Flux deploy key for `pocket-id-provision` | Read-only | `kv/cluster/github-pocket-id-provision-flux` |
 
 The agent token is named `claude-code-local` and expires 2027-12-28; the organization allows at most 365 days. GitHub's
@@ -84,7 +84,7 @@ documentation lists no checks permission for this kind of token. It reads check 
 (tested); on the private `pocket-id-provision` that is untested.
 
 App names are unique across GitHub, so each gets a `greyrock-` prefix. The two CI Apps exist because a pull request
-opened with a workflow's automatic token does not start CI by itself.
+opened, or a commit pushed, with a workflow's automatic token does not start CI by itself.
 
 ## Moving a repository
 
@@ -281,10 +281,13 @@ The trial passes when all of these have been seen on `esphome-config`:
 
 ### The runner, in `home-ops`
 
-- [ ] **Owner:** require approval for all outside contributors on GitHub's `nix-config`, and read it back as in M5. This
+- [x] **Owner:** require approval for all outside contributors on GitHub's `nix-config`, and read it back as in M5. This
   comes **before** the runner is registered: a pull request from a fork can name any runner in its own workflow file.
-- [ ] **Owner:** create the ARC App, install it on `nix-config` only, and store its IDs and key.
-- [ ] Add `kubernetes/apps/actions-runner-system/actions-runner-controller/`, with `app/` for the controller and
+  - Read back as `all_external_contributors` before anything was registered.
+- [x] **Owner:** create the ARC App, install it on `nix-config` only, and store its IDs and key.
+  - The App is `greyrock-arc-nix-config`. The stored key signs in as it, with administration: write and metadata: read, and
+    reaches `nix-config` only.
+- [x] Add `kubernetes/apps/actions-runner-system/actions-runner-controller/`, with `app/` for the controller and
   `runners/nix-config/` for the scale set:
   - scale set `nix-config-runner`, `githubConfigUrl: https://github.com/greyrock-labs/nix-config`, `minRunners: 0`,
     `maxRunners: 1`;
@@ -294,23 +297,38 @@ The trial passes when all of these have been seen on `esphome-config`:
   - a new 120Gi `miroir-local` claim for `/var/lib/docker`. The old one stays with the old runner. Check that
     `k8s-02`'s pool has room for both;
   - a network policy like the Forgejo runner's, reduced to niks3, the NAS S3 endpoint and the internet.
-- [ ] Add a `github` provider beside `forgejo` in niks3: issuer `https://token.actions.githubusercontent.com`, the same
+  - #2077. The scale set is registered and its listener is connected to GitHub. The API server accepts the runner's pod (dry run).
+    The [README](../../kubernetes/apps/actions-runner-system/README.md) describes it.
+  - `k8s-02`'s pool is 637 GB, with 124 GB in use. The claim stays `Pending` until the first job.
+  - Docker is reached over a shared socket in place of TLS on a TCP port, because GitHub's runner image does not run as root.
+- [x] Add a `github` provider beside `forgejo` in niks3: issuer `https://token.actions.githubusercontent.com`, the same
   audience, scope and repository claims.
-- [ ] Check the namespace's admission labels: the Docker sidecar is privileged.
+  - niks3 loaded both providers at its start. A token from GitHub is first tried in stage 6.
+- [x] Check the namespace's admission labels: the Docker sidecar is privileged.
+  - `baseline` is audited and not enforced, as in `forgejo-runner`.
 
 ### The hosts
 
-- [ ] Merge a change of comin's `url` to GitHub
+- [x] Merge a change of comin's `url` to GitHub
   (`nixos/modules/comin.nix`). The mirror has the same commits, so nothing else changes.
-- [ ] Check that all eleven hosts now follow GitHub. A machine that was off picks the change up from Forgejo when it
+  - nix-config #272.
+- [x] Check that all hosts now follow GitHub. A machine that was off picks the change up from Forgejo when it
   returns, because the frozen repository can still be read.
+  - All ten deployed it; the eleventh, `andys-desktop`, is not installed yet. The owner had the
+    waiting hosts switch at once (`comin confirmation accept`).
+  - Watch a deployment in Prometheus (`comin_deployment_info`), not over SSH: a session that closed during the switch made it fail on `resolver-02`
+    (the user's services were being reloaded). `comin deployment submit-latest` deployed it again.
 
 ## Stage 6: `nix-config`
 
 - [ ] Run M1 to M10.
 - [ ] In M7: `flake-check.yaml` runs on `nix-config-runner` with `id-token: write` and keeps its one-at-a-time group;
-  `ci-flake.sh` watches the new workflow path; the package-changes comment and the Claude Desktop update use GitHub's
-  API, the update with its own App. The other jobs use hosted runners.
+  `ci-flake.sh` watches the new workflow path; the package-changes comment uses GitHub's API. The other jobs use hosted runners.
+  - The runner image has what the scripts call: docker, git, curl, jq and Python 3.
+- [ ] **Owner:** create the CI commit App. The steps that fill in package hashes and DNS records push to the pull request's branch,
+  today with two Forgejo tokens (`PACKAGE_HASHES_TOKEN`, `DNS_RECORDS_TOKEN`). `gitIgnoredAuthors` in `.renovaterc.json5` then
+  names the App. The Claude Desktop update this plan had here is gone: Renovate does it since nix-config #227.
+- [ ] Don't let Forgejo's and GitHub's Nix jobs run at the same time: each may use 40Gi, and `k8s-02` has 64 GiB.
 
 It passes when all of these have been seen:
 

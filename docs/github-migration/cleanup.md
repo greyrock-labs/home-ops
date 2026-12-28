@@ -51,6 +51,7 @@ Revoke each credential where it was issued, then soft-delete the path.
 - [ ] `kv/cluster/forgejo-renovate`, `kv/cluster/github-renovate` and `kv/cluster/renovate`
 - [ ] `kv/cluster/forgejo-kubernetes-runner`
 - [ ] `kv/cluster/forgejo-pocket-id-provision-flux`
+- [ ] `kv/shared/forgejo-nix-config-package-hashes` and `kv/shared/forgejo-nix-config-dns-records`, once stage 6 has replaced them.
 - [ ] `kv/workstation/forgejo-tank`: only `password`, `token` and `signing_private_key`. See [Keep](#keep).
 
 ## Accounts and tokens
@@ -59,8 +60,8 @@ Revoke each credential where it was issued, then soft-delete the path.
   no repository has one left.
 - [ ] The token the voucher manager's releases used for GHCR (`GHCR_TOKEN`), issued by the owner's GitHub account. Unused since
   stage 4.
-- [ ] The release bot's token (`RELEASE_BOT_TOKEN`) and the Claude Desktop update token (`CLAUDE_DESKTOP_UPDATE_TOKEN`).
-  The first is unused since stage 4.
+- [ ] The release bot's token (`RELEASE_BOT_TOKEN`), unused since stage 4, and the Claude Desktop update token
+  (`CLAUDE_DESKTOP_UPDATE_TOKEN`), which no workflow in `nix-config` reads since its #227.
 - [ ] The Pocket ID groups `forgejo-admins` and `forgejo-users`, in `pocket-id-provision`.
 
 The Forgejo accounts themselves (`tank`, `agent-smith`, `keymaker`, and the Renovate, Kritika and konflate bots), the
@@ -68,7 +69,8 @@ Actions secrets and the build cache images go with Forgejo.
 
 ## Other repositories
 
-- [ ] `nix-config`: the `git.greyrock.io` host mapping for the VPSs (`nixos/modules/wg-home.nix`), and remaining links.
+- [ ] `nix-config`: the `git.greyrock.io` host mapping for the VPSs (`nixos/modules/wg-home.nix`), unused since comin follows GitHub
+  (stage 5), and remaining links.
 - [ ] All: a last search for `forgejo`, `git.greyrock.io`, `fjo`, `konflate` and `tank`. Records of past work can keep them.
 
 ## Workstations

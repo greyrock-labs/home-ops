@@ -28,7 +28,7 @@ deployed by comin. Its reinstall is nix-config's step 28 runbook (nixos-anywhere
 - The tunnel `wg-home` (systemd-networkd): address `10.254.45.2/32`, MTU 1420, one peer (`office-gw`) with allowed
   IPs `10.1.25.41/32`, kerfuffle's `10.1.20.10/32` (Prometheus scraping node-exporter on 9100 and comin on 4243),
   the NAS's OpenBao `10.1.25.21/32` (the OpenBao Agent's logins), envoy-internal `10.1.25.42/32` (niks3, the Nix
-  binary cache, and Forgejo, which comin polls) and office-gw `10.254.45.1/32`. The endpoint is `home-wan.greyrock.io:51822`, a CNAME (the
+  binary cache) and office-gw `10.254.45.1/32`. The endpoint is `home-wan.greyrock.io:51822`, a CNAME (the
   `public-edge` DNSEndpoint) to the router's MikroTik cloud DDNS name, `hmm0bddpjam.sn.mynetname.net`, which follows
   the DHCP WAN address.
 - Each allowed IP is a route `dev wg-home scope link src 10.254.45.2`, and nothing else is routed through the tunnel,
@@ -77,7 +77,7 @@ The RB5009 (`office-gw`, 10.1.99.1).
 - Forward: `public edge: public-edge to envoy-external` accepts new TCP to `10.1.25.41`
   ports 8080 and 8443. `public edge: public-edge doco-cd to NAS OpenBao` accepts new
   TCP to `10.1.25.21` port 443 (the OpenBao Agent's logins, despite the name). `public edge: public-edge to niks3 on envoy-internal` accepts
-  new TCP to `10.1.25.42` port 443 (the Nix binary cache and Forgejo, for comin). `public edge: drop everything else` drops the rest from the
+  new TCP to `10.1.25.42` port 443 (the Nix binary cache). `public edge: drop everything else` drops the rest from the
   tunnel.
 - No srcnat. Envoy's policy matches on `10.254.45.2`, so the source must arrive unchanged.
 
