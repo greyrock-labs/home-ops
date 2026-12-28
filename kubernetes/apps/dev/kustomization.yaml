@@ -8,5 +8,4 @@ components:
   - ../../components/kopiur/secret
   - ../../components/namespace
 resources:
-  - ./kritika/ks.yaml
   - ./niks3/ks.yaml

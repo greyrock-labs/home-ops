@@ -29,7 +29,7 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
      description has `Docs: none - <reason>`. It runs again when the description is edited, and
      Renovate branches are exempt. The same script (`.github/scripts/docs_check.py`) blocks
      `git push` and PR creation in Claude Code sessions through `.claude/settings.json`.
-   - **kritika** (`kubernetes/apps/dev/kritika/`) posts an AI code review. `.kritika.yaml` loads the
+   - **kritika** (`kubernetes/apps/kritika-system/kritika/`) posts an AI code review. `.kritika.yaml` loads the
      `reviewing-pull-requests` skill into every review and gives its runners `flate` (pinned
      there, bumped by Renovate); it also picks up the rule files in `.agents/rules/` and the other skills in
      `.agents/skills/`. It reads
