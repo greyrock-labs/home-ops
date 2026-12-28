@@ -27,8 +27,10 @@ These look like leftovers and are not.
 
 ## Cluster, in this repository
 
-- [ ] `dev/forgejo`: the release, its PostgreSQL cluster, Valkey, volume, routes (including Git over SSH on port 22 of
+- [x] `dev/forgejo`: the release, its PostgreSQL cluster, Valkey, volume, routes (including Git over SSH on port 22 of
   `envoy-internal`), network policies and Pocket ID client.
+  - #19. Its 29 snapshots were deleted before the merge, and its folder in the `cnpg` bucket and in that bucket's R2 copy after it. Nothing
+    of it is left in `dev` except its two Pocket ID groups, and everything else is healthy.
 - [x] `forgejo-runner`: the namespace, the runner's cache volume and the 120Gi `forgejo-runner-nix-docker` claim.
   - #18. Both volumes and the namespace are gone, and everything else is healthy.
 - [x] `renovate`: the Renovate operator, its job and its webhook.
@@ -45,17 +47,23 @@ These look like leftovers and are not.
     The eight MCP routes that only its key could open went too. Qwen4 stays in Agent Gateway, without a client.
 - [x] The old `forgejo-pocket-id-provision` ExternalSecret (`auth/pocket-id-operator/instance/`), unused since stage 7.
   - #11. Flux still reads the repository, and every user and group is there.
-- [ ] `fjo` in `.mise.toml`.
-- [ ] Monitoring, dashboards and alerts that name any of these.
-- [ ] The DNS name `git.greyrock.io`.
+- [x] `fjo` in `.mise.toml`.
+  - #19.
+- [x] Monitoring, dashboards and alerts that name any of these.
+  - Nothing in `kubernetes/apps/observability` or `docs/monitoring` does.
+- [x] The DNS name `git.greyrock.io`.
+  - external-dns removed the internal record. The owner deleted the one at Cloudflare, from when Forgejo was public: it had no ownership
+    record, so external-dns left it. The name no longer resolves.
 
 ## OpenBao
 
 Revoke each credential where it was issued, then soft-delete the path. Credentials that Forgejo issued go with Forgejo (the owner's
 decision), so their paths don't wait for that.
 
-- [ ] `kv/cluster/forgejo`
-- [ ] `kv/cluster/cloudflare-email`: Forgejo's mail token, and nothing else reads it. Fluxer has its own.
+- [x] `kv/cluster/forgejo`
+  - Soft-deleted on 2026-12-28.
+- [x] `kv/cluster/cloudflare-email`: Forgejo's mail token, and nothing else reads it. Fluxer has its own.
+  - Soft-deleted on 2026-12-28, after the owner revoked the Cloudflare token `home-ops-forgejo`.
 - [x] `kv/cluster/forgejo-kritika`
   - Soft-deleted on 2026-12-28, after that review.
 - [x] `kv/cluster/forgejo-konflate` and `kv/cluster/konflate`
