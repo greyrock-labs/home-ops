@@ -1,0 +1,88 @@
+# Cleanup after the move to GitHub
+
+What the [move from Forgejo to GitHub](plan.md) leaves behind. Until the owner says the move is settled, **nothing here is
+deleted, revoked or soft-deleted**: Forgejo is the way back.
+
+Add a leftover here in the same pull request that creates it. Before removing anything, check again that nothing reads
+it. Tick a box when it is gone and everything that used it is healthy.
+
+## Before anything is removed
+
+- [ ] The owner has said the move is settled.
+- [ ] The owner has decided what happens to Hermes.
+- [ ] A last backup of Forgejo exists, database and volume, and a restore of it has been tested. It holds the pull
+  request and issue history, which is nowhere else.
+- [ ] The owner has decided how long that backup is kept. Removing the app must not remove it by accident, because the
+  backup component's snapshots are tied to the app.
+
+## Keep
+
+These look like leftovers and are not.
+
+- `ssh_private_key` in `kv/workstation/forgejo-tank`: the agent's login key on every host. Don't delete the path.
+- `kv/cluster/nix-config-webhook` and Flux's GitHub webhook token: both already serve GitHub.
+- The VPS firewall rules to `envoy-internal`: niks3 still needs them.
+- The labels and taint on `k8s-02`: ARC, Kritika's runners and other CI work use them.
+
+## Cluster, in this repository
+
+- [ ] `dev/forgejo`: the release, its PostgreSQL cluster, Valkey, volume, routes (including Git over SSH on port 22 of
+  `envoy-internal`), network policies and Pocket ID client.
+- [ ] `forgejo-runner`: the namespace, the runner's cache volume and the 120Gi `forgejo-runner-nix-docker` claim.
+- [ ] `renovate`: the Renovate operator, its job and its webhook.
+- [ ] `flux-system/konflate`: the release, its route and its MCP endpoint.
+- [ ] Kritika: the `forgejo` connection, its secret and the egress rule to `envoy-internal`.
+- [ ] niks3: the `forgejo` OIDC provider.
+- [ ] Hermes: the Forgejo secret, its mount and its network rule, unless Hermes goes as a whole.
+- [ ] The old `forgejo-pocket-id-provision` ExternalSecret.
+- [ ] Monitoring, dashboards and alerts that name any of these.
+- [ ] The DNS name `git.greyrock.io`.
+
+## OpenBao
+
+Revoke each credential where it was issued, then soft-delete the path.
+
+- [ ] `kv/cluster/forgejo`
+- [ ] `kv/cluster/cloudflare-email`: Forgejo's mail token, and nothing else reads it. Fluxer has its own.
+- [ ] `kv/cluster/forgejo-kritika`
+- [ ] `kv/cluster/forgejo-konflate` and `kv/cluster/konflate`
+- [ ] `kv/cluster/forgejo-hermes`
+- [ ] `kv/cluster/forgejo-renovate`, `kv/cluster/github-renovate` and `kv/cluster/renovate`
+- [ ] `kv/cluster/forgejo-kubernetes-runner`
+- [ ] `kv/cluster/forgejo-pocket-id-provision-flux`
+- [ ] `kv/workstation/forgejo-tank`: only `password`, `token` and `signing_private_key`. See [Keep](#keep).
+
+## Accounts and tokens
+
+- [ ] The GitHub credential each Forgejo push mirror used. Add its label here when the mirror is removed (step M4).
+- [ ] The token the voucher manager's releases used for GHCR (`GHCR_TOKEN`), issued by the owner's GitHub account.
+- [ ] The release bot's token (`RELEASE_BOT_TOKEN`) and the Claude Desktop update token (`CLAUDE_DESKTOP_UPDATE_TOKEN`).
+- [ ] The Pocket ID groups `forgejo-admins` and `forgejo-users`, in `pocket-id-provision`.
+
+The Forgejo accounts themselves (`tank`, `agent-smith`, `keymaker`, and the Renovate, Kritika and konflate bots), the
+Actions secrets and the build cache images go with Forgejo.
+
+## Other repositories
+
+- [ ] `nix-config`: the `git.greyrock.io` host mapping for the VPSs (`nixos/modules/wg-home.nix`), and remaining links.
+- [ ] All: a last search for `forgejo`, `git.greyrock.io`, `fjo`, `konflate` and `tank`. Records of past work can keep them.
+
+## Workstations
+
+On every machine:
+
+- [ ] The Forgejo half of `claude-tank-setup` and `ssh-identity-guard.sh` (sources in `nix-config`). Keep the part that
+  fetches the host login key.
+- [ ] Saved `fjo` and `tea` logins, and the tools.
+- [ ] Any checkout that still points at `git.greyrock.io`.
+- [ ] The Forgejo sections of the global Claude settings.
+- [ ] The private memory exports from step M3, once the imported ones are confirmed.
+- [ ] Claude's memories stored under the Forgejo addresses.
+
+## Last
+
+- [ ] Delete this file and [the plan](plan.md), and their entry in [the documentation index](../README.md).
+
+## Added during the move
+
+Nothing yet.

@@ -90,6 +90,7 @@ person or agent, making them.
 - [How things operate](operations.md): branches and PRs on Forgejo, AI review, merge is deploy
   (Flux for `kubernetes/`, comin for the NixOS hosts), Renovate, and what to
   do when a deploy is stuck
+- [Moving to GitHub](github-migration/plan.md): the plan for leaving Forgejo, and the [cleanup list](github-migration/cleanup.md)
 - [OpenBao](../scripts/openbao/README.md): where every machine reads its secrets, the design,
   the break-glass items and the tooling
 - [AGENTS.md](../AGENTS.md): repository policy, including how agents are expected to work
