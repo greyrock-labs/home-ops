@@ -11,7 +11,7 @@ Canonical, agent-independent repository policy. `CLAUDE.md` and `.claude/skills`
 - Editing YAML: read `.agents/instructions/sorting.instructions.md`, avoid unrelated sorting churn, never reorder config embedded in string fields.
 - Dependency reviews need upstream evidence (release notes, changelogs, source diffs, image metadata), not only Renovate's description. Report missing evidence as unverified; never invent tool results or compatibility claims.
 - Docs state a version only when it is part of the fact ("fails before 1.1.0"), never to record what is deployed or reviewed. Keep component docs beside their configuration; do not copy another home-ops repository's paths, architecture or commands without checking this tree.
-- Every change updates the docs it makes stale (`docs/`, READMEs, this file, skills) in the same PR. A change to `kubernetes/` or `just` recipes with no Markdown is blocked unless a commit message or the PR description has `Docs: none - <reason>`. `.forgejo/scripts/docs_check.py` enforces this as a Claude Code hook on push and PR creation (`.claude/settings.json`) and as the `Docs check` CI job (Renovate branches exempt). Kritika checks staleness with `.agents/rules/docs-current.md`.
+- Every change updates the docs it makes stale (`docs/`, READMEs, this file, skills) in the same PR. A change to `kubernetes/` or `just` recipes with no Markdown is blocked unless a commit message or the PR description has `Docs: none - <reason>`. `.github/scripts/docs_check.py` enforces this as a Claude Code hook on push and PR creation (`.claude/settings.json`) and as the required check `Docs updated` (Renovate branches exempt). Kritika checks staleness with `.agents/rules/docs-current.md`.
 
 ## Secrets and operational safety
 
@@ -30,9 +30,9 @@ These are the owner's hard rules, in every repository.
 
 ### Identity: agents never act as the owner
 
-- Every commit, push, PR, comment, review, merge, label and workflow run by an agent uses the agent's own account: `tank` on Forgejo (`git.greyrock.io`), `greyrock-agent-smith` on GitHub. Never the owner's account, git identity, `gh` or `tea` login, SSH keys or 1Password agent, not even for a read.
+- Every commit, push, PR, comment, review, merge, label and workflow run by an agent uses the agent's own GitHub account, `greyrock-agent-smith`. Never the owner's account, git identity, `gh` login, SSH keys or 1Password agent, not even for a read.
 - Commits have no `Co-Authored-By: Claude` line. GitHub would show the agent as two authors.
-- Local Claude Code sessions use the wrappers in `$XDG_RUNTIME_DIR/bao-claude-code/`: `tgit` for git (it picks the account from the checkout's remotes), `tgh` for `gh`, and `fjo` for Forgejo. `~/.local/bin/claude-tank-setup` creates them; a hook blocks plain `git` writes, `gh` and `ssh`. Never change a repository's or the global git config: the owner uses the same checkouts.
+- Local Claude Code sessions use the wrappers in `$XDG_RUNTIME_DIR/bao-claude-code/`: `tgit` for git and `tgh` for `gh`. `~/.local/bin/claude-tank-setup` creates them; a hook blocks plain `git` writes, `gh` and `ssh`. Never change a repository's or the global git config: the owner uses the same checkouts.
 - SSH to a host uses only the agent's own key (`tank_key` there), with the owner's connections and agent bypassed: `-o ControlMaster=no -o ControlPath=none -o IdentityAgent=none -o IdentitiesOnly=yes -i <key>`. Without a key for a device, stop and tell the owner; the network gear is the one exception, where the hook allows the owner's login.
 - Cloud sessions have no wrappers. Before the first write there, `gh api user` must answer `greyrock-agent-smith`; if it answers anything else, stop.
 - If the agent's account fails, fix that or tell the owner; never fall back to the owner's. Work that ran as the owner by mistake is reported, not repeated. The owner can make an exception, per action and only when asked first.
@@ -56,9 +56,12 @@ These are the owner's hard rules, in every repository.
 
 ### Changes and pull requests
 
-- All changes reach `main` through a Forgejo PR; squash merge, branch deleted. A merge deploys immediately.
+- All changes reach `main` through a GitHub PR; squash merge, branch deleted. A merge deploys immediately.
+- `gh pr` does not work in cloud sessions. Use the API there:
+  - open: `gh api repos/greyrock-labs/home-ops/pulls -f title=... -f head=<branch> -f base=main -F body=@<file>`
+  - merge: `gh api -X PUT repos/greyrock-labs/home-ops/pulls/<n>/merge -f merge_method=squash`
 - When the owner approved the change, merge once CI passes and report it. Ask first only when the PR goes beyond what was approved, CI or review flags a problem, it carries a data-loss or availability risk (above), or it is a dependency update the owner did not request. A review finding you verified as not applicable and answered on the thread is not a flagged problem.
-- Kritika scores every PR; `Kritika / Review` fails below 5 on Renovate PRs only. Never force-merge past a failing or pending check (`force_merge`, web-UI admin merge), even as admin: only the owner overrides, per PR. Answer a not-applicable finding on the thread and re-run with `@lab-assistant review`.
+- Kritika scores every PR; `Kritika / Review` fails below 5 on Renovate PRs only. It, `Build Success` and `Docs updated` are the required checks. Never force-merge past a failing or pending check (`gh pr merge --admin`, or the bypass box on the web page), even as admin: only the owner overrides, per PR. Answer a not-applicable finding on the thread and re-run with the comment `@greyrock-kritika review`.
 - Separate substantive changes go in separate PRs; small docs follow-ups ride in the next related PR. Amend and force-push your own unmerged branch instead of adding fixups.
 - Before pushing, `git status` must be clean: local renders read the working tree and pass even when a new file was never committed.
 - On a rename or replacement, fix every reference to the old name in the same change.

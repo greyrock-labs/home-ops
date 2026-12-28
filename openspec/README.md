@@ -70,13 +70,10 @@ into OpenSpec.
 
 ## Source and Bootstrap Boundary
 
-Forgejo at `https://git.greyrock.io/greyrock-labs/home-ops.git` is the authoritative
-repository. It is mirrored to `https://github.com/greyrock-labs/home-ops.git`, which
-is the source configured for Flux. The operator confirmed this architecture:
-GitHub keeps manifests accessible during bootstrap or recovery when the cluster
-and its Forgejo service are not operational yet.
+GitHub at `https://github.com/greyrock-labs/home-ops.git` is the authoritative
+repository and the source configured for Flux. It is outside the cluster, so
+manifests stay accessible during bootstrap or recovery, when nothing in the
+cluster is operational yet.
 
-The different URLs are intentional, not configuration drift. Before declaring a
-deployment complete, verify that the intended Forgejo commit reached the GitHub
-revision consumed by Flux, then verify Flux observed that revision. This setup
-does not verify current mirror health or live Flux status.
+Before declaring a deployment complete, verify that Flux observed the intended
+revision. This setup does not verify live Flux status.

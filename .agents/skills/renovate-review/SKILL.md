@@ -102,7 +102,7 @@ requires real upstream evidence, not only Renovate's description.
   compatibility matrix; cite the matrix release. A patch bump alone is not
   proof.
 - **CI action / Renovate preset / IaC:** read the upstream release or
-  compare view, then verify this repository's `.forgejo/workflows/` inputs
+  compare view, then verify this repository's `.github/workflows/` inputs
   and outputs, or `.renovate/` rules as applicable.
 
 Check raised minimum versions, removed APIs or fields, changed
@@ -149,7 +149,7 @@ for compatibility and data safety where affected.
 
 For `app-template` or shared chart changes, look for multiple affected
 HelmReleases; chart defaults can change even when values in this repo do
-not. In `.forgejo/` and `.renovate/`, search the
+not. In `.github/` and `.renovate/`, search the
 corresponding consumers rather than assuming everything is a Kubernetes
 release. Apps configured through their own UI keep that configuration on
 their volume: a repository search proves nothing about them; say so when it

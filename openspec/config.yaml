@@ -5,9 +5,9 @@ context: |
   These artifacts describe infrastructure contracts, not a manifest inventory.
   Separate repository evidence, intended behavior, assumptions, and live verification.
   Planning and repository edits do not authorize deployment or other live operations.
-  Forgejo is authoritative; GitHub mirrors it and supplies manifests to Flux.
-  This external source avoids depending on in-cluster Forgejo during bootstrap
-  or recovery. Preserve this boundary and verify mirror delivery before rollout.
+  GitHub is authoritative and supplies manifests to Flux. This external source
+  avoids depending on anything in the cluster during bootstrap or recovery.
+  Preserve this boundary.
 operations:
   apply:
     guidance:

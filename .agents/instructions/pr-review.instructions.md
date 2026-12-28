@@ -9,11 +9,10 @@ through Kritika: it reads `.kritika.yaml`, the skills it scopes, and the
 `.kritika.yaml` declares. Renovate-specific guidance lives in
 `.agents/skills/renovate-review/SKILL.md` and supplements this file.
 
-The former Forgejo Actions reviewer (`.forgejo/workflows/pr-reviewer.yaml`
-with the Konflate evidence provider and `mcp__konflate__*` tools) was
-replaced by Kritika; the evidence scripts were removed. Rendered impact in
-reviews comes from `flate` (see the renovate-review skill's
-`references/rendering.md`); Konflate remains deployed for local work.
+Rendered impact in reviews comes from `flate` (see the renovate-review
+skill's `references/rendering.md`). CI renders the whole tree with it too and
+checks that every image a pull request adds exists
+(`.github/workflows/ci.yaml`); neither proves the cluster accepts the result.
 
 ## Repository policy
 

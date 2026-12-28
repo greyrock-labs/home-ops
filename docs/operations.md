@@ -7,8 +7,8 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
 ## The life of a change
 
 1. **Branch and commit.** Work happens on a branch of
-   `git.greyrock.io/greyrock-labs/home-ops` (Forgejo). Commit subjects follow Conventional
-   Commits with a scope, for example `feat(kea): …`, `fix(container): …`, `docs(network): …`.
+   [greyrock-labs/home-ops](https://github.com/greyrock-labs/home-ops) on GitHub. Commit subjects follow
+   Conventional Commits with a scope, for example `feat(kea): …`, `fix(container): …`, `docs(network): …`.
 2. **Validate locally.** Use the mise-managed tools. For Kubernetes changes, render the impact
    with `flate`:
 
@@ -19,14 +19,16 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
 
    `flate` reads the working tree, so commit every new file before trusting a clean render.
 3. **Open a pull request** against `main`. These run on it:
-   - **Lint** (`.forgejo/workflows/lint.yaml`) and **Labeler** (`.forgejo/workflows/labeler.yaml`).
-   - **Docs check** (`.forgejo/workflows/docs-check.yaml`) fails a change to `kubernetes/`
-     or the `just` recipes that touches no Markdown, unless a commit or the
-     description has `Docs: none - <reason>`. Renovate branches are exempt. The same script
-     (`.forgejo/scripts/docs_check.py`) blocks `git push` and PR creation in Claude Code
-     sessions through `.claude/settings.json`.
-   - **konflate** (`kubernetes/apps/flux-system/konflate/`) renders the Flux tree for the PR,
-     posts a status check and a comment with the rendered diff, and verifies images.
+   - **CI** (`.github/workflows/ci.yaml`) lints the workflows and every YAML file, compares the OpenBao host
+     policies and nix-config's DNS names with this repository, and labels the pull request. When
+     `kubernetes/` changed, it also renders everything Flux applies (`flate test`) and checks that each
+     image the change adds exists in its registry. Its last job, `Build Success`, is the required check
+     that stands for all of them.
+   - **Docs check** (`.github/workflows/docs-check.yaml`, required as `Docs updated`) fails a change to
+     `kubernetes/` or the `just` recipes that touches no Markdown, unless a commit or the
+     description has `Docs: none - <reason>`. It runs again when the description is edited, and
+     Renovate branches are exempt. The same script (`.github/scripts/docs_check.py`) blocks
+     `git push` and PR creation in Claude Code sessions through `.claude/settings.json`.
    - **kritika** (`kubernetes/apps/dev/kritika/`) posts an AI code review. `.kritika.yaml` gives
      it `AGENTS.md` and `.agents/instructions/pr-review.instructions.md` as context, loads the
      `renovate-review` skill into every review, and gives its runners `flate` and `crane` (pinned
@@ -35,12 +37,11 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
      these from `main`, so a change to them applies from the next pull request on. It scores
      every PR from 0 to 5. `Kritika / Review` fails below 5 on Renovate's PRs only; on any other
      PR the score and findings are advice and the check passes. A finding that does not apply is
-     answered on the thread and re-run with `@lab-assistant review` (`@greyrock-kritika review` on GitHub).
+     answered on the thread and re-run with the comment `@greyrock-kritika review`.
 4. **Merge.** Squash merge, branch deleted. Merging is deploying: there is no separate release
-   step. Branch protection on `main` requires `Kritika / Review` and the CI jobs, and refuses direct
-   pushes. esphome-config, renovate-config and unleashed-voucher-manager are on GitHub, where the
-   ruleset `Main` does the same. Admins can still force-merge past a failing check; only the owner
-   does.
+   step. The ruleset `Main` requires `Kritika / Review`, `Build Success` and `Docs updated`, and
+   refuses direct pushes. Admins can still merge a pull request past a failing check; only the owner
+   does. Workflows of outside contributors' pull requests wait for approval.
 5. **Deploy.** Depends on what changed; see below.
 6. **Watch.** Flux reports failures to Alertmanager (`kubernetes/components/flux-alerts/`), and
    from there to Pushover.
@@ -49,10 +50,8 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
 
 ### Kubernetes (`kubernetes/`)
 
-Flux does not read Forgejo directly. Forgejo push-mirrors the repository to
-`github.com/greyrock-labs/home-ops` on every commit, and the `FluxInstance`
-(`kubernetes/apps/flux-system/flux-instance/`) syncs from the mirror. A GitHub webhook calls the
-Flux `Receiver`, which refreshes the `flux-system` GitRepository; every Kustomization then
+The `FluxInstance` (`kubernetes/apps/flux-system/flux-instance/`) syncs from
+`github.com/greyrock-labs/home-ops`. A GitHub webhook calls the Flux `Receiver`, which refreshes the `flux-system` GitRepository; every Kustomization then
 reconciles on the new revision. The 1-hour interval on the GitRepository and Kustomizations is
 only a fallback for a missed webhook.
 
@@ -89,13 +88,14 @@ DNS names to Technitium.
 
 ## Dependency updates
 
-- **Renovate** runs in the cluster (`kubernetes/apps/renovate/renovate-operator/`) every hour
-  against Forgejo. Repository settings are in `.renovaterc.json5`, which extends the shared
-  `greyrock-labs/renovate-config` presets and the local presets in `.renovate/`. That preset now
-  lives on GitHub; repositories still on Forgejo read the archived copy there. The repositories on
-  GitHub use the hosted Mend Renovate app.
+- **Renovate** is the hosted Mend Renovate app, installed on selected repositories. Repository
+  settings are in `.renovaterc.json5`, which extends the shared
+  [greyrock-labs/renovate-config](https://github.com/greyrock-labs/renovate-config) presets and the
+  local presets in `.renovate/`. The Renovate operator in the cluster
+  (`kubernetes/apps/renovate/renovate-operator/`) is unused and goes in the
+  [cleanup](github-migration/cleanup.md).
 - **Renovate automerges** every update once Kritika scores it 5 and the required checks pass
-  (the shared preset turns automerge on; branch protection on `main` requires `Kritika / Review`
+  (the shared preset turns automerge on; the ruleset on `main` requires `Kritika / Review`
   and CI). High-risk updates always wait for the owner (`.renovate/autoMerge.json5`): Talos and
   Kubernetes, Cilium, Flux, CloudNativePG, miroir and kopiur.
 - Renovate PRs left open (Kritika below 5, or high-risk) are worked through with the owner,
@@ -104,6 +104,6 @@ DNS names to Technitium.
 
 ## Housekeeping
 
-- **Workaround check** (`.forgejo/workflows/workaround-check.yaml`, Mondays): finds comments that
-  say "remove once" or "drop once" followed by an upstream issue or PR link, and opens a Forgejo
+- **Workaround check** (`.github/workflows/workaround-check.yaml`, Mondays): finds comments that
+  say "remove once" or "drop once" followed by an upstream issue or PR link, and opens an
   issue when that upstream fix lands. Mark every temporary workaround that way.

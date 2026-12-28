@@ -35,14 +35,13 @@ Agents log in with their own credential and policy `agent`, never with the owner
   `~/.vault-token`, which holds the owner's login. Using the owner's token needs his go for
   that task, its `ttl` checked first.
 
-  Claude Code's own Forgejo account is `tank` (team `Agents`, write on every repository). Its
-  password, API token, SSH key and commit-signing key are in `kv/workstation/forgejo-tank`
-  (`password`, `token`, `ssh_private_key`, `signing_private_key`); git and `fjo` use them in
-  place of the owner's 1Password-backed key, and commits are signed with the signing key.
-
-  Its GitHub account is `greyrock-agent-smith` (team `Agents`, write per repository as each one
-  moves). Its token is in `kv/workstation/github-agent-smith` (`token`), issued as
+  Claude Code's own GitHub account is `greyrock-agent-smith` (team `Agents`, write on every
+  repository). Its token is in `kv/workstation/github-agent-smith` (`token`), issued as
   `claude-code-local` and valid until 2027-12-28; only the wrappers `tgit` and `tgh` use it.
+
+  Its login key for the hosts is `ssh_private_key` in `kv/workstation/forgejo-tank`. The other keys
+  there belong to its old Forgejo account and go in the
+  [cleanup after the move](../../docs/github-migration/cleanup.md).
 - Hermes, in the cluster: Kubernetes auth, role `hermes`, with the service-account token
   mounted at `/mnt/secrets/openbao/token`:
 

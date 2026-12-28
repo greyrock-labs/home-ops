@@ -35,8 +35,8 @@ servers.
 
 | App              | What it is                                                         | Hostname / gateway  |
 | ---------------- | ------------------------------------------------------------------ | ------------------- |
-| `forgejo`        | Git forge hosting this repository; CloudNativePG and Valkey        | `git`, internal     |
-| `kritika`        | AI code review for Forgejo and GitHub pull requests; review runners in gVisor | `kritika`, public |
+| `forgejo`        | Git forge, read-only: the repositories moved to GitHub ([cleanup](github-migration/cleanup.md)); CloudNativePG and Valkey | `git`, internal     |
+| `kritika`        | AI code review for pull requests; review runners in gVisor | `kritika`, public |
 | `niks3`          | Nix binary cache for the NixOS hosts; CloudNativePG, S3 bucket     | `niks3`, internal   |
 
 Forgejo came back from the NixOS host `forge` with its database and repositories; Git SSH
@@ -47,7 +47,7 @@ in the HelmRelease alone adds a second one; rename it in Forgejo's database firs
 
 Kritika signs in through Pocket ID (`kritika` client): `kritika-admins` get the admin role and
 `kritika-users` the member role. It has no local account, so signing in needs Pocket ID; reviews do not.
-It serves two connections: `home` for Forgejo and `github` for the GitHub App `greyrock-kritika`. Each forge
+It serves two connections: `github` for the GitHub App `greyrock-kritika`, and `home` for Forgejo, unused since the move. Each forge
 sends its webhooks to `/hooks/<connection>`. The site is public because GitHub must reach it; without a sign-in it
 answers only the page itself and its version. The App belongs to the organization `greyrock-labs`, where its keys are revoked
 (Settings, Developer settings, GitHub Apps). Its client ID, private key and webhook secret are in
@@ -67,8 +67,8 @@ incomplete NAR uploads after 2 days, for uploads its database no longer knows; i
 at its start. The first deployment needs
 the database seeded once (`just k8s seed-cnpg dev niks3`) before the Kustomization is merged.
 
-The Forgejo Actions runner lives in its own namespace, `forgejo-runner`
-([README](../kubernetes/apps/forgejo-runner/README.md)).
+The Forgejo Actions runner is in its own namespace, `forgejo-runner`
+([README](../kubernetes/apps/forgejo-runner/README.md)), unused since the move.
 Its job pods and Kritika's review runners run on the CI worker node `k8s-02`
 ([platform](platform.md#node-and-operating-system)).
 

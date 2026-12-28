@@ -36,6 +36,7 @@ These look like leftovers and are not.
 - [ ] niks3: the `forgejo` OIDC provider.
 - [ ] Hermes: the Forgejo secret, its mount and its network rule, unless Hermes goes as a whole.
 - [ ] The old `forgejo-pocket-id-provision` ExternalSecret (`auth/pocket-id-operator/instance/`), unused since stage 7.
+- [ ] `fjo` in `.mise.toml`.
 - [ ] Monitoring, dashboards and alerts that name any of these.
 - [ ] The DNS name `git.greyrock.io`.
 
