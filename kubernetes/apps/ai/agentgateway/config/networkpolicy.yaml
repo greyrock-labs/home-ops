@@ -11,9 +11,6 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: dev
-            app.kubernetes.io/name: kritika
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: kguardian
             app.kubernetes.io/name: kguardian-llm-bridge
       toPorts:
