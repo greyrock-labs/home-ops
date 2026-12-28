@@ -57,8 +57,10 @@ Revoke each credential where it was issued, then soft-delete the path.
 
 - [ ] The deploy key each Forgejo push mirror used on GitHub. The owner deletes it in step M4, so here only check that
   no repository has one left.
-- [ ] The token the voucher manager's releases used for GHCR (`GHCR_TOKEN`), issued by the owner's GitHub account.
+- [ ] The token the voucher manager's releases used for GHCR (`GHCR_TOKEN`), issued by the owner's GitHub account. Unused since
+  stage 4.
 - [ ] The release bot's token (`RELEASE_BOT_TOKEN`) and the Claude Desktop update token (`CLAUDE_DESKTOP_UPDATE_TOKEN`).
+  The first is unused since stage 4.
 - [ ] The Pocket ID groups `forgejo-admins` and `forgejo-users`, in `pocket-id-provision`.
 
 The Forgejo accounts themselves (`tank`, `agent-smith`, `keymaker`, and the Renovate, Kritika and konflate bots), the

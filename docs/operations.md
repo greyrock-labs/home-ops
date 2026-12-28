@@ -37,9 +37,9 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
      PR the score and findings are advice and the check passes. A finding that does not apply is
      answered on the thread and re-run with `@lab-assistant review` (`@greyrock-kritika review` on GitHub).
 4. **Merge.** Squash merge, branch deleted. Merging is deploying: there is no separate release
-   step. Branch protection on `main` (home-ops, unleashed-voucher-manager) requires
-   `Kritika / Review` and each repository's CI jobs, and refuses direct pushes. esphome-config and
-   renovate-config are on GitHub, where the ruleset `Main` does the same. Admins can still force-merge past a failing check; only the owner
+   step. Branch protection on `main` requires `Kritika / Review` and the CI jobs, and refuses direct
+   pushes. esphome-config, renovate-config and unleashed-voucher-manager are on GitHub, where the
+   ruleset `Main` does the same. Admins can still force-merge past a failing check; only the owner
    does.
 5. **Deploy.** Depends on what changed; see below.
 6. **Watch.** Flux reports failures to Alertmanager (`kubernetes/components/flux-alerts/`), and

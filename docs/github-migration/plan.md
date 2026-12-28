@@ -6,7 +6,8 @@ Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 
 **Why:** the Forgejo runners are not worth keeping, and Claude Code's cloud sessions need repositories on GitHub.
 
-**Status:** stages 1 to 3 done (2026-12-28). **Next step:** stage 4.
+**Status:** stages 1 to 4 done (2026-12-28), except stage 4's copy of the memories to the cloud (M9) and the check of its next
+real release. **Next step:** M9 of stage 4 in a cloud session, and stage 5, which does not wait for it.
 
 ## How this work runs
 
@@ -74,7 +75,7 @@ where it is stored, who uses it.
 | Agent login, cloud sessions | A separate GitHub CLI login of the same account, with the scopes `repo`, `read:org`, `gist` and `workflow`, without expiry. Revoked in that account under **Settings > Applications > Authorized OAuth Apps**, entry GitHub CLI | The owner's Claude account, sent there by `/web-setup` |
 | Kritika App | As its [setup guide](https://kritika.home-operations.com/setup/) lists | `kv/cluster/github-kritika` |
 | ARC App, installed on `nix-config` only | Administration: write, metadata: read (what ARC needs to register on one repository) | `kv/cluster/github-arc-nix-config` |
-| Release App, on `unleashed-voucher-manager` only | Contents, pull requests: write | Actions secrets there |
+| Release App `greyrock-release`, on `unleashed-voucher-manager` only | Contents, pull requests: write | There: Actions secret `RELEASE_APP_PRIVATE_KEY`, variable `RELEASE_APP_CLIENT_ID` |
 | Desktop update App, on `nix-config` only | Contents, pull requests: write | Actions secrets there |
 | Flux deploy key for `pocket-id-provision` | Read-only | `kv/cluster/github-pocket-id-provision-flux` |
 
@@ -104,18 +105,20 @@ Each stage below runs these steps for its repository and adds its own.
   - give the agent's team write access;
   - add the repository to the Renovate app, after M8: without required checks nothing holds an update back;
   - turn the repository on in Kritika (`https://kritika.greyrock.io`, account `github/greyrock-labs`, Repositories). Its App
-    is already installed on all of them. On GitHub the bot is called with `@greyrock-kritika review`.
+    is already installed on all of them. On GitHub the bot is called with `@greyrock-kritika review`. Turn it on before the
+    first pull request opens: it skips one opened earlier, comments included, until that is closed and reopened.
 
   Only the owner's login can read the approval setting back (the agent's token gets 403). It must say
   `all_external_contributors`.
 - **M6. Repoint every checkout** to `https://github.com/greyrock-labs/<repo>.git`, and check it with `git remote -v`.
-  First look in each one for commits and changes that were never pushed.
+  First look in each one for commits and changes that were never pushed. `git remote -v` shows an SSH push address because of
+  a rule in the owner's git config; `tgit` ignores it and pushes over HTTPS.
 - **M7. First pull request on GitHub:** move `.forgejo/` to `.github/`, with workflows written for GitHub (below), and
   replace the repository's Forgejo links and instructions. Its `AGENTS.md` gets the credential and identity rules, as in
   `esphome-config`. All its checks must pass before it merges.
 - **M8. Turn the ruleset on. Owner:** `docs/github-migration/configure.sh ruleset <repo> <approvals> [required check...]`.
   It ties each check to the App that reports it. Then prove it: a direct push is refused, a pull request with a failing
-  check cannot merge, and a passing one can.
+  check cannot merge, and a passing one can. It can go on while the M7 pull request is open, and then guards that one too.
 - **M9. Copy the memories to the cloud.** The local checkout keeps its memories after M6 (seen on `esphome-config`). Check
   that with the count from M3, in a session started after M6. Cloud sessions have a folder of their own, which starts
   empty. If the repository has memories, a cloud session with the repository selected saves them there from the export,
@@ -241,11 +244,13 @@ The trial passes when all of these have been seen on `esphome-config`:
 
 ## Stage 4: `unleashed-voucher-manager`
 
-- [ ] Decide the open release pull request first (M1). Releases are the owner's call.
-- [ ] **Owner:** create the release App, and add the image signing key and its password to the Actions secrets again;
+- [x] Decide the open release pull request first (M1). Releases are the owner's call.
+  - Released: v1.0.8, the last one from Forgejo. Image, signature, tag and release notes checked.
+- [x] **Owner:** create the release App, and add the image signing key and its password to the Actions secrets again;
   Forgejo cannot show them. If they are no longer at hand, make a new pair and replace `cosign.pub`. Images signed
   before that verify only with the old one.
-- [ ] Run M1 to M10. In M7:
+  - The App is `greyrock-release`. The owner still had the key, and it matches `cosign.pub`, so nothing changes for old images.
+- [x] Run M1 to M10, except M9. In M7:
   - `release-pr.sh`, `auto-release.sh` and `publish-release.sh` use GitHub's API and the release App;
   - images are pushed with the automatic token (`packages: write`) in place of the owner's token, after giving the
     repository write access to the existing package;
@@ -254,8 +259,18 @@ The trial passes when all of these have been seen on `esphome-config`:
     `.renovaterc.json5` names that App;
   - Renovate's file patterns point at `.github/workflows/`;
   - both image jobs use the hosted runner in place of the `docker` label.
-- [ ] Run the release workflow with `dry_run`: tests and both platforms build, nothing is published.
-- [ ] Check the next real release: image, signature, tag and release notes.
+  - unleashed-voucher-manager #1 on GitHub. The ruleset refuses a direct push, and a merge while a check is missing or failing. No issues to
+    carry over. The one checkout is on the workstation; todds-desktop has none of the three repositories moved so far.
+  - `auto-release.sh` reads GitHub's merge state in place of the commit statuses, so the ruleset decides what counts as green.
+- [ ] M9: copy the memories to the cloud. There are 6, and the local checkout still has all of them after M6. The export is on
+  the workstation, outside any repository.
+- [x] Run the release workflow with `dry_run`: tests and both platforms build, nothing is published.
+  - Passed in 11 minutes with nothing cached. Login, signing and publishing were skipped, and `latest` did not move.
+- [ ] Check the next real release: image, signature, tag and release notes. It is also the first use of the package's write
+  access and of the App's pull request, merge and tag.
+- [ ] Check Renovate's first update: Kritika scores it, and it merges by itself. Nothing was out of date on the day of the move.
+  - A `.kritika.yaml` is not needed. Kritika works from the release notes in Renovate's pull request; it gave ten earlier updates
+    here a 5 that way, and the hosted app supplies the same notes. The 4 in stage 3 was a one-off.
 
 ## Stage 5: the Nix runner and the hosts
 
@@ -350,14 +365,23 @@ Flux already reads `home-ops` from GitHub, and its webhook is already there, so 
 - [ ] **Owner:** decide what happens to Hermes, which still signs in to Forgejo.
 - [ ] Work through the [cleanup list](cleanup.md).
 
+## Later
+
+Asked for by the owner during the move, and not part of a stage. Each is a task of its own.
+
+- [ ] Kritika: look at how [onedr0p/home-ops](https://github.com/onedr0p/home-ops) sets up its AI reviewers, compare it with
+  ours, and decide with the owner whether to change to it. One thing to weigh: ours runs on one ChatGPT login through
+  CLIProxyAPI, and on 2026-12-28 a review stood still for five minutes on one unanswered model call.
+- [ ] `unleashed-voucher-manager`: `release.yaml` repeats the `test` job of `ci.yaml`, and every job repeats its checkout and
+  tool setup. Share them through a reusable workflow.
+
 ## Not verified yet
 
 Each has a check in the stage named. None of them has been tried.
 
 | Assumption | Checked in |
 | --- | --- |
-| A checkout with many memories keeps them after M6, and a cloud session can import an attached export | Stage 4, M9 |
-| Kritika reads upstream sources for Renovate's pull requests without being asked, so that safe updates get a 5 | Stage 4 |
+| A cloud session can import an attached export of memories | Stage 4, M9 |
 | ARC works with the persistent Docker directory and the custom sidecar | Stage 6 |
 | niks3 accepts GitHub's tokens beside Forgejo's | Stage 6 |
 | The Mend app can do the weekly Nix lock file maintenance | Stage 6 |
