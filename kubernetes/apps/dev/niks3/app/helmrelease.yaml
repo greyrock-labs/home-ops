@@ -9,20 +9,24 @@ spec:
     kind: OCIRepository
     name: niks3
   interval: 30m
+  postRenderers:
+    # The chart has no setting for this. Finished garbage collection pods are not kept; the last failed one is.
+    - kustomize:
+        patches:
+          - patch: |
+              - op: add
+                path: /spec/successfulJobsHistoryLimit
+                value: 0
+              - op: add
+                path: /spec/failedJobsHistoryLimit
+                value: 1
+            target:
+              kind: CronJob
+              name: niks3-gc
   values:
     auth:
       existingSecret: niks3-auth
       oidcProviders:
-        forgejo:
-          audience: https://niks3.greyrock.io
-          bound_claims:
-            repository:
-              - greyrock-labs/nix-config
-            repository_owner:
-              - greyrock-labs
-          issuer: https://git.greyrock.io/api/actions
-          scopes:
-            - write
         github:
           audience: https://niks3.greyrock.io
           bound_claims:
