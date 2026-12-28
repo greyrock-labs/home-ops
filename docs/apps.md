@@ -34,15 +34,8 @@ servers.
 
 | App              | What it is                                                         | Hostname / gateway  |
 | ---------------- | ------------------------------------------------------------------ | ------------------- |
-| `forgejo`        | Git forge, read-only: the repositories moved to GitHub ([cleanup](github-migration/cleanup.md)); CloudNativePG and Valkey | `git`, internal     |
 | `kritika`        | AI code review for pull requests; review runners in gVisor | `kritika`, public |
 | `niks3`          | Nix binary cache for the NixOS hosts; CloudNativePG, S3 bucket     | `niks3`, internal   |
-
-Forgejo came back from the NixOS host `forge` with its database and repositories; Git SSH
-is port 22 of `envoy-internal`. Forgejo signs in through Pocket ID (`forgejo`
-client, groups `forgejo-admins` and `forgejo-users`). The client's ID and secret are also kept in
-Forgejo's own database, in the `pocketid` auth source. The chart finds that source by name, so renaming it
-in the HelmRelease alone adds a second one; rename it in Forgejo's database first.
 
 Kritika signs in through Pocket ID (`kritika` client): `kritika-admins` get the admin role and
 `kritika-users` the member role. It has no local account, so signing in needs Pocket ID; reviews do not.
