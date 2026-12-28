@@ -6,7 +6,7 @@ Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 
 **Why:** the Forgejo runners are not worth keeping, and Claude Code's cloud sessions need repositories on GitHub.
 
-**Status:** stages 1 and 2 done (2026-12-28). **Next step:** stage 3.
+**Status:** stages 1 to 3 done (2026-12-28). **Next step:** stage 4.
 
 ## How this work runs
 
@@ -71,7 +71,7 @@ where it is stored, who uses it.
 | Credential | Permissions | Stored at |
 | --- | --- | --- |
 | Agent token, local sessions | Contents, pull requests, issues and workflows: write. Actions and commit statuses: read. All repositories, so the team decides where it can write | `kv/workstation/github-agent-smith` |
-| Agent login, cloud sessions | Whatever `/web-setup` requires, for the same account but as a separate login | The owner's Claude account |
+| Agent login, cloud sessions | A separate GitHub CLI login of the same account, with the scopes `repo`, `read:org`, `gist` and `workflow`, without expiry. Revoked in that account under **Settings > Applications > Authorized OAuth Apps**, entry GitHub CLI | The owner's Claude account, sent there by `/web-setup` |
 | Kritika App | As its [setup guide](https://kritika.home-operations.com/setup/) lists | `kv/cluster/github-kritika` |
 | ARC App, installed on `nix-config` only | Administration: write, metadata: read (what ARC needs to register on one repository) | `kv/cluster/github-arc-nix-config` |
 | Release App, on `unleashed-voucher-manager` only | Contents, pull requests: write | Actions secrets there |
@@ -94,30 +94,37 @@ Each stage below runs these steps for its repository and adds its own.
 - **M3. Export Claude's memories.** Memories are stored per repository address and do not follow the move. A session
   in the Forgejo checkout writes them all to a private file outside any repository, mode 600, and notes the count.
 - **M4. Freeze Forgejo. Owner:** first remove the push mirror, then archive the repository on Forgejo. The mirror
-  goes first because it would overwrite anything pushed to GitHub. Put the credential it used on the cleanup list.
-- **M5. Configure GitHub. Owner:**
+  goes first because it would overwrite anything pushed to GitHub. Then delete the deploy key the mirror signed in with,
+  on GitHub under the repository's **Settings > Deploy keys**. This is the one credential that does not wait for the
+  cleanup.
+- **M5. Configure GitHub. Owner.** The first three are `docs/github-migration/configure.sh settings <repo>`, which also
+  reads them back:
   - merging: squash only, auto-merge allowed, head branches deleted after merge;
   - Actions: the automatic token is read-only by default, and approval is required for all outside contributors;
-  - give the agent's team write access, and install the Renovate app on the repository;
+  - give the agent's team write access;
+  - add the repository to the Renovate app, after M8: without required checks nothing holds an update back;
   - turn the repository on in Kritika (`https://kritika.greyrock.io`, account `github/greyrock-labs`, Repositories). Its App
     is already installed on all of them. On GitHub the bot is called with `@greyrock-kritika review`.
 
-  Read the approval setting back:
-  `gh api repos/greyrock-labs/<repo>/actions/permissions/fork-pr-contributor-approval` must say
+  Only the owner's login can read the approval setting back (the agent's token gets 403). It must say
   `all_external_contributors`.
 - **M6. Repoint every checkout** to `https://github.com/greyrock-labs/<repo>.git`, and check it with `git remote -v`.
+  First look in each one for commits and changes that were never pushed.
 - **M7. First pull request on GitHub:** move `.forgejo/` to `.github/`, with workflows written for GitHub (below), and
-  replace the repository's Forgejo links and instructions. All its checks must pass before it merges.
-- **M8. Turn the ruleset on. Owner.** Then prove it: a direct push is refused, a pull request with a failing check
-  cannot merge, and a passing one can.
-- **M9. Import the memories.** A session in the GitHub checkout first looks at what its memory holds. If the old ones
-  are there, skip the import. Otherwise save each one, rewriting those that describe Forgejo and leaving out those
-  that no longer apply. Compare the count, then confirm that a cloud session sees them.
-  This needs a session started after M6, so the stage hands it over: a short session of its own in the new checkout.
+  replace the repository's Forgejo links and instructions. Its `AGENTS.md` gets the credential and identity rules, as in
+  `esphome-config`. All its checks must pass before it merges.
+- **M8. Turn the ruleset on. Owner:** `docs/github-migration/configure.sh ruleset <repo> <approvals> [required check...]`.
+  It ties each check to the App that reports it. Then prove it: a direct push is refused, a pull request with a failing
+  check cannot merge, and a passing one can.
+- **M9. Copy the memories to the cloud.** The local checkout keeps its memories after M6 (seen on `esphome-config`). Check
+  that with the count from M3, in a session started after M6. Cloud sessions have a folder of their own, which starts
+  empty. If the repository has memories, a cloud session with the repository selected saves them there from the export,
+  which the owner attaches: it rewrites those that describe Forgejo and leaves out those that no longer apply. The two
+  folders do not follow each other afterwards. This needs a session of its own, so the stage hands it over.
 - **M10. Recreate the issues** from M1.
 
 **Going back**, until Forgejo is removed: turn the ruleset and the apps off, unarchive the Forgejo repository, push
-GitHub's `main` to it, restore the push mirror and point the checkouts back.
+GitHub's `main` to it, restore the push mirror with a new deploy key and point the checkouts back.
 
 ### How the workflows change
 
@@ -192,22 +199,45 @@ until stage 8, so if the two don't work together here, stop and rework this stag
 
 `renovate-config` goes first because every other repository's Renovate settings extend it.
 
-- [ ] `renovate-config`: search its whole history for credentials, then publish it on GitHub. Run M1 to M10.
-- [ ] In its `default.json`, add `rebaseWhen: "conflicted"`. `automergeType: "pr"`, `ignoreTests: false` and the branch
+- [x] `renovate-config`: search its whole history for credentials, then publish it on GitHub. Run M1 to M10.
+  - No credentials in any version, commit message or old pull request branch. It was already public on the owner's personal
+    account, with the same commit, and was transferred from there. The repositories on Forgejo read the presets from
+    Forgejo's archived copy; the next hourly run finished without problems.
+  - No memories (M3) and no issues (M10) to carry over.
+- [x] In its `default.json`, add `rebaseWhen: "conflicted"`. `automergeType: "pr"`, `ignoreTests: false` and the branch
   prefix `renovate-` stay as they are. Update its README, which describes Forgejo's merges.
-- [ ] **Owner:** install the Mend Renovate app with **Selected repositories**. Installed on all of them, it starts silent
+  - renovate-config #1 on GitHub.
+- [x] **Owner:** install the Mend Renovate app with **Selected repositories**. Installed on all of them, it starts silent
   and opens no pull requests.
-- [ ] `esphome-config`: run M1 to M10. Close the old Renovate dashboard issue; the app ignores what another account
+  - In Mend's own setup: **Renovate Only**, then **Scan and Alert**. The default, Scan Only, is the silent mode. Each later
+    repository is added to the same installation.
+- [x] `esphome-config`: run M1 to M10. Close the old Renovate dashboard issue; the app ignores what another account
   opened. M6 includes the checkout that Home Assistant's ESPHome uses.
+  - No memories and no issues to carry over. Home Assistant's checkout held one edit that had never been pushed; it is on
+    `main` now (esphome-config #3), and the checkout matches it. Look for unpushed commits in every checkout during M6.
+  - The old lint job could not have passed, because yamllint's own config was broken. Run each check on all files in M7.
 
 The trial passes when all of these have been seen on `esphome-config`:
 
-- [ ] A Renovate pull request opens, Kritika scores it, and it merges by itself.
-- [ ] Kritika's threshold applies to `renovate[bot]`: its check for a Renovate pull request is the gating one.
-- [ ] A local session opens and merges a pull request as `greyrock-agent-smith`, and `main` shows the commit as Verified.
-- [ ] **Owner:** cloud sessions are turned on and connected as `greyrock-agent-smith`.
-- [ ] A cloud session does the same. If it acts as the owner instead, stop: cloud sessions stay off until that is solved.
-- [ ] A cloud session reads the repository's rules, and its memories after M9.
+- [x] A Renovate pull request opens, Kritika scores it, and it merges by itself.
+  - esphome-config #6. The first review scored it 4 because it had read no upstream source; a second one, asked for in a
+    comment with the link to the changes, gave 5, and `renovate[bot]` merged it.
+- [x] Kritika's threshold applies to `renovate[bot]`: its check for a Renovate pull request is the gating one.
+  - The 4/5 on #6 failed the check and held the merge back, while #1 merged with a 4/5 as `greyrock-agent-smith`'s.
+- [x] A local session opens and merges a pull request as `greyrock-agent-smith`, and `main` shows the commit as Verified.
+  - esphome-config #1, #3 and #4. `Agents` gives write access, and direct pushes and a failing check are refused.
+- [x] **Owner:** cloud sessions are turned on and connected as `greyrock-agent-smith`.
+  - `/web-setup` takes whatever login `gh` has, so it ran with a temporary `GH_CONFIG_DIR` holding only the agent's login,
+    deleted afterwards. `gh auth login` needs `--no-expiring` for this, and `--insecure-storage` keeps it out of the
+    owner's keyring.
+  - The Claude GitHub App is not installed, and is not needed for sessions started at `claude.ai/code`. The desktop app and
+    `claude --cloud` insist on it, so cloud sessions are started on the website.
+- [x] A cloud session does the same. If it acts as the owner instead, stop: cloud sessions stay off until that is solved.
+  - esphome-config #7: pushed, opened and merged as `greyrock-agent-smith`; `main` shows it as Verified.
+- [x] A cloud session reads the repository's rules, and its memories after M9.
+  - The rules are there from the start when the repository is chosen before the first message, and not otherwise.
+  - The memories are **not shared**: the cloud session has its own folder, while the local checkout kept its old one after
+    M6. Both are empty here, so nothing was lost. M9 is changed to match.
 
 ## Stage 4: `unleashed-voucher-manager`
 
@@ -326,9 +356,8 @@ Each has a check in the stage named. None of them has been tried.
 
 | Assumption | Checked in |
 | --- | --- |
-| Kritika reviews a GitHub pull request; its App connection and webhooks work beside Forgejo's | Stage 3 |
-| Cloud sessions can act as `greyrock-agent-smith` | Stage 3 |
-| Memories need to be copied; two addresses of `home-ops` were seen to have separate ones | Stage 3, M9 |
+| A checkout with many memories keeps them after M6, and a cloud session can import an attached export | Stage 4, M9 |
+| Kritika reads upstream sources for Renovate's pull requests without being asked, so that safe updates get a 5 | Stage 4 |
 | ARC works with the persistent Docker directory and the custom sidecar | Stage 6 |
 | niks3 accepts GitHub's tokens beside Forgejo's | Stage 6 |
 | The Mend app can do the weekly Nix lock file maintenance | Stage 6 |

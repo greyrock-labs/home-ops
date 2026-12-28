@@ -1,7 +1,8 @@
 # Cleanup after the move to GitHub
 
 What the [move from Forgejo to GitHub](plan.md) leaves behind. Until the owner says the move is settled, **nothing here is
-deleted, revoked or soft-deleted**: Forgejo is the way back.
+deleted, revoked or soft-deleted**: Forgejo is the way back. The push mirrors' deploy keys are the exception: they go
+with the mirror, in step M4.
 
 Add a leftover here in the same pull request that creates it. Before removing anything, check again that nothing reads
 it. Tick a box when it is gone and everything that used it is healthy.
@@ -54,7 +55,8 @@ Revoke each credential where it was issued, then soft-delete the path.
 
 ## Accounts and tokens
 
-- [ ] The GitHub credential each Forgejo push mirror used. Add its label here when the mirror is removed (step M4).
+- [ ] The deploy key each Forgejo push mirror used on GitHub. The owner deletes it in step M4, so here only check that
+  no repository has one left.
 - [ ] The token the voucher manager's releases used for GHCR (`GHCR_TOKEN`), issued by the owner's GitHub account.
 - [ ] The release bot's token (`RELEASE_BOT_TOKEN`) and the Claude Desktop update token (`CLAUDE_DESKTOP_UPDATE_TOKEN`).
 - [ ] The Pocket ID groups `forgejo-admins` and `forgejo-users`, in `pocket-id-provision`.
@@ -81,8 +83,11 @@ On every machine:
 
 ## Last
 
-- [ ] Delete this file and [the plan](plan.md), and their entry in [the documentation index](../README.md).
+- [ ] Delete this file, [the plan](plan.md) and `configure.sh`, and their entry in [the documentation index](../README.md).
 
 ## Added during the move
 
-Nothing yet.
+- [ ] The Forgejo deploy key `homeassistant` on `esphome-config`, and its private key on Home Assistant. The ESPHome
+  checkout there reads the public GitHub repository without a key since stage 3.
+- [ ] Auto mode's description of the repositories in the owner's Claude settings (`autoMode` in
+  `~/.claude/settings.json`), which calls Forgejo the only push remote.

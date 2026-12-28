@@ -31,6 +31,7 @@ These are the owner's hard rules, in every repository.
 ### Identity: agents never act as the owner
 
 - Every commit, push, PR, comment, review, merge, label and workflow run by an agent uses the agent's own account: `tank` on Forgejo (`git.greyrock.io`), `greyrock-agent-smith` on GitHub. Never the owner's account, git identity, `gh` or `tea` login, SSH keys or 1Password agent, not even for a read.
+- Commits have no `Co-Authored-By: Claude` line. GitHub would show the agent as two authors.
 - Local Claude Code sessions use the wrappers in `$XDG_RUNTIME_DIR/bao-claude-code/`: `tgit` for git (it picks the account from the checkout's remotes), `tgh` for `gh`, and `fjo` for Forgejo. `~/.local/bin/claude-tank-setup` creates them; a hook blocks plain `git` writes, `gh` and `ssh`. Never change a repository's or the global git config: the owner uses the same checkouts.
 - SSH to a host uses only the agent's own key (`tank_key` there), with the owner's connections and agent bypassed: `-o ControlMaster=no -o ControlPath=none -o IdentityAgent=none -o IdentitiesOnly=yes -i <key>`. Without a key for a device, stop and tell the owner; the network gear is the one exception, where the hook allows the owner's login.
 - Cloud sessions have no wrappers. Before the first write there, `gh api user` must answer `greyrock-agent-smith`; if it answers anything else, stop.
