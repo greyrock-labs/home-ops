@@ -1,0 +1,45 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Docs check
+
+# A workflow of its own, not a job of ci.yaml: it also has to run when the description is edited, and ci.yaml would then
+# render the whole cluster again. The ruleset on main requires this check beside Build Success.
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  docs-check:
+    name: Docs updated
+    # Renovate's dependency bumps change versions, not documented behaviour. A skipped job counts as passed.
+    if: ${{ !startsWith(github.head_ref, 'renovate-') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that infrastructure changes update documentation
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          body=$(mktemp)
+          printf '%s\n' "$PR_BODY" > "$body"
+          python3 .github/scripts/docs_check.py --base "$BASE_SHA" --head "$HEAD_SHA" --body-file "$body"

@@ -48,7 +48,8 @@ These match Forgejo today unless noted.
 
 | Repository | Required checks |
 | --- | --- |
-| `home-ops`, `esphome-config`, `unleashed-voucher-manager` | `Kritika / Review`, `Build Success` |
+| `esphome-config`, `unleashed-voucher-manager` | `Kritika / Review`, `Build Success` |
+| `home-ops` | `Kritika / Review`, `Build Success`, `Docs updated` |
 | `renovate-config` | `Kritika / Review` |
 | `nix-config` | `Build Success`, `Docs updated`. Kritika reviews but is not required |
 | `pocket-id-provision` | None, but a pull request with the owner's approval is required once the organization is on Team (new; it has no protection today) |
@@ -64,7 +65,7 @@ One ruleset named `Main` on each default branch:
 `Build Success` is the last job of each CI workflow. It fails when any job before it failed or was cancelled, and
 passes when they passed or were skipped. The docs check becomes a required check this way, which it is not today. In
 `nix-config` it is a workflow and a required check of its own: it also runs when a description is edited, and inside
-`ci.yaml` that would build every host again. `home-ops` has the same choice in stage 8.
+`ci.yaml` that would build every host again. `home-ops` does the same, or an edited description would render the whole cluster again.
 
 ### Credentials
 

@@ -1,0 +1,207 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # renovate: datasource=github-releases depName=rhysd/actionlint
+  ACTIONLINT_VERSION: v1.7.12
+  # renovate: datasource=github-releases depName=google/go-containerregistry
+  CRANE_VERSION: v0.22.1
+  # renovate: datasource=github-releases depName=home-operations/flate
+  FLATE_VERSION: v0.8.3
+  # renovate: datasource=pypi depName=yamllint
+  YAMLLINT_VERSION: 1.38.0
+
+jobs:
+  # Rendering the cluster is only needed when something it reads changed; otherwise the jobs that do are skipped.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    outputs:
+      kubernetes: ${{ steps.changes.outputs.kubernetes }}
+    steps:
+      # A pull request is checked out as its merge commit, whose first parent is the base branch.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Look at the changed files
+        id: changes
+        run: |
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          echo "$changed"
+          if grep -vE '\.md$' <<< "$changed" | grep -qE '^(kubernetes/|\.github/workflows/ci\.yaml$)'; then
+            echo "kubernetes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing the cluster reads changed: skipping flate and the images."
+            echo "kubernetes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up mise
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          install: false
+
+      - name: Run actionlint
+        run: mise exec "aqua:rhysd/actionlint@${ACTIONLINT_VERSION}" -- actionlint
+
+  yamllint:
+    name: yamllint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run yamllint
+        run: pipx run "yamllint==${YAMLLINT_VERSION}" --config-file .yamllint.yaml --format github .
+
+  openbao-host-policies:
+    name: OpenBao host policies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Each host's policy must match its list in nixos_hosts.yaml (scripts/openbao/README.md).
+      - name: Check the host policies are current
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --quiet pyyaml
+          /tmp/venv/bin/python scripts/openbao/host_policies.py --check
+
+  dns-conflicts:
+    name: DNS conflicts with nix-config
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A route that shares a name with nix-config needs dns-scope: external (docs/platform.md).
+      - name: Check the routes against nix-config's DNS records
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --quiet pyyaml
+          /tmp/venv/bin/python .github/scripts/dns_conflict_check.py
+
+  labeler:
+    name: Labeler
+    # The token of a pull request from a fork can't write labels.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Creates a label the repository does not have yet.
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Label the pull request
+        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+        with:
+          configuration-path: .github/labeler.yaml
+
+  flate:
+    name: flate
+    needs: changes
+    if: needs.changes.outputs.kubernetes == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up mise
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          install: false
+
+      - name: Render everything Flux applies
+        run: >-
+          mise exec "aqua:home-operations/flate@${FLATE_VERSION}" --
+          flate test all --path ./kubernetes/flux/cluster --restrict-egress
+
+  # A tag or digest that does not exist would otherwise only show as a pod that can't start.
+  images:
+    name: images
+    needs: changes
+    if: needs.changes.outputs.kubernetes == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Set up mise
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          install: false
+
+      - name: List the images the pull request adds
+        run: |
+          mise exec "aqua:home-operations/flate@${FLATE_VERSION}" -- \
+            flate diff images --path ./kubernetes/flux/cluster --base HEAD^1 --restrict-egress -o json > /tmp/images.json
+          jq -r '.[]' /tmp/images.json
+
+      - name: Check that each one exists
+        run: |
+          jq -r '.[]' /tmp/images.json > /tmp/images.txt
+          failed=0
+          while IFS= read -r image; do
+            if mise exec "aqua:google/go-containerregistry@${CRANE_VERSION}" -- crane manifest "$image" < /dev/null > /dev/null; then
+              echo "ok: $image"
+            else
+              echo "::error::$image can't be read from its registry"
+              failed=1
+            fi
+          done < /tmp/images.txt
+          exit "$failed"
+
+  # The check of this workflow that the ruleset on main requires. A skipped job counts as passed.
+  build-success:
+    name: Build Success
+    if: always()
+    needs:
+      - changes
+      - actionlint
+      - yamllint
+      - openbao-host-policies
+      - dns-conflicts
+      - labeler
+      - flate
+      - images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the other jobs
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

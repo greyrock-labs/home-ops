@@ -56,17 +56,17 @@ Some services have their own load-balancer address instead of a route: the Kuber
 
 ## How a change reaches each piece
 
-The repository lives on Forgejo at `git.greyrock.io/greyrock-labs/home-ops`. Every change goes
+The repository lives on GitHub at [greyrock-labs/home-ops](https://github.com/greyrock-labs/home-ops). Every change goes
 through a pull request; merging to `main` is deploying.
 
 | What changed       | How it is deployed                                                                                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kubernetes/`      | Forgejo push-mirrors `main` to GitHub on every commit. A GitHub webhook calls the Flux `Receiver`, Flux fetches the new revision and every Kustomization reconciles. The 1-hour interval is only a fallback. |
+| `kubernetes/`      | A GitHub webhook calls the Flux `Receiver`, Flux fetches the new revision and every Kustomization reconciles. The 1-hour interval is only a fallback. |
 | The NixOS hosts    | Configured in [nix-config](https://github.com/greyrock-labs/nix-config), not here: comin on each host polls its `main` and switches to it.                                                 |
 | `kubernetes/talos/`| Rendered with `scripts/openbao/inject.py` (OpenBao) and applied by hand with the `just talos` recipes.                                                          |
 | Network gear       | Changed by hand on the devices, then recorded in NetBox. DHCP reservations and DNS names flow the other way: from NetBox to Kea and Technitium.                 |
 
-Renovate opens dependency PRs and Forgejo merges each one kritika scores safe, except high-risk
+Renovate opens dependency PRs and GitHub merges each one kritika scores safe, except high-risk
 updates, which wait for the owner; kritika reviews and scores every pull request, and its check is
 required on `main` but fails below 5 on Renovate's pull requests only. Details:
 [How things operate](operations.md).

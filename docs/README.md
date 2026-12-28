@@ -88,7 +88,7 @@ Kubernetes upgrades, unsticking Flux, snapshots, restoring one app's volume, new
 How changes move from a branch to running infrastructure, and what is expected of anyone,
 person or agent, making them.
 
-- [How things operate](operations.md): branches and PRs on Forgejo, AI review, merge is deploy
+- [How things operate](operations.md): branches and PRs on GitHub, AI review, merge is deploy
   (Flux for `kubernetes/`, comin for the NixOS hosts), Renovate, and what to
   do when a deploy is stuck
 - [Moving to GitHub](github-migration/plan.md): the plan for leaving Forgejo, and the [cleanup list](github-migration/cleanup.md)

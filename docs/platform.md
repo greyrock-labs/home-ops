@@ -62,7 +62,7 @@ OpenBao has to be unsealed first. Restoring data afterwards is covered in
 ## Flux
 
 - The Flux Operator (`kubernetes/apps/flux-system/flux-operator/`) runs a `FluxInstance`
-  (`flux-instance/`) that syncs `kubernetes/flux/cluster` from the GitHub mirror. See
+  (`flux-instance/`) that syncs `kubernetes/flux/cluster` from GitHub. See
   [How things operate](operations.md) for how a merge reaches it.
 - `kubernetes/flux/cluster/ks.yaml` applies `kubernetes/apps/` and gives every HelmRelease the
   same install, upgrade and remediation defaults. A separate Kustomization applies the
@@ -72,8 +72,9 @@ OpenBao has to be unsealed first. Restoring data afterwards is covered in
   Kustomization, which sets `targetNamespace`) and an `app/` directory with the HelmRelease and
   its `ocirepository.yaml`. Most apps use the app-template chart. New apps follow the
   [add-app skill](../.agents/skills/add-app/SKILL.md).
-- konflate (`flux-system/konflate/`) renders the tree for every PR; see
-  [How things operate](operations.md).
+- CI renders the whole tree with `flate` for every PR that changes it; see
+  [How things operate](operations.md). konflate (`flux-system/konflate/`) did that before and still
+  runs, unused, until the [cleanup](github-migration/cleanup.md).
 - Flux errors go to Alertmanager through `kubernetes/components/flux-alerts/`.
 
 ## Networking
@@ -119,12 +120,12 @@ instance skips it (`labelFilter: dns-scope!=internal`, which every object withou
 A route whose name nix-config also publishes needs the label `dns-scope: external`: the Technitium instance skips it
 (`labelFilter`), so nix-config's record stands at home, and Cloudflare still publishes the route. It goes in an HTTPRoute's
 `metadata.labels`, or in app-template's `route.<name>.labels`. Without the label external-dns warns about the conflict every
-minute, and between two CNAMEs it may take the route's. The Lint job `DNS conflicts with nix-config` fails a pull request
+minute, and between two CNAMEs it may take the route's. The CI job `DNS conflicts with nix-config` fails a pull request
 that forgets it.
 
 The names of the NixOS hosts' services are declared beside each service in nix-config
 ([its docs](https://github.com/greyrock-labs/nix-config/blob/main/docs/dns-records.md)), which generates one
-`DNSEndpoint` from them in `kubernetes/dns/`. Flux reads that folder only, from nix-config's GitHub mirror (GitRepository
+`DNSEndpoint` from them in `kubernetes/dns/`. Flux reads that folder only, from nix-config on GitHub (GitRepository
 `nix-config`, Kustomization `nix-config-dns`, in `network/external-dns/technitium/`), so whatever is merged there is applied
 here. A push reaches Flux through the Receiver `nix-config` on `flux-webhook.greyrock.io`
 ([its secret](apps.md#network)); the hourly interval is the fallback.

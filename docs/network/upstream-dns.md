@@ -72,7 +72,7 @@ the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver
 each may reach the NAS OpenBao (10.1.25.21
 tcp/443, for the host's OpenBao Agent) and
 envoy-internal (10.1.25.42 tcp/443, for the Nix binary cache `niks3.greyrock.io` and Forgejo,
-`git.greyrock.io`, which comin polls),
+`git.greyrock.io`, which nothing there uses since comin follows GitHub),
 and `dns to dns servers` lets them query dns-01 and dns-02 on 53 (Gatus's public-name checks).
 Replies to home's queries, and to Prometheus's scrapes and Alertmanager's heartbeat pushes, pass
 as established.

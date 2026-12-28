@@ -183,7 +183,7 @@ receives automatic rapid retries.
    `*.internal.greyrock.io`, correct dates, no warnings
 4. Trigger a second manual run — both BMCs log "unchanged, skipping" (proves the
    compare logic works)
-5. Repo lint/CI passes (`.forgejo` lint workflow, image digest validation)
+5. Repo lint/CI passes (`.github/workflows/ci.yaml`, image digest validation)
 
 ## Open items for implementation
 

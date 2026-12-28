@@ -10,24 +10,23 @@ controller tuning, and individual application behavior.
 
 ## Requirements
 
-### Requirement: Keep manifest retrieval independent of in-cluster Forgejo
+### Requirement: Keep manifest retrieval independent of the cluster
 
-Forgejo SHALL remain the authoritative repository, mirrored to GitHub. Flux SHALL
-retrieve manifests from the external GitHub mirror so that manifest retrieval
-does not require the in-cluster Forgejo service to be operational.
+GitHub SHALL be the authoritative repository. Flux SHALL retrieve manifests from
+it directly, so that manifest retrieval does not require any in-cluster service
+to be operational.
 
 #### Scenario: Retrieve manifests during bootstrap or recovery
 
-- **GIVEN** the intended revision is available on the GitHub mirror
-- **WHEN** Flux retrieves manifests while in-cluster Forgejo is unavailable
-- **THEN** the configured manifest source is the external GitHub mirror
-- **AND** retrieval does not depend on the in-cluster Forgejo service
+- **GIVEN** the intended revision is available on GitHub
+- **WHEN** Flux retrieves manifests while in-cluster services are unavailable
+- **THEN** the configured manifest source is the external GitHub repository
+- **AND** retrieval does not depend on a Git service in the cluster
 
 #### Scenario: Verify delivery of an authoritative change
 
-- **WHEN** a deployment from an authoritative Forgejo commit is verified
-- **THEN** verification establishes that the intended commit reached the GitHub revision consumed by Flux
-- **AND** verification establishes that Flux observed that revision
+- **WHEN** a deployment from an authoritative GitHub commit is verified
+- **THEN** verification establishes that Flux observed that revision
 
 ### Requirement: Reconcile applications through a declared source and entry point
 
@@ -78,7 +77,7 @@ HelmRelease installation and upgrade behavior through child Flux Kustomizations.
 
 These are traceability pointers, not additional requirements:
 
-- Operator-confirmed intent: Forgejo is mirrored to GitHub to keep manifests available before the cluster is operational.
+- Operator-confirmed intent: manifests are kept on GitHub so that they are available before the cluster is operational.
 - `kubernetes/apps/flux-system/flux-instance/app/helmrelease.yaml`: sync source, revision, and entry point.
 - `kubernetes/flux/cluster/kustomization.yaml`: inclusion of the cluster application Flux Kustomization.
 - `kubernetes/flux/cluster/ks.yaml`: application path and shared HelmRelease patches.
@@ -90,7 +89,6 @@ These are traceability pointers, not additional requirements:
 ## Verification Limits
 
 This baseline does not assert that the live cluster is healthy, that every
-application follows the representative packaging pattern, or that the mirror is
-currently synchronized. The Forgejo-to-GitHub relationship and bootstrap rationale
-are operator-confirmed; current mirror delivery and the revision actually observed
-by live Flux have not been verified here.
+application follows the representative packaging pattern. The bootstrap rationale
+is operator-confirmed; the revision actually observed by live Flux has not been
+verified here.

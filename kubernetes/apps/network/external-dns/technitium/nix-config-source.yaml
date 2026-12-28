@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/gitrepository_v1.json
 # The names of the NixOS hosts' services, declared beside each service in nix-config (its docs/dns-records.md). Read from
-# the GitHub mirror, like this repository.
+# GitHub, like this repository.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:

@@ -5,14 +5,14 @@ Technitium's external-dns reads both the routes here and nix-config's DNSEndpoin
 internal zone, so nix-config's record stands (docs/platform.md, "Gateways and routes"). Without it external-dns warns about
 the conflict on every pass when nix-config has an A or AAAA, and may take the route's record when it has a CNAME.
 
-Needs PyYAML; BaseLoader keeps every value a string. --records reads nix-config's manifest from a file instead of its GitHub mirror.
+Needs PyYAML; BaseLoader keeps every value a string. --records reads nix-config's manifest from a file instead of GitHub.
 """
 import argparse, pathlib, sys, urllib.parse, urllib.request
 
 import yaml
 
 RECORDS_URL = "https://raw.githubusercontent.com/greyrock-labs/nix-config/main/kubernetes/dns/dnsendpoint.yaml"
-DOCS_URL = "https://git.greyrock.io/greyrock-labs/home-ops/src/branch/main/docs/platform.md#gateways-and-routes"
+DOCS_URL = "https://github.com/greyrock-labs/home-ops/blob/main/docs/platform.md#gateways-and-routes"
 HELP = f"""
 To fix it, label each route above dns-scope: external, so that nix-config's record stands at home:
   - an HTTPRoute: metadata.labels

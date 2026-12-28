@@ -16,7 +16,7 @@ spec:
         ["pnpm run bundle"]
     # npm 12 refuses registry tarballs of packages with bundleDependencies
     # under --package-lock-only (EALLOWREMOTE)
-    # drop once https://github.com/npm/cli/issues/9800 is fixed
+    # (npm/cli issue 9800). Goes with this operator, see docs/github-migration/cleanup.md
     - name: RENOVATE_CONSTRAINTS
       value: |-
         {"npm": "^11"}
