@@ -234,9 +234,9 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   snapshots). Prometheus scrapes both, and the operator chart brings the alerts. Its
   encryption key is
   `kv/cluster/pocket-id` (`encryption_key`).
-  Users, and groups in the namespace of the app they are for, are in the private Forgejo repository `greyrock-labs/pocket-id-provision`,
-  which Flux pulls with the deploy key `kv/cluster/forgejo-pocket-id-provision-flux`
-  (`private_key`). A push to it reaches Flux through the Receiver `pocket-id-provision` (token
+  Users, and groups in the namespace of the app they are for, are in the private GitHub repository `greyrock-labs/pocket-id-provision`,
+  which Flux pulls with the read-only deploy key `flux-pocket-id-provision`, stored at
+  `kv/cluster/github-pocket-id-provision-flux` (`private_key`). A push to it reaches Flux through the Receiver `pocket-id-provision` (token
   `kv/cluster/pocket-id-provision-webhook`, `token`), served on `flux-webhook.greyrock.io` like
   the home-ops one; each client sits beside its app, and the OpenBao client in
   `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux, Nextcloud, Grafana, NetBox, Miru, Silo, Hermes, Forgejo, Kritika, and Zot and garage-ui (both on the NAS) sign in through it, with their credentials pushed to `kv/cluster-push/pocket-id-zot` and `kv/cluster-push/pocket-id-garage-ui`.
