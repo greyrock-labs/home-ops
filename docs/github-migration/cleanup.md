@@ -32,7 +32,8 @@ These look like leftovers and are not.
 - [ ] `dev/forgejo`: the release, its PostgreSQL cluster, Valkey, volume, routes (including Git over SSH on port 22 of
   `envoy-internal`), network policies and Pocket ID client.
 - [ ] `forgejo-runner`: the namespace, the runner's cache volume and the 120Gi `forgejo-runner-nix-docker` claim.
-- [ ] `renovate`: the Renovate operator, its job and its webhook.
+- [x] `renovate`: the Renovate operator, its job and its webhook.
+  - #13. The namespace and the operator's five CRDs were deleted by hand. Everything else is healthy.
 - [ ] `flux-system/konflate`: the release, its route and its MCP endpoint.
 - [ ] Kritika: the `forgejo` connection, its secret and the egress rule to `envoy-internal`.
 - [ ] niks3: the `forgejo` OIDC provider.
@@ -57,7 +58,8 @@ decision), so their paths don't wait for that.
 - [ ] `kv/cluster/forgejo-konflate` and `kv/cluster/konflate`
 - [x] `kv/cluster/forgejo-hermes`, and with Hermes `kv/cluster/hermes`, `kv/cluster/github-hermes` and `kv/cluster-push/agent-gateway-hermes`
   - Soft-deleted on 2026-12-28. The owner revoked the GitHub token; the Forgejo one goes with Forgejo.
-- [ ] `kv/cluster/forgejo-renovate`, `kv/cluster/github-renovate` and `kv/cluster/renovate`
+- [x] `kv/cluster/forgejo-renovate`, `kv/cluster/github-renovate` and `kv/cluster/renovate`
+  - Soft-deleted on 2026-12-28, after the owner deleted the GitHub token `renovate-bot`.
 - [ ] `kv/cluster/forgejo-kubernetes-runner`
 - [x] `kv/cluster/forgejo-pocket-id-provision-flux`: unused since stage 7. Its deploy key is on Forgejo's `pocket-id-provision`.
   - Soft-deleted on 2026-12-28. The owner lets the deploy key go with Forgejo.

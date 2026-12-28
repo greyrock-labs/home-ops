@@ -73,8 +73,7 @@ OpenBao has to be unsealed first. Restoring data afterwards is covered in
   its `ocirepository.yaml`. Most apps use the app-template chart. New apps follow the
   [add-app skill](../.agents/skills/add-app/SKILL.md).
 - CI renders the whole tree with `flate` for every PR that changes it; see
-  [How things operate](operations.md). konflate (`flux-system/konflate/`) did that before and still
-  runs, unused, until the [cleanup](github-migration/cleanup.md).
+  [How things operate](operations.md).
 - Flux errors go to Alertmanager through `kubernetes/components/flux-alerts/`.
 
 ## Networking
