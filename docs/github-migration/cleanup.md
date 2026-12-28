@@ -38,7 +38,8 @@ These look like leftovers and are not.
   - #14. Nothing of it is left in the cluster, and everything else is healthy.
 - [x] Kritika: the `forgejo` connection, its secret and the egress rule to `envoy-internal`.
   - #15. Kritika restarted with its one connection, GitHub, and reviewed the next pull request there, #16.
-- [ ] niks3: the `forgejo` OIDC provider.
+- [x] niks3: the `forgejo` OIDC provider.
+  - #17. After its restart it loads only the GitHub provider, and the cache answers.
 - [x] Hermes as a whole: `ai/hermes` with its volume and backups, its Pocket ID client, its Agent Gateway client, the network rules that name it
   (Agent Gateway, SearXNG), its OpenBao role and its docs.
   - #12. Its 30 snapshots were deleted before the merge. Nothing named Hermes is left in the cluster, and everything else is healthy.

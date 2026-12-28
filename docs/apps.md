@@ -65,9 +65,7 @@ incomplete NAR uploads after 2 days, for uploads its database no longer knows; i
 at its start. The first deployment needs
 the database seeded once (`just k8s seed-cnpg dev niks3`) before the Kustomization is merged.
 
-The Forgejo Actions runner is in its own namespace, `forgejo-runner`
-([README](../kubernetes/apps/forgejo-runner/README.md)), unused since the move.
-Its job pods and Kritika's review runners run on the CI worker node `k8s-02`
+Kritika's review runners run on the CI worker node `k8s-02`
 ([platform](platform.md#node-and-operating-system)).
 
 The GitHub Actions runner for `nix-config` is in `actions-runner-system`
