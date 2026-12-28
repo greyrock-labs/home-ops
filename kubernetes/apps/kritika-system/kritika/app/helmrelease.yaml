@@ -50,6 +50,16 @@ spec:
         queryPrompt: "Represent the query for retrieving supporting documents: "
         similarFloor: 0.3
       providers:
+        anthropic:
+          type: anthropic
+          apiKey:
+            env: KRITIKA_ANTHROPIC_API_KEY
+          pricing:
+            ~sonnet-latest:
+              input: 2
+              output: 10
+              cacheRead: 0.1
+              cacheWrite: 2.5
         # The ChatGPT plan, signed in with `kritika chatgpt login chatgpt` (docs/apps.md).
         chatgpt:
           type: chatgpt
@@ -65,8 +75,8 @@ spec:
       # below 5; the ruleset on main holds it, and Renovate automerges the ones that
       # pass (docs/operations.md). Other PRs show their score and pass.
       confidence:
-        model: chatgpt/~luna-latest
-        fallback: openrouter/~openai/gpt-luna-latest
+        model: anthropic/~sonnet-latest
+        fallback: openrouter/~anthropic/claude-sonnet-latest
         threshold: 5
         gate:
           when:
