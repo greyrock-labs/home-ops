@@ -36,7 +36,8 @@ These look like leftovers and are not.
   - #13. The namespace and the operator's five CRDs were deleted by hand. Everything else is healthy.
 - [x] `flux-system/konflate`: the release, its route and its MCP endpoint.
   - #14. Nothing of it is left in the cluster, and everything else is healthy.
-- [ ] Kritika: the `forgejo` connection, its secret and the egress rule to `envoy-internal`.
+- [x] Kritika: the `forgejo` connection, its secret and the egress rule to `envoy-internal`.
+  - #15. Kritika restarted with its one connection, GitHub, and reviewed the next pull request there, #16.
 - [ ] niks3: the `forgejo` OIDC provider.
 - [x] Hermes as a whole: `ai/hermes` with its volume and backups, its Pocket ID client, its Agent Gateway client, the network rules that name it
   (Agent Gateway, SearXNG), its OpenBao role and its docs.
@@ -55,7 +56,8 @@ decision), so their paths don't wait for that.
 
 - [ ] `kv/cluster/forgejo`
 - [ ] `kv/cluster/cloudflare-email`: Forgejo's mail token, and nothing else reads it. Fluxer has its own.
-- [ ] `kv/cluster/forgejo-kritika`
+- [x] `kv/cluster/forgejo-kritika`
+  - Soft-deleted on 2026-12-28, after that review.
 - [x] `kv/cluster/forgejo-konflate` and `kv/cluster/konflate`
   - Soft-deleted on 2026-12-28.
 - [x] `kv/cluster/forgejo-hermes`, and with Hermes `kv/cluster/hermes`, `kv/cluster/github-hermes` and `kv/cluster-push/agent-gateway-hermes`
