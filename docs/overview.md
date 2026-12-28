@@ -67,7 +67,7 @@ through a pull request; merging to `main` is deploying.
 | Network gear       | Changed by hand on the devices, then recorded in NetBox. DHCP reservations and DNS names flow the other way: from NetBox to Kea and Technitium.                 |
 
 Renovate opens dependency PRs and GitHub merges each one kritika scores safe, except high-risk
-updates, which wait for the owner; kritika reviews and scores every pull request, and its check is
+updates, which wait for the owner; kritika reviews and scores every pull request that changes more than Markdown, and its check is
 required on `main` but fails below 5 on Renovate's pull requests only. Details:
 [How things operate](operations.md).
 
