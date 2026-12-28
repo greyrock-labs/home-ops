@@ -32,7 +32,7 @@ deployed by comin. Its reinstall is nix-config's step 28 runbook (nixos-anywhere
   `public-edge` DNSEndpoint) to the router's MikroTik cloud DDNS name, `hmm0bddpjam.sn.mynetname.net`, which follows
   the DHCP WAN address.
 - Each allowed IP is a route `dev wg-home scope link src 10.254.45.2`, and nothing else is routed through the tunnel,
-  so the VPS reaches nothing else at home. `bao.greyrock.io`, `git.greyrock.io` and `niks3.greyrock.io` are mapped in `/etc/hosts`, since
+  so the VPS reaches nothing else at home. `bao.greyrock.io` and `niks3.greyrock.io` are mapped in `/etc/hosts`, since
   their records are only in the internal zone and the VPS resolves with Quad9.
 - `wg-home` is a trusted interface in the NixOS firewall; office-gw's rules decide what enters it. Publicly open:
   TCP 80, 443 (Caddy) and 22 (host SSH).
