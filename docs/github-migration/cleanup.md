@@ -85,8 +85,9 @@ decision), so their paths don't wait for that.
 
 ## Accounts and tokens
 
-- [ ] The deploy key each Forgejo push mirror used on GitHub. The owner deletes it in step M4, so here only check that
+- [x] The deploy key each Forgejo push mirror used on GitHub. The owner deletes it in step M4, so here only check that
   no repository has one left.
+  - The owner listed them on 2026-12-28: the only deploy key in the six repositories is Flux's, on `pocket-id-provision`.
 - [x] The token the voucher manager's releases used for GHCR (`GHCR_TOKEN`), issued by the owner's GitHub account. Unused since
   stage 4.
   - The owner deleted `greyrock-home-ops-unleashed-voucher-deploy` on 2026-12-28. Releases sign in with GitHub's automatic token.
@@ -128,7 +129,11 @@ On every machine:
 
 ## Last
 
-- [ ] Delete this file, [the plan](plan.md) and `configure.sh`, and their entry in [the documentation index](../README.md).
+- [ ] Check that kopiur's copy in R2 (bucket `home-ops-kopiur-backups`) no longer has the snapshots of Forgejo and Hermes. They were deleted
+  on 2026-12-28, and `RepositoryReplication/r2` copies at 05:00 Eastern.
+- [ ] Delete this file, [the plan](plan.md) and `configure.sh`, and their entry in [the documentation index](../README.md). Only once the two
+  open checks in stage 4 are done. In the same change, drop the exception for the move from [AGENTS.md](../../AGENTS.md) ("Never stale"), and
+  ask the owner where the plan's section "Later" goes. Every credential in the plan is recorded elsewhere too.
 
 ## Added during the move
 

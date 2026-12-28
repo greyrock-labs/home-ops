@@ -7,8 +7,10 @@ Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 **Why:** the Forgejo runners are not worth keeping, and Claude Code's cloud sessions need repositories on GitHub.
 
 **Status:** every repository is on GitHub, and the owner said on 2026-12-28 that the move is settled. Stages 1 to 8 are done except for two checks in
-stage 4: the next real release of `unleashed-voucher-manager` and Renovate's first update there. Neither had happened by then. Stage 9 has started.
-**Next step:** go on with the [cleanup list](cleanup.md), one item at a time and each with the owner's go.
+stage 4: the next real release of `unleashed-voucher-manager` and Renovate's first update there. Neither had happened by then. Stage 9 is in
+progress: only the two items under "Last" on the [cleanup list](cleanup.md) are open.
+**Next step:** the two items under "Last" on the cleanup list: check the R2 copy, from 2026-12-29 on, and delete these files once both checks in
+stage 4 are done.
 
 ## How this work runs
 
