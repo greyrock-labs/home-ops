@@ -91,9 +91,7 @@ DNS names to Technitium.
 - **Renovate** is the hosted Mend Renovate app, installed on selected repositories. Repository
   settings are in `.renovaterc.json5`, which extends the shared
   [greyrock-labs/renovate-config](https://github.com/greyrock-labs/renovate-config) presets and the
-  local presets in `.renovate/`. The Renovate operator in the cluster
-  (`kubernetes/apps/renovate/renovate-operator/`) is unused and goes in the
-  [cleanup](github-migration/cleanup.md).
+  local presets in `.renovate/`.
 - **Renovate automerges** every update once Kritika scores it 5 and the required checks pass
   (the shared preset turns automerge on; the ruleset on `main` requires `Kritika / Review`
   and CI). High-risk updates always wait for the owner (`.renovate/autoMerge.json5`): Talos and

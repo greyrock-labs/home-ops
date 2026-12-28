@@ -119,7 +119,6 @@ rules:
       - policy
       - postgresql.cnpg.io
       - rbac.authorization.k8s.io
-      - renovate-operator.mogenius.com
       - resource.k8s.io
       - scheduling.k8s.io
       - snapshot.storage.k8s.io

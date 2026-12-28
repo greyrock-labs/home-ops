@@ -8,8 +8,7 @@ Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 
 **Status:** every repository is on GitHub, and the owner said on 2026-12-28 that the move is settled. Stages 1 to 8 are done except for two checks in
 stage 4: the next real release of `unleashed-voucher-manager` and Renovate's first update there. Neither had happened by then. Stage 9 has started.
-**Next step:** go on with the [cleanup list](cleanup.md), one item at a time and each with the owner's go: Hermes first, as a whole. The Team plan
-waits for the owner.
+**Next step:** go on with the [cleanup list](cleanup.md), one item at a time and each with the owner's go.
 
 ## How this work runs
 
@@ -53,7 +52,7 @@ These match Forgejo today unless noted.
 | `home-ops` | `Kritika / Review`, `Build Success`, `Docs updated` |
 | `renovate-config` | `Kritika / Review` |
 | `nix-config` | `Build Success`, `Docs updated`. Kritika reviews but is not required |
-| `pocket-id-provision` | None, but a pull request with the owner's approval is required once the organization is on Team (new; it has no protection today) |
+| `pocket-id-provision` | None, but a pull request with the owner's approval is required (new; on since stage 9) |
 
 One ruleset named `Main` on each default branch:
 
@@ -439,11 +438,13 @@ Flux already reads `home-ops` from GitHub, and its webhook is already there, so 
 
 ## Stage 9: settle, then clean up
 
-- [ ] Use GitHub for everything. Forgejo, its runner, the Renovate operator and konflate keep running, unused.
+- [ ] Use GitHub for everything. Forgejo, its runner and konflate keep running, unused, until their turn in the cleanup.
 - [x] **Owner:** say when the move is settled.
   - Said on 2026-12-28.
-- [ ] **Owner:** move the organization to the Team plan. Then run M8 on `pocket-id-provision`, with 1 required approval,
+- [x] **Owner:** move the organization to the Team plan. Then run M8 on `pocket-id-provision`, with 1 required approval,
   and change its `AGENTS.md`, which says that GitHub does not enforce the approval.
+  - Done on 2026-12-28. The ruleset refused the agent's direct push, and a merge without approval; its #2, which changed `AGENTS.md`, merged
+    once the owner had approved it.
 - [x] **Owner:** decide what happens to Hermes, which still signs in to Forgejo.
   - Decided on 2026-12-28: it is removed completely. What goes is on the [cleanup list](cleanup.md).
 - [ ] Work through the [cleanup list](cleanup.md).
