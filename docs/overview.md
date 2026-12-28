@@ -9,12 +9,12 @@ them. Every other page goes deeper into one part of this picture.
 | ---------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Network                      | MikroTik router and switches, Ruckus ICX switches and Unleashed Wi-Fi              | By hand (and generators), recorded in NetBox                          |
 | `kerfuffle`                  | The Kubernetes cluster: a Talos control-plane node, `10.1.20.10`, the CI worker `k8s-02` (`10.1.20.31`) and Scrypted's detection worker `k8s-03` (`10.1.20.33`) | `kubernetes/` through Flux                                            |
-| `nas`                        | The NAS, on NixOS: storage, S3 for backups, OpenBao, a container registry ([nas](nas/README.md)) | [nix-config](https://git.greyrock.io/greyrock-labs/nix-config) `nixos/hosts/nas/`, deployed by comin |
-| `dns-01`, `dns-02`           | Two NUCs: DNS (Technitium) and DHCP (Kea), as a pair, on NixOS ([DNS and DHCP](network/dns-dhcp.md)) | [nix-config](https://git.greyrock.io/greyrock-labs/nix-config) `nixos/hosts/dns-01/`, `nixos/hosts/dns-02/`, deployed by comin |
-| `tailscale-exit-01`          | NixOS host: Tailscale subnet router and exit node for remote access to the LAN     | [nix-config](https://git.greyrock.io/greyrock-labs/nix-config) `nixos/hosts/tailscale-exit-01/`, deployed by comin |
-| `public-edge`                | RackNerd VPS: the public edge for `*.greyrock.io` and `*.cadshosting.com`          | NixOS, [nix-config](https://git.greyrock.io/greyrock-labs/nix-config) `nixos/hosts/public-edge/`, deployed by comin |
-| `fluxer`                     | RackNerd VPS: Fluxer at `fluxer.cadshosting.com`, independent of home              | NixOS, [nix-config](https://git.greyrock.io/greyrock-labs/nix-config) `nixos/hosts/fluxer/`, deployed by comin; see [Fluxer](fluxer.md) |
-| `resolver-01`, `resolver-02` | RackNerd VPSs: recursive resolvers that home Technitium forwards to over WireGuard | NixOS, [nix-config](https://git.greyrock.io/greyrock-labs/nix-config) `nixos/hosts/resolver-01/`, `nixos/hosts/resolver-02/`, deployed by comin |
+| `nas`                        | The NAS, on NixOS: storage, S3 for backups, OpenBao, a container registry ([nas](nas/README.md)) | [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/nas/`, deployed by comin |
+| `dns-01`, `dns-02`           | Two NUCs: DNS (Technitium) and DHCP (Kea), as a pair, on NixOS ([DNS and DHCP](network/dns-dhcp.md)) | [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/dns-01/`, `nixos/hosts/dns-02/`, deployed by comin |
+| `tailscale-exit-01`          | NixOS host: Tailscale subnet router and exit node for remote access to the LAN     | [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/tailscale-exit-01/`, deployed by comin |
+| `public-edge`                | RackNerd VPS: the public edge for `*.greyrock.io` and `*.cadshosting.com`          | NixOS, [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/public-edge/`, deployed by comin |
+| `fluxer`                     | RackNerd VPS: Fluxer at `fluxer.cadshosting.com`, independent of home              | NixOS, [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/fluxer/`, deployed by comin; see [Fluxer](fluxer.md) |
+| `resolver-01`, `resolver-02` | RackNerd VPSs: recursive resolvers that home Technitium forwards to over WireGuard | NixOS, [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/resolver-01/`, `nixos/hosts/resolver-02/`, deployed by comin |
 | Home Assistant               | Home automation, at `10.1.10.3`, outside the cluster                               | Home Assistant itself; snapshots in `docs/homeassistant/`             |
 | Cloudflare                   | DNS for the public zones (DNS-only, never proxied) and R2 for offsite backups      | external-dns from the cluster; by hand                                |
 
@@ -62,7 +62,7 @@ through a pull request; merging to `main` is deploying.
 | What changed       | How it is deployed                                                                                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `kubernetes/`      | Forgejo push-mirrors `main` to GitHub on every commit. A GitHub webhook calls the Flux `Receiver`, Flux fetches the new revision and every Kustomization reconciles. The 1-hour interval is only a fallback. |
-| The NixOS hosts    | Configured in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config), not here: comin on each host polls its `main` and switches to it.                                                 |
+| The NixOS hosts    | Configured in [nix-config](https://github.com/greyrock-labs/nix-config), not here: comin on each host polls its `main` and switches to it.                                                 |
 | `kubernetes/talos/`| Rendered with `scripts/openbao/inject.py` (OpenBao) and applied by hand with the `just talos` recipes.                                                          |
 | Network gear       | Changed by hand on the devices, then recorded in NetBox. DHCP reservations and DNS names flow the other way: from NetBox to Kea and Technitium.                 |
 

@@ -190,7 +190,7 @@ their backups on their own.
 ## Rebuild a NixOS host
 
 `nas`, `tailscale-exit-01`, `dns-01`, `dns-02`, `resolver-01`, `resolver-02`, `public-edge` and `fluxer` run NixOS. Their
-reinstall is in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md); what the cluster needs from the NAS is in
+reinstall is in [nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md); what the cluster needs from the NAS is in
 [nas](nas/README.md).
 
 ## A new name doesn't resolve inside the cluster

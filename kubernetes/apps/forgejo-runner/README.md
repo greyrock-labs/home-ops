@@ -102,7 +102,8 @@ sandbox for hostile code or a move to dedicated compute.
   was no applicable ResourceQuota or LimitRange in `dev`; none is silently
   introduced here. Namespace separation does not isolate CPU, memory, disk, or
   kernel contention on a shared node.
-- **`nix` label:** `podspec-nix.yaml` is the DinD podspec with larger limits for
+- **`nix` label:** unused since nix-config moved to GitHub (2026-12-28), where
+  [its own runner](../actions-runner-system/README.md) replaces it. `podspec-nix.yaml` is the DinD podspec with larger limits for
   Nix builds, which compile hundreds of derivations on all cores. nix-config PR
   #20 measured 40 GiB used on its job volume, ~38 GiB anonymous memory across 16
   parallel `cc1plus` processes and the whole node's CPU. The podspec gives the

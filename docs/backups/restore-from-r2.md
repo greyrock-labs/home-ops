@@ -69,7 +69,7 @@ step 2 is verified.
 
 ## 1. Rebuild S3 on the NAS
 
-1. Install NixOS on `nas` again ([nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/nas.md)), with its pools and datasets.
+1. Install NixOS on `nas` again ([nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/nas.md)), with its pools and datasets.
 2. Bring back the NAS OpenBao (below): every other service on the NAS gets its secrets from it.
 3. Garage needs its two datasets and
    `kv/hosts/nas/garage` ([Garage](../nas/README.md#garage)). If they were lost it starts

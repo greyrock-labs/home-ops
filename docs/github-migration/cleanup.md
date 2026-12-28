@@ -51,7 +51,8 @@ Revoke each credential where it was issued, then soft-delete the path.
 - [ ] `kv/cluster/forgejo-renovate`, `kv/cluster/github-renovate` and `kv/cluster/renovate`
 - [ ] `kv/cluster/forgejo-kubernetes-runner`
 - [ ] `kv/cluster/forgejo-pocket-id-provision-flux`
-- [ ] `kv/shared/forgejo-nix-config-package-hashes` and `kv/shared/forgejo-nix-config-dns-records`, once stage 6 has replaced them.
+- [ ] `kv/shared/forgejo-nix-config-package-hashes` and `kv/shared/forgejo-nix-config-dns-records`: unused since stage 6. The
+  commit App replaced them.
 - [ ] `kv/workstation/forgejo-tank`: only `password`, `token` and `signing_private_key`. See [Keep](#keep).
 
 ## Accounts and tokens
@@ -82,7 +83,7 @@ On every machine:
 - [ ] Saved `fjo` and `tea` logins, and the tools.
 - [ ] Any checkout that still points at `git.greyrock.io`.
 - [ ] The Forgejo sections of the global Claude settings.
-- [ ] The private memory exports from step M3, once the imported ones are confirmed.
+- [ ] The private memory exports from step M3 (`nix-config`'s is on the workstation), once the imported ones are confirmed.
 - [ ] Claude's memories stored under the Forgejo addresses.
 
 ## Last

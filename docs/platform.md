@@ -123,7 +123,7 @@ minute, and between two CNAMEs it may take the route's. The Lint job `DNS confli
 that forgets it.
 
 The names of the NixOS hosts' services are declared beside each service in nix-config
-([its docs](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/dns-records.md)), which generates one
+([its docs](https://github.com/greyrock-labs/nix-config/blob/main/docs/dns-records.md)), which generates one
 `DNSEndpoint` from them in `kubernetes/dns/`. Flux reads that folder only, from nix-config's GitHub mirror (GitRepository
 `nix-config`, Kustomization `nix-config-dns`, in `network/external-dns/technitium/`), so whatever is merged there is applied
 here. A push reaches Flux through the Receiver `nix-config` on `flux-webhook.greyrock.io`
@@ -167,7 +167,7 @@ because the devices the updater jobs push it to can't use anything newer.
 
 SSH policy: the NixOS hosts (nas, tailscale-exit-01, dns-01, dns-02, resolver-01, resolver-02, public-edge, fluxer) allow only the
 hybrid post-quantum key exchanges (`mlkem768x25519-sha256`, `sntrup761x25519-sha512` and its older name
-`sntrup761x25519-sha512@openssh.com`), set in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config).
+`sntrup761x25519-sha512@openssh.com`), set in [nix-config](https://github.com/greyrock-labs/nix-config).
 
 ## Secrets
 

@@ -2,7 +2,7 @@
 
 Fluxer for `fluxer.cadshosting.com` runs on `fluxer`, a RackNerd VPS (Dallas, `192.3.55.67`), independent of home:
 public traffic goes straight to the VPS. The host runs NixOS, configured in
-[nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md)
+[nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md)
 (`nixos/hosts/fluxer/`, `nixos/modules/fluxer/`, `wg-home.nix`, `crowdsec.nix`, `geo-block.nix`) and deployed by comin.
 Its reinstall is that repository's runbook ("Install (step 30)").
 

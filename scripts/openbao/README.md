@@ -135,7 +135,7 @@ Documents in the `OpenBao` vault:
 | --- | --- | --- |
 | `Unseal CA - key` | `unseal-ca.key` | the CA's private key, never on a host |
 | `Unseal CA - certificate` | `unseal-ca.crt` | the CA the NAS OpenBao pins (`tls_ca_cert`) |
-| `Unlocker dns-01 - static key` | `static.key` | the unlocker's static seal key; on dns-01 only encrypted to its TPM ([nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md#openbao-unlocker-keys)) |
+| `Unlocker dns-01 - static key` | `static.key` | the unlocker's static seal key; on dns-01 only encrypted to its TPM ([nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md#openbao-unlocker-keys)) |
 | `Unlocker dns-01 - TLS certificate` | `tls.crt` | the unlocker's certificate; placed in dns-01's `/var/lib/openbao-unseal/` |
 | `Unlocker dns-01 - TLS key` | `tls.key` | its private key; on dns-01 only encrypted to its TPM |
 | `Unlocker dns-01 - init` | `init.json` | the unlocker's recovery key and root token |
@@ -373,7 +373,7 @@ Roles, in `roles/<method>/<name>.json`, each the body written to `auth/<method>/
   `X-Forwarded-For`: `10.1.25.21` for the NAS itself, `10.1.20.23` for dns-01, `10.1.20.25` for dns-02, and the VPSs' tunnel addresses
   (resolver-01 `10.254.53.2`, resolver-02 `10.254.53.6`, public-edge `10.254.45.2`, fluxer `10.254.46.2`). Each `secret_id` was minted
   by the owner at the host's install, is kept with the `role_id` in `kv/admin/approle/<host>`, and was placed by nix-config's
-  installer ([nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md), "Secrets").
+  installer ([nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md), "Secrets").
 - `approle/claude-code`: Claude Code's login, policy `agent`, tokens 1h, at most 12h;
   `secret_id` without TTL, bound with the token to the owner's workstation (`10.1.10.15`) and
   desktop (`10.1.10.20`). A machine's `secret_id` is made with the owner's token and stored, with

@@ -2,7 +2,7 @@
 
 The NAS (`10.1.20.12`, VLAN 20) runs NixOS: the ZFS pools `tank` (media, documents, backups) and `drone`, NFS for the
 cluster, S3 for backups, the main OpenBao and a container registry. Its configuration is in
-[nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/nas.md) (`nixos/hosts/nas/`,
+[nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/nas.md) (`nixos/hosts/nas/`,
 `nixos/modules/nas/`) and deployed by comin; that page has the reasons, the decisions and the install. This page is how to
 operate what the rest of this repository depends on. Drive layout: [drive inventory](drive-inventory.md).
 

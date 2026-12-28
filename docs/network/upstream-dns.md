@@ -22,7 +22,7 @@ office-gw wg-resolver-02 :51832 10.254.53.5/30 ◄══ WireGuard ══ resolv
 | resolver-02 | 64.188.8.13    | 10.254.53.6 | `wg-resolver-02` 10.254.53.5 |
 
 Both are 2 GB / 2 vCPU, each in a different data center, and run NixOS with the setup below,
-configured in [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md) (`nixos/hosts/<host>/`,
+configured in [nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md) (`nixos/hosts/<host>/`,
 `nixos/modules/resolver.nix`, `wg-home.nix`, `crowdsec.nix`, `geo-block.nix`) and deployed by comin.
 `resolver-01.vps.greyrock.io` and `resolver-02.vps.greyrock.io` are DNS-only A records in the
 `dns-upstream` DNSEndpoint (`kubernetes/apps/network/external-dns/cloudflare/`). The VPSs
@@ -98,7 +98,7 @@ On each VPS (nix-config):
 Technitium's settings are applied through its API by `technitium-settings.service` after every start,
 logging in with OpenBao `kv/hosts/<host>/technitium` (the admin password). For a new kernel each
 reboots itself, at 04:30 resolver-02 on even and resolver-01 on odd days of the month, so home never loses both at once. The reinstall is in
-[nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md) (resolver-01's install, step 16).
+[nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md) (resolver-01's install, step 16).
 
 The console and Gatus names (`resolver-01.greyrock.io`, `status-resolver-01.greyrock.io` and the same for
 resolver-02) point at each tunnel address in dns-01's Technitium, declared in nix-config

@@ -21,7 +21,7 @@ For cadshosting.com, see [cadshosting.com](#cadshostingcom).
 ## public-edge
 
 public-edge runs NixOS, configured in
-[nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md)
+[nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md)
 (`nixos/hosts/public-edge/`, `nixos/modules/public-edge.nix`, `wg-home.nix`, `crowdsec.nix`, `geo-block.nix`) and
 deployed by comin. Its reinstall is nix-config's step 28 runbook (nixos-anywhere).
 

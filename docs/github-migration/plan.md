@@ -6,8 +6,8 @@ Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 
 **Why:** the Forgejo runners are not worth keeping, and Claude Code's cloud sessions need repositories on GitHub.
 
-**Status:** stages 1 to 5 done (2026-12-28), except for checking stage 4's next real release and Renovate's first update.
-**Next step:** stage 6. No job has run on the new runner yet.
+**Status:** stages 1 to 6 done (2026-12-28), except for checking stage 4's next real release and Renovate's first update.
+**Next step:** stage 7. Still to count, in a session in the local `nix-config` checkout: its 33 memories (M9).
 
 ## How this work runs
 
@@ -50,7 +50,7 @@ These match Forgejo today unless noted.
 | --- | --- |
 | `home-ops`, `esphome-config`, `unleashed-voucher-manager` | `Kritika / Review`, `Build Success` |
 | `renovate-config` | `Kritika / Review` |
-| `nix-config` | `Build Success`. Kritika reviews but is not required |
+| `nix-config` | `Build Success`, `Docs updated`. Kritika reviews but is not required |
 | `pocket-id-provision` | None, but a pull request with the owner's approval is required once the organization is on Team (new; it has no protection today) |
 
 One ruleset named `Main` on each default branch:
@@ -62,7 +62,9 @@ One ruleset named `Main` on each default branch:
 - the bypass list holds only the repository admin role, for pull requests only. That keeps the owner's per-PR override.
 
 `Build Success` is the last job of each CI workflow. It fails when any job before it failed or was cancelled, and
-passes when they passed or were skipped. The docs check becomes a required check this way, which it is not today.
+passes when they passed or were skipped. The docs check becomes a required check this way, which it is not today. In
+`nix-config` it is a workflow and a required check of its own: it also runs when a description is edited, and inside
+`ci.yaml` that would build every host again. `home-ops` has the same choice in stage 8.
 
 ### Credentials
 
@@ -76,7 +78,7 @@ where it is stored, who uses it.
 | Kritika App | As its [setup guide](https://kritika.home-operations.com/setup/) lists | `kv/cluster/github-kritika` |
 | ARC App, installed on `nix-config` only | Administration: write, metadata: read (what ARC needs to register on one repository) | `kv/cluster/github-arc-nix-config` |
 | Release App `greyrock-release`, on `unleashed-voucher-manager` only | Contents, pull requests: write | There: Actions secret `RELEASE_APP_PRIVATE_KEY`, variable `RELEASE_APP_CLIENT_ID` |
-| CI commit App, on `nix-config` only | Contents: write | Actions secrets there |
+| CI commit App `greyrock-nix-config-ci`, on `nix-config` only | Contents: write | There: Actions secret `COMMIT_APP_PRIVATE_KEY`, variable `COMMIT_APP_CLIENT_ID` |
 | Flux deploy key for `pocket-id-provision` | Read-only | `kv/cluster/github-pocket-id-provision-flux` |
 
 The agent token is named `claude-code-local` and expires 2027-12-28; the organization allows at most 365 days. GitHub's
@@ -321,25 +323,49 @@ The trial passes when all of these have been seen on `esphome-config`:
 
 ## Stage 6: `nix-config`
 
-- [ ] Run M1 to M10.
-- [ ] In M7: `flake-check.yaml` runs on `nix-config-runner` with `id-token: write` and keeps its one-at-a-time group;
+- [x] Run M1 to M10.
+  - M1: the owner closed Forgejo's #270 (lock file maintenance) and #153 (Fluxer, still held for the owner). Renovate opened
+    both again on GitHub. M10: no issues to carry over.
+  - M2 to M6: `main` was the same commit on both, without tags. 33 memories exported. The checkouts on the workstation and
+    todds-desktop had nothing unpushed.
+  - M7: nix-config #1 on GitHub. M8: the ruleset refuses a direct push of a commit without a pull request, and a merge while a check is
+    missing or failing.
+  - A push to `main` of a pull request's own head commit is **accepted** once its checks have passed, and GitHub marks the pull
+    request as merged. #1 went in that way, by a push meant to be refused. Its checks had passed and it was one commit, so
+    the result is what a squash would have given. Test a refusal with a commit that has no pull request.
+  - M9: a cloud session reported all 33 saved: 24 unchanged, 9 rewritten or shortened. The local count after M6 is not checked yet.
+- [x] In M7: `flake-check.yaml` runs on `nix-config-runner` with `id-token: write` and keeps its one-at-a-time group;
   `ci-flake.sh` watches the new workflow path; the package-changes comment uses GitHub's API. The other jobs use hosted runners.
-  - The runner image has what the scripts call: docker, git, curl, jq and Python 3.
-- [ ] **Owner:** create the CI commit App. The steps that fill in package hashes and DNS records push to the pull request's branch,
+  - It is a job of `ci.yaml`. The group has `queue: max`: by default GitHub keeps one waiting run and cancels the others.
+- [x] **Owner:** create the CI commit App. The steps that fill in package hashes and DNS records push to the pull request's branch,
   today with two Forgejo tokens (`PACKAGE_HASHES_TOKEN`, `DNS_RECORDS_TOKEN`). `gitIgnoredAuthors` in `.renovaterc.json5` then
   names the App. The Claude Desktop update this plan had here is gone: Renovate does it since nix-config #227.
-- [ ] Don't let Forgejo's and GitHub's Nix jobs run at the same time: each may use 40Gi, and `k8s-02` has 64 GiB.
+  - In a test pull request the App committed a DNS record, and the checks started on its commit.
+- [x] Don't let Forgejo's and GitHub's Nix jobs run at the same time: each may use 40Gi, and `k8s-02` has 64 GiB.
+  - Forgejo's repository is archived, so it starts none.
 
 It passes when all of these have been seen:
 
-- [ ] A pull request from an account outside the organization starts nothing until it is approved.
-- [ ] A build pushes to niks3, and the log's claims line shows GitHub as the issuer.
-- [ ] A second build reuses the store and is much faster than the first.
-- [ ] The job cannot reach the Kubernetes API or other cluster services.
-- [ ] A build over the memory limit ends its own pod and nothing else on `k8s-02`.
-- [ ] A merge reaches a host through comin.
-- [ ] The Mend app opens the weekly lock file maintenance pull request within its 30-minute limit. If it can't, add a
+- [x] A pull request from an account outside the organization starts nothing until it is approved.
+  - nix-config #7, from a fork of a new account: both workflows stopped at `action_required` with no jobs, and no runner started.
+  - Don't add a `pull_request_target` workflow: GitHub runs those without the approval.
+- [x] A build pushes to niks3, and the log's claims line shows GitHub as the issuer.
+  - niks3 accepted the token. The lock file build (nix-config #6) uploaded what was new.
+- [x] A second build reuses the store and is much faster than the first.
+  - 17m54s with an empty store, then 1m15s.
+- [x] The job cannot reach the Kubernetes API or other cluster services.
+  - Tried from the job and from a build container: the Kubernetes API, the kubelet, Talos, Forgejo, Kritika, the router and the NAS are blocked;
+    niks3, the NAS's S3 and GitHub answer.
+  - `https://bao.greyrock.io` answers too, because it shares its address and port with S3. It still needs a login, and the Forgejo runner had the same
+    opening.
+- [x] A build over the memory limit ends its own pod and nothing else on `k8s-02`.
+  - The kernel stopped it after 17 seconds, and Docker with it. Nothing else on the node restarted, and the job failed.
+- [x] A merge reaches a host through comin.
+  - nix-config #6 is on all ten hosts. The owner had the waiting ones switch at once.
+- [x] The Mend app opens the weekly lock file maintenance pull request within its 30-minute limit. If it can't, add a
   scheduled workflow for that one job.
+  - It opened nix-config #6 90 seconds after it was asked for on the dashboard. Its build took 14m22s, and the package changes of
+    every host were posted. No scheduled workflow is needed.
 
 ## Stage 7: `pocket-id-provision`
 
@@ -395,13 +421,3 @@ Asked for by the owner during the move, and not part of a stage. Each is a task 
   CLIProxyAPI, and on 2026-12-28 a review stood still for five minutes on one unanswered model call.
 - [ ] `unleashed-voucher-manager`: `release.yaml` repeats the `test` job of `ci.yaml`, and every job repeats its checkout and
   tool setup. Share them through a reusable workflow.
-
-## Not verified yet
-
-Each has a check in the stage named. None of them has been tried.
-
-| Assumption | Checked in |
-| --- | --- |
-| ARC works with the persistent Docker directory and the custom sidecar | Stage 6 |
-| niks3 accepts GitHub's tokens beside Forgejo's | Stage 6 |
-| The Mend app can do the weekly Nix lock file maintenance | Stage 6 |

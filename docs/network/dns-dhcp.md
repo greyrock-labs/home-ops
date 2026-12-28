@@ -2,7 +2,7 @@
 
 Two NUC13ANHi5s in VLAN 20 that serve DNS and DHCP for the whole house. Both run NixOS,
 configured and deployed (comin) from
-[nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md)
+[nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md)
 (`nixos/modules/dns/`, `nixos/hosts/dns-01/`, `nixos/hosts/dns-02/`); their install and reinstall are
 there too. This file describes what the pair does and the parts that live outside nix-config:
 Technitium's settings, NetBox's records, the cluster's DNS names and the alerts.
@@ -269,7 +269,7 @@ on its own and the NAS unseals through it, with nothing outside the house involv
   `.cred` files encrypted to dns-01's TPM, which systemd decrypts for the service, and `tls.crt`.
   The disk alone therefore does not open the unlocker. Their originals are documents in the owner's
   1Password vault `OpenBao`, which no service account reads. Making the files, replacing the static
-  key and what to do after a TPM or mainboard change: [nix-config](https://git.greyrock.io/greyrock-labs/nix-config/src/branch/main/docs/servers/README.md#openbao-unlocker-keys).
+  key and what to do after a TPM or mainboard change: [nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md#openbao-unlocker-keys).
   A changed file needs `systemctl restart openbao`, which reads them only at start.
 - **TLS:** a private CA (20 years) signs the certificate (10 years; SANs
   `dns-01.internal.greyrock.io` and `10.1.20.23`). The NAS OpenBao pins that CA. Making and
