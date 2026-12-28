@@ -160,7 +160,7 @@ spec:
     networkPolicy:
       type: cilium
       postgres:
-        namespace: dev
+        namespace: kritika-system
         podSelector:
           cnpg.io/cluster: kritika-postgres
     resources:

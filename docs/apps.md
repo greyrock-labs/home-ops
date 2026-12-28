@@ -34,8 +34,44 @@ servers.
 
 | App              | What it is                                                         | Hostname / gateway  |
 | ---------------- | ------------------------------------------------------------------ | ------------------- |
-| `kritika`        | AI code review for pull requests; review runners in gVisor | `kritika`, public |
 | `niks3`          | Nix binary cache for the NixOS hosts; CloudNativePG, S3 bucket     | `niks3`, internal   |
+
+`niks3` is the Nix binary cache (`nix-config` CI pushes the desktop system's build outputs; the NixOS hosts
+read from it). Objects live in the `niks3-cache` bucket of Garage on `nas` (`s3.greyrock.io`, [Garage](nas/README.md#garage)) with their own credentials
+(`kv/cluster/garage-s3-niks3`); the bucket is private, so reads go through niks3's read proxy at
+`https://niks3.greyrock.io`, which needs no client credentials. Narinfos are signed with the key at
+`kv/cluster/niks3-signing-key` (public key `nix-cache-1:m/5YtOVRteRxabEaud00zjL6Te1XC3NoQI1Gl0Ke1iI=`); pushing
+the server's own API token is at `kv/cluster/niks3-api-token`. CI jobs in `greyrock-labs/nix-config` push with a
+short-lived GitHub Actions OIDC token (issuer
+`https://token.actions.githubusercontent.com`), with scope `write` only, so no stored credential is involved. Its CloudNativePG database tracks which objects belong to
+which store path for garbage collection (daily at 03:00, objects older than 30 days; only a failed run's pod is kept). At its start niks3 also installs a lifecycle rule on the bucket that aborts
+incomplete NAR uploads after 2 days, for uploads its database no longer knows; its key owns the bucket for that. If S3 refuses the key, niks3 exits
+at its start. The first deployment needs
+the database seeded once (`just k8s seed-cnpg dev niks3`) before the Kustomization is merged.
+
+The GitHub Actions runner for `nix-config` is in `actions-runner-system`
+([README](../kubernetes/apps/actions-runner-system/README.md)). Its jobs run on the CI worker node `k8s-02`
+([platform](platform.md#node-and-operating-system)).
+
+## downloads
+
+| App          | What it is                                       | Hostname / gateway         |
+| ------------ | ------------------------------------------------ | -------------------------- |
+| `prowlarr`   | Indexer manager for the *arr apps                | `prowlarr`, internal       |
+| `radarr`     | Movies                                           | `radarr`, internal         |
+| `sonarr`     | TV shows                                         | `sonarr`, internal         |
+| `recyclarr`  | Syncs quality profiles into Radarr and Sonarr    | none                       |
+| `sabnzbd`    | Usenet downloader                                | `sabnzbd`, internal        |
+| `shelfmark`  | Book search and download                         | `shelfmark`, internal      |
+
+Media and downloads are on NFS from `nas`; these apps scale to zero while NFS is down
+(zeroscaler).
+
+## kritika-system
+
+| App              | What it is                                                         | Hostname / gateway  |
+| ---------------- | ------------------------------------------------------------------ | ------------------- |
+| `kritika`        | AI code review for pull requests; review runners in gVisor         | `kritika`, public   |
 
 Kritika signs in through Pocket ID (`kritika` client): `kritika-admins` get the admin role and
 `kritika-users` the member role. It has no local account, so signing in needs Pocket ID; reviews do not.
@@ -51,39 +87,9 @@ where it is revoked) and is in `kv/cluster/openrouter-kritika` (`api_key`), read
 ChatGPT again, forward port 1455 of a Kritika pod and run `/kritika chatgpt login chatgpt` in that same pod.
 The replicas share the review runners' tool downloads in the Garage bucket `kritika-cache`
 ([Garage](nas/README.md#garage)), which can be emptied at any time.
+Its two Pocket ID groups are in the namespace `dev`.
 
-`niks3` is the Nix binary cache (`nix-config` CI pushes the desktop system's build outputs; the NixOS hosts
-read from it). Objects live in the `niks3-cache` bucket of Garage on `nas` (`s3.greyrock.io`, [Garage](nas/README.md#garage)) with their own credentials
-(`kv/cluster/garage-s3-niks3`); the bucket is private, so reads go through niks3's read proxy at
-`https://niks3.greyrock.io`, which needs no client credentials. Narinfos are signed with the key at
-`kv/cluster/niks3-signing-key` (public key `nix-cache-1:m/5YtOVRteRxabEaud00zjL6Te1XC3NoQI1Gl0Ke1iI=`); pushing
-the server's own API token is at `kv/cluster/niks3-api-token`. CI jobs in `greyrock-labs/nix-config` push with a
-short-lived GitHub Actions OIDC token (issuer
-`https://token.actions.githubusercontent.com`), with scope `write` only, so no stored credential is involved. Its CloudNativePG database tracks which objects belong to
-which store path for garbage collection (daily at 03:00, objects older than 30 days; only a failed run's pod is kept). At its start niks3 also installs a lifecycle rule on the bucket that aborts
-incomplete NAR uploads after 2 days, for uploads its database no longer knows; its key owns the bucket for that. If S3 refuses the key, niks3 exits
-at its start. The first deployment needs
-the database seeded once (`just k8s seed-cnpg dev niks3`) before the Kustomization is merged.
-
-Kritika's review runners run on the CI worker node `k8s-02`
-([platform](platform.md#node-and-operating-system)).
-
-The GitHub Actions runner for `nix-config` is in `actions-runner-system`
-([README](../kubernetes/apps/actions-runner-system/README.md)). Its jobs run on `k8s-02` too.
-
-## downloads
-
-| App          | What it is                                       | Hostname / gateway         |
-| ------------ | ------------------------------------------------ | -------------------------- |
-| `prowlarr`   | Indexer manager for the *arr apps                | `prowlarr`, internal       |
-| `radarr`     | Movies                                           | `radarr`, internal         |
-| `sonarr`     | TV shows                                         | `sonarr`, internal         |
-| `recyclarr`  | Syncs quality profiles into Radarr and Sonarr    | none                       |
-| `sabnzbd`    | Usenet downloader                                | `sabnzbd`, internal        |
-| `shelfmark`  | Book search and download                         | `shelfmark`, internal      |
-
-Media and downloads are on NFS from `nas`; these apps scale to zero while NFS is down
-(zeroscaler).
+Its review runners run on the CI worker node `k8s-02` ([platform](platform.md#node-and-operating-system)).
 
 ## media
 
