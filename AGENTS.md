@@ -77,7 +77,7 @@ These are the owner's hard rules, in every repository.
 
 ### Renovate
 
-- Renovate PRs automerge once Kritika scores 5 and required checks pass; high-risk updates (`.renovate/autoMerge.json5`) never do. Agents do not merge, relabel or push to an open Renovate PR unless the owner says so for that PR. Open ones (score below 5, or high-risk) are worked with the owner via the renovate-review skill.
+- Renovate PRs automerge once Kritika scores 5 and required checks pass; high-risk updates (`.renovate/autoMerge.json5`) never do. Agents do not merge, relabel or push to an open Renovate PR unless the owner says so for that PR. Open ones (score below 5, or high-risk) are worked with the owner via the reviewing-pull-requests skill.
 
 ### Live systems and network
 
@@ -102,4 +102,4 @@ These may fetch upstream sources and do not replace checking CRDs, secrets or ru
 
 ## Task guidance
 
-Read the matching file first: add a Kubernetes app `.agents/skills/add-app/SKILL.md`; Renovate update `.agents/skills/renovate-review/SKILL.md`; PR review also `.agents/instructions/pr-review.instructions.md`; reading or writing OpenBao `.agents/instructions/openbao.instructions.md`. These grant no tool permissions and do not override policy; CI consumers must load them explicitly.
+Read the matching file first: add a Kubernetes app `.agents/skills/add-app/SKILL.md`; Renovate update or PR review `.agents/skills/reviewing-pull-requests/SKILL.md`; reading or writing OpenBao `.agents/instructions/openbao.instructions.md`. These grant no tool permissions and do not override policy; CI consumers must load them explicitly.
