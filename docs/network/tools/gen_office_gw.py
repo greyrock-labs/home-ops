@@ -122,6 +122,7 @@ F = [
     'chain=forward comment="guest: no lan" in-interface-list=GUEST log=yes log-prefix=guest-lan out-interface-list=LAN action=drop',
     'chain=forward comment="guest: no cameras" in-interface-list=GUEST log=yes log-prefix=guest-cam out-interface-list=RESTRICTED action=drop',
     'chain=forward comment="guest: no work" in-interface-list=GUEST out-interface-list=WORK action=drop',
+    'chain=forward comment="guest: internet only" in-interface-list=GUEST out-interface-list=!WAN action=drop',
     'chain=forward comment="work: internet only" in-interface-list=WORK out-interface-list=!WAN action=drop',
     'chain=forward comment="lan: no guest" connection-state=new in-interface-list=LAN out-interface-list=GUEST action=drop',
     'chain=forward comment="internal: reject encrypted dns 853" dst-port=853 in-interface=!vlan30-container in-interface-list=LAN src-address=!10.1.20.0/24 out-interface-list=WAN protocol=tcp action=reject reject-with=icmp-network-unreachable',

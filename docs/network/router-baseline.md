@@ -36,8 +36,8 @@ sends its DHCP to Kea. `bridge` is in no list but `LOCALSVC`.
 It is for joining Unleashed only. `vlan 1: aps to unleashed` accepts new connections to the
 `unleashed` address list (10.1.99.15, the master, and 10.1.99.16, reserved for a second one), and
 `vlan 1: setup only, no forwarding` right below it drops every other new connection. Both sit below
-the DNS and NTP accepts, so those work too. Connections into VLAN 1 are not blocked, so a new AP's
-own web page can be opened from the LAN.
+the DNS and NTP accepts, so those work too. Connections from the LAN into VLAN 1 are not blocked, so a new
+AP's own web page can be opened from there; guest, work and cameras cannot reach it.
 
 ### Routes
 
@@ -98,7 +98,7 @@ DNS servers DHCP gives them.
 
 **The v4 and v6 filter chains have opposite shapes and this matters.** v4 forward is
 default-accept with targeted drops (cameras get no new outbound connections beyond DNS to
-the DNS servers and NTP, guest cannot reach `LAN` or `RESTRICTED`). v6 forward is stock defconf: default-deny,
+the DNS servers and NTP, guest reaches only `WAN` beyond those and the voucher portal). v6 forward is stock defconf: default-deny,
 ending in `drop everything else not coming from LAN`.
 
 The consequence is that anything outside the `LAN` list gets v4 connectivity for free and
@@ -106,6 +106,9 @@ no v6 connectivity at all. Guest has three explicit v6 rules above that final dr
 mirror its v4 policy - drop to `LAN`, drop to `RESTRICTED`, accept to `WAN`, in that
 order. Cameras and work need no equivalent: they have no v6 address and no RA, so the
 final drop covers them.
+
+`guest: internet only`, below guest's other v4 rules, drops anything from `GUEST` not bound for
+`WAN`. The drops above it go by interface list, so they miss VLAN 1 and the WireGuard tunnels.
 
 The one exception to guest's `LAN` drop is `guest: voucher portal`, an accept above it for
 TCP 443 to envoy-internal (10.1.25.42), kept for the voucher manager. It has no
