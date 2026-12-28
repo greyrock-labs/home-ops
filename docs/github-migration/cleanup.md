@@ -34,7 +34,8 @@ These look like leftovers and are not.
 - [ ] `forgejo-runner`: the namespace, the runner's cache volume and the 120Gi `forgejo-runner-nix-docker` claim.
 - [x] `renovate`: the Renovate operator, its job and its webhook.
   - #13. The namespace and the operator's five CRDs were deleted by hand. Everything else is healthy.
-- [ ] `flux-system/konflate`: the release, its route and its MCP endpoint.
+- [x] `flux-system/konflate`: the release, its route and its MCP endpoint.
+  - #14. Nothing of it is left in the cluster, and everything else is healthy.
 - [ ] Kritika: the `forgejo` connection, its secret and the egress rule to `envoy-internal`.
 - [ ] niks3: the `forgejo` OIDC provider.
 - [x] Hermes as a whole: `ai/hermes` with its volume and backups, its Pocket ID client, its Agent Gateway client, the network rules that name it
@@ -55,7 +56,8 @@ decision), so their paths don't wait for that.
 - [ ] `kv/cluster/forgejo`
 - [ ] `kv/cluster/cloudflare-email`: Forgejo's mail token, and nothing else reads it. Fluxer has its own.
 - [ ] `kv/cluster/forgejo-kritika`
-- [ ] `kv/cluster/forgejo-konflate` and `kv/cluster/konflate`
+- [x] `kv/cluster/forgejo-konflate` and `kv/cluster/konflate`
+  - Soft-deleted on 2026-12-28.
 - [x] `kv/cluster/forgejo-hermes`, and with Hermes `kv/cluster/hermes`, `kv/cluster/github-hermes` and `kv/cluster-push/agent-gateway-hermes`
   - Soft-deleted on 2026-12-28. The owner revoked the GitHub token; the Forgejo one goes with Forgejo.
 - [x] `kv/cluster/forgejo-renovate`, `kv/cluster/github-renovate` and `kv/cluster/renovate`
