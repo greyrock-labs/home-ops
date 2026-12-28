@@ -263,6 +263,9 @@ It passes when all of these have been seen:
 
 This repository decides who is in the admin groups, so a mistake here can lock people out.
 
+- [ ] **Owner, before it is created on GitHub:** decide whether the Kritika App may reach it. The App is installed on all
+  repositories, so its write access would cover this one too, even with reviews off. The alternative is **Only select
+  repositories** on the App's installation, which then needs a click for each new repository.
 - [ ] Create it on GitHub as **private**, before anything is pushed, and check that it is not publicly visible.
 - [ ] **Owner:** add the read-only deploy key and store it.
 - [ ] Run M1 to M10, without Kritika or Renovate, and without M8: a private repository can't have enforced rules on the

@@ -26,7 +26,7 @@ spec:
         - ports:
             - port: "6379"
               protocol: TCP
-    # Pocket ID for the OIDC login flow.
+    # Pocket ID for the OIDC login flow; Kritika for its webhook and signing keys.
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
@@ -37,3 +37,4 @@ spec:
               protocol: TCP
           serverNames:
             - auth.greyrock.io
+            - kritika.greyrock.io

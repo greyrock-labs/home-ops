@@ -36,7 +36,7 @@ servers.
 | App              | What it is                                                         | Hostname / gateway  |
 | ---------------- | ------------------------------------------------------------------ | ------------------- |
 | `forgejo`        | Git forge hosting this repository; CloudNativePG and Valkey        | `git`, internal     |
-| `kritika`        | AI code review for Forgejo pull requests; review runners in gVisor | `kritika`, internal |
+| `kritika`        | AI code review for Forgejo and GitHub pull requests; review runners in gVisor | `kritika`, public |
 | `niks3`          | Nix binary cache for the NixOS hosts; CloudNativePG, S3 bucket     | `niks3`, internal   |
 
 Forgejo came back from the NixOS host `forge` with its database and repositories; Git SSH
@@ -47,6 +47,12 @@ in the HelmRelease alone adds a second one; rename it in Forgejo's database firs
 
 Kritika signs in through Pocket ID (`kritika` client): `kritika-admins` get the admin role and
 `kritika-users` the member role. It has no local account, so signing in needs Pocket ID; reviews do not.
+It serves two connections: `home` for Forgejo and `github` for the GitHub App `greyrock-kritika`. Each forge
+sends its webhooks to `/hooks/<connection>`. The site is public because GitHub must reach it; without a sign-in it
+answers only the page itself and its version. The App belongs to the organization `greyrock-labs`, where its keys are revoked
+(Settings, Developer settings, GitHub Apps). Its client ID, private key and webhook secret are in
+`kv/cluster/github-kritika` (`client_id`, `private_key`, `webhook_secret`), read by Kritika alone.
+A repository is reviewed only once it is enabled on the account's Repositories page in Kritika.
 
 `niks3` is the Nix binary cache (`nix-config` CI pushes the desktop system's build outputs; the NixOS hosts
 read from it). Objects live in the `niks3-cache` bucket of Garage on `nas` (`s3.greyrock.io`, [Garage](nas/README.md#garage)) with their own credentials

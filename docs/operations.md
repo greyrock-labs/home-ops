@@ -35,7 +35,7 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
      these from `main`, so a change to them applies from the next pull request on. It scores
      every PR from 0 to 5. `Kritika / Review` fails below 5 on Renovate's PRs only; on any other
      PR the score and findings are advice and the check passes. A finding that does not apply is
-     answered on the thread and re-run with `@lab-assistant review`.
+     answered on the thread and re-run with `@lab-assistant review` (`@greyrock-kritika review` on GitHub).
 4. **Merge.** Squash merge, branch deleted. Merging is deploying: there is no separate release
    step. Branch protection on `main` (home-ops, esphome-config, unleashed-voucher-manager,
    dexd-technitium, renovate-config) requires `Kritika / Review` and each repository's CI jobs,

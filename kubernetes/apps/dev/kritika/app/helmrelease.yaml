@@ -14,6 +14,18 @@ spec:
       secret.reloader.stakater.com/auto: "true"
     config:
       webUrl: https://kritika.greyrock.io
+      # The GitHub App greyrock-kritika. The name is its webhook path, /hooks/github,
+      # and must differ from the Forgejo connection's.
+      apps:
+        github:
+          accounts:
+            - greyrock-labs
+          clientId:
+            env: KRITIKA_GITHUB_CLIENT_ID
+          privateKey:
+            env: KRITIKA_GITHUB_PRIVATE_KEY
+          webhookSecret:
+            env: KRITIKA_GITHUB_WEBHOOK_SECRET
       auth:
         # OIDC sign-in via Pocket-ID; credentials come from the operator.
         oidc:
@@ -135,7 +147,7 @@ spec:
       hostnames:
         - kritika.greyrock.io
       parentRefs:
-        - name: envoy-internal
+        - name: envoy-external
           namespace: network
     monitoring:
       serviceMonitor:
