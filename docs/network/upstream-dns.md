@@ -81,7 +81,7 @@ On each VPS (nix-config):
 - `wg-home` (systemd-networkd), dialling `home-wan.greyrock.io`, MTU 1420. `AllowedIPs` are
   the router side, dns-01, dns-02, kerfuffle (10.1.20.10, the blackbox probe source and
   Prometheus), the NAS OpenBao (10.1.25.21; `bao.greyrock.io` maps to it in `/etc/hosts`, since
-  the record is only in the internal zone), envoy-internal (10.1.25.42, `git.greyrock.io` and
+  the record is only in the internal zone), envoy-internal (10.1.25.42,
   `niks3.greyrock.io`, also in `/etc/hosts`) and Internal (10.1.10.0/24, for the consoles). `wg-home-endpoint` (at boot and every
   5 minutes) sets the endpoint to `home-wan.greyrock.io`'s IPv4 address, since the VPSs have no
   global IPv6 address.

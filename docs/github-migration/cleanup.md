@@ -87,21 +87,26 @@ decision), so their paths don't wait for that.
 
 - [ ] The deploy key each Forgejo push mirror used on GitHub. The owner deletes it in step M4, so here only check that
   no repository has one left.
-- [ ] The token the voucher manager's releases used for GHCR (`GHCR_TOKEN`), issued by the owner's GitHub account. Unused since
+- [x] The token the voucher manager's releases used for GHCR (`GHCR_TOKEN`), issued by the owner's GitHub account. Unused since
   stage 4.
+  - The owner deleted `greyrock-home-ops-unleashed-voucher-deploy` on 2026-12-28. Releases sign in with GitHub's automatic token.
 - [x] The release bot's token (`RELEASE_BOT_TOKEN`), unused since stage 4, and the Claude Desktop update token
   (`CLAUDE_DESKTOP_UPDATE_TOKEN`), which no workflow in `nix-config` reads since its #227.
   - Both were Forgejo tokens, kept in Forgejo's Actions secrets, and went with it. No workflow on GitHub reads either name.
-- [ ] The Pocket ID groups `forgejo-admins`, `forgejo-users` and `hermes-admins`, in `pocket-id-provision`.
+- [x] The Pocket ID groups `forgejo-admins`, `forgejo-users` and `hermes-admins`, in `pocket-id-provision`.
+  - Removed on 2026-12-28 with the owner's approval. Every other user, group and sign-in client is healthy.
 
 The Forgejo accounts themselves (`tank`, `agent-smith`, `keymaker`, and the Renovate, Kritika and konflate bots), the
 Actions secrets and the build cache images go with Forgejo.
 
 ## Other repositories
 
-- [ ] `nix-config`: the `git.greyrock.io` host mapping for the VPSs (`nixos/modules/wg-home.nix`), unused since comin follows GitHub
+- [x] `nix-config`: the `git.greyrock.io` host mapping for the VPSs (`nixos/modules/wg-home.nix`), unused since comin follows GitHub
   (stage 5), and remaining links.
-- [ ] All: a last search for `forgejo`, `git.greyrock.io`, `fjo`, `konflate` and `tank`. Records of past work can keep them.
+  - `nix-config` #10. The name is gone from `/etc/hosts` on all four VPSs, no service failed there, and each reaches niks3.
+- [x] All: a last search for `forgejo`, `git.greyrock.io`, `fjo`, `konflate` and `tank`. Records of past work can keep them.
+  - Done on 2026-12-28. What is left is records of past work, the name of `kv/workstation/forgejo-tank`, and `tank` as the agent's SSH
+    key and the NAS pool.
 
 ## Workstations
 
@@ -110,8 +115,10 @@ On every machine:
 - [x] The Forgejo half of `claude-tank-setup` and `ssh-identity-guard.sh` (sources in `nix-config`). Keep the part that
   fetches the host login key.
   - `nix-config` #10, deployed on `todds-workstation` and `todds-desktop`. GitHub and SSH to the hosts work with it.
-- [ ] Saved `fjo` and `tea` logins, and the tools.
-- [ ] Any checkout that still points at `git.greyrock.io`.
+- [x] Saved `fjo` and `tea` logins, and the tools.
+  - Removed from `todds-workstation` and `todds-desktop`, keyring entries included.
+- [x] Any checkout that still points at `git.greyrock.io`.
+  - None on either desktop.
 - [ ] The Forgejo sections of the global Claude settings.
 - [ ] The private memory exports from step M3 (those of `nix-config`, `unleashed-voucher-manager` and `home-ops` are on the workstation), once the imported ones are confirmed.
 - [ ] Claude's memories stored under the Forgejo addresses.
