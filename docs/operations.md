@@ -33,8 +33,10 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
      `reviewing-pull-requests` skill into every review and gives its runners `flate` (pinned
      there, bumped by Renovate); it also picks up the rule files in `.agents/rules/` and the other skills in
      `.agents/skills/`. It reads
-     these from `main`, so a change to them applies from the next pull request on. It scores
-     every PR from 0 to 5. `Kritika / Review` fails below 5 on Renovate's PRs only; on any other
+     these from `main`, so a change to them applies from the next pull request on. It skips
+     a PR that changes only Markdown, and its check passes there; the comment
+     `@greyrock-kritika review` asks for a review anyway. It scores
+     every other PR from 0 to 5. `Kritika / Review` fails below 5 on Renovate's PRs only; on any other
      PR the score and findings are advice and the check passes. A finding that does not apply is
      answered on the thread and re-run with the comment `@greyrock-kritika review`.
 4. **Merge.** Squash merge, branch deleted. Merging is deploying: there is no separate release
