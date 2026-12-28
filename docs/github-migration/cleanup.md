@@ -84,7 +84,7 @@ On every machine:
 - [ ] Saved `fjo` and `tea` logins, and the tools.
 - [ ] Any checkout that still points at `git.greyrock.io`.
 - [ ] The Forgejo sections of the global Claude settings.
-- [ ] The private memory exports from step M3 (`nix-config`'s is on the workstation), once the imported ones are confirmed.
+- [ ] The private memory exports from step M3 (those of `nix-config`, `unleashed-voucher-manager` and `home-ops` are on the workstation), once the imported ones are confirmed.
 - [ ] Claude's memories stored under the Forgejo addresses.
 
 ## Last
