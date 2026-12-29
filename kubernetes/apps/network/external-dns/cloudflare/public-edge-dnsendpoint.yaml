@@ -4,6 +4,9 @@ apiVersion: externaldns.k8s.io/v1alpha1
 kind: DNSEndpoint
 metadata:
   name: public-edge
+  annotations:
+    # Kept while it moves to the desec Kustomization (docs/network/desec-migration.md).
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   endpoints:
     - dnsName: ingress-ext.greyrock.io

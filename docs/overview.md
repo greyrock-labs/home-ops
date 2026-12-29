@@ -16,7 +16,7 @@ them. Every other page goes deeper into one part of this picture.
 | `fluxer`                     | RackNerd VPS: Fluxer at `fluxer.cadshosting.com`, independent of home              | NixOS, [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/fluxer/`, deployed by comin; see [Fluxer](fluxer.md) |
 | `resolver-01`, `resolver-02` | RackNerd VPSs: recursive resolvers that home Technitium forwards to over WireGuard | NixOS, [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/resolver-01/`, `nixos/hosts/resolver-02/`, deployed by comin |
 | Home Assistant               | Home automation, at `10.1.10.3`, outside the cluster                               | Home Assistant itself; snapshots in `docs/homeassistant/`             |
-| Cloudflare                   | DNS for the public zones (DNS-only, never proxied)                                 | external-dns from the cluster; by hand                                |
+| Cloudflare, deSEC            | DNS for the public zones (DNS-only, never proxied), [moving to deSEC](network/desec-migration.md) | external-dns from the cluster; by hand                                |
 | Backblaze B2                 | Offsite backups ([storage and backups](backups/README.md))                         | by hand                                                               |
 
 ## Network in one paragraph
@@ -44,7 +44,7 @@ truth for addresses, VLANs, devices and DHCP reservations. Details: [Network](RE
 
 - **From the LAN:** names under `*.greyrock.io` resolve to `envoy-internal` (`10.1.25.42`), the
   Envoy Gateway for internal routes. external-dns publishes each route's name to Technitium,
-  and routes on `envoy-external` to Cloudflare as well.
+  and routes on `envoy-external` to public DNS as well.
 - **From the internet:** public names resolve to `public-edge`. It forwards over a dedicated
   WireGuard tunnel to `office-gw`, which delivers to `envoy-external` (`10.1.25.41`). Nothing
   at home is exposed directly. Details: [Public edge](network/public-edge.md).

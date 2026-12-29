@@ -122,8 +122,9 @@ is the only thing the two share.
 
 - `cadshosting-com` (`shared/certificate-cadshosting-com.yaml`) covers `cadshosting.com`
   and `*.cadshosting.com` in the secret `cadshosting-com-tls`, from the same
-  `gts` DNS-01 issuer. The Cloudflare tokens `Cloudflare - Cert Manager` (read from OpenBao
-  `kv/cluster/cloudflare-cert-manager`) and `Cloudflare - External DNS` have DNS edit on the
+  `gts` DNS-01 issuer, which uses deSEC for this zone ([tokens](../platform.md#certificates)). Until the
+  [move to deSEC](desec-migration.md) is done, the Cloudflare tokens `Cloudflare - Cert Manager` (read from OpenBao
+  `kv/cluster/cloudflare-cert-manager`) and `Cloudflare - External DNS` keep DNS edit on the
   cadshosting.com zone.
 - `envoy-external-cadshosting` (`external/listenerset-cadshosting.yaml`) is a ListenerSet
   on `envoy-external`, which allows ListenerSets from its own namespace. It has `https`
@@ -135,7 +136,7 @@ is the only thing the two share.
   has the `envoy-external-crowdsec` ext_authz, the Lua filter and the shared
   BackendTrafficPolicy's compression. Keep the two https-proxy policies identical, because
   both listeners share Envoy's 8443 listener.
-- external-dns (`cloudflare`) has `cadshosting.com` in `domainFilters` and runs with
+- external-dns (`desec`, and `cloudflare` during the move) has `cadshosting.com` in `domainFilters` and runs with
   `enableGatewayListenerSets: true`. A ListenerSet's target annotation overrides its
   Gateway's, so routes on the ListenerSet get `CNAME ingress-ext.cadshosting.com`.
 - `ingress-ext.cadshosting.com` is an A record for the VPS in the `public-edge`
@@ -167,7 +168,7 @@ At home, local DNS answers queries even when they are sent to `1.1.1.1`. Check t
 record over DNS-over-HTTPS, and the site through the VPS:
 
 ```
-curl -s -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=<app>.cadshosting.com&type=A'; curl -sS -o /dev/null -w '%{http_code}\n' --resolve <app>.cadshosting.com:443:104.168.59.58 https://<app>.cadshosting.com/
+curl -s -H 'accept: application/dns-json' 'https://1.1.1.1/dns-query?name=<app>.cadshosting.com&type=A'; curl -sS -o /dev/null -w '%{http_code}\n' --resolve <app>.cadshosting.com:443:104.168.59.58 https://<app>.cadshosting.com/
 ```
 
 The answer should be `<app>.cadshosting.com` → `ingress-ext.cadshosting.com` →

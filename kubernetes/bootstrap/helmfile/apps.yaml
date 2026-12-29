@@ -51,10 +51,16 @@ releases:
     needs:
       - kube-system/coredns
 
+  # Its chart needs cert-manager's CRDs, and its pod a certificate that cert-manager issues.
+  - name: cert-manager-webhook-desec
+    namespace: cert-manager
+    needs:
+      - cert-manager/cert-manager
+
   - name: external-secrets
     namespace: external-secrets
     needs:
-      - cert-manager/cert-manager
+      - cert-manager/cert-manager-webhook-desec
     hooks:
       - # Wait for CRDs to be available
         command: kubectl

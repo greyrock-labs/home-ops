@@ -4,6 +4,9 @@ apiVersion: externaldns.k8s.io/v1alpha1
 kind: DNSEndpoint
 metadata:
   name: dns-upstream
+  annotations:
+    # Kept while it moves to the desec Kustomization (docs/network/desec-migration.md).
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   endpoints:
     - dnsName: resolver-01.vps.greyrock.io
