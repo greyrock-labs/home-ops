@@ -240,8 +240,8 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   `kv/cluster/pocket-id-provision-webhook`, `token`), served on `flux-webhook.greyrock.io` like
   the home-ops one; each client sits beside its app, and the OpenBao client in
   `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux, Nextcloud, Grafana, NetBox, Miru, Silo, Kritika, and Zot and garage-ui (both on the NAS) sign in through it, with their credentials pushed to `kv/cluster-push/pocket-id-zot` and `kv/cluster-push/pocket-id-garage-ui`.
-  It sends mail, including login codes, through Cloudflare Email Sending with its own token
-  (`kv/cluster/pocket-id-smtp`, `credential`). Non-admin
+  It sends mail, including login codes, through SMTP2GO as `no-reply@greyrock.io`, with its own SMTP user
+  `greyrock-pocket-id` (issued and revoked in SMTP2GO, Sending > SMTP Users; password in `kv/cluster/pocket-id-smtp2go`, `password`). Non-admin
   users must verify their email address before they can use it.
 - **kguardian** (`kguardian/`) profiles workloads (network traffic, syscalls, images).
 - **openbao-kv-purge** (`security/openbao-kv-purge/`) hard-deletes OpenBao KV paths soft-deleted

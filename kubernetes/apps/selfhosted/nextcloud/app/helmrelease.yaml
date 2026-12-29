@@ -36,7 +36,7 @@ spec:
                 topologyKey: kubernetes.io/hostname
         successfulJobsHistoryLimit: 1
     deploymentAnnotations:
-      secret.reloader.stakater.com/reload: nextcloud-oidc-credentials,nextcloud-onlyoffice,nextcloud-postgres-app,nextcloud-s3
+      secret.reloader.stakater.com/reload: nextcloud-oidc-credentials,nextcloud-onlyoffice,nextcloud-postgres-app,nextcloud-s3,nextcloud-secret
     externalDatabase:
       enabled: true
       type: postgresql

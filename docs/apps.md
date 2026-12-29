@@ -121,7 +121,7 @@ An account is in one Silo access group, which sets its libraries, quality, reque
 The Pocket ID groups `silo-family` and `silo-friends` are for the access groups Family and Friends, through the group mapping in
 Silo's sign-in settings, where the first matching rule wins. They do not replace `silo-users`, which members also need to sign in.
 
-Silo sends mail through Cloudflare Email Sending with its own token, as `no-reply@greyrock.io`. The mail settings come from the
+Silo sends mail through SMTP2GO with its own SMTP user, as `no-reply@greyrock.io`. The mail settings come from the
 HelmRelease, so they cannot be changed in the admin pages.
 
 Silo cannot watch the media folders for changes, because they are on NFS, so real-time monitoring is off for each library. Sonarr
@@ -144,7 +144,7 @@ database: Silo does not start on a restored database without the same key.
 | --- | --- | --- | --- |
 | none (random values) | generated, not issued | `kv/cluster/silo#secret_key`, `#meilisearch_master_key` | Silo; its Meilisearch |
 | `silo` | Garage on `nas` | `kv/cluster/garage-s3-silo#access_key_id`, `#secret_access_key` | Silo, buckets `silo-assets` and `silo-private` |
-| `silo-smtp` | Cloudflare | `kv/cluster/silo-smtp#credential` | Silo, for sending mail |
+| SMTP user `greyrock-silo` | SMTP2GO, Sending > SMTP Users | `kv/cluster/silo-smtp2go#password` | Silo, for sending mail |
 | API key `miru` (scope `admin:monitor:read`) | Silo, Admin > API Keys | `kv/cluster/silo-miru#api_key` | Miru |
 | `Sonarr/Radarr Webhook` (token in the address) | Silo, Admin > Autoscan | the databases of Sonarr and Radarr, webhook connection | Sonarr and Radarr, shared by the owner's choice |
 | OIDC client `silo` | Pocket ID (`PocketIDOIDCClient`) | cluster Secret `media/silo-oidc-credentials` | Silo |
@@ -200,9 +200,12 @@ overrides them. `php occ onlyoffice:documentserver --check` in the Nextcloud pod
 between restarts, and its network policy allows it Nextcloud only, so a document cannot pull in images by URL and there are no plugins.
 OnlyOffice's desktop program uses the same server through "Connect to cloud".
 
+Nextcloud sends mail through SMTP2GO with its own SMTP user, as `no-reply@greyrock.io`.
+
 | Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
 | --- | --- | --- | --- |
 | none (random value) | generated, not issued | `kv/cluster/onlyoffice#jwt_secret` | the link between `onlyoffice` and `nextcloud`; both ends need the same value |
+| SMTP user `greyrock-nextcloud` | SMTP2GO, Sending > SMTP Users | `kv/cluster/nextcloud-smtp2go#password` | Nextcloud, for sending mail |
 
 ## network
 
