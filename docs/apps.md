@@ -212,7 +212,7 @@ Nextcloud sends mail through SMTP2GO with its own SMTP user, as `no-reply@greyro
 | App                         | What it is                                                                  | Hostname / gateway          |
 | --------------------------- | --------------------------------------------------------------------------- | --------------------------- |
 | `envoy-gateway`             | The `envoy-internal` and `envoy-external` gateways ([platform](platform.md#gateways-and-routes)) | `ingress-int`, `ingress-ext` |
-| `external-dns`              | Publishes route names to Technitium, Cloudflare and deSEC                   | none                        |
+| `external-dns`              | Publishes route names to Technitium and deSEC                               | none                        |
 | `multus`                    | Extra VLAN interfaces for pods                                              | none                        |
 | `netbox`                    | Network source of truth ([NetBox](network/netbox.md)); CloudNativePG        | `netbox`, internal          |
 | `netbox-inbound`            | Hourly sync from the devices into NetBox                                    | none                        |

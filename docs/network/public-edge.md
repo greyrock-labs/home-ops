@@ -15,7 +15,7 @@ client ─► public-edge Caddy (layer4) :443 / :80
 ```
 
 `ingress-ext.greyrock.io`, `public-edge.vps.greyrock.io` and `status-public-edge.greyrock.io` point at the VPS through the
-`public-edge` DNSEndpoint in `kubernetes/apps/network/external-dns/cloudflare/`.
+`public-edge` DNSEndpoint in `kubernetes/apps/network/external-dns/desec/`.
 For cadshosting.com, see [cadshosting.com](#cadshostingcom).
 
 ## public-edge
@@ -122,10 +122,7 @@ is the only thing the two share.
 
 - `cadshosting-com` (`shared/certificate-cadshosting-com.yaml`) covers `cadshosting.com`
   and `*.cadshosting.com` in the secret `cadshosting-com-tls`, from the same
-  `gts` DNS-01 issuer, which uses deSEC for this zone ([tokens](../platform.md#certificates)). Until the
-  [move to deSEC](desec-migration.md) is done, the Cloudflare tokens `Cloudflare - Cert Manager` (read from OpenBao
-  `kv/cluster/cloudflare-cert-manager`) and `Cloudflare - External DNS` keep DNS edit on the
-  cadshosting.com zone.
+  `gts` DNS-01 issuer, which uses deSEC ([tokens](../platform.md#certificates)).
 - `envoy-external-cadshosting` (`external/listenerset-cadshosting.yaml`) is a ListenerSet
   on `envoy-external`, which allows ListenerSets from its own namespace. It has `https`
   (443) and `https-proxy` (8443) for `*.cadshosting.com`, both on `cadshosting-com-tls`, and
@@ -136,7 +133,7 @@ is the only thing the two share.
   has the `envoy-external-crowdsec` ext_authz, the Lua filter and the shared
   BackendTrafficPolicy's compression. Keep the two https-proxy policies identical, because
   both listeners share Envoy's 8443 listener.
-- external-dns (`desec`, and `cloudflare` during the move) has `cadshosting.com` in `domainFilters` and runs with
+- external-dns (`desec`) has `cadshosting.com` in `domainFilters` and runs with
   `enableGatewayListenerSets: true`. A ListenerSet's target annotation overrides its
   Gateway's, so routes on the ListenerSet get `CNAME ingress-ext.cadshosting.com`.
 - `ingress-ext.cadshosting.com` is an A record for the VPS in the `public-edge`

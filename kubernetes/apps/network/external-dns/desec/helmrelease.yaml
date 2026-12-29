@@ -41,6 +41,7 @@ spec:
   values:
     domainFilters:
       - cadshosting.com
+      - greyrock.io
     enableGatewayListenerSets: true
     extraArgs:
       - --crd-source-apiversion=externaldns.k8s.io/v1alpha1
@@ -63,7 +64,7 @@ spec:
       webhook:
         env:
           - name: DESEC_DOMAIN_FILTER
-            value: cadshosting.com
+            value: cadshosting.com,greyrock.io
           - name: DESEC_TOKEN_FILE
             value: /etc/desec/token
           - name: WEBHOOK_REFRESH_INTERVAL

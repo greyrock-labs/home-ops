@@ -197,8 +197,8 @@ reinstall is in [nix-config](https://github.com/greyrock-labs/nix-config/blob/ma
 
 Service names in `greyrock.io` (for example a new one in external-dns' `technitium` instance)
 exist only in home Technitium. If a pod looks the name up before it exists, CoreDNS caches the
-NXDOMAIN: its `cache` plugin keeps negative answers up to 30 minutes, and the `greyrock.io`
-SOA minimum (Cloudflare's, 1800 s) allows that long. Either wait, or, once approved, restart CoreDNS:
+NXDOMAIN for as long as the `greyrock.io` SOA record allows, which at deSEC is 5 minutes (its TTL,
+300 s). Either wait, or, once approved, restart CoreDNS:
 
 ```sh
 kubectl -n kube-system rollout restart deployment coredns

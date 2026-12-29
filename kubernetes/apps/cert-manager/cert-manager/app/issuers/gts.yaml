@@ -20,11 +20,6 @@ spec:
       name: gts
     solvers:
       - dns01:
-          cloudflare:
-            apiTokenSecretRef:
-              name: cert-manager-cloudflare-secret
-              key: api_token
-      - dns01:
           webhook:
             config:
               apiKeySecretRef:
@@ -32,6 +27,3 @@ spec:
                 name: desec-issuer-token
             groupName: acme.greyrock.io
             solverName: desec
-        selector:
-          dnsZones:
-            - cadshosting.com

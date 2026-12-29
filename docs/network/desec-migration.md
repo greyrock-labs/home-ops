@@ -198,9 +198,9 @@ If Home Assistant renews through Cloudflare on 2027-01-03 before this stage, not
 
 ## Stage 6: Clean up
 
-- [ ] Owner: revoke the Cloudflare tokens for cert-manager, external-dns, the five Caddy hosts and Home Assistant. Three have no
-      recorded name in OpenBao (cert-manager and external-dns are named in `docs/network/public-edge.md`; the resolvers' are not):
-      confirm each by its last use.
+- [ ] Owner: revoke the Cloudflare tokens for cert-manager, external-dns, the five Caddy hosts and Home Assistant. cert-manager's is
+      `Cloudflare - Cert Manager` and external-dns' is `Cloudflare - External DNS`. The resolvers' have no recorded name: confirm
+      each by its last use.
 - [ ] Soft-delete `kv/cluster/cloudflare-cert-manager`, `kv/cluster/cloudflare-external-dns` and the five
       `kv/hosts/<host>/cloudflare-caddy`. Everything stays healthy.
 - [ ] Check the router for a leftover `CF_Token` by counting entries, never printing them. Remove it from `gen_office_gw.py`.

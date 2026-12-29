@@ -25,7 +25,7 @@ Both are 2 GB / 2 vCPU, each in a different data center, and run NixOS with the 
 configured in [nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md) (`nixos/hosts/<host>/`,
 `nixos/modules/resolver.nix`, `wg-home.nix`, `crowdsec.nix`, `geo-block.nix`) and deployed by comin.
 `resolver-01.vps.greyrock.io` and `resolver-02.vps.greyrock.io` are DNS-only A records in the
-`dns-upstream` DNSEndpoint (`kubernetes/apps/network/external-dns/cloudflare/`). The VPSs
+`dns-upstream` DNSEndpoint (`kubernetes/apps/network/external-dns/desec/`). The VPSs
 resolve their own names through Quad9, not home DNS.
 
 ## Home Technitium
@@ -101,7 +101,7 @@ reboots itself, at 04:30 resolver-02 on even and resolver-01 on odd days of the 
 
 The console and Gatus names (`resolver-01.greyrock.io`, `status-resolver-01.greyrock.io` and the same for
 resolver-02) point at each tunnel address in dns-01's Technitium, declared in nix-config
-([platform](../platform.md#gateways-and-routes); label `dns-scope: internal`, so not in Cloudflare). The consoles
+([platform](../platform.md#gateways-and-routes); label `dns-scope: internal`, so not in public DNS). The consoles
 and Gatus pages are reachable from Internal only, through the tunnel:
 `https://resolver-01.greyrock.io`, `https://status-resolver-01.greyrock.io`,
 and the same for resolver-02. Nothing answers on the public IPs except SSH and WireGuard.
