@@ -143,7 +143,7 @@ certificate-updater CronJobs listed in the [docs index](README.md#3-public-edge-
 
 The hosts get their certificates themselves: public-edge and
 fluxer (Caddy, `acme_ca`/`acme_eab`, TLS-ALPN) and nas, dns-01, dns-02, resolver-01 and resolver-02 (Caddy, DNS-01 on
-Cloudflare, `*.greyrock.io`), all from Google Trust Services
+deSEC, `*.greyrock.io`), all from Google Trust Services
 (`https://dv.acme-v02.api.pki.goog/directory`). Let's Encrypt allows only five certificates a
 week for the same set of names, and five hosts each requesting `*.greyrock.io` used that up
 after one key change and two rebuilds; GTS publishes only per-project hourly quotas. GTS
@@ -160,6 +160,10 @@ The deSEC tokens. Each may write only what is listed, but like every deSEC token
 | --- | --- | --- | --- | --- |
 | `cert-manager` | deSEC, Token Management | `kv/cluster/desec-cert-manager#token` | cert-manager, through its webhook | TXT `_acme-challenge` in `cadshosting.com` and `greyrock.io`, and `_acme-challenge.internal` in `greyrock.io` |
 | `external-dns` | deSEC, Token Management | `kv/cluster/desec-external-dns#token` | external-dns (`externaldns-desec`) | A, AAAA, CNAME and TXT in `cadshosting.com` and `greyrock.io`, except TXT at the zone name itself and at `_dmarc` |
+| `home-assistant` | deSEC, Token Management | `kv/hosts/home-assistant/desec-letsencrypt#token`, entered in the app's options | Home Assistant's Let's Encrypt app (`dns-desec`, `propagation_seconds: 300`) for `*.internal.greyrock.io` | TXT `_acme-challenge.internal` in `greyrock.io` |
+
+The hosts' own tokens (`caddy - <host>`) are recorded in
+[nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md#caddys-desec-tokens).
 
 CAA records on `greyrock.io` and `cadshosting.com` (added by hand at the DNS provider) allow
 `letsencrypt.org` (still used by the Home Assistant Let's Encrypt app) and `pki.goog`.
@@ -173,6 +177,29 @@ because the devices the updater jobs push it to can't use anything newer.
 SSH policy: the NixOS hosts (nas, tailscale-exit-01, dns-01, dns-02, resolver-01, resolver-02, public-edge, fluxer) allow only the
 hybrid post-quantum key exchanges (`mlkem768x25519-sha256`, `sntrup761x25519-sha512` and its older name
 `sntrup761x25519-sha512@openssh.com`), set in [nix-config](https://github.com/greyrock-labs/nix-config).
+
+## Public zones
+
+All seven domains are registered at Porkbun and served by deSEC (`ns1.desec.io`, `ns2.desec.org`), signed with DNSSEC:
+
+| Zone | Holds | Written by |
+| --- | --- | --- |
+| `greyrock.io`, `cadshosting.com` | Services and mail | external-dns, the certificate clients above, and by hand |
+| `undercovermail.org`, `bonksquad.com`, `doonga.net`, `doonga.org`, `doonga.info` | Mail only | By hand |
+
+- **Records made by hand** (mail, CAA, SPF, DMARC, SRV, Nabu Casa's `home`) exist only at deSEC. external-dns leaves them alone: it
+  changes only names that carry its ownership TXT record. DMARC reports of all zones go to dmarcian.
+- **Nameservers and DS** are set at Porkbun. Its API refuses nameserver changes for `greyrock.io`, the domain of the account's own
+  e-mail address, so those are made on its web page. Its API lists one DS per key tag; the web page shows both digests.
+- **Moving a zone to other nameservers:** remove the DS first and wait until resolvers have dropped it. Add the new DS only once
+  resolvers give the new nameservers; one that still has the old ones cached answers SERVFAIL.
+- **How long changes take:** a new record reaches both servers after about 95 s. deSEC's shortest TTL is 900 s, and a "no such name"
+  answer is cached for 300 s. A DNS-01 certificate therefore takes about 5 to 7 minutes, and up to 15 more when an earlier attempt's
+  challenge is still cached.
+- **Forced renewals go one at a time:** cert-manager and five hosts share the name `_acme-challenge.greyrock.io`, and two at the same
+  moment can overwrite each other's challenge. Normal renewals retry.
+- **Checking from home:** port 53 is intercepted, except on VLAN 20, so use `dig` on `nas`, a VPS, or DNS over HTTPS. A resolver can
+  give different answers in different places while old ones are cached: compare the NAS and a VPS.
 
 ## Secrets
 
