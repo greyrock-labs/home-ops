@@ -457,7 +457,7 @@ Flux already reads `home-ops` from GitHub, and its webhook is already there, so 
 Asked for by the owner during the move, and not part of a stage. Each is a task of its own.
 
 - [x] Kritika: look at how [onedr0p/home-ops](https://github.com/onedr0p/home-ops) sets up its AI reviewers, compare it with
-  ours, and decide with the owner whether to change to it. One thing to weigh: ours runs on one ChatGPT login through
+  ours, and decide with the owner whether to change to it. Until then ours ran on one ChatGPT login through
   CLIProxyAPI, and on 2026-12-28 a review stood still for five minutes on one unanswered model call.
   - Done on 2026-12-28. Kritika signs in to ChatGPT itself and falls back to OpenRouter (`docs/apps.md`). Nothing else used CLIProxyAPI,
     so it was removed.
