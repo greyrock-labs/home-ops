@@ -11,7 +11,7 @@ Scaffolds `kubernetes/apps/<namespace>/<app>/` with a Flux Kustomization (`ks.ya
 | ------------------------------------- | ---------------------------------------------------------------------- |
 | `kubernetes/apps/network/echo-server` | Minimal stateless app + route                                          |
 | `kubernetes/apps/selfhosted/wotcher`  | Secrets, config file via configMapGenerator, kopiur-backed persistence |
-| `kubernetes/apps/selfhosted/searxng`  | Custom probes, CiliumNetworkPolicy, dragonfly dependency               |
+| `kubernetes/apps/selfhosted/manyfold` | Custom probes, CiliumNetworkPolicy, valkey component                   |
 
 ## Step 1: Gather details
 
@@ -292,5 +292,5 @@ Show the user the created files and get confirmation before committing. Commit s
 - **`readOnlyRootFilesystem: true` without a tmpfs** — apps that write to `/tmp` will crash; mount an emptyDir.
 - **A memory limit without a memory request** — Kubernetes then requests the whole limit, which can fill the node on paper and stop other pods from scheduling. Set the request to normal use, and correct it once Prometheus has real numbers.
 - **Skipping the sorting conventions** — HelmRelease values follow `.agents/instructions/sorting.instructions.md`.
-- **Adding a CiliumNetworkPolicy by default** — only some apps lock down ingress; copy `searxng`'s if the user asks for one.
+- **Adding a CiliumNetworkPolicy by default** — only some apps lock down ingress; copy `manyfold`'s if the user asks for one.
 - **Adding `wait`, `commonMetadata`, or `timeout` to `ks.yaml`** — all three are boilerplate now. Leave `wait` unset unless another Kustomization depends on this one and it has no `healthChecks` (then, and only then, `wait: true`).
