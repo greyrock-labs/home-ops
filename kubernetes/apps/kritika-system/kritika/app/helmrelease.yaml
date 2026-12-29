@@ -68,20 +68,8 @@ spec:
           apiKey:
             env: KRITIKA_OPENROUTER_API_KEY
       review:
-        model: chatgpt/~terra-latest
-        fallback: openrouter/~openai/gpt-terra-latest
-        effort: high
-        # An agent without categories replaces the default pass. Renovate automerges
-        # on the score, so its PRs keep the stronger model; the effort is Sol's own
-        # default, set here because it would otherwise inherit the one above.
-        agents:
-          - name: renovate
-            model: chatgpt/~sol-latest
-            fallback: openrouter/~openai/gpt-sol-latest
-            effort: medium
-            when:
-              - name: renovate
-                expr: pr.author.startsWith("renovate")
+        model: chatgpt/~sol-latest
+        fallback: openrouter/~openai/gpt-sol-latest
         approve: true
       # Every reviewed PR is scored, but only Renovate's fails Kritika / Review
       # below 5; the ruleset on main holds it, and Renovate automerges the ones that
