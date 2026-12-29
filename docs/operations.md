@@ -103,7 +103,7 @@ DNS names to Technitium.
 - **Renovate automerges** every update once Kritika scores it 5 and the required checks pass
   (the shared preset turns automerge on; the ruleset on `main` requires `Kritika / Review`
   and CI). High-risk updates always wait for the owner (`.renovate/autoMerge.json5`): Talos and
-  Kubernetes, Cilium, Flux, CloudNativePG, miroir and kopiur.
+  Kubernetes, Cilium, Flux, CloudNativePG, miroir, kopiur and Silo.
 - Renovate PRs left open (Kritika below 5, or high-risk) are worked through with the owner,
   following the
   [reviewing-pull-requests skill](../.agents/skills/reviewing-pull-requests/SKILL.md).

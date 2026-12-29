@@ -2,10 +2,9 @@
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   packageRules: [
     {
-      description: "Silo is pre-release and cannot go back to an older build; its Meilisearch follows the version Silo pins. Both are updated by hand",
+      description: "Silo's Meilisearch follows the version Silo's Dockerfile pins, so it is updated by hand together with Silo",
       matchFileNames: ["kubernetes/apps/media/silo/**"],
       matchPackageNames: [
-        "ghcr.io/silo-server/silo-server",
         // The shared preset maps mirror.gcr.io to docker.io, so the rule sees that name.
         "docker.io/getmeili/meilisearch",
       ],

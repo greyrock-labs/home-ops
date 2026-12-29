@@ -25,6 +25,8 @@
         "/siderolabs/",
         "/kubelet/",
         "/cloudnative-pg/",
+        // Its database migrations cannot be undone.
+        "ghcr.io/silo-server/silo-server",
       ],
       automerge: false,
     },
