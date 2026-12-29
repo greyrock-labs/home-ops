@@ -30,16 +30,17 @@ Fluxer makes its own backups into `/var/lib/fluxer/backups`: daily at 09:00 UTC 
 demand. Fluxer stops for a few seconds while it copies volumes, so `/_health` can blip during a backup.
 
 Those archives are unencrypted, so the `fluxer-backup-sweep` path unit watches the folder. Fluxer writes
-`<name>.tar.zst.partial` and renames it when it is complete; the sweep then encrypts it with `age`, uploads it to the R2
+`<name>.tar.zst.partial` and renames it when it is complete; the sweep then encrypts it with `age`, uploads it to the B2
 bucket `bonk-squad-fluxer` as `<name>.tar.zst.age`, and deletes the local file. It ignores `.partial` files and dot
-files (restore staging). An hourly timer retries anything the watcher missed. R2 deletes objects after 30 days.
+files (restore staging). An hourly timer retries anything the watcher missed. B2 deletes them after
+[30 days](backups/README.md#lifecycle-rules-and-keys).
 
 After each upload the sweep pushes `success=true` to the cadshosting Gatus external endpoint `fluxer backup` (group
 `external`), and `success=false` if any step fails. A failure, or no push for 25 hours, sends a Pushover alert.
 
 | OpenBao                                   | Holds                                                                                   |
 | ----------------------------------------- | --------------------------------------------------------------------------------------- |
-| `kv/hosts/fluxer/cloudflare-r2-backups`   | R2 endpoint and token (Object Read & Write on the bucket, limited to `192.3.55.67`)     |
+| `kv/hosts/fluxer/backblaze-b2-backups`    | B2 endpoint, region and key (only this bucket, and it cannot delete for good)           |
 | `kv/cluster/gatus-fluxer-backup-heartbeat` | the heartbeat's `token`, read by the sweep and by Gatus (`gatus-cadshosting-secret`)   |
 | `kv/workstation/fluxer-backups-age`       | the age private key (`password`); only the public key is on the host                    |
 
@@ -61,14 +62,14 @@ your OpenBao login (or an agent's, `BAO_TOKEN` set). rclone is not on the host's
 
 ```fish
 set RCLONE 'sudo $(grep -oE "/nix/store/[^:\"]+-rclone-[^:\"]+/bin" $(systemctl show -p ExecStart --value fluxer-backup-sweep | grep -oE "/nix/store/[^ ;]+/bin/fluxer-backup-sweep" | head -1) | head -1)/rclone --config /run/secrets/fluxer-backup-rclone'
-ssh fluxer.vps.greyrock.io "$RCLONE lsl r2:bonk-squad-fluxer/"
+ssh fluxer.vps.greyrock.io "$RCLONE lsl b2:bonk-squad-fluxer/"
 ```
 
 Check a backup without changing anything:
 
 ```fish
 set OBJECT <object>
-ssh fluxer.vps.greyrock.io "$RCLONE cat r2:bonk-squad-fluxer/$OBJECT" | mise exec age -- age -d -i (env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv get -mount=kv -field=password workstation/fluxer-backups-age | psub) | ssh fluxer.vps.greyrock.io 'sudo podman exec -i fluxer fluxerd restore --check -'
+ssh fluxer.vps.greyrock.io "$RCLONE cat b2:bonk-squad-fluxer/$OBJECT" | mise exec age -- age -d -i (env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv get -mount=kv -field=password workstation/fluxer-backups-age | psub) | ssh fluxer.vps.greyrock.io 'sudo podman exec -i fluxer fluxerd restore --check -'
 ```
 
 Restore it. This replaces everything in `/var/lib/fluxer`, so Fluxer is stopped first. Stopping it removes the container,
@@ -77,7 +78,7 @@ so its image is read before:
 ```fish
 set IMAGE (ssh fluxer.vps.greyrock.io 'sudo podman inspect -f "{{.ImageName}}" fluxer')
 ssh fluxer.vps.greyrock.io 'sudo systemctl stop podman-fluxer'
-ssh fluxer.vps.greyrock.io "$RCLONE cat r2:bonk-squad-fluxer/$OBJECT" | mise exec age -- age -d -i (env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv get -mount=kv -field=password workstation/fluxer-backups-age | psub) | ssh fluxer.vps.greyrock.io "sudo podman run --rm -i -v /var/lib/fluxer:/var/lib/fluxer -e FLUXER_DOMAIN=fluxer.cadshosting.com -e FLUXER_INSTALL_METHOD=compose $IMAGE restore -"
+ssh fluxer.vps.greyrock.io "$RCLONE cat b2:bonk-squad-fluxer/$OBJECT" | mise exec age -- age -d -i (env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv get -mount=kv -field=password workstation/fluxer-backups-age | psub) | ssh fluxer.vps.greyrock.io "sudo podman run --rm -i -v /var/lib/fluxer:/var/lib/fluxer -e FLUXER_DOMAIN=fluxer.cadshosting.com -e FLUXER_INSTALL_METHOD=compose $IMAGE restore -"
 ssh fluxer.vps.greyrock.io 'sudo systemctl start podman-fluxer'
 ```
 

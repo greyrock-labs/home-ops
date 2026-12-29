@@ -83,7 +83,7 @@ tests:
         alertname: OpenBaoSnapshotMissing
         exp_alerts:
           - exp_labels: {instance: 'nas.internal.greyrock.io:9100', severity: warning}
-            exp_annotations: {summary: No OpenBao snapshot from the NAS has reached R2 in over 26 hours}
+            exp_annotations: {summary: No OpenBao snapshot from the NAS has reached B2 in over 26 hours}
   - interval: 1m
     input_series:
       - series: 'up{job="node-exporter"}'
@@ -93,7 +93,7 @@ tests:
         alertname: OpenBaoSnapshotMissing
         exp_alerts:
           - exp_labels: {instance: 'nas.internal.greyrock.io:9100', severity: warning}
-            exp_annotations: {summary: No OpenBao snapshot from the NAS has reached R2 in over 26 hours}
+            exp_annotations: {summary: No OpenBao snapshot from the NAS has reached B2 in over 26 hours}
   # Unlocker certificate: 89 days left, 91 days left, and no metric.
   - interval: 1m
     input_series:

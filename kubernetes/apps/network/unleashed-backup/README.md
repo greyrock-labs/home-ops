@@ -18,7 +18,7 @@ It runs before `wifi-cert-updater-ruckus` (03:00), which can reboot the controll
 
 The newest 30 daily files, plus the oldest file of each of the newest 12 months
 (`KEEP_DAILY`, `KEEP_MONTHLY`): at most 42 files. kopiur snapshots the volume to the NAS every
-hour and mirrors it to R2 nightly, encrypted ([backups](../../../../docs/backups/README.md)), so every kept
+hour and mirrors it to B2 nightly, encrypted ([backups](../../../../docs/backups/README.md)), so every kept
 file is also there.
 
 The files hold the Wi-Fi passphrases and are only weakly protected by Ruckus's format (anyone can

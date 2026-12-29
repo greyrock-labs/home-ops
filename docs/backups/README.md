@@ -1,7 +1,7 @@
 # Storage and backups
 
 Where data lives and how it is protected. For recovery after losing the NAS or the cluster,
-see [Restoring from the Cloudflare R2 offsite copy](restore-from-r2.md).
+see [Restoring from the Backblaze B2 offsite copy](restore-from-b2.md).
 
 ## Where data lives
 
@@ -11,7 +11,7 @@ see [Restoring from the Cloudflare R2 offsite copy](restore-from-r2.md).
 | Media and documents                    | `nas` pool `tank` over NFS (`/mnt/tank/media`, `/mnt/tank/apps/paperless`) |
 | PostgreSQL databases                   | CloudNativePG clusters on miroir volumes                                |
 | Nextcloud files                        | Garage bucket `nextcloud` on `nas`                                      |
-| Backups                                | S3 on `nas` (`https://s3.greyrock.io`), mirrored to Cloudflare R2: `kopiur` and `cnpg` in [Garage](../nas/README.md#garage) |
+| Backups                                | S3 on `nas` (`https://s3.greyrock.io`), mirrored to Backblaze B2: `kopiur` and `cnpg` in [Garage](../nas/README.md#garage) |
 
 The NAS hardware and drive layout are in the
 [NAS drive inventory](../nas/drive-inventory.md).
@@ -52,15 +52,15 @@ to exist first, so a brand new database is seeded once with `just k8s seed-cnpg 
 before its app is pushed. Seeding is never part of disaster recovery, and `initdb` is not a
 fix for a cluster that fails to recover.
 
-## Offsite copy: Cloudflare R2
+## Offsite copy: Backblaze B2
 
-| Bucket on `nas` | R2 bucket                 | Mirrored by                                              |
+| Bucket on `nas` | B2 bucket                 | Mirrored by                                              |
 | -------------- | ------------------------- | -------------------------------------------------------- |
-| `kopiur`       | `home-ops-kopiur-backups` | kopiur `RepositoryReplication/r2`, 05:00 America/New_York |
+| `kopiur`       | `home-ops-kopiur-backups` | kopiur `RepositoryReplication/b2`, 05:00 America/New_York |
 | `cnpg`         | `home-ops-cnpg-backups`   | `CronJob/offsite-sync` (rclone), 04:00 America/New_York  |
 | `nextcloud`    | `home-ops-nextcloud-backups` | The same job, after `cnpg`, encrypted (rclone `crypt`) |
 
-The R2 copy can lag the NAS by up to a day.
+The B2 copy can lag the NAS by up to a day.
 
 The `niks3-cache` bucket (the Nix binary cache) is deliberately not mirrored: it holds rebuildable build
 outputs, and losing it only costs a rebuild. Its CloudNativePG database is backed up like any other.
@@ -72,18 +72,42 @@ The copy of `nextcloud` holds `current/`, the bucket as of the last run, and `de
 30 days. It compares size and modification time, because Nextcloud writes a changed file to the same object. File names are only in Nextcloud's
 database, so a restore needs both.
 
-| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
-| --- | --- | --- | --- |
-| `home-ops-nextcloud-backups` | Cloudflare, account API token, read and write on that bucket only | `kv/cluster/cloudflare-r2-nextcloud#access_key_id`, `#secret_access_key`, `#endpoint` | `offsite-sync` |
-| none (random values) | generated, not issued | `kv/cluster/rclone-crypt-nextcloud#password`, `#password2` | `offsite-sync`; without them the copy cannot be read |
+### Lifecycle rules and keys
+
+A delete by name on B2 only hides a file, and hidden files are billed until the bucket's lifecycle rule deletes them:
+
+| Buckets | Rule |
+| --- | --- |
+| `home-ops-kopiur-backups`, `home-ops-cnpg-backups`, `home-ops-nextcloud-backups` | hidden files are deleted after 7 days, which also leaves time to undo a bad sync |
+| `home-ops-technitium-backups`, `home-ops-openbao-backups`, `bonk-squad-fluxer` | files are hidden 30 days after upload and deleted a day later |
+
+To see or fetch hidden files, add `--s3-versions` to an rclone command.
+
+[b2-setup.fish](b2-setup.fish) made the buckets, rules and keys; the owner runs it, and it skips what exists.
+
+Each bucket has its own application key, issued by Backblaze (B2 application keys) under the bucket's name and limited to that
+bucket. B2 cannot limit a key to a client address. The last three keys below have no `deleteFiles`, so they can hide backups but not destroy
+them. Fields: `access_key_id`, `secret_access_key`, `endpoint`, `region`.
+
+| Name at the issuer | Stored at (OpenBao) | Used by |
+| --- | --- | --- |
+| `home-ops-kopiur-backups` | `kv/cluster/backblaze-b2-kopiur` | kopiur `RepositoryReplication/b2` |
+| `home-ops-cnpg-backups` | `kv/cluster/backblaze-b2-cnpg` | `offsite-sync` |
+| `home-ops-nextcloud-backups` | `kv/cluster/backblaze-b2-nextcloud` | `offsite-sync` |
+| `home-ops-technitium-backups` | `kv/hosts/dns-01/backblaze-b2-technitium-backups` | dns-01 `technitium-backup` |
+| `home-ops-openbao-backups` | `kv/hosts/nas/backblaze-b2-openbao-backups`, and 1Password `OpenBao/Backblaze - B2 - OpenBao Backups` for a restore without OpenBao | nas `openbao-backup` |
+| `bonk-squad-fluxer` | `kv/hosts/fluxer/backblaze-b2-backups` | fluxer `fluxer-backup-sweep` |
+
+The Nextcloud copy is encrypted with `kv/cluster/rclone-crypt-nextcloud#password` and `#password2` (random values, generated, not issued), used
+by `offsite-sync`; without them it cannot be read.
 
 ## Outside the cluster
 
 | Data                            | Backup                                                                                                                                                |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Technitium on `dns-01`/`dns-02` | Nightly from `dns-01`, age-encrypted, straight to R2 bucket `home-ops-technitium-backups`; see [DNS and DHCP](../network/dns-dhcp.md#backups) |
-| OpenBao on `nas`                | Nightly Raft snapshot, age-encrypted, straight to R2 bucket `home-ops-openbao-backups`; see [nas README](../nas/README.md#openbao) |
-| Fluxer on the `fluxer` VPS      | Fluxer's own backups, age-encrypted, to R2; see [Fluxer](../fluxer.md#backups)                                                                        |
+| Technitium on `dns-01`/`dns-02` | Nightly from `dns-01`, age-encrypted, straight to B2 bucket `home-ops-technitium-backups`; see [DNS and DHCP](../network/dns-dhcp.md#backups) |
+| OpenBao on `nas`                | Nightly Raft snapshot, age-encrypted, straight to B2 bucket `home-ops-openbao-backups`; see [nas README](../nas/README.md#openbao) |
+| Fluxer on the `fluxer` VPS      | Fluxer's own backups, age-encrypted, to B2; see [Fluxer](../fluxer.md#backups)                                                                        |
 
 The Unleashed Wi-Fi controller is backed up by a CronJob onto an app volume, so it follows the kopiur path above; see
 [unleashed-backup](../../kubernetes/apps/network/unleashed-backup/README.md).
@@ -93,4 +117,4 @@ The Unleashed Wi-Fi controller is backed up by a CronJob onto an app volume, so 
 Regenerable caches (`plex-cache`, `radarr-cache`, `sabnzbd-cache`), Silo's search index (`silo-meilisearch`) and
 Motte's grace timers (`motte`), which start over if lost.
 The current list is kept in
-[restore-from-r2.md](restore-from-r2.md#what-is-where).
+[restore-from-b2.md](restore-from-b2.md#what-is-where).

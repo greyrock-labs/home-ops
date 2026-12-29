@@ -16,7 +16,8 @@ them. Every other page goes deeper into one part of this picture.
 | `fluxer`                     | RackNerd VPS: Fluxer at `fluxer.cadshosting.com`, independent of home              | NixOS, [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/fluxer/`, deployed by comin; see [Fluxer](fluxer.md) |
 | `resolver-01`, `resolver-02` | RackNerd VPSs: recursive resolvers that home Technitium forwards to over WireGuard | NixOS, [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/resolver-01/`, `nixos/hosts/resolver-02/`, deployed by comin |
 | Home Assistant               | Home automation, at `10.1.10.3`, outside the cluster                               | Home Assistant itself; snapshots in `docs/homeassistant/`             |
-| Cloudflare                   | DNS for the public zones (DNS-only, never proxied) and R2 for offsite backups      | external-dns from the cluster; by hand                                |
+| Cloudflare                   | DNS for the public zones (DNS-only, never proxied)                                 | external-dns from the cluster; by hand                                |
+| Backblaze B2                 | Offsite backups ([storage and backups](backups/README.md))                         | by hand                                                               |
 
 ## Network in one paragraph
 
@@ -76,12 +77,12 @@ required on `main` but fails below 5 on Renovate's pull requests only. Details:
 - **Application volumes** use the miroir storage classes (`miroir-local`, `miroir-replicated`)
   on `kerfuffle`; `k8s-02` has its own pool for the CI job volumes.
 - **Backups** go to S3 on `nas` (`s3.greyrock.io`): kopiur snapshots every app volume, and
-  CloudNativePG streams base backups and WAL. Both are mirrored nightly to Cloudflare R2.
-  Details: [Restoring from R2](backups/restore-from-r2.md).
+  CloudNativePG streams base backups and WAL. Both are mirrored nightly to Backblaze B2.
+  Details: [Restoring from B2](backups/restore-from-b2.md).
 - **Secrets** live in OpenBao on the NAS ([scripts/openbao/README.md](../scripts/openbao/README.md)).
   External Secrets in the cluster, the NixOS hosts' OpenBao Agents, the Talos templates and the agents
   read OpenBao. OpenBao's own break-glass material (its seal files, the
-  owner's fallback login and the R2 keys and age key its restore needs) is kept outside it, in the
+  owner's fallback login and the B2 key and age key its restore needs) is kept outside it, in the
   owner's 1Password.
 
 ## Where to look when something is wrong

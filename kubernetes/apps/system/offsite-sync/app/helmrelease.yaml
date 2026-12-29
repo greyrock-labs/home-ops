@@ -25,18 +25,22 @@ spec:
             remoteRef:
               key: cluster/garage-s3-offsite-sync-cnpg
               property: secret_access_key
-          - secretKey: RCLONE_CONFIG_R2_ACCESS_KEY_ID
+          - secretKey: RCLONE_CONFIG_B2CNPG_ACCESS_KEY_ID
             remoteRef:
-              key: cluster/cloudflare-r2-backups
+              key: cluster/backblaze-b2-cnpg
               property: access_key_id
-          - secretKey: RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
+          - secretKey: RCLONE_CONFIG_B2CNPG_SECRET_ACCESS_KEY
             remoteRef:
-              key: cluster/cloudflare-r2-backups
+              key: cluster/backblaze-b2-cnpg
               property: secret_access_key
-          - secretKey: RCLONE_CONFIG_R2_ENDPOINT
+          - secretKey: RCLONE_CONFIG_B2CNPG_ENDPOINT
             remoteRef:
-              key: cluster/cloudflare-r2-backups
+              key: cluster/backblaze-b2-cnpg
               property: endpoint
+          - secretKey: RCLONE_CONFIG_B2CNPG_REGION
+            remoteRef:
+              key: cluster/backblaze-b2-cnpg
+              property: region
           - secretKey: RCLONE_CONFIG_GARAGENEXTCLOUD_ACCESS_KEY_ID
             remoteRef:
               key: cluster/garage-s3-offsite-sync-nextcloud
@@ -45,18 +49,22 @@ spec:
             remoteRef:
               key: cluster/garage-s3-offsite-sync-nextcloud
               property: secret_access_key
-          - secretKey: RCLONE_CONFIG_R2NEXTCLOUD_ACCESS_KEY_ID
+          - secretKey: RCLONE_CONFIG_B2NEXTCLOUD_ACCESS_KEY_ID
             remoteRef:
-              key: cluster/cloudflare-r2-nextcloud
+              key: cluster/backblaze-b2-nextcloud
               property: access_key_id
-          - secretKey: RCLONE_CONFIG_R2NEXTCLOUD_SECRET_ACCESS_KEY
+          - secretKey: RCLONE_CONFIG_B2NEXTCLOUD_SECRET_ACCESS_KEY
             remoteRef:
-              key: cluster/cloudflare-r2-nextcloud
+              key: cluster/backblaze-b2-nextcloud
               property: secret_access_key
-          - secretKey: RCLONE_CONFIG_R2NEXTCLOUD_ENDPOINT
+          - secretKey: RCLONE_CONFIG_B2NEXTCLOUD_ENDPOINT
             remoteRef:
-              key: cluster/cloudflare-r2-nextcloud
+              key: cluster/backblaze-b2-nextcloud
               property: endpoint
+          - secretKey: RCLONE_CONFIG_B2NEXTCLOUD_REGION
+            remoteRef:
+              key: cluster/backblaze-b2-nextcloud
+              property: region
           - secretKey: NEXTCLOUD_CRYPT_PASSWORD
             remoteRef:
               key: cluster/rclone-crypt-nextcloud
@@ -90,16 +98,16 @@ spec:
             command:
               - /bin/sh
               - -c
-            # Mirror the cnpg bucket on Garage to its R2 bucket. Objects are written
+            # Mirror the cnpg bucket on Garage to its B2 bucket. Objects are written
             # once, so size comparison avoids a HEAD request per object;
-            # --fast-list keeps listing to a few Class A calls; --max-delete
-            # stops a wiped source from emptying R2.
+            # --max-delete stops a wiped source from emptying B2. B2 only hides what a
+            # sync deletes; the bucket's lifecycle rule removes it 7 days later.
             args:
               - |
                 rc=0
                 flags="--fast-list --size-only --max-delete 2000 --transfers 4 --stats-one-line --stats 1m -v"
                 echo "== cnpg"
-                rclone sync garagecnpg:cnpg r2:home-ops-cnpg-backups $flags || rc=1
+                rclone sync garagecnpg:cnpg b2cnpg:home-ops-cnpg-backups $flags || rc=1
 
                 # Encrypted. Nextcloud writes a changed file to the same object, so this one
                 # compares modification times too. What a run replaces or removes is kept
@@ -120,6 +128,12 @@ spec:
             env:
               HOME: /tmp
               RCLONE_CONFIG: /dev/null
+              RCLONE_CONFIG_B2CNPG_NO_CHECK_BUCKET: "true"
+              RCLONE_CONFIG_B2CNPG_PROVIDER: Other
+              RCLONE_CONFIG_B2CNPG_TYPE: s3
+              RCLONE_CONFIG_B2NEXTCLOUD_NO_CHECK_BUCKET: "true"
+              RCLONE_CONFIG_B2NEXTCLOUD_PROVIDER: Other
+              RCLONE_CONFIG_B2NEXTCLOUD_TYPE: s3
               RCLONE_CONFIG_GARAGECNPG_ENDPOINT: https://s3.greyrock.io
               RCLONE_CONFIG_GARAGECNPG_FORCE_PATH_STYLE: "true"
               RCLONE_CONFIG_GARAGECNPG_PROVIDER: Other
@@ -128,14 +142,8 @@ spec:
               RCLONE_CONFIG_GARAGENEXTCLOUD_FORCE_PATH_STYLE: "true"
               RCLONE_CONFIG_GARAGENEXTCLOUD_PROVIDER: Other
               RCLONE_CONFIG_GARAGENEXTCLOUD_TYPE: s3
-              RCLONE_CONFIG_NCCRYPT_REMOTE: r2nextcloud:home-ops-nextcloud-backups
+              RCLONE_CONFIG_NCCRYPT_REMOTE: b2nextcloud:home-ops-nextcloud-backups
               RCLONE_CONFIG_NCCRYPT_TYPE: crypt
-              RCLONE_CONFIG_R2NEXTCLOUD_NO_CHECK_BUCKET: "true"
-              RCLONE_CONFIG_R2NEXTCLOUD_PROVIDER: Cloudflare
-              RCLONE_CONFIG_R2NEXTCLOUD_TYPE: s3
-              RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
-              RCLONE_CONFIG_R2_PROVIDER: Cloudflare
-              RCLONE_CONFIG_R2_TYPE: s3
             envFrom:
               - externalSecretRef:
                   identifier: offsite-sync

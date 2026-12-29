@@ -3,16 +3,16 @@
 apiVersion: kopiur.home-operations.com/v1alpha1
 kind: RepositoryReplication
 metadata:
-  name: r2
+  name: b2
 spec:
   destination:
     s3:
       auth:
         secretRef:
-          name: kopiur-r2-secret
+          name: kopiur-b2-secret
       bucket: home-ops-kopiur-backups
-      endpoint: 0ac2029102b2877dc371400a2d6eef85.r2.cloudflarestorage.com
-      region: auto
+      endpoint: s3.us-east-005.backblazeb2.com
+      region: us-east-005
   # After the nas repository's full maintenance (03:00 + up to 1h jitter), so
   # blobs it just deleted are not uploaded first.
   schedule:
@@ -22,6 +22,7 @@ spec:
     kind: ClusterRepository
     name: nas
   sync:
-    # Mirror maintenance deletions so R2 does not keep dead blobs forever.
+    # Mirror maintenance deletions so B2 does not keep dead blobs forever
+    # (its lifecycle rule removes them 7 days later).
     deleteExtra: true
     parallel: 8
