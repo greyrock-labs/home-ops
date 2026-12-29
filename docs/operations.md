@@ -32,8 +32,9 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
    - **kritika** (`kubernetes/apps/kritika-system/kritika/`) posts an AI code review. `.kritika.yaml` loads the
      `reviewing-pull-requests` skill into every review and gives its runners `flate` (pinned
      there, bumped by Renovate); it also picks up the rule files in `.agents/rules/` and the other skills in
-     `.agents/skills/`. It reads
-     these from `main`, so a change to them applies from the next pull request on. It skips
+     `.agents/skills/`. `.kritika.yaml` sets which files the `docs-current` rule covers and keeps
+     it off Renovate's PRs. It reads these from the commit where a PR branched off `main`, so a
+     change to them reaches an open PR once it is rebased. It skips
      a PR that changes only Markdown, and its check passes there; the comment
      `@greyrock-kritika review` asks for a review anyway. It scores
      every other PR from 0 to 5. `Kritika / Review` fails below 5 on Renovate's PRs only; on any other
