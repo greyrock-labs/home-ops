@@ -30,6 +30,28 @@ so a rebuilt device comes out the same as the running one. None of them emit sec
 
 Generated output goes outside the repo; it is reproducible from these scripts.
 
+## Comparing a DNS zone
+
+`compare_zone.py` asks one or more nameservers for every name and type in a zone file and compares the answers. It
+ignores TTLs, SOA, NS, DNSSEC types and external-dns' ownership TXT records. It exits 1 on any other
+difference and when a lookup gets no answer. `--expect NAME/TYPE` names a difference that is meant to be there.
+
+It finds what is missing or changed at the nameserver, not records that exist only there: for those, export the zone from the new
+provider and compare that file with the old one's nameserver. Cloudflare adds CAA issuers of its own to its answers, so CAA
+differs from its export.
+
+Port 53 is intercepted at home, so run `dig` on a VPS:
+
+```
+./compare_zone.py cadshosting.com.zone ns1.desec.io ns2.desec.org --expect _dmarc.cadshosting.com/TXT --dig "ssh <options> resolver-01.vps.greyrock.io dig"
+```
+
+## deSEC tokens
+
+`desec_tokens.py ZONE` makes the deSEC tokens that write to a zone, limits each to its own records and stores them in OpenBao. The
+owner runs it with a deSEC token that can manage tokens. The list of tokens, paths and rules is at the top of the script; a second run
+only adds what is missing.
+
 ## Unleashed client names
 
 `unleashed_rename.py` sets Unleashed's client names from the reservations CSV (name and MAC
