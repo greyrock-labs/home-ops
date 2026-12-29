@@ -111,12 +111,11 @@ Envoy Gateway (`network/envoy-gateway/`) runs two Gateways:
 The shared `ClientTrafficPolicy` raises the HTTP/2 upload windows to 2 MiB per stream and 8 MiB per connection. With Envoy
 Gateway's default of 64 KiB per stream, one upload over Wi-Fi reached about 16 MiB/s. The listeners behind `public-edge` have their own policies and keep the default.
 
-Apps publish an `HTTPRoute` against one of them. external-dns (`network/external-dns/`) has three
-instances. One writes every route's name and every `DNSEndpoint` to Technitium. The other two write
-`envoy-external` routes and a few `DNSEndpoint`s to public DNS: `cadshosting.com` to deSEC, and both zones to
-Cloudflare, which never deletes a record (`upsert-only`) until the [move to deSEC](network/desec-migration.md) is done. A `DNSEndpoint` labelled
+Apps publish an `HTTPRoute` against one of them. external-dns (`network/external-dns/`) has two
+instances. One writes every route's name and every `DNSEndpoint` to Technitium. The other writes
+`envoy-external` routes and a few `DNSEndpoint`s to public DNS at deSEC. A `DNSEndpoint` labelled
 `dns-scope: internal` (internal addresses, such as a VPS's tunnel address) reaches Technitium only: the public
-instances skip it (`labelFilter: dns-scope!=internal`, which every object without the label matches).
+instance skips it (`labelFilter: dns-scope!=internal`, which every object without the label matches).
 A route whose name nix-config also publishes needs the label `dns-scope: external`: the Technitium instance skips it
 (`labelFilter`), so nix-config's record stands at home, and public DNS still has the route. It goes in an HTTPRoute's
 `metadata.labels`, or in app-template's `route.<name>.labels`. Without the label external-dns warns about the conflict every
@@ -133,7 +132,7 @@ here. A push reaches Flux through the Receiver `nix-config` on `flux-webhook.gre
 ## Certificates
 
 cert-manager (`cert-manager/`) issues Google Trust Services certificates with DNS-01 through one `ClusterIssuer`, `gts`. Its
-solver is deSEC for `cadshosting.com`, through `cert-manager-webhook-desec`, and Cloudflare for `greyrock.io`. Its external account binding key is in OpenBao
+solver is deSEC, through `cert-manager-webhook-desec`. Its external account binding key is in OpenBao
 `kv/cluster/google-trust-services-eab` (`hmac` in the `cert-manager-gts-secret` Secret; the
 key ID is in the issuer). `enableDurationFeature` sends each Certificate's `duration` to GTS as
 the lifetime: 6 days (`144h`) for the gateway certificates, 90 days for
@@ -159,13 +158,11 @@ The deSEC tokens. Each may write only what is listed, but like every deSEC token
 
 | Name at the issuer | Issuer | Stored at | Used by | May write |
 | --- | --- | --- | --- | --- |
-| `cert-manager` | deSEC, Token Management | `kv/cluster/desec-cert-manager#token` | cert-manager, through its webhook | TXT `_acme-challenge` in `cadshosting.com` |
-| `external-dns` | deSEC, Token Management | `kv/cluster/desec-external-dns#token` | external-dns (`externaldns-desec`) | A, AAAA, CNAME and TXT in `cadshosting.com`, except TXT at `cadshosting.com` itself and at `_dmarc` |
+| `cert-manager` | deSEC, Token Management | `kv/cluster/desec-cert-manager#token` | cert-manager, through its webhook | TXT `_acme-challenge` in `cadshosting.com` and `greyrock.io`, and `_acme-challenge.internal` in `greyrock.io` |
+| `external-dns` | deSEC, Token Management | `kv/cluster/desec-external-dns#token` | external-dns (`externaldns-desec`) | A, AAAA, CNAME and TXT in `cadshosting.com` and `greyrock.io`, except TXT at the zone name itself and at `_dmarc` |
 
 CAA records on `greyrock.io` and `cadshosting.com` (added by hand at the DNS provider) allow
 `letsencrypt.org` (still used by the Home Assistant Let's Encrypt app) and `pki.goog`.
-Cloudflare adds entries of its own to the answer at its discretion; they are not ours to
-manage.
 
 TLS policy: every proxy we run accepts TLS 1.3 only and prefers the X25519MLKEM768 hybrid
 post-quantum key exchange, falling back to X25519 and P-256. That covers the Envoy Gateway
