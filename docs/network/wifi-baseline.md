@@ -132,13 +132,12 @@ Each AP also answers SSH on its own address with the same login and drops into t
 
 ## Email
 
-Unleashed sends its alerts itself, as `admin@greyrock.io` through Cloudflare Email Sending:
-`smtp.mx.cloudflare.net`, port 465, TLS on, STARTTLS off, username `api_token`, and the token as
-the password.
+Unleashed sends its alerts itself, as `admin@greyrock.io` through SMTP2GO: `mail.smtp2go.com`, port 465, TLS on,
+STARTTLS off, with its own SMTP user.
 
 | Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
 | --- | --- | --- | --- |
-| `grey-rock-ruckus-unleashed` | Cloudflare | not in OpenBao; entered in Unleashed's email server settings | Unleashed, for sending alerts |
+| SMTP user `greyrock-unleashed` | SMTP2GO, Sending > SMTP Users | not in OpenBao; entered in Unleashed's email server settings | Unleashed, for sending alerts |
 
 ## Wi-Fi Calling profiles
 
