@@ -4,24 +4,16 @@
 
 The gateway's built-in v1.8.1 catalogue remains authoritative wherever the
 upstream model ID matches. `config/model-catalog.yaml` adds metadata only where
-it has no matching entry: Claude Sonnet 5.6, at Anthropic and at OpenRouter, and
-OpenRouter's Qwen4 35B-A3B. AgentGateway deep-merges overlay fields into
-matching built-in entries.
+it has no matching entry: Claude Sonnet 5.6, at Anthropic and at OpenRouter.
+AgentGateway deep-merges overlay fields into matching built-in entries.
 
 The concrete models use reversible transformations, so their metadata keys
-resolve to the upstream IDs: `anthropic/sonnet-5-6` to `claude-sonnet-5-6`,
-`openrouter/claude-sonnet-5.6` to `anthropic/claude-sonnet-5.6`, and
-`openrouter/qwen4-35b-a3b` to `qwen/qwen4-35b-a3b`.
+resolve to the upstream IDs: `anthropic/sonnet-5-6` to `claude-sonnet-5-6` and
+`openrouter/claude-sonnet-5.6` to `anthropic/claude-sonnet-5.6`.
 
 Sonnet's `adaptive_thinking` tag makes the gateway translate a client's
 `reasoning_effort` to Anthropic's effort setting instead of a token budget, which
 Sonnet 5.6 rejects.
-
-Qwen4's output limit is 32,768 tokens, the lowest among its configured eligible
-OpenRouter endpoints. Its advertised input modality is text because image
-support has not been verified across all eligible endpoints. Its pricing is
-omitted because the configured endpoints have different rates; one model-level
-rate would be misleading. No client is authorized to call Qwen4 today.
 
 The in-cluster OpenAI-compatible base URL is `http://agentgateway.ai.svc.cluster.local:8080/v1`. Clients normally use the virtual identifiers below. The concrete identifiers still select a specific provider.
 
@@ -29,9 +21,8 @@ The in-cluster OpenAI-compatible base URL is `http://agentgateway.ai.svc.cluster
 | --- | --- | --- | --- | --- | --- | --- |
 | Claude Sonnet 5.6 | Anthropic | `claude-sonnet-5-6` | `anthropic/sonnet-5-6` | `anthropic/claude-sonnet-5-6` | `anthropic-sonnet-5-6`, priority 0 | Chat Completions |
 | Claude Sonnet 5.6 | OpenRouter | `anthropic/claude-sonnet-5.6` | `openrouter/claude-sonnet-5.6` | `anthropic/claude-sonnet-5-6` | `openrouter-claude-sonnet-5-6`, priority 1 | Chat Completions |
-| Qwen4 35B-A3B | OpenRouter | `qwen/qwen4-35b-a3b` | `openrouter/qwen4-35b-a3b` | `qwen/qwen4-35b-a3b` | `openrouter-qwen4-35b-a3b`, weight 1 | Chat Completions |
 
-The Qwen4 alias uses weighted routing with one target, which adds no gateway-level retries or failover, and delegates provider failover to OpenRouter within its endpoint allowlist. Before adding targets to an alias, verify checkpoint, limits, modalities, tool and reasoning behavior, API formats, privacy, and access policy. [AgentGateway virtual model routing](https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/models/virtual/)
+Before adding targets to an alias, verify checkpoint, limits, modalities, tool and reasoning behavior, API formats, privacy, and access policy. [AgentGateway virtual model routing](https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/models/virtual/)
 
 ## Claude Sonnet and its backup
 
@@ -50,13 +41,11 @@ The Anthropic API key is named `agent-gateway` at platform.claude.com (Settings,
 
 ## OpenRouter privacy and routing
 
-AgentGateway sends OpenRouter traffic using the `agentgateway-openrouter` ExternalSecret. The key is named `agent-gateway` at openrouter.ai (Settings, Keys, where it is revoked). It is stored in `kv/cluster/openrouter-agent-gateway` (`password`) and read by AgentGateway alone. The native OpenRouter provider uses `https://openrouter.ai/api/v1`. Its concrete models set the upstream model ID and overwrite the final `provider` object with ZDR, no data collection, and required endpoint support for all request parameters. OpenRouter still requires the account or key guardrail to enforce **ZDR only** so safety-retention endpoints are excluded. The policies discard caller-supplied model fallback, preset, plug-in, and storage options where those apply. The model policies limit both models to Chat Completions and model discovery, and apply equally when a virtual alias selects the target. [OpenRouter provider routing](https://openrouter.ai/docs/guides/routing/provider-selection)
+AgentGateway sends OpenRouter traffic using the `agentgateway-openrouter` ExternalSecret. The key is named `agent-gateway` at openrouter.ai (Settings, Keys, where it is revoked). It is stored in `kv/cluster/openrouter-agent-gateway` (`password`) and read by AgentGateway alone. The native OpenRouter provider uses `https://openrouter.ai/api/v1`. Its concrete model sets the upstream model ID and overwrites the final `provider` object with ZDR, no data collection, and required endpoint support for all request parameters. OpenRouter still requires the account or key guardrail to enforce **ZDR only** so safety-retention endpoints are excluded. The policy discards caller-supplied model fallback, preset, plug-in, and storage options where those apply. The model policy limits the model to Chat Completions and model discovery, and applies equally when a virtual alias selects the target. [OpenRouter provider routing](https://openrouter.ai/docs/guides/routing/provider-selection)
 
-For Sonnet, the ordered allowlist is `google-vertex/global`, `amazon-bedrock`, the two endpoints OpenRouter lists with zero data retention and `safety_retention: false`.
+For Sonnet, the ordered allowlist is `google-vertex/global`, `amazon-bedrock`, the two endpoints OpenRouter lists with zero data retention and `safety_retention: false`. [OpenRouter ZDR registry](https://openrouter.ai/api/v1/endpoints/zdr)
 
-For Qwen, the ordered allowlist is `featherless/bf16`, `coreweave/bf16`, `modal/fp8`. OpenRouter may fail over inside this list. All three endpoints were listed with `safety_retention: false`, a 1,048,576-token context, tool calling, reasoning, structured output, and implicit caching. Their advertised maximum outputs were 32,768, 943,718, and 262,144 tokens respectively. A client should use the lowest output ceiling if its requests must work across all three. The model accepts images, but endpoint image handling remains untested. [Qwen model catalogue](https://openrouter.ai/qwen/qwen4-35b-a3b), [OpenRouter ZDR registry](https://openrouter.ai/api/v1/endpoints/zdr)
-
-Before rollout, assign a workspace-wide or key guardrail to the AgentGateway **inference** key, or set equivalent organization privacy defaults. Under **All other models**, enforce ZDR and select **ZDR only** so Safety Retention endpoints are excluded. Disable provider training and OpenRouter prompt/completion logging or publication opt-ins. If using a model allowlist for this key, allow `anthropic/claude-sonnet-5.6` and `qwen/qwen4-35b-a3b`. Set the shared prepaid spending limit in OpenRouter. The per-request ZDR flag can otherwise admit Safety Retention endpoints on self-serve accounts. The inference key cannot inspect guardrail assignments, so verify effective settings in the dashboard before sending real data. [OpenRouter privacy and model access](https://learn.openrouter.ai/courses/guardrails/control-model-access), [guardrail assignment API](https://openrouter.ai/docs/api/api-reference/guardrails/list-key-assignments)
+Before rollout, assign a workspace-wide or key guardrail to the AgentGateway **inference** key, or set equivalent organization privacy defaults. Under **All other models**, enforce ZDR and select **ZDR only** so Safety Retention endpoints are excluded. Disable provider training and OpenRouter prompt/completion logging or publication opt-ins. If using a model allowlist for this key, allow `anthropic/claude-sonnet-5.6`. Set the shared prepaid spending limit in OpenRouter. The per-request ZDR flag can otherwise admit Safety Retention endpoints on self-serve accounts. The inference key cannot inspect guardrail assignments, so verify effective settings in the dashboard before sending real data. [OpenRouter privacy and model access](https://learn.openrouter.ai/courses/guardrails/control-model-access), [guardrail assignment API](https://openrouter.ai/docs/api/api-reference/guardrails/list-key-assignments)
 
 ## Manifest layout and observability
 
@@ -92,9 +81,6 @@ gateway_call() {
 }
 curl --disable -sS -o /dev/null -w '%{http_code}\n' "$gateway/models"
 gateway_call "$gateway/models" | jq -r '.data[].id' | sort
-gateway_call "$gateway/models" | jq -e '
-  .data[] | select(.id == "openrouter/qwen4-35b-a3b" or .id == "qwen/qwen4-35b-a3b") |
-  {id, context_window, max_input_tokens, max_tokens, architecture, capabilities, supported_parameters, preferred_endpoints}'
 
 for model in anthropic/sonnet-5-6 anthropic/claude-sonnet-5-6; do
   payload=$(jq -nc --arg model "$model" \
