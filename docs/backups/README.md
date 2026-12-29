@@ -79,15 +79,14 @@ A delete by name on B2 only hides a file, and hidden files are billed until the 
 | Buckets | Rule |
 | --- | --- |
 | `home-ops-kopiur-backups`, `home-ops-cnpg-backups`, `home-ops-nextcloud-backups` | hidden files are deleted after 7 days, which also leaves time to undo a bad sync |
-| `home-ops-technitium-backups`, `home-ops-openbao-backups`, `bonk-squad-fluxer` | files are hidden 30 days after upload and deleted a day later |
+| `home-ops-technitium-backups`, `home-ops-openbao-backups`, `bonk-squad-fluxer` | files are hidden 23 days after upload and deleted 7 days later, so each is kept for 30 days |
 
 To see or fetch hidden files, add `--s3-versions` to an rclone command.
 
-[b2-setup.fish](b2-setup.fish) made the buckets, rules and keys; the owner runs it, and it skips what exists.
-
 Each bucket has its own application key, issued by Backblaze (B2 application keys) under the bucket's name and limited to that
-bucket. B2 cannot limit a key to a client address. The last three keys below have no `deleteFiles`, so they can hide backups but not destroy
-them. Fields: `access_key_id`, `secret_access_key`, `endpoint`, `region`.
+bucket. B2 cannot limit a key to a client address. Capabilities: `listBuckets`, `listAllBucketNames`, `readBuckets`, `listFiles`,
+`readFiles`, `writeFiles`, and `deleteFiles` only for the three mirrors. Without it a stolen host key can hide or overwrite a
+backup but not delete it: the old version can be fetched for 7 days. Fields: `access_key_id`, `secret_access_key`, `endpoint`, `region`.
 
 | Name at the issuer | Stored at (OpenBao) | Used by |
 | --- | --- | --- |

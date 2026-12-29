@@ -142,6 +142,8 @@ The two sizes printed after each copy must match.
 
 Tested on 2026-12-24: the database was recovered from the offsite copy (then on R2) into a temporary cluster, every file it listed was in the copy, and all 332 user files came back identical.
 
+Tested on 2026-12-29 from B2: the Nextcloud and NetBox databases recovered on the workstation with matching row counts, 20 random Nextcloud files and the Radarr, Paperless and Pocket ID volumes came back identical, every Kopia snapshot verified, and the Technitium, OpenBao and Fluxer backups decrypted.
+
 In the same shell, copy the files back through `crypt`. `deleted/` then fills in objects that the restored database still lists but a later run removed;
 copy the days since the last database backup, or all of them. Extra objects do no harm.
 
