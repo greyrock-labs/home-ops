@@ -18,14 +18,6 @@ spec:
       action: Require
       policy:
         matchExpressions:
-          # Keep the embedding alias to Kritika.
-          - >-
-            !has(apiKey.client) || apiKey.client != "kritika" ||
-            (request.method == "GET" && (request.path == "/v1/models" || request.path.startsWith("/v1/models/"))) ||
-            (request.method == "POST" && request.path == "/v1/chat/completions" &&
-            llm.requestModel == "gpt/gpt-6-luna") ||
-            (request.method == "POST" && request.path == "/v1/embeddings" &&
-            llm.requestModel == "qwen/qwen3-embedding-8b")
           - >-
             !has(apiKey.client) || apiKey.client != "kguardian" ||
             (request.method == "GET" && (request.path == "/v1/models" || request.path.startsWith("/v1/models/"))) ||
