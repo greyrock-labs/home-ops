@@ -68,8 +68,8 @@ spec:
           apiKey:
             env: KRITIKA_OPENROUTER_API_KEY
       review:
-        model: chatgpt/~sol-latest
-        fallback: openrouter/~openai/gpt-sol-latest
+        model: chatgpt/~terra-latest
+        fallback: openrouter/~openai/gpt-terra-latest
         approve: true
       # Every reviewed PR is scored, but only Renovate's fails Kritika / Review
       # below 5; the ruleset on main holds it, and Renovate automerges the ones that

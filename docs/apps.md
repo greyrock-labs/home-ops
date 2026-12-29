@@ -79,10 +79,10 @@ answers only the page itself and its version. The App belongs to the organizatio
 (Settings, Developer settings, GitHub Apps). Its client ID, private key and webhook secret are in
 `kv/cluster/github-kritika` (`client_id`, `private_key`, `webhook_secret`), read by Kritika alone.
 A repository is reviewed only once it is enabled on the account's Repositories page in Kritika.
-Reviews run on `sol` through the owner's ChatGPT plan, which Kritika signs in to itself and keeps in its database. Scores
+Reviews run on `terra` through the owner's ChatGPT plan, which Kritika signs in to itself and keeps in its database. Scores
 run on Anthropic's Sonnet, with the API key named `kritika` at console.anthropic.com (API keys, where it is revoked), in
 `kv/cluster/anthropic-kritika` (`api_key`), read by Kritika alone.
-When a call fails, OpenRouter answers it with its own latest `sol` or Sonnet, so a lost sign-in costs money but
+When a call fails, OpenRouter answers it with its own latest `terra` or Sonnet, so a lost sign-in costs money but
 stops no review. OpenRouter also makes the embeddings. Its API key is named `kritika` at openrouter.ai (Settings, Keys,
 where it is revoked) and is in `kv/cluster/openrouter-kritika` (`api_key`), read by Kritika alone. To sign in to
 ChatGPT again, forward port 1455 of a Kritika pod and run `/kritika chatgpt login chatgpt` in that same pod.
