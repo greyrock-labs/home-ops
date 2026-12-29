@@ -24,3 +24,14 @@ spec:
             apiTokenSecretRef:
               name: cert-manager-cloudflare-secret
               key: api_token
+      - dns01:
+          webhook:
+            config:
+              apiKeySecretRef:
+                key: token
+                name: desec-issuer-token
+            groupName: acme.greyrock.io
+            solverName: desec
+        selector:
+          dnsZones:
+            - cadshosting.com

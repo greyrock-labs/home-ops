@@ -46,7 +46,7 @@ firmware and cuts upload churn from ~every 2-3 days to ~monthly.
 
 ### 1. ClusterIssuer `letsencrypt-production-classic`
 
-Appended to `kubernetes/apps/cert-manager/cert-manager/app/clusterissuer.yaml`:
+Appended to `kubernetes/apps/cert-manager/cert-manager/app/issuers/gts.yaml`:
 
 - Byte-copy of `letsencrypt-production` minus the `profile:` line (LE `classic` profile
   is the default → 90-day certs, RSA allowed)

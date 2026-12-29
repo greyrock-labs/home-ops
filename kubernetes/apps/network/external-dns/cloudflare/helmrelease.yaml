@@ -27,7 +27,8 @@ spec:
     labelFilter: dns-scope!=internal
     podAnnotations:
       secret.reloader.stakater.com/reload: externaldns-cloudflare-secret
-    policy: sync
+    # Nothing is deleted at Cloudflare while the zones move to deSEC (docs/network/desec-migration.md).
+    policy: upsert-only
     provider:
       name: cloudflare
     resources:
