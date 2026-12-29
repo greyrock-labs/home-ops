@@ -47,7 +47,8 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
      `@greyrock-kritika review`.
 4. **Merge.** Squash merge, branch deleted. Merging is deploying: there is no separate release
    step. The ruleset `Main` requires `Kritika / Review`, `Build Success` and `Docs updated`, and
-   refuses direct pushes. Admins can still merge a pull request past a failing check; only the owner
+   refuses direct pushes. Each check counts only from its own app: `Kritika / Review` from the GitHub
+   App `greyrock-kritika`, the other two from GitHub Actions. Admins can still merge a pull request past a failing check; only the owner
    does. Workflows of outside contributors' pull requests wait for approval.
 5. **Deploy.** Depends on what changed; see below.
 6. **Watch.** Flux reports failures to Alertmanager (`kubernetes/components/flux-alerts/`), and
