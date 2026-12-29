@@ -1,5 +1,17 @@
 ---
 # yaml-language-server: $schema=https://kritika.home-operations.com/kritika.schema.json
+rules:
+  # Takes the place of the rule file, to leave out Renovate: a version bump
+  # needs no documentation change, and the check costs a review an extra step.
+  - id: docs-current
+    file: .agents/rules/docs-current.md
+    paths:
+      - "kubernetes/**"
+      - .justfile
+      - "**/mod.just"
+    when:
+      - name: not-renovate
+        expr: pr.author != "renovate[bot]"
 skills:
   scope:
     reviewing-pull-requests:

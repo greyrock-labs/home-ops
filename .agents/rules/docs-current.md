@@ -1,7 +1,3 @@
----
-paths: ["kubernetes/**", ".justfile", "**/mod.just"]
----
-
 Documentation must stay true after this change. Check the Markdown that describes what the
 change touches: `docs/` (start from `docs/README.md`, which indexes it), the README next to
 the changed configuration, `AGENTS.md` and the
