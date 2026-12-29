@@ -4,15 +4,15 @@
 
 The Gateway's built-in v1.8.1 catalogue remains authoritative wherever the
 upstream model ID matches. Fixed model transformations prevented v1.8.1 from
-associating several concrete models with those entries, so the ChatGPT and
-OpenRouter routes now use reversible transformations. This keeps the same
+associating several concrete models with those entries, so the OpenRouter
+routes now use reversible transformations. This keeps the same
 upstream IDs while enabling model discovery. Mistral Small uses the same
 approach; Mistral Large has a separate overlay entry because its upstream ID
 ends in `-0` while the built-in catalogue key does not.
 
 `config/model-catalog.yaml` adds metadata only where the v1.8.1 catalogue has
 no matching entry: OpenRouter Qwen4
-35B-A3B, Mistral Large's upstream ID, and GPT-6.3 Astra. It also narrows
+35B-A3B, Mistral Large's upstream ID, and the Mistral 5 models. It also narrows
 Mistral Large and Small's preferred endpoint lists to the Chat Completions
 API configured by these routes. AgentGateway
 deep-merges overlay fields into matching built-in entries, preserving rates,
@@ -23,9 +23,6 @@ support has not been verified across all eligible endpoints. Qwen4's pricing
 is omitted because the configured endpoints have different input, output,
 and cache rates; one model-level rate would be misleading. The other overlay
 rates and capabilities come from their documented model or endpoint sources.
-GPT-6.3 Astra's token and capability metadata comes from its OpenAI model
-reference; its per-token API rates are omitted because this route uses
-CLIProxyAPI's ChatGPT subscription path, not OpenAI API billing.
 
 The concrete Qwen4 rewrite is reversible, so its metadata key
 `openrouter/qwen4-35b-a3b` resolves to the upstream OpenRouter ID
@@ -40,21 +37,17 @@ this change. The model metadata should appear for both
 context window should be 1,048,576. Existing clients may cache model lists,
 so refresh their model catalogue or restart them after rollout.
 
-The in-cluster OpenAI-compatible base URL is `http://agentgateway.ai.svc.cluster.local:8080/v1`. Clients normally use the virtual identifiers below. The concrete identifiers still select a specific provider. GPT names retain their version punctuation. The longer Mistral aliases distinguish the model family from the existing provider identifiers.
+The in-cluster OpenAI-compatible base URL is `http://agentgateway.ai.svc.cluster.local:8080/v1`. Clients normally use the virtual identifiers below. The concrete identifiers still select a specific provider. The longer Mistral aliases distinguish the model family from the existing provider identifiers.
 
 | Model | Upstream provider | Upstream ID | Concrete ID | Preferred virtual ID | Target at weight 1 | API |
 | --- | --- | --- | --- | --- | --- | --- |
-| GPT-6 Luna | ChatGPT via CLIProxyAPI | `gpt-6-luna` | `chatgpt/gpt-6-luna` | `gpt/gpt-6-luna` | `chatgpt-gpt-6-luna` | Responses, Chat Completions |
-| GPT-6.1 Sol | ChatGPT via CLIProxyAPI | `gpt-6.1-sol` | `chatgpt/gpt-6.1-sol` | `gpt/gpt-6.1-sol` | `chatgpt-gpt-6-1-sol` | Responses, Chat Completions |
-| GPT-6.2 Sol | ChatGPT via CLIProxyAPI | `gpt-6.2-sol` | `chatgpt/gpt-6.2-sol` | `gpt/gpt-6.2-sol` | `chatgpt-gpt-6-2-sol` | Responses, Chat Completions |
-| GPT-6.3 Astra | ChatGPT via CLIProxyAPI | `gpt-6.3-astra` | `chatgpt/gpt-6.3-astra` | `gpt/gpt-6.3-astra` | `chatgpt-gpt-6-3-astra` | Responses, Chat Completions |
 | Mistral 5 Flash | Mistral | `mistral-5-flash` | `mistral/5-flash` | `mistral/mistral-5-flash` | `mistral-flash-5` | Chat Completions |
 | Mistral 5 Nano | Mistral | `mistral-5-nano` | `mistral/5-nano` | `mistral/mistral-5-nano` | `mistral-nano-5` | Chat Completions |
 | Mistral Large 4 | Mistral | `mistral-large-4-0` | `mistral/large-4` | `mistral/mistral-large-4` | `mistral-large-4` | Chat Completions |
 | Mistral Small 4 | Mistral | `mistral-small-2603` | `mistral/small-4` | `mistral/mistral-small-4` | `mistral-small-4` | Chat Completions |
 | Qwen4 35B-A3B | OpenRouter | `qwen/qwen4-35b-a3b` | `openrouter/qwen4-35b-a3b` | `qwen/qwen4-35b-a3b` | `openrouter-qwen4-35b-a3b` | Chat Completions |
 
-Virtual aliases use weighted routing with one target at weight 1. With one target, this preserves the current provider choice and does not add gateway-level retries or failover. Mistral 5 passes the client's `low`, `high`, or `max` Chat Completions `reasoning_effort` through unchanged. When the client omits the parameter, Mistral's documented default is `high`. Mistral Small still maps absent or `none` reasoning effort to `none`, and other values to `high`. The Qwen target delegates provider failover to OpenRouter, within its endpoint allowlist. GPT-6 models continue through CLIProxyAPI. Revisit this workaround and return to native failover once the upstream pinned-target metadata fix is available in a stable AgentGateway release. Before adding multiple weighted targets, verify checkpoint, adapters, quantization, limits, modalities, tool and reasoning behavior, API formats, privacy, and access policy. [AgentGateway virtual model routing](https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/models/virtual/), [v1.8.1 controller source](https://github.com/agentgateway/agentgateway/blob/v1.8.1/controller/pkg/agentgateway/translator/model_collections.go), [upstream pinned-target fix](https://github.com/agentgateway/agentgateway/pull/4659)
+Virtual aliases use weighted routing with one target at weight 1. With one target, this preserves the current provider choice and does not add gateway-level retries or failover. Mistral 5 passes the client's `low`, `high`, or `max` Chat Completions `reasoning_effort` through unchanged. When the client omits the parameter, Mistral's documented default is `high`. Mistral Small still maps absent or `none` reasoning effort to `none`, and other values to `high`. The Qwen target delegates provider failover to OpenRouter, within its endpoint allowlist. Revisit this workaround and return to native failover once the upstream pinned-target metadata fix is available in a stable AgentGateway release. Before adding multiple weighted targets, verify checkpoint, adapters, quantization, limits, modalities, tool and reasoning behavior, API formats, privacy, and access policy. [AgentGateway virtual model routing](https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/models/virtual/), [v1.8.1 controller source](https://github.com/agentgateway/agentgateway/blob/v1.8.1/controller/pkg/agentgateway/translator/model_collections.go), [upstream pinned-target fix](https://github.com/agentgateway/agentgateway/pull/4659)
 
 ## OpenRouter privacy and routing
 
@@ -66,14 +59,14 @@ Before rollout, assign a workspace-wide or key guardrail to the AgentGateway **i
 
 ## Manifest layout and observability
 
-Concrete models and provider credentials live in `config/models/chatgpt/`, `config/models/mistral/`, and `config/models/openrouter/`. Each concrete model has its own file. All provider-independent aliases live in `config/models/virtual-models.yaml`.
+Concrete models and provider credentials live in `config/models/mistral/` and `config/models/openrouter/`. Each concrete model has its own file. All provider-independent aliases live in `config/models/virtual-models.yaml`.
 
 Strict client API-key authentication and the 2,000,000-token-per-minute local budget are shared across aliases and keyed by `apiKey.client`. Each client may POST only to the virtual aliases that `config/agentgatewaypolicy.yaml` lists for it. Each client uses its own gateway credential. The chart enables its native proxy PodMonitor and Grafana dashboard (folder AgentGateway), and the network policy gives Prometheus access to the metrics port. Metrics include request counts, status, latency, token usage, cache counts when supplied, time to first token, and time per output token. The added `llm_client` label identifies authenticated applications, while the metadata-only access log includes the requested alias and the client. Built-in model labels capture the provider and upstream model the gateway sees. This configuration enables no content logging, request capture, or trace export. OpenRouter's Activity page supplies the chosen inference sub-provider, internal failover details, and actual charges. Gateway cost estimates depend on its catalogue and returned usage, and do not enforce a dollar limit. [AgentGateway telemetry](https://agentgateway.dev/blog/2026-12-01-agentgateway-v1.8.1/)
 
 ## Clients and rollout
 
 - KGuardian uses `mistral/mistral-5-nano` for Chat Completions. Its Flux Kustomization depends on the AgentGateway configuration. Change the configured model and the gateway's KGuardian allowlist together when switching models.
-- Existing ChatGPT/Codex training settings apply to CLIProxyAPI. Mistral documents separate training and retention controls and generally retains eligible API input and output for 30 days unless ZDR applies. Those provider account settings were outside this change. [OpenAI data controls](https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance), [Mistral privacy policy](https://legal.mistral.ai/terms/privacy-policy/), [Mistral governance](https://docs.mistral.ai/studio/governance)
+- Mistral documents separate training and retention controls and generally retains eligible API input and output for 30 days unless ZDR applies. Those provider account settings were outside this change. [Mistral privacy policy](https://legal.mistral.ai/terms/privacy-policy/), [Mistral governance](https://docs.mistral.ai/studio/governance)
 
 ## Post-deployment checks
 

@@ -5,7 +5,6 @@ kind: Kustomization
 namespace: ai
 components:
   - ../../components/flux-alerts
-  - ../../components/kopiur/secret
   - ../../components/namespace
 patches:
   - target:
@@ -17,7 +16,6 @@ patches:
           resource.kubernetes.io/admin-access: "true"
 resources:
   - ./agentgateway/ks.yaml
-  - ./cliproxyapi/ks.yaml
   - ./flux-mcp/ks.yaml
   - ./home-assistant-mcp/ks.yaml
   - ./kubectl-mcp/ks.yaml

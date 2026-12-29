@@ -6,5 +6,4 @@ resources:
   - ./networkpolicy.yaml
   - ./ocirepository.yaml
   - ./helmrelease.yaml
-  - ./prometheusrule.yaml
   - ./grafanadashboard.yaml

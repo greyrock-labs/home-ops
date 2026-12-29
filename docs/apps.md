@@ -23,7 +23,6 @@ servers.
 | App                  | What it is                                                                                  | Hostname / gateway                   |
 | -------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------ |
 | `agentgateway`       | Gateway for LLM providers and MCP servers; agents reach every model and tool through it     | `agentgateway`, internal             |
-| `cliproxyapi`        | Exposes subscription-based model access (ChatGPT/Codex) as an API for Agent Gateway         | none                                 |
 | `flux-mcp`           | MCP server for Flux and Kubernetes                                                          | none                                 |
 | `kubectl-mcp`        | MCP server for kubectl                                                                      | none                                 |
 | `kubesearch-mcp`     | MCP server for kubesearch (other home-ops repositories' HelmReleases)                      | none                                 |
@@ -174,7 +173,6 @@ Both attach to a VLAN directly through Multus.
 | `nextcloud`    | File sync; CloudNativePG, Valkey, S3; Pocket ID  | `files`, internal                           |
 | `onlyoffice`   | Document Server, the editor behind Nextcloud     | `office`, internal                          |
 | `paperless`    | Document management; documents on NFS            | `paperless`, internal                       |
-| `searxng`      | Metasearch                                       | `search`, internal                          |
 | `thelounge`    | IRC client                                       | `thelounge`, internal                       |
 | `trusttracker` | Static site                                      | `trusttracker.cadshosting.com`, public      |
 
