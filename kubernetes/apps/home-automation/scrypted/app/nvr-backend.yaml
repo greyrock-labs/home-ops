@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/backend_v1alpha1.json
+# The Scrypted Cloud plugin's HTTPS port, for the public route in nvr-httproute.yaml.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: scrypted-nvr
+spec:
+  endpoints:
+    - fqdn:
+        hostname: scrypted.home-automation.svc.cluster.local
+        port: 11443
+  tls:
+    # The plugin serves a self-signed certificate it generated itself.
+    insecureSkipVerify: true

@@ -16,9 +16,30 @@ detection and video decoding run on the **`scrypted-worker` cluster worker**, a 
 | Gemini usage          | `observability/stackdriver-exporter`, Grafana dashboard `gemini-scrypted`        |
 
 The signed-in Scrypted app sends its control traffic (login, events, stream setup) through
-the Cloud plugin's Cloudflare tunnel; it shows in the server log as `127.0.0.1`. Live video is WebRTC and goes direct
-on the home network (`Connection is local network: true`), so it does not use the cable
-upload.
+`nvr.greyrock.io` (below). Live video is WebRTC and goes direct on the home network
+(`Connection is local network: true`), so it does not use the cable upload.
+
+## Access from away
+
+`nvr.greyrock.io` comes in through the [public edge](../../../../docs/network/public-edge.md) like every
+other public app: `envoy-external` → the route `scrypted-nvr` (`app/nvr-httproute.yaml`) → the Scrypted
+Cloud plugin's HTTPS port, 11443 on the `scrypted` Service. There is no Cloudflare tunnel. The plugin
+stays installed because it does the Scrypted account sign-in and push notifications; the route goes to
+its port and not to Scrypted's own because the plugin handles the sign-in callbacks itself. Its
+certificate is self-signed, so `app/nvr-backend.yaml` skips verification.
+
+`scrypted.greyrock.io` is the UI on the home network only.
+
+These settings live in the plugin (Scrypted Cloud → Settings), not in this repository:
+
+| Setting         | Value             |
+| --------------- | ----------------- |
+| Connection Mode | Custom Domain     |
+| Hostname        | `nvr.greyrock.io` |
+| Forward Port    | 11443             |
+| Cloudflare      | off               |
+
+A changed Forward Port only applies after the plugin is reloaded.
 
 ## Cameras
 
@@ -104,6 +125,6 @@ kubectl -n home-automation logs deploy/scrypted --since=10m | grep -A10 'Cluster
 # Detection results and errors
 kubectl -n home-automation logs deploy/scrypted --since=30m | grep -E 'Detected \(moving\)|ended with error|no worker found'
 
-# Cloud plugin tunnel health (every 2 minutes)
-kubectl -n home-automation logs deploy/scrypted --since=10m | grep -A2 'Performing health check'
+# Access from away, through the VPS: 200
+curl -sS -o /dev/null -w '%{http_code}\n' --resolve nvr.greyrock.io:443:104.168.59.58 https://nvr.greyrock.io/_punch/cloudflared_callback
 ```

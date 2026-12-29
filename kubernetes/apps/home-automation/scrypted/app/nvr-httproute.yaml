@@ -1,0 +1,23 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
+# Access from away: the Scrypted Cloud plugin in Custom Domain mode, behind the public edge.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: scrypted-nvr
+  annotations:
+    gatus.home-operations.com/endpoint: |-
+      url: https://nvr.greyrock.io/_punch/cloudflared_callback
+      conditions:
+        - "[STATUS] == 200"
+spec:
+  hostnames:
+    - nvr.greyrock.io
+  parentRefs:
+    - name: envoy-external
+      namespace: network
+  rules:
+    - backendRefs:
+        - group: gateway.envoyproxy.io
+          kind: Backend
+          name: scrypted-nvr
