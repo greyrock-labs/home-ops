@@ -57,7 +57,7 @@ cluster with a new CA leaves the store not Ready (its login is refused) until th
 runs `scripts/openbao/apply.py roles` with his OpenBao login, which writes the new CA from the
 `kube-root-ca.crt` configmap ([scripts/openbao/README.md](../scripts/openbao/README.md)).
 OpenBao has to be unsealed first. Restoring data afterwards is covered in
-[Restoring from R2](backups/restore-from-r2.md).
+[Restoring from B2](backups/restore-from-b2.md).
 
 ## Flux
 

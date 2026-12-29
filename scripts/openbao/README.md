@@ -114,8 +114,8 @@ while it runs. It lapses only if the NAS OpenBao stays off for more than 32 days
 
 ### Backups, monitoring and the audit log
 
-- Nightly Raft snapshots, encrypted with age and copied to R2 (`docs/nas/README.md`,
-  "OpenBao"); restoring them is in "Restore drill" and `docs/backups/restore-from-r2.md`.
+- Nightly Raft snapshots, encrypted with age and copied to B2 (`docs/nas/README.md`,
+  "OpenBao"); restoring them is in "Restore drill" and `docs/backups/restore-from-b2.md`.
 - Prometheus alerts: either instance sealed or down, snapshot older than a day, the unlocker's
   certificate 90 days ahead, audit device failing; `bao.greyrock.io` has the blackbox
   certificate alerts of every host's certificate.
@@ -316,7 +316,7 @@ revoked, and a new one is made only from the recovery key when needed
 
 ## Restore drill
 
-Proves a snapshot in R2 restores: the newest object is decrypted on the workstation (the age
+Proves a snapshot in B2 restores: the newest object is decrypted on the workstation (the age
 key is in `op://OpenBao/OpenBao Backups - age`), streamed to a root-only file in `/run` on the
 NAS, and `nas-restore-check.sh` restores it into a throwaway OpenBao there with the NAS seal.
 That instance unseals again only if `nas-unseal` on the unlocker unwraps the restored root key,
@@ -324,11 +324,11 @@ and the snapshot job's token, which exists only in the NAS OpenBao, must renew a
 script then removes the instance, its data and the snapshot file. In bash:
 
 ```sh
-nas=nas.internal.greyrock.io bucket=r2:home-ops-openbao-backups
-export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
-field() { mise x -- bao kv get -address=https://bao.greyrock.io -field="$1" kv/hosts/nas/cloudflare-r2-openbao-backups; }
-export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$(field access_key_id)" RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(field secret_access_key)"
-export RCLONE_CONFIG_R2_ENDPOINT="$(field endpoint)"
+nas=nas.internal.greyrock.io bucket=b2:home-ops-openbao-backups
+export RCLONE_CONFIG_B2_TYPE=s3 RCLONE_CONFIG_B2_PROVIDER=Other RCLONE_CONFIG_B2_NO_CHECK_BUCKET=true
+field() { mise x -- bao kv get -address=https://bao.greyrock.io -field="$1" kv/hosts/nas/backblaze-b2-openbao-backups; }
+export RCLONE_CONFIG_B2_ACCESS_KEY_ID="$(field access_key_id)" RCLONE_CONFIG_B2_SECRET_ACCESS_KEY="$(field secret_access_key)"
+export RCLONE_CONFIG_B2_ENDPOINT="$(field endpoint)" RCLONE_CONFIG_B2_REGION="$(field region)"
 object=$(mise x rclone -- rclone lsf "$bucket" | sort | tail -n 1)
 mise x rclone -- rclone cat "$bucket/$object" |
   age -d -i <(op read 'op://OpenBao/OpenBao Backups - age/password') |

@@ -47,7 +47,7 @@ OpenBao, CloudNativePG, and the shared components in `kubernetes/components/`.
 
 - [Storage and backups](backups/README.md): where data lives, volume and database backups, the offsite copy
 - NAS: [NAS drive inventory](nas/drive-inventory.md)
-- [Restoring from the Cloudflare R2 offsite copy](backups/restore-from-r2.md)
+- [Restoring from the Backblaze B2 offsite copy](backups/restore-from-b2.md)
 
 ## 6. Monitoring and alerting
 

@@ -13,7 +13,7 @@ operate what the rest of this repository depends on. Drive layout: [drive invent
 | NFS | v4 only, `/mnt/tank/media` and `/mnt/tank/apps/paperless`, for the cluster nodes alone |
 | [Garage](#garage) | S3 at `s3.greyrock.io` |
 | garage-ui | Garage's web interface at `garage.greyrock.io`, login through Pocket ID (group `garage-admins`) |
-| [OpenBao](#openbao) | `bao.greyrock.io`, unsealed through the unlocker on dns-01; a nightly snapshot goes to R2 |
+| [OpenBao](#openbao) | `bao.greyrock.io`, unsealed through the unlocker on dns-01; a nightly snapshot goes to B2 |
 | zot | container registry at `registry.greyrock.io` |
 | CoolerControl | fan control through the BMC, at `coolercontrol.greyrock.io` |
 | sanoid, `zfs-scrub-metric` | ZFS snapshots; the last scrub of each pool as metrics ([alerting](../monitoring/alerting.md)) |
@@ -86,9 +86,9 @@ The main OpenBao ([scripts/openbao/README.md](../../scripts/openbao/README.md#de
   It answers while sealed. Alerts: [alerting](../monitoring/alerting.md).
 - **Backups:** `openbao-backup.timer`, every night at 08:45 UTC. The job renews its token, takes a Raft snapshot, encrypts it with age to
   the recipient in `kv/hosts/nas/openbao-backups-age` (a post-quantum hybrid key, `age1pq1…`, so decrypting needs age 1.3.0 or
-  newer; the private key is only in 1Password, `op://OpenBao/OpenBao Backups - age`) and uploads it to the R2 bucket
-  `home-ops-openbao-backups` as `nas-<UTC time>.snap.age`, with a token limited to that bucket
-  (`kv/hosts/nas/cloudflare-r2-openbao-backups`). It reports `openbao_snapshot_last_success_timestamp_seconds` and, after checking
+  newer; the private key is only in 1Password, `op://OpenBao/OpenBao Backups - age`) and uploads it to the B2 bucket
+  `home-ops-openbao-backups` as `nas-<UTC time>.snap.age`, with a key limited to that bucket
+  (`kv/hosts/nas/backblaze-b2-openbao-backups`). It reports `openbao_snapshot_last_success_timestamp_seconds` and, after checking
   the certificate the unlocker serves against the CA, `openbao_unseal_tls_not_after_seconds`. A snapshot is still sealed by
   `nas-unseal`, so restoring it needs the unlocker or the break-glass backup of that key. The job's token (policy
   `openbao-snapshot`, periodic `768h`) never leaves the NAS. Run one now: `sudo systemctl start openbao-backup`.

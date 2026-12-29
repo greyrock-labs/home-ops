@@ -11,11 +11,11 @@ spec:
   groups:
     - name: technitium-backup.rules
       rules:
-        # dns-01's technitium-backup (nix-config) writes the timestamp after each upload to R2.
+        # dns-01's technitium-backup (nix-config) writes the timestamp after each upload to B2.
         # A failed or missed night, or a lost metric file, shows as staleness.
         - alert: TechnitiumBackupMissing
           annotations:
-            summary: No Technitium backup from dns-01 has reached R2 in over 26 hours
+            summary: No Technitium backup from dns-01 has reached B2 in over 26 hours
           expr: |
             time() - technitium_backup_last_success_timestamp_seconds{instance="dns-01.internal.greyrock.io:9100"} > 26 * 3600
               or absent(technitium_backup_last_success_timestamp_seconds{instance="dns-01.internal.greyrock.io:9100"})

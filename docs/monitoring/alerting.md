@@ -29,7 +29,7 @@ Alertmanager routing (`alertmanagerconfig.yaml`):
 - Everything else goes to Pushover, warnings included. Critical inhibits warning for the same
   `alertname` and `namespace`. Repeats every 12h.
 
-`TechnitiumBackupMissing` (warning, 30m): no dns-01 Technitium backup has reached R2 in
+`TechnitiumBackupMissing` (warning, 30m): no dns-01 Technitium backup has reached B2 in
 26 h; see [DNS and DHCP](../network/dns-dhcp.md#backups).
 
 `CominDeploymentFailed` (warning, 15m; `prometheusrules/comin.yaml`): comin on a NixOS host
@@ -54,7 +54,7 @@ days ago; they run monthly) and `ZfsScrubErrors` (critical, 15m: it found errors
 OpenBao (`prometheusrules/openbao.yaml`; both instances carry `openbao=nas` or
 `openbao=unlocker`): `OpenBaoSealed` (critical, 5m), `OpenBaoDown` (critical, 10m: its
 metrics listener does not answer), `OpenBaoAuditFailing` (critical: an audit write failed),
-`OpenBaoSnapshotMissing` (warning, 30m: no NAS snapshot has reached R2 in 26 h) and
+`OpenBaoSnapshotMissing` (warning, 30m: no NAS snapshot has reached B2 in 26 h) and
 `OpenBaoUnlockerCertExpiring` (warning, 30m: the unlocker's certificate expires within 90
 days, or the nightly check stopped reporting it). `bao.greyrock.io` is in the blackbox
 `tls-certs` probe; see [the NAS](../nas/README.md#openbao).
