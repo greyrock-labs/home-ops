@@ -6,11 +6,10 @@ Every repository in `greyrock-labs` moves from Forgejo (`git.greyrock.io`) to
 
 **Why:** the Forgejo runners are not worth keeping, and Claude Code's cloud sessions need repositories on GitHub.
 
-**Status:** every repository is on GitHub, and the owner said on 2026-12-28 that the move is settled. Stages 1 to 8 are done except for two checks in
-stage 4: the next real release of `unleashed-voucher-manager` and Renovate's first update there. Neither had happened by then. Stage 9 is in
-progress: only the two items under "Last" on the [cleanup list](cleanup.md) are open.
-**Next step:** the two items under "Last" on the cleanup list: check the R2 copy, from 2026-12-29 on, and delete these files once both checks in
-stage 4 are done.
+**Status:** every repository is on GitHub, and the owner said on 2026-12-28 that the move is settled. Stages 1 to 8 are done except for one check in
+stage 4: the next real release of `unleashed-voucher-manager`, which had not happened by 2026-12-29. Stage 9 is in progress: only the last item
+on the [cleanup list](cleanup.md), deleting these files, is open.
+**Next step:** once `unleashed-voucher-manager` has released a version after v1.0.8, check it (stage 4), then do the last item on the cleanup list.
 
 ## How this work runs
 
@@ -277,7 +276,8 @@ The trial passes when all of these have been seen on `esphome-config`:
   - Passed in 11 minutes with nothing cached. Login, signing and publishing were skipped, and `latest` did not move.
 - [ ] Check the next real release: image, signature, tag and release notes. It is also the first use of the package's write
   access and of the App's pull request, merge and tag.
-- [ ] Check Renovate's first update: Kritika scores it, and it merges by itself. Nothing was out of date on the day of the move.
+- [x] Check Renovate's first update: Kritika scores it, and it merges by itself. Nothing was out of date on the day of the move.
+  - unleashed-voucher-manager #5 on 2026-12-29: Kritika gave it 5/5, and `renovate[bot]` merged it once `Build Success` passed.
   - A `.kritika.yaml` is not needed. Kritika works from the release notes in Renovate's pull request; it gave ten earlier updates
     here a 5 that way, and the hosted app supplies the same notes. The 4 in stage 3 was a one-off.
 

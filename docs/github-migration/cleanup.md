@@ -129,10 +129,11 @@ On every machine:
 
 ## Last
 
-- [ ] Check that kopiur's copy in R2 (bucket `home-ops-kopiur-backups`) no longer has the snapshots of Forgejo and Hermes. They were deleted
+- [x] Check that kopiur's copy in R2 (bucket `home-ops-kopiur-backups`) no longer has the snapshots of Forgejo and Hermes. They were deleted
   on 2026-12-28, and `RepositoryReplication/r2` copies at 05:00 Eastern.
-- [ ] Delete this file, [the plan](plan.md) and `configure.sh`, and their entry in [the documentation index](../README.md). Only once the two
-  open checks in stage 4 are done. In the same change, drop the exception for the move from [AGENTS.md](../../AGENTS.md) ("Never stale"), and
+  - Checked on 2026-12-29, after that morning's copy: the R2 repository, opened read-only, lists 747 snapshots of 26 apps and none of either.
+- [ ] Delete this file, [the plan](plan.md) and `configure.sh`, and their entry in [the documentation index](../README.md). Only once the last
+  open check in stage 4 is done. In the same change, drop the exception for the move from [AGENTS.md](../../AGENTS.md) ("Never stale"), and
   ask the owner where the plan's section "Later" goes. Every credential in the plan is recorded elsewhere too.
 
 ## Added during the move
