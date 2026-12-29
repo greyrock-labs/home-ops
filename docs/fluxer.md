@@ -32,7 +32,7 @@ demand. Fluxer stops for a few seconds while it copies volumes, so `/_health` ca
 Those archives are unencrypted, so the `fluxer-backup-sweep` path unit watches the folder. Fluxer writes
 `<name>.tar.zst.partial` and renames it when it is complete; the sweep then encrypts it with `age`, uploads it to the B2
 bucket `bonk-squad-fluxer` as `<name>.tar.zst.age`, and deletes the local file. It ignores `.partial` files and dot
-files (restore staging). An hourly timer retries anything the watcher missed. B2 deletes them after
+files (restore staging). An hourly timer retries anything the watcher missed. B2 keeps them for
 [30 days](backups/README.md#lifecycle-rules-and-keys).
 
 After each upload the sweep pushes `success=true` to the cadshosting Gatus external endpoint `fluxer backup` (group
@@ -40,7 +40,7 @@ After each upload the sweep pushes `success=true` to the cadshosting Gatus exter
 
 | OpenBao                                   | Holds                                                                                   |
 | ----------------------------------------- | --------------------------------------------------------------------------------------- |
-| `kv/hosts/fluxer/backblaze-b2-backups`    | B2 endpoint, region and key (only this bucket, and it cannot delete for good)           |
+| `kv/hosts/fluxer/backblaze-b2-backups`    | B2 endpoint, region and key (only this bucket, without `deleteFiles`)                   |
 | `kv/cluster/gatus-fluxer-backup-heartbeat` | the heartbeat's `token`, read by the sweep and by Gatus (`gatus-cadshosting-secret`)   |
 | `kv/workstation/fluxer-backups-age`       | the age private key (`password`); only the public key is on the host                    |
 

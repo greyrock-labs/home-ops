@@ -238,7 +238,7 @@ Logs app's database, stats and block list caches are left out.
 - Encrypted with age to the recipient in `kv/hosts/dns-01/technitium-backups-age`; the private
   key is only in 1Password (`OpenBao/Technitium Backups - age`).
 - Uploaded to B2 bucket `home-ops-technitium-backups` as `dns-01-<UTC time>.zip.age`, with a
-  key limited to that bucket (`kv/hosts/dns-01/backblaze-b2-technitium-backups`). B2 deletes it after
+  key limited to that bucket (`kv/hosts/dns-01/backblaze-b2-technitium-backups`). B2 keeps it for
   [30 days](../backups/README.md#lifecycle-rules-and-keys).
 - After each upload it writes `technitium_backup_last_success_timestamp_seconds` to
   `/var/lib/node-exporter`, which node-exporter's textfile collector reads;
