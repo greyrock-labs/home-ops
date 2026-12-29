@@ -1,0 +1,47 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: openrouter-claude-sonnet-5-6
+spec:
+  match:
+    model: openrouter/claude-sonnet-5.6
+  visibility: Internal
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  policies:
+    auth:
+      secretRef:
+        name: agentgateway-openrouter
+    authorization:
+      action: Require
+      policy:
+        matchExpressions:
+          - >-
+            (request.method == "POST" && request.path == "/v1/chat/completions") ||
+            (request.method == "GET" && (request.path == "/v1/models" || request.path.startsWith("/v1/models/")))
+    finalTransformations:
+      # An absent CEL map key removes the field, including caller-supplied OpenRouter overrides.
+      - expression: '{}["models"]'
+        field: models
+      - expression: '{}["plugins"]'
+        field: plugins
+      - expression: '{}["preset"]'
+        field: preset
+      - expression: >-
+          {"allow_fallbacks": true, "data_collection": "deny",
+          "only": ["google-vertex/global", "amazon-bedrock"], "order": ["google-vertex/global", "amazon-bedrock"],
+          "require_parameters": true, "zdr": true}
+        field: provider
+      - expression: '{}["route"]'
+        field: route
+      - expression: '{}["store"]'
+        field: store
+    transformations:
+      - expression: >-
+          "anthropic/" + llmRequest.model.stripPrefix("openrouter/")
+        field: model
+  provider: Openrouter

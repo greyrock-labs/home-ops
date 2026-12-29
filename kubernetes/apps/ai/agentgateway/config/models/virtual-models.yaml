@@ -2,78 +2,24 @@
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayModel
 metadata:
-  name: mistral-mistral-5-flash
+  name: anthropic-claude-sonnet-5-6
 spec:
   match:
-    model: mistral/mistral-5-flash
+    model: anthropic/claude-sonnet-5-6
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: agentgateway-llm
       sectionName: models
   virtualModel:
-    weighted:
+    failover:
       targets:
         - modelRef:
-            name: mistral-flash-5
-          weight: 1
----
-apiVersion: agentgateway.dev/v1alpha1
-kind: AgentgatewayModel
-metadata:
-  name: mistral-mistral-5-nano
-spec:
-  match:
-    model: mistral/mistral-5-nano
-  parentRefs:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      name: agentgateway-llm
-      sectionName: models
-  virtualModel:
-    weighted:
-      targets:
+            name: anthropic-sonnet-5-6
+          priority: 0
         - modelRef:
-            name: mistral-nano-5
-          weight: 1
----
-apiVersion: agentgateway.dev/v1alpha1
-kind: AgentgatewayModel
-metadata:
-  name: mistral-mistral-large-4
-spec:
-  match:
-    model: mistral/mistral-large-4
-  parentRefs:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      name: agentgateway-llm
-      sectionName: models
-  virtualModel:
-    weighted:
-      targets:
-        - modelRef:
-            name: mistral-large-4
-          weight: 1
----
-apiVersion: agentgateway.dev/v1alpha1
-kind: AgentgatewayModel
-metadata:
-  name: mistral-mistral-small-4
-spec:
-  match:
-    model: mistral/mistral-small-4
-  parentRefs:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      name: agentgateway-llm
-      sectionName: models
-  virtualModel:
-    weighted:
-      targets:
-        - modelRef:
-            name: mistral-small-4
-          weight: 1
+            name: openrouter-claude-sonnet-5-6
+          priority: 1
 ---
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayModel
