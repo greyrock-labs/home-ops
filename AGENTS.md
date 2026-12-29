@@ -26,7 +26,7 @@ These are the owner's hard rules, in every repository.
 
 - **Never reused.** A token, API key, password or other credential has exactly one app, host or purpose. Never point a second consumer at an existing secret path or copy a value to another path, unless the owner says so for that case; an earlier yes never carries over. A new consumer gets its own credential and its own path. Before wiring an ExternalSecret, environment reference or `kv:` reference, grep for who already reads that path; if anyone does, stop and tell the owner. Check a stored value by hash, never by printing it.
 - **Always recorded.** The PR that wires up a new credential records its name at the issuer (the exact label), the issuer (where it is revoked), the OpenBao path and key, and what uses it. The same goes into the path's custom metadata (`issuer`, `name`, `used_by`; command in `.agents/instructions/openbao.instructions.md`). Take the label from the command or link the owner was given; ask for it only if the owner made the credential another way. Never record the value, a hash or a prefix.
-- **Never stale.** When a change leaves a secret without a reader, the same task revokes it where it was issued, soft-deletes the path, checks that everything that used it is healthy and notes the cleanup. Exception: what the move to GitHub leaves behind waits on `docs/github-migration/cleanup.md`.
+- **Never stale.** When a change leaves a secret without a reader, the same task revokes it where it was issued, soft-deletes the path, checks that everything that used it is healthy and notes the cleanup.
 
 ### Identity: agents never act as the owner
 
