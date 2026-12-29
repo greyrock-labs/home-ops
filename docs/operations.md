@@ -31,15 +31,17 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
      `git push` and PR creation in Claude Code sessions through `.claude/settings.json`.
    - **kritika** (`kubernetes/apps/kritika-system/kritika/`) posts an AI code review. `.kritika.yaml` loads the
      `reviewing-pull-requests` skill into every review and gives its runners `flate` (pinned
-     there, bumped by Renovate); it also picks up the rule files in `.agents/rules/` and the other skills in
-     `.agents/skills/`. `.kritika.yaml` sets which files the `docs-current` rule covers and keeps
-     it off Renovate's PRs. It reads these from the commit where a PR branched off `main`, so a
-     change to them reaches an open PR once it is rebased. It skips
-     a PR that changes only Markdown, and its check passes there; the comment
+     there, bumped by Renovate); it also picks up the other skills in
+     `.agents/skills/`. It reads these from the commit where a PR branched off `main`, so a
+     change to them reaches an open PR once it is rebased. Its
+     `ignore` setting keeps `docs/` out of every review, so nothing there is reviewed. It skips
+     a PR that changes only `docs/` and a release PR, and its check passes there; the comment
      `@greyrock-kritika review` asks for a review anyway. It scores
      every other PR from 0 to 5. `Kritika / Review` fails below 5 on Renovate's PRs only; on any other
-     PR the score and findings are advice and the check passes. A finding that does not apply is
-     answered on the thread and re-run with the comment `@greyrock-kritika review`.
+     PR the score and findings are advice and the check passes. Findings are
+     answered in one ordinary PR comment and their threads resolved, because every reply in a thread
+     starts another model run. Only a Renovate PR that the check blocks is re-run, with the comment
+     `@greyrock-kritika review`.
 4. **Merge.** Squash merge, branch deleted. Merging is deploying: there is no separate release
    step. The ruleset `Main` requires `Kritika / Review`, `Build Success` and `Docs updated`, and
    refuses direct pushes. Admins can still merge a pull request past a failing check; only the owner

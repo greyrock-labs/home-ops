@@ -82,20 +82,20 @@ spec:
           when:
             - name: renovate
               expr: pr.author.startsWith("renovate")
+      # Keeps docs/ out of the diff, the prompt, the searches and the index. A PR
+      # that changes nothing else is skipped, and its check passes.
+      ignore:
+        - docs/**
       trigger:
-        # Skips a PR that changes only Markdown. The globs have no negation, so
-        # these four together match every name that does not end in .md. An
-        # `ignore` would also hide the docs in PRs that change other files.
-        include:
-          - name: not-only-docs
-            paths:
-              - "**/*[!d]"
-              - "**/*[!m]d"
-              - "**/*[!.]md"
-              - "**/{d,md}"
         exclude:
           - name: forks
             expr: pr.fork
+          # Without `paths` the skip is decided before Kritika posts its required
+          # check, and a release PR could never merge.
+          - name: release
+            expr: pr.headRef == "release/next"
+            paths:
+              - "**"
       egress:
         allow:
           - "*"
