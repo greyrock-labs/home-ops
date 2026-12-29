@@ -107,9 +107,9 @@ the take, with the search that came up empty, is enough.
 ### Renovate's rules
 
 `.renovaterc.json5` and the files in `.renovate/` that it extends are the
-source for how Renovate treats this update. An update automerges unless a
-rule in `.renovate/autoMerge.json5` sets `automerge: false` for it, as the
-high-risk ones do; for one that does, the review is the last look before
+source for how Renovate treats this update. High-risk updates, for which a
+rule in `.renovate/autoMerge.json5` sets `automerge: false`, wait for the
+owner. Every other update automerges, so the review is the last look before
 the merge. The `groupName` rules in `.renovate/groups.json5` say
 which PRs move several packages at once, each of which the review
 covers. The shared preset puts `!` only in the title of a major update and
