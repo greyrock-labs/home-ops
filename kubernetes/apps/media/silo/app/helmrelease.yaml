@@ -34,8 +34,8 @@ spec:
           app:
             image:
               repository: ghcr.io/silo-server/silo-server
-              # Pre-release builds with no way back: updated by hand only (.renovate/apps/silo.json5).
-              tag: build-3870
+              # No way back to an older release: updates wait for the owner (.renovate/autoMerge.json5).
+              tag: 0.24.0
             # The image's own init needs root and starts the bundled PostgreSQL and Redis.
             command:
               - silo

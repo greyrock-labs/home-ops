@@ -106,9 +106,10 @@ Its review runners run on the CI worker node `k8s-02` ([platform](platform.md#no
 | `motte`              | On test: dry-run cleanup rules on Miru history                     | none                                 |
 | `plex-image-cleanup` | Removes unused images from Plex's metadata                         | none                                 |
 
-Silo is pre-release software published as numbered builds that cannot
-go back to an older one, so Renovate leaves it alone and an update is made by hand, after reading what changed upstream. Its
-Meilisearch stays on the version Silo's Dockerfile pins, because Meilisearch does not open data written by another version.
+Silo is below 1.0: any minor release may break something, one comes out every Sunday, and none can go back to an older one, so
+Renovate opens the update and the owner merges it, after reading what changed upstream. Going back means restoring the database
+from before the update and the older image. Its Meilisearch stays on the version Silo's Dockerfile pins, because Meilisearch does
+not open data written by another version; Renovate leaves it alone, so compare the pin (`MEILISEARCH_VERSION`) at every update.
 The container starts `silo` directly as `2000:2000`; the image's own init needs root and would start a bundled PostgreSQL and Redis.
 Media is mounted read-only.
 
