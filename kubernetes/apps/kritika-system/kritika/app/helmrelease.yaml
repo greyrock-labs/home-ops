@@ -77,7 +77,6 @@ spec:
       confidence:
         model: anthropic/~sonnet-latest
         fallback: openrouter/~anthropic/claude-sonnet-latest
-        threshold: 5
         gate:
           when:
             - name: renovate
@@ -120,14 +119,12 @@ spec:
       - secretRef:
           name: kritika-secret
     database:
-      # CNPG generates a secret for the database owner only, so the app and
-      # runner roles get theirs from ExternalSecrets.
+      # CNPG generates a secret for the database owner only, so the app role
+      # gets its own from an ExternalSecret.
       app:
         existingSecret: kritika-postgres-approle
       owner:
         existingSecret: kritika-postgres-app
-      runner:
-        existingSecret: kritika-postgres-runner
     # The replicas share the runners' downloads in a Garage bucket (docs/nas/README.md).
     gatewayCache:
       enabled: true
