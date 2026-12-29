@@ -7,7 +7,6 @@ metadata:
 spec:
   analyticsDisabled: true
   appUrl: https://auth.greyrock.io
-  # Cloudflare Email Sending, as Nextcloud uses it.
   emailNotifications:
     loginCodes: enabled
     loginCodesForAdmins: true
@@ -39,7 +38,7 @@ spec:
         namespace: network
   smtp:
     from: no-reply@greyrock.io
-    host: smtp.mx.cloudflare.net
+    host: mail.smtp2go.com
     password:
       valueFrom:
         secretKeyRef:
@@ -47,7 +46,7 @@ spec:
           key: password
     port: 465
     tls: tls
-    user: api_token
+    user: greyrock-pocket-id
   timezone: America/New_York
   # 7 d; how long the Pocket-ID login session (SESSION_DURATION) lasts.
   ui:
