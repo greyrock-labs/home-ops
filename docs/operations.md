@@ -39,8 +39,9 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
      `@greyrock-kritika review` asks for a review anyway. It scores
      every other PR from 0 to 5. `Kritika / Review` fails below 5 on Renovate's PRs only; on any other
      PR the score and findings are advice and the check passes. Findings are
-     answered in one ordinary PR comment and their threads resolved, because every reply in a thread
-     starts another model run. Only a Renovate PR that the check blocks is re-run, with the comment
+     answered in one ordinary PR comment, because every reply in a thread
+     starts another model run. Only threads that are fixed or do not apply are resolved: resolving one
+     dismisses its finding, and the next score leaves it out. Only a Renovate PR that the check blocks is re-run, with the comment
      `@greyrock-kritika review`.
 4. **Merge.** Squash merge, branch deleted. Merging is deploying: there is no separate release
    step. The ruleset `Main` requires `Kritika / Review`, `Build Success` and `Docs updated`, and
