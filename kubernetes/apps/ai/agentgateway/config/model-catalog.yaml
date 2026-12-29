@@ -68,28 +68,6 @@ data:
               "reasoning": {
                 "effort": ["low", "medium", "high", "xhigh", "max"]
               }
-            },
-            "qwen/qwen4-35b-a3b": {
-              "name": "Qwen4 35B-A3B",
-              "released": "2026-12-04",
-              "limits": {
-                "context": 1048576,
-                "output": 32768
-              },
-              "modalities": {
-                "input": ["text"],
-                "output": ["text"]
-              },
-              "endpoints": ["/chat/completions"],
-              "capabilities": {
-                "reasoning": true,
-                "structuredOutput": true,
-                "toolCall": true
-              },
-              "reasoning": {
-                "toggle": true,
-                "effort": ["low", "high", "xhigh"]
-              }
             }
           }
         }

@@ -44,7 +44,7 @@ These look like leftovers and are not.
 - [x] Hermes as a whole: `ai/hermes` with its volume and backups, its Pocket ID client, its Agent Gateway client, the network rules that name it
   (Agent Gateway, SearXNG), its OpenBao role and its docs.
   - #12. Its 30 snapshots were deleted before the merge. Nothing named Hermes is left in the cluster, and everything else is healthy.
-    The eight MCP routes that only its key could open went too. Qwen4 stays in Agent Gateway, without a client.
+    The eight MCP routes that only its key could open went too. Qwen4, left without a client, was removed from Agent Gateway on 2026-12-29.
 - [x] The old `forgejo-pocket-id-provision` ExternalSecret (`auth/pocket-id-operator/instance/`), unused since stage 7.
   - #11. Flux still reads the repository, and every user and group is there.
 - [x] `fjo` in `.mise.toml`.
