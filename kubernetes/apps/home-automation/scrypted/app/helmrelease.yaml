@@ -158,6 +158,9 @@ spec:
             primary: true
           cluster:
             port: 10556
+          # The Scrypted Cloud plugin's "Forward Port", set in the plugin.
+          cloud:
+            port: 11443
     route:
       app:
         hostnames:

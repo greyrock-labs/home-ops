@@ -6,4 +6,6 @@ resources:
   - ./externalsecret.yaml
   - ./ocirepository.yaml
   - ./helmrelease.yaml
+  - ./nvr-backend.yaml
+  - ./nvr-httproute.yaml
   - ./nvr-volumes.yaml
