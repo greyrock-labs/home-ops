@@ -6,8 +6,69 @@ data:
   catalog.json: |
     {
       "providers": {
+        "anthropic": {
+          "models": {
+            "claude-sonnet-5-6": {
+              "name": "Claude Sonnet 5.6",
+              "released": "2026-12-21",
+              "rates": {
+                "input": "2",
+                "output": "10",
+                "cacheRead": "0.1",
+                "cacheWrite": "2.5"
+              },
+              "tags": ["adaptive_thinking"],
+              "limits": {
+                "context": 1000000,
+                "output": 128000
+              },
+              "modalities": {
+                "input": ["text", "image", "pdf"],
+                "output": ["text"]
+              },
+              "endpoints": ["/chat/completions"],
+              "capabilities": {
+                "reasoning": true,
+                "structuredOutput": true,
+                "toolCall": true,
+                "temperature": false
+              },
+              "reasoning": {
+                "effort": ["low", "medium", "high", "xhigh", "max"]
+              }
+            }
+          }
+        },
         "openrouter": {
           "models": {
+            "anthropic/claude-sonnet-5.6": {
+              "name": "Claude Sonnet 5.6",
+              "released": "2026-12-21",
+              "rates": {
+                "input": "2",
+                "output": "10",
+                "cacheRead": "0.1",
+                "cacheWrite": "2.5"
+              },
+              "limits": {
+                "context": 1000000,
+                "output": 128000
+              },
+              "modalities": {
+                "input": ["text", "image", "pdf"],
+                "output": ["text"]
+              },
+              "endpoints": ["/chat/completions"],
+              "capabilities": {
+                "reasoning": true,
+                "structuredOutput": true,
+                "toolCall": true,
+                "temperature": false
+              },
+              "reasoning": {
+                "effort": ["low", "medium", "high", "xhigh", "max"]
+              }
+            },
             "qwen/qwen4-35b-a3b": {
               "name": "Qwen4 35B-A3B",
               "released": "2026-12-04",
@@ -29,82 +90,6 @@ data:
                 "toggle": true,
                 "effort": ["low", "high", "xhigh"]
               }
-            }
-          }
-        },
-        "mistral": {
-          "models": {
-            "mistral-large-4-0": {
-              "name": "Mistral Large 4",
-              "released": "2026-10-05",
-              "rates": {
-                "input": "0.7",
-                "output": "2.1",
-                "cacheRead": "0.07"
-              },
-              "limits": {
-                "context": 1048576,
-                "output": 262144
-              },
-              "modalities": {
-                "input": ["text", "image", "pdf"],
-                "output": ["text"]
-              },
-              "endpoints": ["/chat/completions"],
-              "capabilities": {
-                "reasoning": true,
-                "structuredOutput": true,
-                "toolCall": true,
-                "temperature": true
-              },
-              "reasoning": {
-                "effort": ["low", "medium", "high"]
-              }
-            },
-            "mistral-5-flash": {
-              "name": "Mistral 5 Flash",
-              "limits": {
-                "context": 1048576,
-                "output": 262144
-              },
-              "modalities": {
-                "input": ["text", "image"],
-                "output": ["text"]
-              },
-              "endpoints": ["/chat/completions"],
-              "capabilities": {
-                "reasoning": true,
-                "structuredOutput": true,
-                "toolCall": true
-              },
-              "reasoning": {
-                "effort": ["low", "high", "max"]
-              }
-            },
-            "mistral-5-nano": {
-              "name": "Mistral 5 Nano",
-              "released": "2026-12-17",
-              "limits": {
-                "context": 1048576,
-                "input": 786432,
-                "output": 262144
-              },
-              "modalities": {
-                "input": ["text", "image"],
-                "output": ["text"]
-              },
-              "endpoints": ["/chat/completions"],
-              "capabilities": {
-                "reasoning": true,
-                "structuredOutput": true,
-                "toolCall": true
-              },
-              "reasoning": {
-                "effort": ["low", "high", "max"]
-              }
-            },
-            "mistral-small-2603": {
-              "endpoints": ["/chat/completions"]
             }
           }
         }

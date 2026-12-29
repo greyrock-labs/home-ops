@@ -22,13 +22,19 @@ spec:
             !has(apiKey.client) || apiKey.client != "kguardian" ||
             (request.method == "GET" && (request.path == "/v1/models" || request.path.startsWith("/v1/models/"))) ||
             (request.method == "POST" && request.path == "/v1/chat/completions" &&
-            llm.requestModel == "mistral/mistral-5-nano")
+            llm.requestModel == "anthropic/claude-sonnet-5-6")
     rateLimit:
       local:
         # Token budget per client, to cap runaway agent loops.
         - key: apiKey.client
           tokens: 2000000
           unit: Minutes
+    # Repeats a failed request once, after the failing provider is evicted, so a
+    # virtual model with failover answers from its next target.
+    retry:
+      attempts: 1
+      backoff: 1s
+      condition: response.code >= 400
 ---
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayPolicy

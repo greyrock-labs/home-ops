@@ -2,71 +2,71 @@
 
 ## Central model metadata
 
-The Gateway's built-in v1.8.1 catalogue remains authoritative wherever the
-upstream model ID matches. Fixed model transformations prevented v1.8.1 from
-associating several concrete models with those entries, so the OpenRouter
-routes now use reversible transformations. This keeps the same
-upstream IDs while enabling model discovery. Mistral Small uses the same
-approach; Mistral Large has a separate overlay entry because its upstream ID
-ends in `-0` while the built-in catalogue key does not.
+The gateway's built-in v1.8.1 catalogue remains authoritative wherever the
+upstream model ID matches. `config/model-catalog.yaml` adds metadata only where
+it has no matching entry: Claude Sonnet 5.6, at Anthropic and at OpenRouter, and
+OpenRouter's Qwen4 35B-A3B. AgentGateway deep-merges overlay fields into
+matching built-in entries.
 
-`config/model-catalog.yaml` adds metadata only where the v1.8.1 catalogue has
-no matching entry: OpenRouter Qwen4
-35B-A3B, Mistral Large's upstream ID, and the Mistral 5 models. It also narrows
-Mistral Large and Small's preferred endpoint lists to the Chat Completions
-API configured by these routes. AgentGateway
-deep-merges overlay fields into matching built-in entries, preserving rates,
-cache rates, tiers, and descriptive fields that the overlay omits. Qwen4's
-output limit is 32,768 tokens, the lowest among its configured eligible
+The concrete models use reversible transformations, so their metadata keys
+resolve to the upstream IDs: `anthropic/sonnet-5-6` to `claude-sonnet-5-6`,
+`openrouter/claude-sonnet-5.6` to `anthropic/claude-sonnet-5.6`, and
+`openrouter/qwen4-35b-a3b` to `qwen/qwen4-35b-a3b`.
+
+Sonnet's `adaptive_thinking` tag makes the gateway translate a client's
+`reasoning_effort` to Anthropic's effort setting instead of a token budget, which
+Sonnet 5.6 rejects.
+
+Qwen4's output limit is 32,768 tokens, the lowest among its configured eligible
 OpenRouter endpoints. Its advertised input modality is text because image
-support has not been verified across all eligible endpoints. Qwen4's pricing
-is omitted because the configured endpoints have different input, output,
-and cache rates; one model-level rate would be misleading. The other overlay
-rates and capabilities come from their documented model or endpoint sources.
+support has not been verified across all eligible endpoints. Its pricing is
+omitted because the configured endpoints have different rates; one model-level
+rate would be misleading. No client is authorized to call Qwen4 today.
 
-The concrete Qwen4 rewrite is reversible, so its metadata key
-`openrouter/qwen4-35b-a3b` resolves to the upstream OpenRouter ID
-`qwen/qwen4-35b-a3b`. Virtual aliases currently use weighted routing with one
-target at weight 1. This keeps today's routing behavior and lets AgentGateway
-resolve metadata through the virtual target. No client is
-authorized to call Qwen4 today.
+The in-cluster OpenAI-compatible base URL is `http://agentgateway.ai.svc.cluster.local:8080/v1`. Clients normally use the virtual identifiers below. The concrete identifiers still select a specific provider.
 
-The authenticated `/v1/models` endpoint must be checked after Flux applies
-this change. The model metadata should appear for both
-`openrouter/qwen4-35b-a3b` and `qwen/qwen4-35b-a3b`; the virtual model's
-context window should be 1,048,576. Existing clients may cache model lists,
-so refresh their model catalogue or restart them after rollout.
-
-The in-cluster OpenAI-compatible base URL is `http://agentgateway.ai.svc.cluster.local:8080/v1`. Clients normally use the virtual identifiers below. The concrete identifiers still select a specific provider. The longer Mistral aliases distinguish the model family from the existing provider identifiers.
-
-| Model | Upstream provider | Upstream ID | Concrete ID | Preferred virtual ID | Target at weight 1 | API |
+| Model | Upstream provider | Upstream ID | Concrete ID | Preferred virtual ID | Target | API |
 | --- | --- | --- | --- | --- | --- | --- |
-| Mistral 5 Flash | Mistral | `mistral-5-flash` | `mistral/5-flash` | `mistral/mistral-5-flash` | `mistral-flash-5` | Chat Completions |
-| Mistral 5 Nano | Mistral | `mistral-5-nano` | `mistral/5-nano` | `mistral/mistral-5-nano` | `mistral-nano-5` | Chat Completions |
-| Mistral Large 4 | Mistral | `mistral-large-4-0` | `mistral/large-4` | `mistral/mistral-large-4` | `mistral-large-4` | Chat Completions |
-| Mistral Small 4 | Mistral | `mistral-small-2603` | `mistral/small-4` | `mistral/mistral-small-4` | `mistral-small-4` | Chat Completions |
-| Qwen4 35B-A3B | OpenRouter | `qwen/qwen4-35b-a3b` | `openrouter/qwen4-35b-a3b` | `qwen/qwen4-35b-a3b` | `openrouter-qwen4-35b-a3b` | Chat Completions |
+| Claude Sonnet 5.6 | Anthropic | `claude-sonnet-5-6` | `anthropic/sonnet-5-6` | `anthropic/claude-sonnet-5-6` | `anthropic-sonnet-5-6`, priority 0 | Chat Completions |
+| Claude Sonnet 5.6 | OpenRouter | `anthropic/claude-sonnet-5.6` | `openrouter/claude-sonnet-5.6` | `anthropic/claude-sonnet-5-6` | `openrouter-claude-sonnet-5-6`, priority 1 | Chat Completions |
+| Qwen4 35B-A3B | OpenRouter | `qwen/qwen4-35b-a3b` | `openrouter/qwen4-35b-a3b` | `qwen/qwen4-35b-a3b` | `openrouter-qwen4-35b-a3b`, weight 1 | Chat Completions |
 
-Virtual aliases use weighted routing with one target at weight 1. With one target, this preserves the current provider choice and does not add gateway-level retries or failover. Mistral 5 passes the client's `low`, `high`, or `max` Chat Completions `reasoning_effort` through unchanged. When the client omits the parameter, Mistral's documented default is `high`. Mistral Small still maps absent or `none` reasoning effort to `none`, and other values to `high`. The Qwen target delegates provider failover to OpenRouter, within its endpoint allowlist. Revisit this workaround and return to native failover once the upstream pinned-target metadata fix is available in a stable AgentGateway release. Before adding multiple weighted targets, verify checkpoint, adapters, quantization, limits, modalities, tool and reasoning behavior, API formats, privacy, and access policy. [AgentGateway virtual model routing](https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/models/virtual/), [v1.8.1 controller source](https://github.com/agentgateway/agentgateway/blob/v1.8.1/controller/pkg/agentgateway/translator/model_collections.go), [upstream pinned-target fix](https://github.com/agentgateway/agentgateway/pull/4659)
+The Qwen4 alias uses weighted routing with one target, which adds no gateway-level retries or failover, and delegates provider failover to OpenRouter within its endpoint allowlist. Before adding targets to an alias, verify checkpoint, limits, modalities, tool and reasoning behavior, API formats, privacy, and access policy. [AgentGateway virtual model routing](https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/models/virtual/)
+
+## Claude Sonnet and its backup
+
+`anthropic/claude-sonnet-5-6` goes to Anthropic directly and falls back to the same model at OpenRouter:
+
+- Any error from Anthropic (status 400 or higher, or a failed connection) takes that target out for five minutes, longer after each repeat (`health` in `config/models/anthropic/sonnet-5-6.yaml`). The 4xx codes count because Anthropic answers a reached spend limit with a 400 and a billing problem with a 402.
+- The `retry` in `config/agentgatewaypolicy.yaml` then repeats the same request once, and it goes to OpenRouter. An error in the request itself therefore costs one more failed call, at OpenRouter.
+- A stream that breaks after it has started is not repeated.
+- Requests at the backup are billed to OpenRouter. The metric label `gen_ai_system` shows which provider answered.
+- Clients that send no output limit get 32,000 tokens at Anthropic; the gateway's own default is 4,096, thinking included.
+- In v1.8.1 a failover alias may lack metadata in `/v1/models` ([upstream fix](https://github.com/agentgateway/agentgateway/pull/4659)). KGuardian does not read it.
+
+Anthropic's own terms cover retention on the direct route; the zero-retention routing below applies only to OpenRouter.
+
+The Anthropic API key is named `agent-gateway` at platform.claude.com (Settings, API keys, where it is revoked). It is stored in `kv/cluster/anthropic-agent-gateway` (`api_key`) and read by AgentGateway alone.
 
 ## OpenRouter privacy and routing
 
-AgentGateway sends OpenRouter traffic using the `agentgateway-openrouter` ExternalSecret with its own key at `kv/cluster/openrouter-agent-gateway` (field `password`) in OpenBao. The native OpenRouter provider uses `https://openrouter.ai/api/v1`. Its concrete models set the upstream model ID and overwrite the final `provider` object with ZDR and no data collection. Qwen additionally requires endpoint support for all request parameters. OpenRouter still requires the account or key guardrail to enforce **ZDR only** so safety-retention endpoints are excluded. The policies discard caller-supplied model fallback, preset, plug-in, and storage options where those apply. The model policy limits Qwen4 to Chat Completions and model discovery, and applies equally when a virtual alias selects the target. [OpenRouter provider routing](https://openrouter.ai/docs/guides/routing/provider-selection)
+AgentGateway sends OpenRouter traffic using the `agentgateway-openrouter` ExternalSecret with its own key at `kv/cluster/openrouter-agent-gateway` (field `password`) in OpenBao. The native OpenRouter provider uses `https://openrouter.ai/api/v1`. Its concrete models set the upstream model ID and overwrite the final `provider` object with ZDR, no data collection, and required endpoint support for all request parameters. OpenRouter still requires the account or key guardrail to enforce **ZDR only** so safety-retention endpoints are excluded. The policies discard caller-supplied model fallback, preset, plug-in, and storage options where those apply. The model policies limit both models to Chat Completions and model discovery, and apply equally when a virtual alias selects the target. [OpenRouter provider routing](https://openrouter.ai/docs/guides/routing/provider-selection)
+
+For Sonnet, the ordered allowlist is `google-vertex/global`, `amazon-bedrock`, the two endpoints OpenRouter lists with zero data retention and `safety_retention: false`.
 
 For Qwen, the ordered allowlist is `featherless/bf16`, `coreweave/bf16`, `modal/fp8`. OpenRouter may fail over inside this list. All three endpoints were listed with `safety_retention: false`, a 1,048,576-token context, tool calling, reasoning, structured output, and implicit caching. Their advertised maximum outputs were 32,768, 943,718, and 262,144 tokens respectively. A client should use the lowest output ceiling if its requests must work across all three. The model accepts images, but endpoint image handling remains untested. [Qwen model catalogue](https://openrouter.ai/qwen/qwen4-35b-a3b), [OpenRouter ZDR registry](https://openrouter.ai/api/v1/endpoints/zdr)
 
-Before rollout, assign a workspace-wide or key guardrail to the AgentGateway **inference** key, or set equivalent organization privacy defaults. Under **All other models**, enforce ZDR and select **ZDR only** so Safety Retention endpoints are excluded. Disable provider training and OpenRouter prompt/completion logging or publication opt-ins. If using a model allowlist for this key, allow `qwen/qwen4-35b-a3b`. Set the shared prepaid spending limit in OpenRouter. The per-request ZDR flag can otherwise admit Safety Retention endpoints on self-serve accounts. The inference key cannot inspect guardrail assignments, so verify effective settings in the dashboard before sending real data. [OpenRouter privacy and model access](https://learn.openrouter.ai/courses/guardrails/control-model-access), [guardrail assignment API](https://openrouter.ai/docs/api/api-reference/guardrails/list-key-assignments)
+Before rollout, assign a workspace-wide or key guardrail to the AgentGateway **inference** key, or set equivalent organization privacy defaults. Under **All other models**, enforce ZDR and select **ZDR only** so Safety Retention endpoints are excluded. Disable provider training and OpenRouter prompt/completion logging or publication opt-ins. If using a model allowlist for this key, allow `anthropic/claude-sonnet-5.6` and `qwen/qwen4-35b-a3b`. Set the shared prepaid spending limit in OpenRouter. The per-request ZDR flag can otherwise admit Safety Retention endpoints on self-serve accounts. The inference key cannot inspect guardrail assignments, so verify effective settings in the dashboard before sending real data. [OpenRouter privacy and model access](https://learn.openrouter.ai/courses/guardrails/control-model-access), [guardrail assignment API](https://openrouter.ai/docs/api/api-reference/guardrails/list-key-assignments)
 
 ## Manifest layout and observability
 
-Concrete models and provider credentials live in `config/models/mistral/` and `config/models/openrouter/`. Each concrete model has its own file. All provider-independent aliases live in `config/models/virtual-models.yaml`.
+Concrete models and provider credentials live in `config/models/anthropic/` and `config/models/openrouter/`. Each concrete model has its own file. All provider-independent aliases live in `config/models/virtual-models.yaml`.
 
 Strict client API-key authentication and the 2,000,000-token-per-minute local budget are shared across aliases and keyed by `apiKey.client`. Each client may POST only to the virtual aliases that `config/agentgatewaypolicy.yaml` lists for it. Each client uses its own gateway credential. The chart enables its native proxy PodMonitor and Grafana dashboard (folder AgentGateway), and the network policy gives Prometheus access to the metrics port. Metrics include request counts, status, latency, token usage, cache counts when supplied, time to first token, and time per output token. The added `llm_client` label identifies authenticated applications, while the metadata-only access log includes the requested alias and the client. Built-in model labels capture the provider and upstream model the gateway sees. This configuration enables no content logging, request capture, or trace export. OpenRouter's Activity page supplies the chosen inference sub-provider, internal failover details, and actual charges. Gateway cost estimates depend on its catalogue and returned usage, and do not enforce a dollar limit. [AgentGateway telemetry](https://agentgateway.dev/blog/2026-12-01-agentgateway-v1.8.1/)
 
 ## Clients and rollout
 
-- KGuardian uses `mistral/mistral-5-nano` for Chat Completions. Its Flux Kustomization depends on the AgentGateway configuration. Change the configured model and the gateway's KGuardian allowlist together when switching models.
-- Mistral documents separate training and retention controls and generally retains eligible API input and output for 30 days unless ZDR applies. Those provider account settings were outside this change. [Mistral privacy policy](https://legal.mistral.ai/terms/privacy-policy/), [Mistral governance](https://docs.mistral.ai/studio/governance)
+- KGuardian uses `anthropic/claude-sonnet-5-6` for Chat Completions. Its Flux Kustomization depends on the AgentGateway configuration. Change the configured model and the gateway's KGuardian allowlist together when switching models.
 
 ## Post-deployment checks
 
@@ -76,11 +76,11 @@ Confirm the approved revision reached Flux, then verify the route and model stat
 flux get kustomizations -n ai
 kubectl -n ai describe httproute agentgateway-llm
 kubectl -n ai get agentgatewaymodels
-kubectl -n ai wait --for=condition=Ready externalsecret/agentgateway-openrouter --timeout=90s
+kubectl -n ai wait --for=condition=Ready externalsecret/agentgateway-anthropic externalsecret/agentgateway-openrouter --timeout=90s
 kubectl -n ai port-forward svc/agentgateway 18080:8080
 ```
 
-In another shell, run the following with an OpenBao token that can read `kv/cluster-push/`. Headers travel through stdin. Use synthetic prompts only. Check both pairs for matching upstream model IDs and usage, and check that the unauthenticated request returns 401.
+In another shell, run the following with an OpenBao token that can read `kv/cluster-push/`. Headers travel through stdin. Use synthetic prompts only. Check the upstream model ID and usage, and check that the unauthenticated request returns 401.
 
 ```sh
 set +x
@@ -96,16 +96,16 @@ gateway_call "$gateway/models" | jq -e '
   .data[] | select(.id == "openrouter/qwen4-35b-a3b" or .id == "qwen/qwen4-35b-a3b") |
   {id, context_window, max_input_tokens, max_tokens, architecture, capabilities, supported_parameters, preferred_endpoints}'
 
-for model in mistral/5-nano mistral/mistral-5-nano; do
+for model in anthropic/sonnet-5-6 anthropic/claude-sonnet-5-6; do
   payload=$(jq -nc --arg model "$model" \
-    '{model:$model,messages:[{role:"user",content:"Reply OK."}],max_tokens:16}')
+    '{model:$model,messages:[{role:"user",content:"Reply OK."}],max_tokens:1024}')
   gateway_call -H 'Content-Type: application/json' --data "$payload" \
     "$gateway/chat/completions" | jq '{model,usage}'
 done
 ```
 
-With the KGuardian key, `mistral/5-nano` returns 403 and `mistral/mistral-5-nano` succeeds. The discovery list is shared and can include models the application cannot invoke.
+With the KGuardian key, `anthropic/sonnet-5-6` returns 403 and `anthropic/claude-sonnet-5-6` succeeds. The discovery list is shared and can include models the application cannot invoke.
 
 ## Rollback
 
-To roll back KGuardian's Nano migration, restore `mistral/mistral-small-4` in both its `values.ai.model` and the gateway's KGuardian allowlist. Before removing virtual models, move any clients using those aliases to models they are authorized to call and confirm they are serving traffic. Flux prunes removed resources after the rollback revision reaches the mirror and reconciles.
+To move KGuardian to another model, change both its `values.ai.model` and the gateway's KGuardian allowlist. Before removing virtual models, move any clients using those aliases to models they are authorized to call and confirm they are serving traffic. Flux prunes removed resources after the rollback revision reaches the mirror and reconciles.

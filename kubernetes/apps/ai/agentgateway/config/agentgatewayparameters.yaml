@@ -7,9 +7,9 @@ spec:
   deployment:
     spec:
       replicas: 1
-  # Drop idle upstream connections well before the 1m30s default. A Mistral
-  # connection reset after 37s idle made reused pooled connections fail with
-  # an immediate 503 UpstreamFailure; v1.7.0 has no retry for llm.models.
+  # Drop idle upstream connections well before the 1m30s default. A provider
+  # that reset connections after 37s idle made reused pooled connections fail
+  # with an immediate 503 UpstreamFailure.
   rawConfig:
     config:
       backend:
