@@ -60,7 +60,8 @@ fix for a cluster that fails to recover.
 | `cnpg`         | `home-ops-cnpg-backups`   | `CronJob/offsite-sync` (rclone), 04:00 America/New_York  |
 | `nextcloud`    | `home-ops-nextcloud-backups` | The same job, after `cnpg`, encrypted (rclone `crypt`) |
 
-The B2 copy can lag the NAS by up to a day.
+The B2 copy can lag the NAS by up to a day. `OffsiteSyncMissing` and `KopiurReplicationMissing` fire when a mirror has not succeeded in 26 h
+([alerting](../monitoring/alerting.md)).
 
 The `niks3-cache` bucket (the Nix binary cache) is deliberately not mirrored: it holds rebuildable build
 outputs, and losing it only costs a rebuild. Its CloudNativePG database is backed up like any other.

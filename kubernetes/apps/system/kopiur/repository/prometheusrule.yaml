@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kopiur-replication-rules
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: kopiur-replication.rules
+      rules:
+        # The metric is status.lastReplicated, exported by kube-state-metrics (customResourceState). Scheduled and manual
+        # runs both count. Both branches return the same labels, so a firing alert stays one alert if the metric goes missing.
+        - alert: KopiurReplicationMissing
+          annotations:
+            summary: The kopiur repository mirror to B2 (RepositoryReplication system/b2) has not succeeded in over 26 hours
+          expr: |
+            time() - max by (exported_namespace, name) (kopiur_repositoryreplication_last_success_timestamp_seconds{exported_namespace="system", name="b2"}) > 26 * 3600
+              or absent(kopiur_repositoryreplication_last_success_timestamp_seconds{exported_namespace="system", name="b2"})
+          for: 30m
+          labels:
+            severity: warning

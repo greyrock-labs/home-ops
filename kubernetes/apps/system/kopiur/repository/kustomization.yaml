@@ -7,4 +7,5 @@ resources:
   - ./clusterrepository.yaml
   - ./httproute.yaml
   - ./externalsecret.yaml
+  - ./prometheusrule.yaml
   - ./repositoryreplication.yaml

@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: offsite-sync-rules
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: offsite-sync.rules
+      rules:
+        # A failed run also raises KubeJobFailed. This one also catches no run at all.
+        # Both branches return the same labels, so a firing alert stays one alert if the metric goes missing.
+        - alert: OffsiteSyncMissing
+          annotations:
+            summary: The cnpg and nextcloud mirror to B2 (system/offsite-sync) has not succeeded in over 26 hours
+          expr: |
+            time() - max by (namespace, cronjob) (kube_cronjob_status_last_successful_time{namespace="system", cronjob="offsite-sync"}) > 26 * 3600
+              or absent(kube_cronjob_status_last_successful_time{namespace="system", cronjob="offsite-sync"})
+          for: 30m
+          labels:
+            severity: warning
