@@ -74,7 +74,7 @@ spec:
               failureThreshold: 600
         containers:
           - name: runner
-            image: ghcr.io/actions/actions-runner:2.339.1
+            image: ghcr.io/home-operations/actions-runner:2.339.1
             command:
               - /home/runner/run.sh
             env:

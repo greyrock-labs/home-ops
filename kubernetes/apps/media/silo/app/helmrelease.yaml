@@ -33,12 +33,9 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/silo-server/silo-server
+              repository: ghcr.io/home-operations/silo-server
               # No way back to an older release: updates wait for the owner (.renovate/autoMerge.json5).
-              tag: 0.24.0
-            # The image's own init needs root and starts the bundled PostgreSQL and Redis.
-            command:
-              - silo
+              tag: 0.24.1
             env:
               DATABASE_URL:
                 valueFrom:
@@ -73,7 +70,6 @@ spec:
                     name: silo-secret
                     key: MEILI_MASTER_KEY
               SILO_MEILISEARCH_URL: http://silo-meilisearch:7700
-              SILO_PLUGIN_CACHE_DIR: /config/silo/plugins
               SILO_PUBLIC_URL: https://silo.greyrock.io
               # "Public" is Silo's name for the artwork store. The bucket is private and
               # apps get presigned links to it.
@@ -285,7 +281,7 @@ spec:
         advancedMounts:
           silo:
             app:
-              - path: /config/silo
+              - path: /config
       deployment-document:
         type: configMap
         name: silo-configmap
