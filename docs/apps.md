@@ -103,7 +103,7 @@ Its review runners run on the CI worker node `k8s-02` ([platform](platform.md#no
 | `bookorbit`          | E-book library with import dock; CloudNativePG                     | `bookorbit`, internal                |
 | `bindery`            | Book search and download into the BookOrbit library                | `bindery`, internal                  |
 | `miru`               | Plex and Silo playback history and stats; CloudNativePG            | `miru`, internal                     |
-| `motte`              | On test: dry-run cleanup rules on Miru history                     | none                                 |
+| `motte`              | Deletes watched episodes, by Miru history                          | none                                 |
 | `plex-image-cleanup` | Removes unused images from Plex's metadata                         | none                                 |
 
 Silo is below 1.0: any minor release may break something, one comes out every Sunday, and none can go back to an older one, so
