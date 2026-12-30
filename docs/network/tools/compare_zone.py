@@ -9,7 +9,7 @@ each record set that differs. TTLs, SOA, NS and DNSSEC records are ignored, and
 so are the ownership TXT records of external-dns. --expect accepts a difference
 that is intended. Exits 1 on any other difference or a failed lookup.
 
-Port 53 is intercepted at home, so --dig runs dig somewhere else, for example
+Port 53 is intercepted at home, except on VLAN 20, so --dig runs dig somewhere else, for example
 --dig "ssh <options> resolver-01.vps.greyrock.io dig".
 """
 import argparse, re, shlex, subprocess, sys

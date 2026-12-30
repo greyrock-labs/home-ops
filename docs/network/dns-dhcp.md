@@ -24,8 +24,8 @@ first, and Kea on the second, which the DHCP relays send to.
   Technitium's apps; see "Blocking" below. Outside names are forwarded to resolver-01 and
   resolver-02 over WireGuard (set on dns-01, copied by the cluster); see
   [upstream-dns.md](upstream-dns.md).
-- **Caddy**: `*.greyrock.io` from Google Trust Services through Cloudflare DNS (each host's own
-  token and EAB key, `kv/hosts/<host>/cloudflare-caddy` and `google-trust-services-eab-caddy`).
+- **Caddy**: `*.greyrock.io` from Google Trust Services through deSEC (each host's own
+  token and EAB key, `kv/hosts/<host>/desec-caddy` and `google-trust-services-eab-caddy`).
   Serves `<host>.greyrock.io` (the console) and `/hook` only on `<host>-kea-sync` and, on dns-01,
   `dns-01-dns-sync`.
 - **Names**: `<host>`, `<host>-kea-sync` and `dns-01-dns-sync` (`greyrock.io`, on each host's first

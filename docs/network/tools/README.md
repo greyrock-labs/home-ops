@@ -40,7 +40,7 @@ It finds what is missing or changed at the nameserver, not records that exist on
 provider and compare that file with the old one's nameserver. Cloudflare adds CAA issuers of its own to its answers, so CAA
 differs from its export.
 
-Port 53 is intercepted at home, so run `dig` on a VPS:
+Port 53 is intercepted at home, except on VLAN 20, so run `dig` on the NAS or a VPS:
 
 ```
 ./compare_zone.py cadshosting.com.zone ns1.desec.io ns2.desec.org --expect _dmarc.cadshosting.com/TXT --dig "ssh <options> resolver-01.vps.greyrock.io dig"

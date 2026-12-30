@@ -6,7 +6,7 @@
 - **Since implementation (issuer):** every cluster certificate moved from Let's Encrypt to
   Google Trust Services. The `letsencrypt-production-classic` issuer described below is gone:
   `internal-greyrock-io` now uses the single `gts` ClusterIssuer and asks for 90 days with
-  `duration: 2160h`, so the RSA 2048 key and the monthly upload cadence are unchanged.
+  `duration: 2160h`, so the RSA 2048 key and the monthly upload cadence are unchanged. The issuer now proves names through deSEC, not Cloudflare.
 - **Scope:** Flux-managed automation that keeps a valid publicly trusted certificate on the
   BMC web UIs of both ASRock Rack X570D4U-2L2T boards
 

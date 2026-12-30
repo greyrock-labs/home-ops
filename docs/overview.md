@@ -16,7 +16,7 @@ them. Every other page goes deeper into one part of this picture.
 | `fluxer`                     | RackNerd VPS: Fluxer at `fluxer.cadshosting.com`, independent of home              | NixOS, [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/fluxer/`, deployed by comin; see [Fluxer](fluxer.md) |
 | `resolver-01`, `resolver-02` | RackNerd VPSs: recursive resolvers that home Technitium forwards to over WireGuard | NixOS, [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/resolver-01/`, `nixos/hosts/resolver-02/`, deployed by comin |
 | Home Assistant               | Home automation, at `10.1.10.3`, outside the cluster                               | Home Assistant itself; snapshots in `docs/homeassistant/`             |
-| deSEC, Cloudflare            | DNS for the public zones: `greyrock.io` and `cadshosting.com` at deSEC, the mail-only ones at Cloudflare until they [move](network/desec-migration.md) | external-dns from the cluster; by hand                                |
+| deSEC                        | DNS for all public zones, with DNSSEC ([public zones](platform.md#public-zones))   | external-dns from the cluster; by hand                                |
 | Backblaze B2                 | Offsite backups ([storage and backups](backups/README.md))                         | by hand                                                               |
 
 ## Network in one paragraph
