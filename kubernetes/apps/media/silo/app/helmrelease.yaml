@@ -35,7 +35,7 @@ spec:
             image:
               repository: ghcr.io/silo-server/silo-server
               # No way back to an older release: updates wait for the owner (.renovate/autoMerge.json5).
-              tag: 0.24.0
+              tag: 0.24.1
             # The image's own init needs root and starts the bundled PostgreSQL and Redis.
             command:
               - silo
