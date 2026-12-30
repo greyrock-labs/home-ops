@@ -287,9 +287,10 @@ revoked, and a new one is made only from the recovery key when needed
   through `bao.greyrock.io`, so no `localhost` redirect is registered.
 - `nas-owner-login.sh setup` writes the policy, makes the OIDC mount visible before login (the UI
   login page then opens on OIDC, with token and userpass under "Other"), writes `auth/oidc/config` (client secret from the
-  `openbao-oidc-credentials` Secret, read from stdin), the roles `owner` and
-  `owner-cli` (tokens 1h, at most 12h), and the userpass user `todd` (password from `NAS
-  OpenBao - userpass`, read from stdin). It reads the root token from `NAS OpenBao - init`
+  `openbao-oidc-credentials` Secret, read from stdin), the roles `owner`
+  (tokens 1h, at most 12h) and `owner-cli` (tokens 12h), and
+  the userpass user `todd` (tokens 1h, at most 12h; password from `NAS OpenBao - userpass`, read
+  from stdin). It reads the root token from `NAS OpenBao - init`
   with the owner's `op`, so only the owner runs it. Once the root token is revoked it runs
   with the owner's own login instead (the userpass login below puts it in `~/.vault-token`).
   Running it again rewrites the same settings, for example after the client secret changes or
@@ -303,11 +304,15 @@ revoked, and a new one is made only from the recovery key when needed
   BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao login -no-print -method=oidc role=owner-cli callbackmode=direct
   ```
 
+  This OIDC command opens the browser every time; `bao-login` (nix-config) runs it only when the
+  stored login is no longer good.
+
   The OIDC login needs `BAO_ADDR` with the port: in direct mode the CLI ignores `-address`
   (it falls back to a `localhost` callback) and, without a port, builds
   `https://bao.greyrock.io:/v1/…`. The server answers a direct-mode login only for a role set
   to `callback_mode=direct`, which the UI cannot use: hence the UI's `owner` role (the default)
-  and the CLI's `owner-cli`, with the same claim check and policy.
+  and the CLI's `owner-cli`, with the same claim check and policy. Their callback settings and
+  redirects differ, and `owner-cli` tokens start with a longer lifetime.
 
   OIDC in the UI works with Pocket ID (the `owner` role).
 - `nas-owner-login.sh revoke-root` first proves both logins: it logs in with userpass itself
