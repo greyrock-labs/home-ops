@@ -113,6 +113,23 @@ of the installed Talos release. Then:
 just talos upgrade-k8s v1.x.y
 ```
 
+The API is down while `kube-apiserver` is replaced, normally for under a minute. If the output keeps
+repeating `kube-apiserver: waiting, config version mismatch` and `kubectl` gets connection refused,
+see whether the new container exists:
+
+```sh
+talosctl -n kerfuffle containers -k | grep kube-apiserver
+```
+
+If it does not, kubelet is still holding the old pod's volumes: its log has `Error syncing pod` for
+`kube-apiserver-kerfuffle`, ending in `context deadline exceeded`. Leave the upgrade running and
+restart kubelet from another terminal. Running containers are not affected, and the upgrade
+continues by itself:
+
+```sh
+talosctl -n kerfuffle service kubelet restart
+```
+
 ## Unstick a Flux object
 
 A Kustomization or HelmRelease that stays failed after its cause has been fixed (typically after
