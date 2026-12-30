@@ -8,5 +8,6 @@ resources:
   - ./nixos-reboot.yaml
   - ./oomkilled.yaml
   - ./openbao.yaml
+  - ./rustfs.yaml
   - ./technitium-backup.yaml
   - ./zfs.yaml
