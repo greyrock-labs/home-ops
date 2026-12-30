@@ -1,0 +1,11 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  packageRules: [
+    {
+      description: "Third-party GitHub Actions wait 3 days, so a compromised release can be caught before it automerges",
+      matchManagers: ["github-actions"],
+      matchPackageNames: ["!/^actions\\//"],
+      minimumReleaseAge: "3 days",
+    },
+  ],
+}

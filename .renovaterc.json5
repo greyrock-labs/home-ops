@@ -6,6 +6,7 @@
     "github>home-operations/renovate-presets//apps/talosFactory.json5#12.0.0",
     "local>greyrock-labs/home-ops//.renovate/groups.json5",
     "local>greyrock-labs/home-ops//.renovate/autoMerge.json5",
+    "local>greyrock-labs/home-ops//.renovate/githubActions.json5",
     "local>greyrock-labs/home-ops//.renovate/apps/actual.json5",
     "local>greyrock-labs/home-ops//.renovate/apps/bambuddy.json5",
     "local>greyrock-labs/home-ops//.renovate/apps/cloudnative-pg.json5",

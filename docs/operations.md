@@ -104,6 +104,9 @@ DNS names to Technitium.
   (the shared preset turns automerge on; the ruleset on `main` requires `Kritika / Review`
   and CI). High-risk updates always wait for the owner (`.renovate/autoMerge.json5`): Talos and
   Kubernetes, Cilium, Flux, CloudNativePG, miroir, kopiur and Silo.
+- Kubernetes patch and minor releases get separate PRs (`.renovate/groups.json5`).
+- GitHub Actions from outside the `actions` organization wait until a release is 3 days old
+  (`.renovate/githubActions.json5`).
 - Renovate PRs left open (Kritika below 5, or high-risk) are worked through with the owner,
   following the
   [reviewing-pull-requests skill](../.agents/skills/reviewing-pull-requests/SKILL.md).
