@@ -1,0 +1,25 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: rustfs-rules
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: rustfs.rules
+      rules:
+        # RustFS on the NAS keeps its data on four disks, /mnt/rustfs/0 to 3 (nix-config nixos/modules/nas/rustfs.nix). It
+        # reads with two of them and writes with three. A disk that fails has no size here, like one that is not mounted.
+        - alert: RustfsDiskMissing
+          annotations:
+            summary: Not all four RustFS disks on {{$labels.instance}} are mounted and answering
+          expr: |
+            max by (instance) (up{job="node-exporter",instance="nas.internal.greyrock.io:9100"} == 1)
+              unless on (instance)
+            count by (instance) (node_filesystem_size_bytes{job="node-exporter",mountpoint=~"/mnt/rustfs/[0-3]"}) == 4
+          for: 15m
+          labels:
+            severity: critical

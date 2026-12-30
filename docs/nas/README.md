@@ -1,6 +1,6 @@
 # nas
 
-The NAS (`10.1.20.12`, VLAN 20) runs NixOS: the ZFS pools `tank` (media, documents, backups) and `drone`, NFS for the
+The NAS (`10.1.20.12`, VLAN 20) runs NixOS: the ZFS pool `tank` (media, documents, backups), NFS for the
 cluster, S3 for backups, the main OpenBao and a container registry. Its configuration is in
 [nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/nas.md) (`nixos/hosts/nas/`,
 `nixos/modules/nas/`) and deployed by comin; that page has the reasons, the decisions and the install. This page is how to
@@ -30,7 +30,7 @@ SSH as `todd`.
 
 - **Names:** consumers use `s3.greyrock.io`, region `us-east-1`, path-style requests only. `garage.greyrock.io` is garage-ui and answers no S3 request.
   From the internet only reads of `silo-assets` and `silo-private` get through ([Silo](../apps.md#media)).
-- **Storage:** `drone/garage/meta` (metadata, SQLite) and `drone/garage/data` (objects), both on the SSD pool, owned by `3006:3006` with mode `0700`.
+- **Storage:** `tank/garage/meta` (metadata, SQLite) and `tank/garage/data` (objects), on the hard drives until RustFS takes over, owned by `3006:3006` with mode `0700`.
   Both are needed to read anything. Garage copies its metadata every 6 hours into `snapshots/` in the metadata directory and
   keeps the last two; a ZFS snapshot of that directory may be inconsistent. The layout gives the node a capacity of 1800G.
 - **One node, no replica:** `metadata_fsync` and `data_fsync` are on, so an acknowledged write is on disk.
@@ -67,8 +67,8 @@ them (`garage key delete --yes <name>`).
 ## RustFS
 
 [RustFS](https://rustfs.com/) will replace Garage; the [design](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/nas-rustfs.md) and
-the [plan](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/nas-rustfs-plan.md), which shows what is done, are in nix-config. Its Console will be `rustfs.greyrock.io`, with a login
-through Pocket ID for the group `rustfs-admins`. No consumer uses it yet.
+the [plan](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/nas-rustfs-plan.md), which shows what is done, are in nix-config. Its data is on four XFS SSDs, `/mnt/rustfs/0` to `3`; any two
+hold everything, writing needs three. Its Console is `rustfs.greyrock.io`, with a login through Pocket ID for the group `rustfs-admins`. No consumer uses it yet.
 
 | Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
 | --- | --- | --- | --- |

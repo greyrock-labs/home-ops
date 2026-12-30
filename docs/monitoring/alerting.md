@@ -51,6 +51,9 @@ ZFS on the NAS (`prometheusrules/zfs.yaml`): `ZfsScrubOverdue` (warning, 1h: the
 days ago; they run monthly) and `ZfsScrubErrors` (critical, 15m: it found errors), from `zfs_scrub_last_end_timestamp_seconds` and
 `zfs_scrub_last_errors`, which `zfs-scrub-metric` on the NAS writes every few minutes.
 
+RustFS on the NAS (`prometheusrules/rustfs.yaml`): `RustfsDiskMissing` (critical, 15m: one of its four disks is not mounted or does not
+answer; it reads with two and writes with three). `BlackboxProbeFailed` covers `https://rustfs.greyrock.io/health/ready`, which the cluster Gatus shows too.
+
 OpenBao (`prometheusrules/openbao.yaml`; both instances carry `openbao=nas` or
 `openbao=unlocker`): `OpenBaoSealed` (critical, 5m), `OpenBaoDown` (critical, 10m: its
 metrics listener does not answer), `OpenBaoAuditFailing` (critical: an audit write failed),
@@ -93,7 +96,7 @@ What Prometheus scrapes outside the cluster (all on the LAN):
 | OpenBao              | the NAS OpenBao (`nas:9201`) and the unlocker (`10.1.20.23:9201`), `/v1/sys/metrics` | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | Blackbox ICMP        | nas, home (HA), both iotawatts, the Bambu printer                 | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox TCP / TLS   | nas NFS (2049); the certificates on `home.internal.greyrock.io` and `bao.greyrock.io` | `blackbox-exporter/app/probes.yaml`                 |
-| Blackbox HTTP        | CenterClick flash status, time1–4                                        | `blackbox-exporter/app/probes.yaml`                 |
+| Blackbox HTTP        | CenterClick flash status, time1–4; RustFS's `/health/ready`              | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox DNS         | dns-01 and dns-02 (`dns_home`, `dns_home_public`); resolver-01 and resolver-02 over the tunnels (`dns_upstream`) | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox ICMP tunnel | resolver-01 and resolver-02 tunnel IPs (`wg_upstream`)                            | `blackbox-exporter/app/probes.yaml`                 |
 

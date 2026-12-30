@@ -6,8 +6,8 @@ pulling it and reading the serial; the OS only auto-resolved 16 of 24 bays
 via sysfs (`sesutil` isn't installed on this box), so the rest were confirmed
 by hand.
 
-Scope: **`tank` only** (2x 12-wide raidz2, all 24 bays). `drone` (4x Intel SSD
-raidz1) and `boot-pool` (1x NVMe, single disk) live on internal enclosures,
+Scope: **`tank` only** (2x 12-wide raidz2, all 24 bays). RustFS's disks (4x Intel SSD,
+until 2026-12-30 the pool `drone`) and `boot-pool` (1x NVMe, single disk) live on internal enclosures,
 not this front backplane — not inventoried here yet.
 
 Recorded 2026-09-15.
