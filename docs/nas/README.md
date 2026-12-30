@@ -64,6 +64,17 @@ them (`garage key delete --yes <name>`).
 | admin token `garage-ui` | Garage on `nas` (`garage admin-token delete` revokes it) | `kv/hosts/nas/garage-ui-admin-token#token` | garage-ui; it manages buckets, keys and their grants, and can read every key's secret, but cannot make admin tokens |
 | OIDC client `garage-ui` | Pocket ID (`PocketIDOIDCClient`) | `kv/cluster-push/pocket-id-garage-ui#client_id`, `#client_secret` | garage-ui |
 
+## RustFS
+
+[RustFS](https://rustfs.com/) will replace Garage; the [design](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/nas-rustfs.md) and
+the [plan](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/nas-rustfs-plan.md), which shows what is done, are in nix-config. Its Console will be `rustfs.greyrock.io`, with a login
+through Pocket ID for the group `rustfs-admins`. No consumer uses it yet.
+
+| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| --- | --- | --- | --- |
+| none (random values) | generated, not issued | `kv/hosts/nas/rustfs#access_key`, `#secret_key` | RustFS's root user, for setup and for when Pocket ID is down |
+| OIDC client `rustfs` | Pocket ID (`PocketIDOIDCClient`) | `kv/cluster-push/pocket-id-rustfs#client_id`, `#client_secret` | RustFS |
+
 ## OpenBao
 
 The main OpenBao ([scripts/openbao/README.md](../../scripts/openbao/README.md#design)), one node with Raft storage, at
