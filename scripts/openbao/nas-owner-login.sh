@@ -65,10 +65,12 @@ setup)
   # for `bao login`, which must be a direct-callback role (no localhost redirect to register on
   # the client). The CLI's direct callback always carries a port (`:443`);
   # OpenBao compares redirects as strings, so that form is listed too.
+  # Initial token lifetime: 12h for the CLI, 1h for the UI.
+  # role MODE TOKEN_TTL REDIRECT_URI...
   role() {
     python3 - "$@" <<'PY'
 import json, sys
-mode, *uris = sys.argv[1:]
+mode, ttl, *uris = sys.argv[1:]
 role = {
     "role_type": "oidc",
     "user_claim": "preferred_username",
@@ -77,15 +79,15 @@ role = {
     "allowed_redirect_uris": uris,
     "callback_mode": mode,
     "token_policies": ["owner"],
-    "token_ttl": "1h",
+    "token_ttl": ttl,
     "token_max_ttl": "12h",
 }
 print(json.dumps(role))
 PY
   }
-  role client https://bao.greyrock.io/ui/vault/auth/oidc/oidc/callback |
+  role client 1h https://bao.greyrock.io/ui/vault/auth/oidc/oidc/callback |
     bao write auth/oidc/role/owner - >/dev/null
-  role direct https://bao.greyrock.io/v1/auth/oidc/oidc/callback \
+  role direct 12h https://bao.greyrock.io/v1/auth/oidc/oidc/callback \
     https://bao.greyrock.io:443/v1/auth/oidc/oidc/callback |
     bao write auth/oidc/role/owner-cli - >/dev/null
 
