@@ -42,6 +42,10 @@ the node:
 just talos upgrade-node kerfuffle
 ```
 
+The recipe renders the node's config to find its image, which reads `kv/admin/talos` with the
+owner's OpenBao login. If that read fails (`HTTP 403: permission denied`), it stops before touching
+the node: log in again and rerun it. `apply-node` stops the same way.
+
 The node power-cycles into the new image (10-minute timeout). With a single control-plane node,
 the whole cluster is down until it is back. Upgrade the workers the same way
 (`just talos upgrade-node k8s-02`, `just talos upgrade-node k8s-03`); while k8s-02 reboots, CI jobs
