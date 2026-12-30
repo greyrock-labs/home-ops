@@ -90,7 +90,7 @@ schematic-file node="":
 schematic-id node="":
     file="$(just talos schematic-file "{{ node }}")"
     schematic="$(just template "${file}")"
-    printf '%s\n' "${schematic}" | curl -fsSX POST --data-binary @- "https://factory.talos.dev/schematics" | jq -r -e '.id'
+    printf '%s\n' "${schematic}" | curl -fsSX POST --data-binary @- "https://factory.talos.dev/schematics" | jq -r -e '.id | strings | select(length > 0)'
 
 [private]
 machine-image node="":
