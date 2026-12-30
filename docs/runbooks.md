@@ -52,6 +52,15 @@ the whole cluster is down until it is back. Upgrade the workers the same way
 wait, and while k8s-03 does, Scrypted has no object detection. Afterwards, a Kustomization or HelmRelease that stays failed
 although its cause is gone is suspended and resumed (see below).
 
+If it stops with `error draining node`, the new version is installed but the node has not rebooted
+and is still cordoned. The error names the pod that could not be evicted, usually because of a
+PodDisruptionBudget (`kubectl get pdb -A`). Reboot without the drain, then uncordon:
+
+```sh
+talosctl -n kerfuffle reboot -m powercycle
+kubectl uncordon kerfuffle
+```
+
 If `upgrade-node` exits with an error while waiting for the node to become Ready, the node can
 come back on the new version but still cordoned (`kubectl get node` shows `SchedulingDisabled`),
 and every pod stays Pending. Check the version with `talosctl -n kerfuffle version`, then run
