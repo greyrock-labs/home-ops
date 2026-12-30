@@ -110,8 +110,8 @@ Silo is below 1.0: any minor release may break something, one comes out every Su
 Renovate opens the update and the owner merges it, after reading what changed upstream. Going back means restoring the database
 from before the update and the older image. Its Meilisearch stays on the version Silo's Dockerfile pins, because Meilisearch does
 not open data written by another version; Renovate leaves it alone, so compare the pin (`MEILISEARCH_VERSION`) at every update.
-The container starts `silo` directly as `2000:2000`; the image's own init needs root and would start a bundled PostgreSQL and Redis.
-Media is mounted read-only.
+The image is home-operations' build of the official one, without its bundled PostgreSQL, Redis, Meilisearch and root init; it has the
+same version numbers. It runs as `2000:2000` and keeps its state in `/config`. Media is mounted read-only.
 
 Silo signs in through Pocket ID (`silo` client): members of `silo-users` may sign in, members of `silo-admins` are administrators.
 The plugin that does this is set up in `resources/silo.yaml`. The first account created in the browser is the owner; it keeps its
