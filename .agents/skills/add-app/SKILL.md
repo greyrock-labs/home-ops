@@ -15,7 +15,7 @@ Scaffolds `kubernetes/apps/<namespace>/<app>/` with a Flux Kustomization (`ks.ya
 
 ## Step 1: Gather details
 
-Ask the user (AskUserQuestion) for anything not already given:
+Work these out from the request, upstream's documentation and neighboring apps, and state the choices in the PR. Ask the owner only for what cannot be looked up and blocks the next step, such as whether an app should be public or a secret only the owner can create:
 
 1. **App name** and **namespace** (existing dirs: `ls kubernetes/apps/`)
 2. **Image** repository + tag (upstream's current release)
@@ -282,7 +282,7 @@ kustomize build kubernetes/apps/<namespace>/<app>/app   # must render; ${APP} va
 yamllint --config-file .yamllint.yaml kubernetes/apps/<namespace>/<app>
 ```
 
-Show the user the created files and get confirmation before committing. Commit style: `feat(<app>): Deploy`.
+Then commit and open the PR as `AGENTS.md` describes; the PR is where the owner sees the files. While an OpenBao path or key is missing or a `<FIXME: openbao key>` is left, keep the change on its branch without a PR and tell the owner what is missing. Open the PR once every key exists (check the names, never print values) and every placeholder is replaced. Commit style: `feat(<app>): Deploy`.
 
 ## Common mistakes
 
