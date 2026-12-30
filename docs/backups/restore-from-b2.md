@@ -48,11 +48,11 @@ average amount stored in the month, enough for a full restore, and cost $0.01/GB
 
 ## ⚠️ Read before starting: don't let the mirrors run against empty buckets
 
-`offsite-sync` runs `rclone sync` **from** the NAS's `cnpg` bucket **to** B2. If the cluster is
-running while that bucket is empty, the 04:00 run deletes B2 objects
-to match, up to its `--max-delete 2000` cap. B2 only hides them and deletes them for good 7 days later
-(`--s3-versions` lists them), but don't count on it. An empty `nextcloud` bucket moves up to 2000 objects from `current/` to `deleted/`, where they stay for 30 days. The Kopia replication fails safely instead, since it can't open an empty
-source repository, but don't rely on it.
+`offsite-sync` runs `rclone sync` **from** the NAS **to** B2, so it deletes from B2 what the NAS no longer has. It skips a
+bucket that is empty or holds less than half the objects of its copy ([the guard](README.md#offsite-copy-backblaze-b2)), but
+a half-restored bucket can pass that check. Then a run deletes up to half of the copy, at most 2000 objects, before it fails: from `cnpg`, B2 hides
+them and deletes them for good 7 days later (`--s3-versions` lists them); from `nextcloud`, they move from `current/` to
+`deleted/` and stay for 30 days. The Kopia replication can't open an empty source repository, but don't rely on it.
 
 So: **put the data back on the NAS before the cluster comes up**. If the
 cluster is already running, suspend both mirrors first:
@@ -62,10 +62,17 @@ flux -n system suspend kustomization offsite-sync
 flux -n system suspend kustomization kopiur-repository
 kubectl -n system patch cronjob offsite-sync --type merge -p '{"spec":{"suspend":true}}'
 kubectl -n system patch repositoryreplication b2 --type merge -p '{"spec":{"suspend":true}}'
+kubectl -n system get jobs
 ```
 
-Resume them (`flux resume ...`, which also reverts the two patches) only after
-step 2 is verified.
+Suspending does not stop a run that has already started. If the last command lists an unfinished job of `offsite-sync` or of
+the replication `b2`, delete it before going on. This returns once its pod is gone too:
+
+```sh
+kubectl -n system delete job <name> --cascade=foreground
+```
+
+Resume them only after step 2 is verified, as [step 4](#4-resume-the-mirrors-and-verify) describes.
 
 ## 1. Rebuild S3 on the NAS
 
@@ -85,7 +92,20 @@ step 2 is verified.
    sudo garage key create offsite-sync-cnpg
    sudo garage bucket allow --read --write --key cnpg cnpg
    sudo garage bucket allow --read --key offsite-sync-cnpg cnpg
+   sudo garage bucket create nextcloud
+   sudo garage key create nextcloud
+   sudo garage key create offsite-sync-nextcloud
+   sudo garage bucket allow --read --write --key nextcloud nextcloud
+   sudo garage bucket allow --read --key offsite-sync-nextcloud nextcloud
+   sudo garage bucket create silo-assets
+   sudo garage bucket create silo-private
+   sudo garage key create silo
+   sudo garage bucket allow --read --write --owner --key silo silo-assets
+   sudo garage bucket allow --read --write --owner --key silo silo-private
    ```
+
+   The `silo` buckets have no copy and start empty. So do `niks3-cache`, `kritika-cache` and the `restic-*` buckets: create them
+   the same way, with the keys, paths and grants in [Garage](../nas/README.md#garage). No restore step below needs them.
 
 ### OpenBao
 
@@ -192,7 +212,23 @@ kubectl get clusters.postgresql.cnpg.io -A
 
 ## 4. Resume the mirrors and verify
 
-1. Resume anything suspended above.
+1. If you suspended the mirrors above, resume them. Undo both patches yourself: `flux resume` does not restore the CronJob,
+   because Helm owns it and its HelmRelease does not correct drift.
+
+   ```sh
+   kubectl -n system patch cronjob offsite-sync --type merge -p '{"spec":{"suspend":false}}'
+   kubectl -n system patch repositoryreplication b2 --type merge -p '{"spec":{"suspend":false}}'
+   flux -n system resume kustomization offsite-sync
+   flux -n system resume kustomization kopiur-repository
+   ```
+
+   Neither may answer `true`:
+
+   ```sh
+   kubectl -n system get cronjob offsite-sync -o jsonpath='{.spec.suspend}{"\n"}'
+   kubectl -n system get repositoryreplication b2 -o jsonpath='{.spec.suspend}{"\n"}'
+   ```
+
 2. Trigger a replication run instead of waiting for 05:00, and check it:
 
    ```sh

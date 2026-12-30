@@ -20,7 +20,8 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
    `flate` reads the working tree, so commit every new file before trusting a clean render.
 3. **Open a pull request** against `main`. These run on it:
    - **CI** (`.github/workflows/ci.yaml`) lints the workflows and every YAML file, compares the OpenBao host
-     policies and nix-config's DNS names with this repository, and labels the pull request. When
+     policies and nix-config's DNS names with this repository, runs the offline Python tests (the `test_*.py`
+     files), and labels the pull request. When
      `kubernetes/` changed, it also renders everything Flux applies (`flate test`) and checks that each
      image the change adds exists in its registry. Its last job, `Build Success`, is the required check
      that stands for all of them.

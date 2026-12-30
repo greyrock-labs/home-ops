@@ -112,6 +112,32 @@ jobs:
           /tmp/venv/bin/pip install --quiet pyyaml
           /tmp/venv/bin/python .github/scripts/dns_conflict_check.py
 
+  python-tests:
+    name: Python tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up mise
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install: false
+
+      # Offline, standard library only. offsite-sync's tests run its script with the rclone version it deploys.
+      - name: Run every test_*.py
+        run: |
+          rclone="$(grep -oP '^\s+tag: \K[0-9.]+' kubernetes/apps/system/offsite-sync/app/helmrelease.yaml)"
+          git ls-files 'test_*.py' '*/test_*.py' > /tmp/tests.txt
+          failed=0
+          while IFS= read -r test; do
+            echo "== $test"
+            mise exec "aqua:rclone/rclone@${rclone}" -- python3 "$test" < /dev/null || failed=1
+          done < /tmp/tests.txt
+          exit "$failed"
+
   labeler:
     name: Labeler
     # The token of a pull request from a fork can't write labels.
@@ -197,6 +223,7 @@ jobs:
       - yamllint
       - openbao-host-policies
       - dns-conflicts
+      - python-tests
       - labeler
       - flate
       - images

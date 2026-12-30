@@ -60,6 +60,12 @@ fix for a cluster that fails to recover.
 | `cnpg`         | `home-ops-cnpg-backups`   | `CronJob/offsite-sync` (rclone), 04:00 America/New_York  |
 | `nextcloud`    | `home-ops-nextcloud-backups` | The same job, after `cnpg`, encrypted (rclone `crypt`) |
 
+`offsite-sync` skips a bucket, and its job fails (`KubeJobFailed`), when the bucket or its copy can't be listed, the bucket is
+empty, or it holds less than `MIN_SOURCE_PERCENT` (50) of the copy's objects, so a wiped bucket does not empty its copy. A run
+also stops and fails after deleting half of the copy's objects (the rest of that percentage), or 2000 if that is less. The job's log has both counts. If a bucket really shrank that much, lower the value in
+`kubernetes/apps/system/offsite-sync/app/helmrelease.yaml` for one run. `kubernetes/apps/system/offsite-sync/test_offsite_sync.py`
+tests the job's script against local folders; it needs `rclone`, and CI runs it.
+
 The B2 copy can lag the NAS by up to a day. `OffsiteSyncMissing` and `KopiurReplicationMissing` fire when a mirror has not succeeded in 26 h
 ([alerting](../monitoring/alerting.md)).
 
@@ -70,7 +76,7 @@ outputs, and losing it only costs a rebuild. Its CloudNativePG database is backe
 to Silo exist only there.
 
 The copy of `nextcloud` holds `current/`, the bucket as of the last run, and `deleted/<date>/`, what that day's run replaced or removed, kept for
-30 days. It compares size and modification time, because Nextcloud writes a changed file to the same object. File names are only in Nextcloud's
+30 days; old days are removed only after a good run. It compares size and modification time, because Nextcloud writes a changed file to the same object. File names are only in Nextcloud's
 database, so a restore needs both.
 
 ### Lifecycle rules and keys
