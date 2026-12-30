@@ -108,8 +108,9 @@ Its review runners run on the CI worker node `k8s-02` ([platform](platform.md#no
 
 Silo is below 1.0: any minor release may break something, one comes out every Sunday, and none can go back to an older one, so
 Renovate opens the update and the owner merges it, after reading what changed upstream. Going back means restoring the database
-from before the update and the older image. Its Meilisearch stays on the version Silo's Dockerfile pins, because Meilisearch does
-not open data written by another version; Renovate leaves it alone, so compare the pin (`MEILISEARCH_VERSION`) at every update.
+from before the update and the older image. Its Meilisearch stays on the version Silo pins, because Meilisearch does not open data
+written by another version; Renovate leaves it alone, so compare the pin at every update: `MEILISEARCH_VERSION` in the Dockerfile of
+`Silo-Server/silo-server` at the release's tag (the home-operations Dockerfile has no pin).
 The image is home-operations' build of the official one, without its bundled PostgreSQL, Redis, Meilisearch and root init; it has the
 same version numbers. It runs as `2000:2000` and keeps its state in `/config`. Media is mounted read-only.
 
