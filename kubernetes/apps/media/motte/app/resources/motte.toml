@@ -1,4 +1,6 @@
-# On test: dry run only logs matches. It deletes nothing and starts no grace timers.
-dry_run = true
+# Live: files that match a rule are deleted once its grace period ends. Motte has no limit
+# on deletions per scan and Sonarr has no recycle bin; the undo is the daily ZFS snapshots
+# of `tank/media` on the NAS. Set to true to only log matches.
+dry_run = false
 miru_url = "http://miru.media.svc.cluster.local:8080"
 sonarr_url = "http://sonarr.downloads.svc.cluster.local:8989"

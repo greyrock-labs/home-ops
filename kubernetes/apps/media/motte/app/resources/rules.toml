@@ -1,9 +1,11 @@
-# Delete watched episodes after 3 days: watched, last played over a day ago, and not
-# a protected show.
+# Delete watched episodes about 7 days after they were last played: a match needs 4 days
+# without playback, then the grace period of 3 days runs. Protected shows never match.
+# A replay that no scan saw does not restart a running grace timer, so `idle` alone must
+# keep an episode long enough after its last play.
 #
-# Motte cannot read Sonarr tags, so the shows tagged `dnd` are listed here by their
-# Sonarr title. Keep this list in step with the tag: a show missing here is not
-# protected. Episode titles read "<show> - <episode>".
+# This list is the only protection. Titles read "<show> - <episode>", and an entry protects
+# every title that starts with "<entry> - ", in any case: use the full title Sonarr shows.
+# "outlander" does not cover "Outlander: Blood of My Blood".
 [[rules]]
 name = "watched-episodes"
 scope = "episode"
@@ -11,7 +13,7 @@ action = "delete-file"
 grace = "72h"
 when = '''
   size(watched_by) > 0 &&
-  idle > duration("24h") &&
+  idle > duration("96h") &&
   ![
     "bake off: the professionals",
     "breaking bad",
@@ -24,12 +26,14 @@ when = '''
     "interview with the vampire",
     "orange is the new black",
     "outlander",
+    "outlander: blood of my blood",
     "schitt's creek",
     "schmigadoon!",
     "ted lasso",
     "teen wolf",
     "the bear",
     "the good place",
-    "the great british bake off"
+    "the great british bake off",
+    "the great stand up to cancer bake off"
   ].exists(show, title.matches("(?i)^" + show + " - "))
 '''
