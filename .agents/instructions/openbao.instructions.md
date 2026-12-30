@@ -58,7 +58,9 @@ the data stays) and undelete (`bao kv undelete`), read and list metadata, and wr
 `custom_metadata` records where a secret came from (`issuer`, `name`, `used_by`). Write it when
 you store a new secret, never with a value or anything derived from one:
 `bao kv metadata patch -custom-metadata=<field>=<text> kv/<path>` changes only the fields it
-names, while `bao kv metadata put` replaces them all.
+names, while `bao kv metadata put` replaces them all. When a path holds several credentials, put the
+key in front of each field (`<key>_issuer`, `<key>_name`, `<key>_used_by`), so one record does not
+overwrite another.
 
 ## When an agent may write or delete
 
@@ -77,7 +79,9 @@ names, while `bao kv metadata put` replaces them all.
   by the owner; a Technitium API token through `/api/admin/sessions/delete`, since a session cannot
   delete itself); soft-delete the path, and check that the services that used to read it, and everything
   else, stay healthy with it gone; say what was removed in the PR or the final report. Never
-  leave it as a leftover to mention. No hard delete by hand: the CronJob
+  leave it as a leftover to mention. When only one key of a path lost its last reader, revoke that
+  credential and write a new version of the path without the key and its metadata fields, all other
+  keys unchanged (compare by hash); the path stays. No hard delete by hand: the CronJob
   `security/openbao-kv-purge` deletes the path's metadata 30 days after the soft delete
   (`scripts/openbao/README.md`, "Purge after 30 days").
 - Never write `kv/cluster-push/` paths (External Secrets owns them) or remove their

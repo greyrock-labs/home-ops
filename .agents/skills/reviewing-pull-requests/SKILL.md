@@ -18,7 +18,9 @@ when the review runs in kritika.
 
 Judge whether the update is safe to merge: what changed upstream between
 the old and new versions, and whether anything in this repository depends
-on it. GitHub is read with `gh`; a project's own changelog or
+on it. GitHub is read with `gh` (in a local Claude Code session, run every
+`gh` command here as `$XDG_RUNTIME_DIR/bao-claude-code/tgh`; a hook blocks
+plain `gh`); a project's own changelog or
 documentation site with `curl`; an image or an OCI chart from its
 registry.
 
