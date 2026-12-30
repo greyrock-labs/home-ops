@@ -42,17 +42,33 @@ the node:
 just talos upgrade-node kerfuffle
 ```
 
+The recipe renders the node's config to find its image, which reads `kv/admin/talos` with the
+owner's OpenBao login. If that read fails (`HTTP 403: permission denied`), it stops before touching
+the node: log in again and rerun it. `apply-node` stops the same way.
+
 The node power-cycles into the new image (10-minute timeout). With a single control-plane node,
 the whole cluster is down until it is back. Upgrade the workers the same way
 (`just talos upgrade-node k8s-02`, `just talos upgrade-node k8s-03`); while k8s-02 reboots, CI jobs
 wait, and while k8s-03 does, Scrypted has no object detection. Afterwards, a Kustomization or HelmRelease that stays failed
 although its cause is gone is suspended and resumed (see below).
 
+If it stops with `error draining node`, the new version is installed but the node has not rebooted
+and is still cordoned. The error names the pod that could not be evicted, usually because of a
+PodDisruptionBudget (`kubectl get pdb -A`). Reboot the node whose upgrade failed without the drain,
+then uncordon it and remove the mark Talos left. With the mark still there, a later Talos upgrade
+would uncordon a node that was cordoned by hand:
+
+```sh
+talosctl -n <node> reboot -m powercycle
+kubectl uncordon <node>
+kubectl annotate node <node> talos.dev/client-cordoned-
+```
+
 If `upgrade-node` exits with an error while waiting for the node to become Ready, the node can
 come back on the new version but still cordoned (`kubectl get node` shows `SchedulingDisabled`),
-and every pod stays Pending. Check the version with `talosctl -n kerfuffle version`, then run
-`kubectl uncordon kerfuffle`. Kustomizations that failed meanwhile are then suspended and resumed
-as below.
+and every pod stays Pending. Check the version with `talosctl -n <node> version`, then uncordon it
+and remove the mark with the last two commands above. Kustomizations that failed meanwhile are then
+suspended and resumed as below.
 
 ## Rebuild the CI worker (k8s-02)
 
@@ -98,6 +114,24 @@ of the installed Talos release. Then:
 
 ```sh
 just talos upgrade-k8s v1.x.y
+```
+
+The API is down while `kube-apiserver` is replaced, normally for under a minute. If the output keeps
+repeating `kube-apiserver: waiting, config version mismatch` and `kubectl` gets connection refused,
+see whether the new container exists, and what kubelet says about the pod:
+
+```sh
+talosctl -n kerfuffle containers -k | grep kube-apiserver
+talosctl -n kerfuffle logs kubelet | grep 'Error syncing pod' | grep kube-apiserver-kerfuffle
+```
+
+Only if there is no container and the error lists `mounted volumes=[...]` and ends in
+`context deadline exceeded`, kubelet is still holding the old pod's volumes. Leave the upgrade
+running and restart kubelet from another terminal. Running containers are not affected, and the
+upgrade continues by itself. Any other error needs its own fix:
+
+```sh
+talosctl -n kerfuffle service kubelet restart
 ```
 
 ## Unstick a Flux object

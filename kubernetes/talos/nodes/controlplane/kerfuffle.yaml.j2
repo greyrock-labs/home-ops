@@ -42,6 +42,10 @@ provisioning:
   maxSize: 0
 filesystem:
   type: xfs
+# Talos resets the mount point's mode at every boot. Without group write and setgid, the kubelet
+# (Scrypted's `fsGroupChangePolicy: OnRootMismatch`) then walks every recording before Scrypted starts.
+mount:
+  mode: 0o2775
 ---
 apiVersion: v1alpha1
 kind: UserVolumeConfig
@@ -52,3 +56,5 @@ provisioning:
   maxSize: 0
 filesystem:
   type: xfs
+mount:
+  mode: 0o2775

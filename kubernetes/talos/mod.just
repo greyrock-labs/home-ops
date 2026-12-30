@@ -8,7 +8,8 @@ set shell := ['bash', '-euo', 'pipefail', '-c']
 [doc('Apply Talos config to a node')]
 apply-node node *args:
     just log info "Applying Talos machineconfig" "node" "{{ node }}";
-    just talos render-config "{{ node }}" | talosctl -n "{{ node }}" apply-config -f /dev/stdin {{ args }}
+    config="$(just talos render-config "{{ node }}")"
+    printf '%s\n' "${config}" | talosctl -n "{{ node }}" apply-config -f /dev/stdin {{ args }}
 
 [confirm('Apply Talos config to all nodes in cluster [y|N] ?')]
 [doc('Apply Talos config to all nodes in the cluster')]
@@ -17,18 +18,24 @@ apply-cluster *args:
       just --yes talos apply-node ${node} {{ args }}
     done
 
+# A failure inside `<(...)`, `export X="$(...)"` or a command's argument does not stop a recipe.
+# Assign to a plain variable first, so that a secret that cannot be read does.
 [doc('Render Talos config for a node')]
 render-config node:
-    export SCHEMATIC="$(just talos schematic-id "{{ node }}")"
-    export TALOS_VERSION="$(just talos talos-version)"
-    export K8S_VERSION="$(just talos k8s-version)"
+    SCHEMATIC="$(just talos schematic-id "{{ node }}")"
+    TALOS_VERSION="$(just talos talos-version)"
+    K8S_VERSION="$(just talos k8s-version)"
+    export SCHEMATIC TALOS_VERSION K8S_VERSION
     role="controlplane"
     if [[ -f "{{ source_directory() }}/nodes/workers/{{ node }}.yaml.j2" ]]; then
         role="workers"
     fi
-    talosctl machineconfig patch <(just template "{{ source_directory() }}/cluster.yaml.j2" -D "schematic=${SCHEMATIC}" -D "talos_version=${TALOS_VERSION}" -D "k8s_version=${K8S_VERSION}") \
-        -p @<(just template "{{ source_directory() }}/${role}.yaml.j2") \
-        -p @<(just template "{{ source_directory() }}/nodes/${role}/{{ node }}.yaml.j2")
+    cluster="$(just template "{{ source_directory() }}/cluster.yaml.j2" -D "schematic=${SCHEMATIC}" -D "talos_version=${TALOS_VERSION}" -D "k8s_version=${K8S_VERSION}")"
+    role_patch="$(just template "{{ source_directory() }}/${role}.yaml.j2")"
+    node_patch="$(just template "{{ source_directory() }}/nodes/${role}/{{ node }}.yaml.j2")"
+    talosctl machineconfig patch <(printf '%s\n' "${cluster}") \
+        -p @<(printf '%s\n' "${role_patch}") \
+        -p @<(printf '%s\n' "${node_patch}")
 
 [confirm('Reset node ' + node + ' [y|N] ?')]
 [doc('Reset a node')]
@@ -48,11 +55,12 @@ upgrade-k8s version:
 [confirm('Upgrade node ' + node + ' [y|N] ?')]
 [doc('Upgrade Talos version on a node')]
 upgrade-node node *args:
-    talosctl -n "{{ node }}" upgrade -i "$(just talos machine-image "{{ node }}")" -m powercycle --timeout=10m {{ args }}
+    image="$(just talos machine-image "{{ node }}")"
+    talosctl -n "{{ node }}" upgrade -i "${image}" -m powercycle --timeout=10m {{ args }}
 
 [doc('Download Talos machine image')]
 download-image version node="":
-    export SCHEMATIC="$(just talos schematic-id "{{ node }}")"
+    SCHEMATIC="$(just talos schematic-id "{{ node }}")"
     curl -fL --remove-on-error --retry 5 --retry-delay 5 --retry-all-errors --progress-bar \
         -o "{{ source_directory() }}/talos-{{ version }}-${SCHEMATIC:0:8}.iso" \
         "https://factory.talos.dev/image/${SCHEMATIC}/{{ version }}/metal-amd64.iso"
@@ -80,7 +88,9 @@ schematic-file node="":
 
 [private]
 schematic-id node="":
-    curl -sX POST --data-binary @<(just template "$(just talos schematic-file "{{ node }}")") "https://factory.talos.dev/schematics" | jq -r '.id'
+    file="$(just talos schematic-file "{{ node }}")"
+    schematic="$(just template "${file}")"
+    printf '%s\n' "${schematic}" | curl -fsSX POST --data-binary @- "https://factory.talos.dev/schematics" | jq -r -e '.id | strings | select(length > 0)'
 
 [private]
 machine-image node="":
