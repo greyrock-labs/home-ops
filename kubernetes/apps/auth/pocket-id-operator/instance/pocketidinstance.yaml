@@ -16,7 +16,7 @@ spec:
       secretKeyRef:
         name: pocket-id-secret
         key: encryption-key
-  image: ghcr.io/pocket-id/pocket-id:v3.5.0
+  image: ghcr.io/pocket-id/pocket-id:v3.6.0
   metrics:
     enabled: true
   persistence:
