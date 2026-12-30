@@ -66,6 +66,11 @@ KV purge has not succeeded in 26 h; a failed run also raises `KubeJobFailed`. Se
 `UnleashedBackupMissing` (warning, 30m; beside the app in `network/unleashed-backup/`): the daily Wi-Fi controller backup has
 not succeeded in 26 h. See [unleashed-backup](../../kubernetes/apps/network/unleashed-backup/README.md#alerts).
 
+The mirrors to B2 (warning, 30m; each beside its app in `system/`): `OffsiteSyncMissing` (`cnpg` and `nextcloud`) and
+`KopiurReplicationMissing` (`kopiur`, from `status.lastReplicated` through kube-state-metrics) fire when the last success is
+over 26 h old, or when its metric is missing, which says nothing about the mirror itself: check kube-state-metrics first. See
+[Offsite copy](../backups/README.md#offsite-copy-backblaze-b2).
+
 Silences are managed by silence-operator (`kubernetes/apps/observability/silence-operator/silences/`):
 `KubeHpaMaxedOut`, `NodeMemoryHighUtilization` on nas, and `TargetDown` for the `comin` job (the
 desktops sleep).
