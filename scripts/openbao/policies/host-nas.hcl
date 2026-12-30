@@ -9,6 +9,10 @@ path "kv/data/cluster-push/pocket-id-garage-ui" {
   capabilities = ["read"]
 }
 
+path "kv/data/cluster-push/pocket-id-rustfs" {
+  capabilities = ["read"]
+}
+
 path "kv/data/cluster-push/pocket-id-zot" {
   capabilities = ["read"]
 }

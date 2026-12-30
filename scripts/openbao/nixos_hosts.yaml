@@ -12,6 +12,7 @@ fluxer:
   - shared/public-edge-acme
 nas:
   - cluster-push/pocket-id-garage-ui
+  - cluster-push/pocket-id-rustfs
   - cluster-push/pocket-id-zot
 public-edge:
   - cluster/crowdsec

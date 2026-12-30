@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
+# Issuer: https://auth.greyrock.io. RustFS runs on the NAS (nix-config docs/servers/nas-rustfs.md) and reads the
+# credentials from OpenBao (pushsecret-rustfs.yaml).
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: rustfs
+spec:
+  allowedUserGroups:
+    - name: rustfs-admins
+  callbackUrls:
+    - https://rustfs.greyrock.io/rustfs/admin/v3/oidc/callback/default
+  launchUrl: https://rustfs.greyrock.io/
+  logoutCallbackUrls:
+    - https://rustfs.greyrock.io/rustfs/console/auth/login
+  pkceEnabled: true
+  skipConsent: true
