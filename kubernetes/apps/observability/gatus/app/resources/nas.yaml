@@ -2,7 +2,7 @@
 endpoints:
   - name: RustFS
     group: services
-    url: https://rustfs.greyrock.io/health/ready
+    url: https://s3.greyrock.io/health/ready
     interval: 1m
     conditions:
       - "[STATUS] == 200"

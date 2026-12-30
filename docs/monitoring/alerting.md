@@ -52,7 +52,7 @@ days ago; they run monthly) and `ZfsScrubErrors` (critical, 15m: it found errors
 `zfs_scrub_last_errors`, which `zfs-scrub-metric` on the NAS writes every few minutes.
 
 RustFS on the NAS (`prometheusrules/rustfs.yaml`): `RustfsDiskMissing` (critical, 15m: one of its four disks is not mounted or does not
-answer; it reads with two and writes with three). `BlackboxProbeFailed` covers `https://rustfs.greyrock.io/health/ready`, which the cluster Gatus shows too.
+answer; it reads with two and writes with three). `BlackboxProbeFailed` covers `https://s3.greyrock.io/health/ready`, which the cluster Gatus shows too.
 
 OpenBao (`prometheusrules/openbao.yaml`; both instances carry `openbao=nas` or
 `openbao=unlocker`): `OpenBaoSealed` (critical, 5m), `OpenBaoDown` (critical, 10m: its

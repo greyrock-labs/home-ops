@@ -81,7 +81,7 @@ spec:
   targets:
     staticConfig:
       static:
-        - https://rustfs.greyrock.io/health/ready
+        - https://s3.greyrock.io/health/ready
 ---
 # Home Technitium answering a local name (no upstream involved).
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/probe_v1.json

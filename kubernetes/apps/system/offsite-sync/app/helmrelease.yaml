@@ -17,13 +17,13 @@ spec:
           kind: ClusterSecretStore
           name: openbao
         data:
-          - secretKey: RCLONE_CONFIG_GARAGECNPG_ACCESS_KEY_ID
+          - secretKey: RCLONE_CONFIG_RUSTFSCNPG_ACCESS_KEY_ID
             remoteRef:
-              key: cluster/garage-s3-offsite-sync-cnpg
+              key: cluster/rustfs-s3-offsite-sync-cnpg
               property: access_key_id
-          - secretKey: RCLONE_CONFIG_GARAGECNPG_SECRET_ACCESS_KEY
+          - secretKey: RCLONE_CONFIG_RUSTFSCNPG_SECRET_ACCESS_KEY
             remoteRef:
-              key: cluster/garage-s3-offsite-sync-cnpg
+              key: cluster/rustfs-s3-offsite-sync-cnpg
               property: secret_access_key
           - secretKey: RCLONE_CONFIG_B2CNPG_ACCESS_KEY_ID
             remoteRef:
@@ -41,13 +41,13 @@ spec:
             remoteRef:
               key: cluster/backblaze-b2-cnpg
               property: region
-          - secretKey: RCLONE_CONFIG_GARAGENEXTCLOUD_ACCESS_KEY_ID
+          - secretKey: RCLONE_CONFIG_RUSTFSNEXTCLOUD_ACCESS_KEY_ID
             remoteRef:
-              key: cluster/garage-s3-offsite-sync-nextcloud
+              key: cluster/rustfs-s3-offsite-sync-nextcloud
               property: access_key_id
-          - secretKey: RCLONE_CONFIG_GARAGENEXTCLOUD_SECRET_ACCESS_KEY
+          - secretKey: RCLONE_CONFIG_RUSTFSNEXTCLOUD_SECRET_ACCESS_KEY
             remoteRef:
-              key: cluster/garage-s3-offsite-sync-nextcloud
+              key: cluster/rustfs-s3-offsite-sync-nextcloud
               property: secret_access_key
           - secretKey: RCLONE_CONFIG_B2NEXTCLOUD_ACCESS_KEY_ID
             remoteRef:
@@ -98,7 +98,7 @@ spec:
             command:
               - /bin/sh
               - -c
-            # Mirror the cnpg bucket on Garage to its B2 bucket. Objects are written
+            # Mirror the cnpg bucket on RustFS to its B2 bucket. Objects are written
             # once, so size comparison avoids a HEAD request per object. B2 only hides what a
             # sync deletes; the bucket's lifecycle rule removes it 7 days later.
             # source_ok stops a wiped source from emptying its copy: a mirror is skipped, and the
@@ -125,8 +125,8 @@ spec:
                 }
 
                 echo "== cnpg"
-                if source_ok garagecnpg:cnpg b2cnpg:home-ops-cnpg-backups; then
-                  rclone sync garagecnpg:cnpg b2cnpg:home-ops-cnpg-backups --size-only \
+                if source_ok rustfscnpg:cnpg b2cnpg:home-ops-cnpg-backups; then
+                  rclone sync rustfscnpg:cnpg b2cnpg:home-ops-cnpg-backups --size-only \
                     --fast-list --max-delete "$limit" --transfers 4 --stats-one-line --stats 1m -v || rc=1
                 else
                   rc=1
@@ -138,8 +138,8 @@ spec:
                 echo "== nextcloud"
                 export RCLONE_CONFIG_NCCRYPT_PASSWORD="$(printf %s "$NEXTCLOUD_CRYPT_PASSWORD" | rclone obscure -)"
                 export RCLONE_CONFIG_NCCRYPT_PASSWORD2="$(printf %s "$NEXTCLOUD_CRYPT_PASSWORD2" | rclone obscure -)"
-                if source_ok garagenextcloud:nextcloud nccrypt:current &&
-                  rclone sync garagenextcloud:nextcloud nccrypt:current --backup-dir "nccrypt:deleted/$(date +%F)" \
+                if source_ok rustfsnextcloud:nextcloud nccrypt:current &&
+                  rclone sync rustfsnextcloud:nextcloud nccrypt:current --backup-dir "nccrypt:deleted/$(date +%F)" \
                     --fast-list --max-delete "$limit" --transfers 4 --stats-one-line --stats 1m -v; then
                   # By folder name: a moved object keeps its old modification time.
                   cutoff=$(date -d "@$(($(date +%s) - 2592000))" +%F)
@@ -162,16 +162,16 @@ spec:
               RCLONE_CONFIG_B2NEXTCLOUD_NO_CHECK_BUCKET: "true"
               RCLONE_CONFIG_B2NEXTCLOUD_PROVIDER: Other
               RCLONE_CONFIG_B2NEXTCLOUD_TYPE: s3
-              RCLONE_CONFIG_GARAGECNPG_ENDPOINT: https://s3.greyrock.io
-              RCLONE_CONFIG_GARAGECNPG_FORCE_PATH_STYLE: "true"
-              RCLONE_CONFIG_GARAGECNPG_PROVIDER: Other
-              RCLONE_CONFIG_GARAGECNPG_TYPE: s3
-              RCLONE_CONFIG_GARAGENEXTCLOUD_ENDPOINT: https://s3.greyrock.io
-              RCLONE_CONFIG_GARAGENEXTCLOUD_FORCE_PATH_STYLE: "true"
-              RCLONE_CONFIG_GARAGENEXTCLOUD_PROVIDER: Other
-              RCLONE_CONFIG_GARAGENEXTCLOUD_TYPE: s3
               RCLONE_CONFIG_NCCRYPT_REMOTE: b2nextcloud:home-ops-nextcloud-backups
               RCLONE_CONFIG_NCCRYPT_TYPE: crypt
+              RCLONE_CONFIG_RUSTFSCNPG_ENDPOINT: https://s3.greyrock.io
+              RCLONE_CONFIG_RUSTFSCNPG_FORCE_PATH_STYLE: "true"
+              RCLONE_CONFIG_RUSTFSCNPG_PROVIDER: Other
+              RCLONE_CONFIG_RUSTFSCNPG_TYPE: s3
+              RCLONE_CONFIG_RUSTFSNEXTCLOUD_ENDPOINT: https://s3.greyrock.io
+              RCLONE_CONFIG_RUSTFSNEXTCLOUD_FORCE_PATH_STYLE: "true"
+              RCLONE_CONFIG_RUSTFSNEXTCLOUD_PROVIDER: Other
+              RCLONE_CONFIG_RUSTFSNEXTCLOUD_TYPE: s3
             envFrom:
               - externalSecretRef:
                   identifier: offsite-sync

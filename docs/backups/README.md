@@ -10,8 +10,8 @@ see [Restoring from the Backblaze B2 offsite copy](restore-from-b2.md).
 | App volumes (config, state)            | miroir volumes on `kerfuffle` (`miroir-local` storage class); CI job scratch volumes on `k8s-02`'s pool are deleted with their pods |
 | Media and documents                    | `nas` pool `tank` over NFS (`/mnt/tank/media`, `/mnt/tank/apps/paperless`) |
 | PostgreSQL databases                   | CloudNativePG clusters on miroir volumes                                |
-| Nextcloud files                        | Garage bucket `nextcloud` on `nas`                                      |
-| Backups                                | S3 on `nas` (`https://s3.greyrock.io`), mirrored to Backblaze B2: `kopiur` and `cnpg` in [Garage](../nas/README.md#garage) |
+| Nextcloud files                        | RustFS bucket `nextcloud` on `nas`                                      |
+| Backups                                | S3 on `nas` (`https://s3.greyrock.io`), mirrored to Backblaze B2: `kopiur` and `cnpg` in [RustFS](../nas/README.md#rustfs) |
 
 The NAS hardware and drive layout are in the
 [NAS drive inventory](../nas/drive-inventory.md).

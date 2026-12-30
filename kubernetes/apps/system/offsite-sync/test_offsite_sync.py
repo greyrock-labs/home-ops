@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs the offsite-sync job's own script against local folders in place of Garage and B2. Needs rclone.
+"""Runs the offsite-sync job's own script against local folders in place of RustFS and B2. Needs rclone.
 
 OFFSITE_SYNC_SHELL replaces `sh`, for example with "busybox sh", the shell of the job's image.
 """
@@ -36,8 +36,8 @@ class Test(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = pathlib.Path(tmp.name)
-        self.cnpg = self.root / "garage/cnpg"
-        self.nextcloud = self.root / "garage/nextcloud"
+        self.cnpg = self.root / "rustfs/cnpg"
+        self.nextcloud = self.root / "rustfs/nextcloud"
         self.cnpg_copy = self.root / "b2/home-ops-cnpg-backups"
         self.nextcloud_copy = self.root / "b2/home-ops-nextcloud-backups"
         self.env = {
@@ -52,7 +52,7 @@ class Test(unittest.TestCase):
             # Readable folder names; the job encrypts them too.
             "RCLONE_CONFIG_NCCRYPT_DIRECTORY_NAME_ENCRYPTION": "false",
         }
-        for remote, folder in {"GARAGECNPG": "garage", "GARAGENEXTCLOUD": "garage", "B2CNPG": "b2", "B2NEXTCLOUD": "b2"}.items():
+        for remote, folder in {"RUSTFSCNPG": "rustfs", "RUSTFSNEXTCLOUD": "rustfs", "B2CNPG": "b2", "B2NEXTCLOUD": "b2"}.items():
             self.env[f"RCLONE_CONFIG_{remote}_TYPE"] = "alias"
             self.env[f"RCLONE_CONFIG_{remote}_REMOTE"] = str(self.root / folder)
         fill(self.cnpg, 10)
@@ -62,6 +62,14 @@ class Test(unittest.TestCase):
         (self.nextcloud_copy / "current").mkdir(parents=True)
         self.assertEqual(self.run_job().returncode, 0)
 
+    def test_every_remote_has_its_settings(self):
+        # The other tests give the remotes local folders, so they don't notice a remote whose settings have another name.
+        remotes = set(re.findall(r"\b([a-z0-9]+):[a-z]", SCRIPT)) - {"nccrypt"} | {"b2nextcloud"}
+        self.assertEqual(remotes, {"rustfscnpg", "rustfsnextcloud", "b2cnpg", "b2nextcloud"})
+        for remote in remotes:
+            for setting in ("TYPE", "ENDPOINT", "ACCESS_KEY_ID", "SECRET_ACCESS_KEY"):
+                self.assertRegex(HELMRELEASE, rf"\bRCLONE_CONFIG_{remote.upper()}_{setting}\b")
+
     def run_job(self):
         return subprocess.run([*SHELL, "-c", SCRIPT], env=self.env, capture_output=True, text=True)
 
@@ -70,7 +78,7 @@ class Test(unittest.TestCase):
         wrapper = self.root / "bin/rclone"
         wrapper.parent.mkdir()
         rclone = shlex.quote(shutil.which("rclone"))
-        wrapper.write_text(f'#!/bin/sh\ncase "$1 $2" in "sync garagenextcloud:"*) {command} ;; esac\nexec {rclone} "$@"\n')
+        wrapper.write_text(f'#!/bin/sh\ncase "$1 $2" in "sync rustfsnextcloud:"*) {command} ;; esac\nexec {rclone} "$@"\n')
         wrapper.chmod(0o755)
         self.env["PATH"] = f"{wrapper.parent}:{self.env['PATH']}"
 

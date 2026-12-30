@@ -153,7 +153,7 @@ spec:
           pm.min_spare_servers = 4
           pm.max_spare_servers = 16
           pm.max_requests = 500
-      # File contents are in Garage on nas; names and folders exist only in the database.
+      # File contents are in RustFS on nas; names and folders exist only in the database.
       objectStore:
         s3:
           enabled: true
