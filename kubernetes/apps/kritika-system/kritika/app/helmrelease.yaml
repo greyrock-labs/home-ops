@@ -130,7 +130,7 @@ spec:
         existingSecret: kritika-postgres-approle
       owner:
         existingSecret: kritika-postgres-app
-    # The replicas share the runners' downloads in a Garage bucket (docs/nas/README.md).
+    # The replicas share the runners' downloads in a RustFS bucket (docs/nas/README.md).
     gatewayCache:
       enabled: true
       storage:

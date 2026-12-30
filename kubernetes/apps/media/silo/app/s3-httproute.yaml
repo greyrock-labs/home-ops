@@ -7,7 +7,7 @@ kind: HTTPRoute
 metadata:
   name: silo-s3
   annotations:
-    # Garage refuses an unsigned request.
+    # RustFS refuses an unsigned request.
     gatus.home-operations.com/endpoint: |-
       url: https://s3.greyrock.io/silo-assets/
       conditions:

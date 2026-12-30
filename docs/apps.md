@@ -36,8 +36,8 @@ servers.
 | `niks3`          | Nix binary cache for the NixOS hosts; CloudNativePG, S3 bucket     | `niks3`, internal   |
 
 `niks3` is the Nix binary cache (`nix-config` CI pushes the desktop system's build outputs; the NixOS hosts
-read from it). Objects live in the `niks3-cache` bucket of Garage on `nas` (`s3.greyrock.io`, [Garage](nas/README.md#garage)) with their own credentials
-(`kv/cluster/garage-s3-niks3`); the bucket is private, so reads go through niks3's read proxy at
+read from it). Objects live in the `niks3-cache` bucket of RustFS on `nas` (`s3.greyrock.io`, [RustFS](nas/README.md#rustfs)) with their own credentials
+(`kv/cluster/rustfs-s3-niks3`); the bucket is private, so reads go through niks3's read proxy at
 `https://niks3.greyrock.io`, which needs no client credentials. Narinfos are signed with the key at
 `kv/cluster/niks3-signing-key` (public key `nix-cache-1:m/5YtOVRteRxabEaud00zjL6Te1XC3NoQI1Gl0Ke1iI=`); pushing
 the server's own API token is at `kv/cluster/niks3-api-token`. CI jobs in `greyrock-labs/nix-config` push with a
@@ -86,8 +86,8 @@ When a call fails, OpenRouter answers it with its own latest `sol` or Sonnet, so
 stops no review. OpenRouter also makes the embeddings. Its API key is named `kritika` at openrouter.ai (Settings, Keys,
 where it is revoked) and is in `kv/cluster/openrouter-kritika` (`api_key`), read by Kritika alone. To sign in to
 ChatGPT again, forward port 1455 of a Kritika pod and run `/kritika chatgpt login chatgpt` in that same pod.
-The replicas share the review runners' tool downloads in the Garage bucket `kritika-cache`
-([Garage](nas/README.md#garage)), which can be emptied at any time.
+The replicas share the review runners' tool downloads in the RustFS bucket `kritika-cache`
+([RustFS](nas/README.md#rustfs)), which can be emptied at any time.
 Its two Pocket ID groups are in the namespace `dev`.
 
 Its review runners run on the CI worker node `k8s-02` ([platform](platform.md#node-and-operating-system)).
@@ -136,7 +136,7 @@ Silo sends approved requests to Sonarr at `http://sonarr.downloads.svc.cluster.l
 `http://radarr.downloads.svc.cluster.local:7878`. Both servers are added in Silo's admin pages with the app's own API key
 (`kv/cluster/sonarr#api_key`, `kv/cluster/radarr#api_key`), which Silo keeps in its database; a changed key must be entered there too.
 
-Artwork, preview images and downloaded subtitles are in the Garage bucket `silo-assets`, avatars and other private files in
+Artwork, preview images and downloaded subtitles are in the RustFS bucket `silo-assets`, avatars and other private files in
 `silo-private`. Apps load artwork straight from `s3.greyrock.io` with presigned links. At home that name is the NAS; from the
 internet it goes through `envoy-external`, where the route `silo-s3` passes only reads of these two buckets. The volume holds the
 plugins. Silo's own backups are off, since CloudNativePG backs up the database. `SECRET_KEY` encrypts credentials in that
@@ -145,7 +145,7 @@ database: Silo does not start on a restored database without the same key.
 | Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
 | --- | --- | --- | --- |
 | none (random values) | generated, not issued | `kv/cluster/silo#secret_key`, `#meilisearch_master_key` | Silo; its Meilisearch |
-| `silo` | Garage on `nas` | `kv/cluster/garage-s3-silo#access_key_id`, `#secret_access_key` | Silo, buckets `silo-assets` and `silo-private` |
+| `silo` | RustFS on `nas` | `kv/cluster/rustfs-s3-silo#access_key_id`, `#secret_access_key` | Silo, buckets `silo-assets` and `silo-private` |
 | SMTP user `greyrock-silo` | SMTP2GO, Sending > SMTP Users | `kv/cluster/silo-smtp2go#password` | Silo, for sending mail |
 | API key `miru` (scope `admin:monitor:read`) | Silo, Admin > API Keys | `kv/cluster/silo-miru#api_key` | Miru |
 | `Sonarr/Radarr Webhook` (token in the address) | Silo, Admin > Autoscan | the databases of Sonarr and Radarr, webhook connection | Sonarr and Radarr, shared by the owner's choice |
@@ -185,7 +185,7 @@ into Nextcloud's database. The Nextcloud account is the user's `nextcloud_uid` c
 that claim; the account is created at the first login. Members of the Pocket ID group `nextcloud-admins` are Nextcloud
 admins: each login adds them to Nextcloud's `admin` group or removes them from it, so a change made in Nextcloud does not last.
 
-Nextcloud keeps file contents in the Garage bucket `nextcloud` on `nas`, as objects named `urn:oid:<fileid>`. File names and
+Nextcloud keeps file contents in the RustFS bucket `nextcloud` on `nas`, as objects named `urn:oid:<fileid>`. File names and
 folders exist only in its CloudNativePG database, so neither is of use without the other, and nothing else may write to the
 bucket. The volume holds the code and `config.php`, which has the instance's own secrets. `db.config.php` takes the database login from the
 environment, because CloudNativePG makes a new password when it recovers a cluster. Valkey is needed for upload speed too: without it Nextcloud writes every

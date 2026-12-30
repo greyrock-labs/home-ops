@@ -7,7 +7,7 @@ cluster. If only the cluster is lost and S3 on `nas` is intact, skip to
 ## What is where
 
 Everything that matters is backed up to S3 on `nas` (`https://s3.greyrock.io`) and mirrored
-nightly to B2. The buckets are in [Garage](../nas/README.md#garage).
+nightly to B2. The buckets are in [RustFS](../nas/README.md#rustfs).
 
 | Bucket on `nas` | B2 bucket                 | Contents                                                      | Mirrored by                                             |
 | -------------- | ------------------------- | ------------------------------------------------------------- | ------------------------------------------------------- |
@@ -30,13 +30,13 @@ Not backed up anywhere: the regenerable cache volumes (`plex-cache`, `radarr-cac
 | `cluster/backblaze-b2-cnpg`     | the same                                         | Reading `home-ops-cnpg-backups` |
 | `cluster/backblaze-b2-nextcloud` | the same                                        | Reading `home-ops-nextcloud-backups` |
 | `cluster/kopiur`                | `repository_password`                            | Decrypting the Kopia repository |
-| `cluster/garage-s3-kopiur`      | `access_key_id`, `secret_access_key`             | S3 keys for the `kopiur` bucket |
-| `cluster/garage-s3-cnpg`        | `access_key_id`, `secret_access_key`             | S3 keys for the `cnpg` bucket   |
-| `cluster/garage-s3-offsite-sync-cnpg` | `access_key_id`, `secret_access_key`       | `offsite-sync`, reading `cnpg`  |
+| `cluster/rustfs-s3-kopiur`      | `access_key_id`, `secret_access_key`             | S3 keys for the `kopiur` bucket |
+| `cluster/rustfs-s3-cnpg`        | `access_key_id`, `secret_access_key`             | S3 keys for the `cnpg` bucket   |
+| `cluster/rustfs-s3-offsite-sync-cnpg` | `access_key_id`, `secret_access_key`       | `offsite-sync`, reading `cnpg`  |
 | `cluster/rclone-crypt-nextcloud` | `password`, `password2`                         | Decrypting it                   |
-| `cluster/garage-s3-nextcloud`   | `access_key_id`, `secret_access_key`             | S3 keys for the `nextcloud` bucket |
-| `cluster/garage-s3-offsite-sync-nextcloud` | `access_key_id`, `secret_access_key`  | `offsite-sync`, reading `nextcloud` |
-| `cluster/garage-s3-silo`        | `access_key_id`, `secret_access_key`             | S3 keys for `silo-assets` and `silo-private` |
+| `cluster/rustfs-s3-nextcloud`   | `access_key_id`, `secret_access_key`             | S3 keys for the `nextcloud` bucket |
+| `cluster/rustfs-s3-offsite-sync-nextcloud` | `access_key_id`, `secret_access_key`  | `offsite-sync`, reading `nextcloud` |
+| `cluster/rustfs-s3-silo`        | `access_key_id`, `secret_access_key`             | S3 keys for `silo-assets` and `silo-private` |
 
 They are read with your OpenBao login, or an agent's with `BAO_TOKEN` set
 ([.agents/instructions/openbao.instructions.md](../../.agents/instructions/openbao.instructions.md)).
@@ -78,34 +78,22 @@ Resume them only after step 2 is verified, as [step 4](#4-resume-the-mirrors-and
 
 1. Install NixOS on `nas` again ([nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/nas.md)), with its pools and datasets.
 2. Bring back the NAS OpenBao (below): every other service on the NAS gets its secrets from it.
-3. Garage needs its two datasets and
-   `kv/hosts/nas/garage` ([Garage](../nas/README.md#garage)). If they were lost it starts
-   empty: create the buckets and their keys, and store each key's ID and secret in its OpenBao path
-   above (`access_key_id`, `secret_access_key`), a new version. `offsite-sync` only reads:
+3. RustFS needs its four formatted SSDs (nix-config, above) and `kv/hosts/nas/rustfs` ([RustFS](../nas/README.md#rustfs)). Any
+   two of the four disks hold everything. If its data was lost it starts empty: from a checkout of nix-config on the
+   workstation (bash), give every consumer its bucket, user, policy and a new key. A consumer whose path still holds a key keeps it
+   and gets no user, so on an empty RustFS first soft-delete the old keys, at the paths the script lists (`kv/cluster/` and `kv/workstation/`). Go on only
+   if that ends with "old keys gone":
 
    ```sh
-   sudo garage bucket create kopiur
-   sudo garage key create kopiur
-   sudo garage bucket allow --read --write --key kopiur kopiur
-   sudo garage bucket create cnpg
-   sudo garage key create cnpg
-   sudo garage key create offsite-sync-cnpg
-   sudo garage bucket allow --read --write --key cnpg cnpg
-   sudo garage bucket allow --read --key offsite-sync-cnpg cnpg
-   sudo garage bucket create nextcloud
-   sudo garage key create nextcloud
-   sudo garage key create offsite-sync-nextcloud
-   sudo garage bucket allow --read --write --key nextcloud nextcloud
-   sudo garage bucket allow --read --key offsite-sync-nextcloud nextcloud
-   sudo garage bucket create silo-assets
-   sudo garage bucket create silo-private
-   sudo garage key create silo
-   sudo garage bucket allow --read --write --owner --key silo silo-assets
-   sudo garage bucket allow --read --write --owner --key silo silo-private
+   export BAO_ADDR=https://bao.greyrock.io
+   scripts/rustfs-setup.sh consumers | while read -r _ _ path _; do bao kv delete "$path" || exit 1; done && echo "old keys gone"
+   export RC_HOST_root="https://$(bao kv get -field=access_key kv/hosts/nas/rustfs):$(bao kv get -field=secret_key kv/hosts/nas/rustfs)@rustfs.greyrock.io"
+   nix shell nixpkgs#rustfs-cli nixpkgs#jq nixpkgs#openssl nixpkgs#curl -c scripts/rustfs-setup.sh create
    ```
 
-   The `silo` buckets have no copy and start empty. So do `niks3-cache`, `kritika-cache` and the `restic-*` buckets: create them
-   the same way, with the keys, paths and grants in [Garage](../nas/README.md#garage). No restore step below needs them.
+   After step 2, run it once more with `protect` instead of `create`: it turns on versioning with its 7-day rule and gives the group `rustfs-admins` its policy.
+   The buckets of Silo, `niks3-cache`, `kritika-cache` and `restic-*` have no copy and start empty. Each desktop needs its new key in
+   `/etc/restic/home.env` and a first backup ([nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/backup.md#setting-up-a-machine), steps 4 and 5).
 
 ### OpenBao
 
@@ -146,7 +134,7 @@ export RCLONE_CONFIG_T_TYPE=s3 RCLONE_CONFIG_T_PROVIDER=Other RCLONE_CONFIG_T_EN
 for bucket in kopiur cnpg; do
   export RCLONE_CONFIG_B2_ACCESS_KEY_ID="$(b backblaze-b2-$bucket access_key_id)" RCLONE_CONFIG_B2_SECRET_ACCESS_KEY="$(b backblaze-b2-$bucket secret_access_key)"
   export RCLONE_CONFIG_B2_ENDPOINT="$(b backblaze-b2-$bucket endpoint)" RCLONE_CONFIG_B2_REGION="$(b backblaze-b2-$bucket region)"
-  export RCLONE_CONFIG_T_ACCESS_KEY_ID="$(b garage-s3-$bucket access_key_id)" RCLONE_CONFIG_T_SECRET_ACCESS_KEY="$(b garage-s3-$bucket secret_access_key)"
+  export RCLONE_CONFIG_T_ACCESS_KEY_ID="$(b rustfs-s3-$bucket access_key_id)" RCLONE_CONFIG_T_SECRET_ACCESS_KEY="$(b rustfs-s3-$bucket secret_access_key)"
   mise x rclone -- rclone copy "b2:home-ops-$bucket-backups" "t:$bucket" --fast-list --transfers 8 --progress
   mise x rclone -- rclone size "b2:home-ops-$bucket-backups" --fast-list
   mise x rclone -- rclone size "t:$bucket" --fast-list
@@ -173,7 +161,7 @@ export RCLONE_CONFIG_N_ACCESS_KEY_ID="$(b backblaze-b2-nextcloud access_key_id)"
 export RCLONE_CONFIG_C_TYPE=crypt RCLONE_CONFIG_C_REMOTE=n:home-ops-nextcloud-backups
 export RCLONE_CONFIG_C_PASSWORD="$(b rclone-crypt-nextcloud password | tr -d '\n' | mise x rclone -- rclone obscure -)" RCLONE_CONFIG_C_PASSWORD2="$(b rclone-crypt-nextcloud password2 | tr -d '\n' | mise x rclone -- rclone obscure -)"
 export RCLONE_CONFIG_NT_TYPE=s3 RCLONE_CONFIG_NT_PROVIDER=Other RCLONE_CONFIG_NT_ENDPOINT=https://s3.greyrock.io RCLONE_CONFIG_NT_FORCE_PATH_STYLE=true
-export RCLONE_CONFIG_NT_ACCESS_KEY_ID="$(b garage-s3-nextcloud access_key_id)" RCLONE_CONFIG_NT_SECRET_ACCESS_KEY="$(b garage-s3-nextcloud secret_access_key)"
+export RCLONE_CONFIG_NT_ACCESS_KEY_ID="$(b rustfs-s3-nextcloud access_key_id)" RCLONE_CONFIG_NT_SECRET_ACCESS_KEY="$(b rustfs-s3-nextcloud secret_access_key)"
 mise x rclone -- rclone copy c:current nt:nextcloud --fast-list --transfers 8 --progress
 mise x rclone -- rclone lsf --dirs-only c:deleted | sort -r | while read -r d; do mise x rclone -- rclone copy "c:deleted/$d" nt:nextcloud --ignore-existing </dev/null; done
 ```
