@@ -12,7 +12,6 @@ operate what the rest of this repository depends on. Drive layout: [drive invent
 | Caddy | reverse proxy on `10.1.25.21` with a wildcard certificate for `*.greyrock.io` |
 | NFS | v4 only, `/mnt/tank/media` and `/mnt/tank/apps/paperless`, for the cluster nodes alone |
 | [RustFS](#rustfs) | S3 at `s3.greyrock.io`, its Console at `rustfs.greyrock.io` |
-| [Garage](#garage), garage-ui | the S3 service before RustFS, on localhost only, and its web interface at `garage.greyrock.io` |
 | [OpenBao](#openbao) | `bao.greyrock.io`, unsealed through the unlocker on dns-01; a nightly snapshot goes to B2 |
 | zot | container registry at `registry.greyrock.io` |
 | CoolerControl | fan control through the BMC, at `coolercontrol.greyrock.io` |
@@ -58,22 +57,6 @@ Secrets, one per consumer. The S3 keys have the fields `access_key_id` and `secr
 | `restic-todds-desktop` | RustFS on `nas` | `kv/workstation/rustfs-s3-restic-todds-desktop` | restic on `todds-desktop`, bucket `restic-todds-desktop` |
 | `restic-todds-workstation` | RustFS on `nas` | `kv/workstation/rustfs-s3-restic-todds-workstation` | restic on `todds-workstation`, bucket `restic-todds-workstation` |
 | `restic-andys-desktop` | RustFS on `nas` | `kv/workstation/rustfs-s3-restic-andys-desktop` | restic on `andys-desktop` (not installed yet), bucket `restic-andys-desktop` |
-| `migration-rustfs` | RustFS on `nas` | `kv/hosts/nas/rustfs-s3-migration` | the copy from Garage, until its clean-up |
-
-## Garage
-
-The S3 service before RustFS. No consumer uses it. It stays, on localhost only and with its data in `tank/garage`, until the clean-up in the
-[plan](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/nas-rustfs-plan.md) (task 11). Its CLI is `sudo garage` on the NAS; it issues and revokes its keys (`garage key delete --yes <name>`).
-
-| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
-| --- | --- | --- | --- |
-| none (random value) | generated, not issued | `kv/hosts/nas/garage#rpc_secret` | Garage |
-| `kopiur`, `cnpg`, `offsite-sync-cnpg`, `niks3`, `kritika`, `nextcloud`, `offsite-sync-nextcloud`, `silo` | Garage on `nas` | `kv/cluster/garage-s3-<name>` | nothing any more |
-| `restic-todds-desktop`, `restic-todds-workstation`, `restic-andys-desktop` | Garage on `nas` | `kv/workstation/garage-s3-<name>` | nothing any more |
-| S3 key `garage-ui` | Garage on `nas` | `kv/hosts/nas/garage-s3-garage-ui` | garage-ui, read-only on every bucket |
-| `migration-rustfs` | Garage on `nas` | `kv/hosts/nas/garage-s3-migration-rustfs` | the copy to RustFS, read-only |
-| admin token `garage-ui` | Garage on `nas` (`garage admin-token delete` revokes it) | `kv/hosts/nas/garage-ui-admin-token#token` | garage-ui; it manages buckets, keys and their grants, and can read every key's secret, but cannot make admin tokens |
-| OIDC client `garage-ui` | Pocket ID (`PocketIDOIDCClient`) | `kv/cluster-push/pocket-id-garage-ui#client_id`, `#client_secret` | garage-ui |
 
 ## OpenBao
 

@@ -271,7 +271,7 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   `kv/cluster/github-pocket-id-provision-flux` (`private_key`). A push to it reaches Flux through the Receiver `pocket-id-provision` (token
   `kv/cluster/pocket-id-provision-webhook`, `token`), served on `flux-webhook.greyrock.io` like
   the home-ops one; each client sits beside its app, and the OpenBao client in
-  `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux, Nextcloud, Grafana, NetBox, Miru, Silo, Kritika, and Zot and garage-ui (both on the NAS) sign in through it, with their credentials pushed to `kv/cluster-push/pocket-id-zot` and `kv/cluster-push/pocket-id-garage-ui`. So does RustFS's Console on the NAS (`kv/cluster-push/pocket-id-rustfs`).
+  `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux, Nextcloud, Grafana, NetBox, Miru, Silo, Kritika, and Zot and RustFS's Console (both on the NAS) sign in through it, with their credentials pushed to `kv/cluster-push/pocket-id-zot` and `kv/cluster-push/pocket-id-rustfs`.
   It sends mail, including login codes, through SMTP2GO as `no-reply@greyrock.io`, with its own SMTP user
   `greyrock-pocket-id` (issued and revoked in SMTP2GO, Sending > SMTP Users; password in `kv/cluster/pocket-id-smtp2go`, `password`). Non-admin
   users must verify their email address before they can use it.
