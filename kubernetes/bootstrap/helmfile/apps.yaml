@@ -15,7 +15,29 @@ defaultInherit: default
 releases:
   - name: cilium
     namespace: kube-system
+    # Not for the whole chart: hubble-relay is ready only once cluster DNS works, and CoreDNS comes after this release.
+    wait: false
+    waitForJobs: false
     hooks:
+      - # Wait for the CNI on the control plane, where CoreDNS runs. A worker that is slow does not hold up the bootstrap.
+        # The names come from mod.just: a query by role label finds nothing until Talos has set the label.
+        command: bash
+        args:
+          - -euo
+          - pipefail
+          - -c
+          - |
+            for node in ${CONTROL_PLANE_NODES:?}; do
+              pod=(--namespace={{ .Release.Namespace }} -l k8s-app=cilium --field-selector "spec.nodeName=${node}")
+              for _ in {1..60}; do
+                [[ -z "$(kubectl get pod "${pod[@]}" -o name)" ]] || break
+                sleep 2
+              done
+              kubectl wait pod "${pod[@]}" --for=condition=Ready --timeout=10m
+            done
+        events:
+          - postsync
+        showlogs: true
       - # Wait for Cilium CRDs to be available
         command: kubectl
         args:

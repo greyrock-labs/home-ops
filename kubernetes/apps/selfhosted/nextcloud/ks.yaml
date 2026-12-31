@@ -30,7 +30,8 @@ spec:
       APP: nextcloud
       CNPG_CAPACITY: 8Gi
       KOPIUR_CAPACITY: 100Gi
-      KOPIUR_MOVER_UID: "0"
+      # The owner of its files. As root, a restore gives them all to root, and cron.php refuses to run.
+      KOPIUR_MOVER_UID: "82"
       KOPIUR_MOVER_GID: "82"
   prune: true
   sourceRef:

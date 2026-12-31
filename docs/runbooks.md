@@ -221,6 +221,54 @@ To restore the latest snapshot instead, it is simpler to let the app recreate it
 with the app scaled down as above, delete the PVC and resume. Flux recreates the PVC (at the
 app's Kustomization's next reconcile) and the populator fills it from the latest snapshot.
 
+## Nextcloud's cron job fails after a restore
+
+Every `nextcloud-cron` pod ends in `Error`, while Nextcloud itself works. Its files belong to root, and `cron.php` only runs as
+the owner of `config/config.php`. Check the owner, which must be `82`:
+
+```sh
+kubectl -n selfhosted exec deploy/nextcloud -c nextcloud -- stat -c '%u:%g' /var/www/html/config/config.php
+```
+
+A restore gives all files to the user it runs as. It ran as root until 2026-12-31, so every rebuild caused this. It now runs as
+uid 82 (`KOPIUR_MOVER_UID` in `kubernetes/apps/selfhosted/nextcloud/ks.yaml`), and a test restore of a snapshot with root-owned files
+gave them all to 82. If it happens anyway, once approved, give the files back; Nextcloud can stay up:
+
+```sh
+kubectl apply -f - <<EOF
+apiVersion: batch/v1
+kind: Job
+metadata: {name: nextcloud-fix-owner, namespace: selfhosted}
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector: {matchLabels: {app.kubernetes.io/instance: nextcloud, app.kubernetes.io/component: app}}
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: chown
+          image: $(kubectl -n selfhosted get deploy nextcloud -o jsonpath='{.spec.template.spec.containers[?(@.name=="nextcloud")].image}')
+          command: [sh, -c, "find /v -xdev -user 0 ! -name lost+found -exec chown -h 82:82 {} +"]
+          securityContext: {runAsUser: 0}
+          volumeMounts: [{name: v, mountPath: /v}]
+      volumes: [{name: v, persistentVolumeClaim: {claimName: nextcloud}}]
+EOF
+kubectl -n selfhosted wait job/nextcloud-fix-owner --for=condition=Complete --timeout=5m
+kubectl -n selfhosted delete job nextcloud-fix-owner
+```
+
+The next run, within 5 minutes, must end `Complete`. The last 5 failed runs stay until they are deleted:
+
+```sh
+kubectl -n selfhosted get jobs -o json \
+  | jq -r '.items[] | select(.metadata.name | startswith("nextcloud-cron-")) | select(any(.status.conditions[]?; .type == "Failed" and .status == "True")) | .metadata.name' \
+  | xargs -r kubectl -n selfhosted delete job
+```
+
 ## Add a database
 
 For a new app with a CloudNativePG cluster, seed its backup prefix once, from a working tree
