@@ -4,11 +4,12 @@ Wipes all three Talos nodes and lets Flux, kopiur and CloudNativePG put everythi
 OpenBao, RustFS and registry answer outside the cluster. If the NAS is gone too, start with
 [Restoring from B2](backups/restore-from-b2.md).
 
-Status: **prepared; steps 2 and 3 are done.** Written for the rebuild that adds Secure Boot and disk encryption and renames the control-plane
-node `kerfuffle` to `k8s-01`; what applies only to that is marked *(this rebuild)*. Checked so far: the templates render and
-pass `talosctl validate --strict` with throwaway secrets, `flate` renders every app, the manifests of the `dns` stage and a
-`Backup` pass a server-side dry run, and the factory serves both Secure Boot ISOs and installers. The encrypted install on k8s-01
-and k8s-02, and miroir on LUKS, are untested.
+Status: **done once, on 2026-12-31**, for the rebuild that added Secure Boot and disk encryption and renamed the control-plane
+node `kerfuffle` to `k8s-01`; what applied only to that is marked *(this rebuild)*. From the first stopped app to all volumes and
+databases restored took 72 minutes, 23 of them the last backup. 25 of the 26 volumes with a policy and all 9 databases came back from
+the backup by themselves; the last, `unleashed-backup`, waits for its CronJob to run. What needed a hand then is fixed in the recipes since, and **not yet proven by another rebuild**: CoreDNS had to be
+installed while Cilium's release waited for it, the workers were applied by hand, and failed Kustomizations had to be suspended
+and resumed.
 
 The volume restore was tested on the running cluster on 2026-12-31 with atuin. Its Flux Kustomization, volume and all its
 Snapshot objects were deleted, so that only the Kopia repository was left, as on a new cluster. After Flux recreated the app,
@@ -126,7 +127,9 @@ Secure Boot off, wipe it again and install it from `main`.
    kubectl get objectstores.barmancloud.cnpg.io -A -o json | jq -r '.items[] | .metadata.name as $n | .status.serverRecoveryWindow // {} | to_entries[] | "\($n) \(.key) \(.value.lastSuccessfulBackupTime)"'
    ```
 
-A failed snapshot or backup means stop: nothing may be wiped.
+A failed snapshot or backup means stop: nothing may be wiped. The hourly schedules keep running meanwhile, and retention keeps one
+snapshot per hour, so a newer one can replace the one from this run; `last-backup` accepts it. Volumes can be smaller than an hour
+before: SQLite merges its `-wal` file when an app stops (Plex: 560 MB).
 
 <a id="way-back-before-the-wipe"></a>**Way back, until k8s-01 is wiped:**
 
@@ -166,7 +169,9 @@ reinstalling the workers from `main` bring the old cluster back. After it, only 
 talosctl -e 10.1.20.10 -n 10.1.20.10 reset --graceful=false --wipe-mode all --user-disks-to-wipe /dev/sda,/dev/sdb --reboot --wait=false
 ```
 
-Each node boots the ISO into maintenance mode. Check `SECUREBOOT true` on each before going on; if it is false, turn Secure Boot
+Each node boots the ISO into maintenance mode. With an empty disk the firmware may first try the network and report a Secure Boot
+violation: choose the ISO or stick in its one-time boot menu. One stick serves k8s-01 and k8s-02 in turn, since Talos runs from
+memory once it is in maintenance mode. Check `SECUREBOOT true` on each before going on; if it is false, turn Secure Boot
 on in the firmware and boot the ISO again:
 
 ```fish
@@ -180,20 +185,26 @@ choose `Reset system disk` in its boot menu when it stops because Talos is still
 
 1. Agent: merge the pull request. Not earlier: on the running cluster it would move Scrypted's volumes and the miroir pool to a
    node that does not exist. If GitHub refuses the merge, `just k8s-bootstrap cluster` must wait: Flux syncs `main`.
-2. Owner, from the main checkout, with the NAS OpenBao unsealed and logged in with userpass, since Pocket ID is down
-   ([Owner logins](../scripts/openbao/README.md#owner-logins)):
+2. Owner: detach the ISO or stick from every node. Talos runs from memory in maintenance mode, and a node that boots the ISO again
+   after the install stops there while the next command waits for it.
+3. Owner, from the main checkout, with all three nodes in maintenance mode, the NAS OpenBao unsealed, and logged in with
+   userpass, since Pocket ID is down ([Owner logins](../scripts/openbao/README.md#owner-logins)):
 
    ```fish
    git pull
-   talosctl config endpoint k8s-01
-   talosctl config node k8s-01
    just k8s-bootstrap cluster
    ```
 
-3. Detach the ISO once the node has installed and reboots. If it boots the ISO again, it only stops with the message from step
-   2.
+   It installs all nodes, k8s-01 first, and writes the Talos client configuration. A worker that is not in maintenance mode is
+   reported and skipped ([step 7](#7-the-workers)). Do not run it again on a cluster that came up: use the stage that failed.
 
-The bootstrap covers k8s-01 only, because the Talos client configuration names only that node. Before Flux starts, its `dns`
+If a node does boot the ISO again, it stops with `Talos is already installed to disk but booted from another media`: detach it and
+restart the node. The waiting command then goes on.
+
+k8s-01 took 5 minutes from its configuration to a running API server, most of it downloading the installer and encrypting the two
+24 TB drives. Until then STATE reads `failed` (`no disks matched selector for volume`), which is normal.
+
+Before Flux starts, the `dns`
 stage writes the DNS records of the NixOS hosts' services. external-dns still owns those records in Technitium from the old
 cluster and deletes what it owns and does not find: without that stage `bao.greyrock.io` and `s3.greyrock.io` disappear until
 `nix-config-dns` applies, which can take an hour, and nothing restores meanwhile.
@@ -207,16 +218,19 @@ cluster and deletes what it owns and does not find: without that stage `bao.grey
 | The store `openbao` is not Ready | [Bootstrap](platform.md#bootstrap): with the same Talos secrets the CA is unchanged; otherwise `apply.py roles` |
 | `bao.greyrock.io` or `s3.greyrock.io` does not resolve | `just k8s-bootstrap dns` |
 | Certificates stay not Ready, `externalAccountRequired` or `unauthorized` in the `gts` ClusterIssuer | The EAB key was used or has expired: make a new one (step 1) and change the key ID |
-| MiroirNode `k8s-01` reports no pool | `talosctl -n k8s-01 ls /dev/mapper` must list `luks2-r-miroir`; no public report of miroir on LUKS was found, so check this first |
+| MiroirNode `k8s-01` reports no pool | `talosctl -n k8s-01 ls /dev/mapper` must list `luks2-r-miroir` (miroir on LUKS works: checked on 2026-12-31) |
 
 ## 7. The workers
 
-Owner, once the bootstrap has finished (for the trial in step 3, right after the wipe):
+The bootstrap installs them. Only if it reported one as not configured, or for the trial in step 3:
 
 ```fish
 just talos apply-node k8s-02 --insecure
 just talos apply-node k8s-03 --insecure
 ```
+
+Wipe every node, also one that was installed recently: a worker that keeps its data partition still has the old Cilium
+configuration and reports Ready before the new cluster has a network.
 
 ## 8. Check that everything is back
 
@@ -231,6 +245,10 @@ kubectl get restores.kopiur.home-operations.com -A -o json | jq -r '.items[] | s
 kubectl get clusters.postgresql.cnpg.io -A
 ```
 
+Certificates take about 25 minutes, and until then the apps have no HTTPS: `greyrock.io` and `cadshosting.com` need two DNS-01
+challenges each, one after the other under the same name. cert-manager checks again by itself: do not delete anything, which
+starts over. `unleashed-backup` stays `Pending` until its CronJob first runs.
+
 The second `restores` command must print nothing once all are `Completed`. `NoSnapshot` means the volume started empty; `null`
 means it is still waiting. Every database is `Cluster in healthy state`. An
 unreachable repository does not give empty volumes; those restores wait and retry. If an app is empty although it has
@@ -238,10 +256,15 @@ snapshots, [restore its volume](runbooks.md#restore-one-apps-volume) before it t
 
 Then open Pocket ID, NetBox, Nextcloud, Paperless and Miniflux and look for a change made just before step 4. Scrypted needs
 its two NVR volumes `Bound` and starts recording from nothing.
+`kubectl -n selfhosted get jobs` must show the last `nextcloud-cron` as `Complete`; if not:
+[Nextcloud's cron job fails after a restore](runbooks.md#nextclouds-cron-job-fails-after-a-restore).
 
-Agent, afterwards *(this rebuild)*: remove `hmac` from `kv/cluster/google-trust-services-eab` and `kerfuffle-password` from
-`kv/cluster/cert-updater`, check that cert-manager and the BMC certificate job are healthy, run the BMC job once, and change the
-status at the top of this page.
+`UnleashedBackupMissing`, `OpenBaoKvPurgeMissing` and `OffsiteSyncMissing` fire about 30 minutes after the rebuild, because their CronJobs
+have not run on the new cluster yet. Each clears after its first successful run, all within a day.
+
+Agent, afterwards: remove the EAB key that the new one replaces from `kv/cluster/google-trust-services-eab`. *(this rebuild: done on
+2026-12-31, `hmac` and `kv/cluster/cert-updater#kerfuffle-password` removed after the `gts` ClusterIssuer was Ready and the BMC job
+had updated both BMCs.)*
 
 ## A node's TPM no longer unlocks its disks
 

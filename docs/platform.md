@@ -57,8 +57,16 @@ Talos nodes, in this order:
    External Secrets with the `openbao` ClusterSecretStore and its `system:auth-delegator`
    binding (`apps/external-secrets/openbao/app/`), Flux Operator and the Flux instance.
 
-From there Flux installs everything else from Git. The recipe covers the nodes in the Talos client configuration, which is only
-k8s-01; the workers are applied after it ([the whole procedure](cluster-rebuild.md)).
+From there Flux installs everything else from Git ([the whole procedure](cluster-rebuild.md)). The recipe takes the nodes from
+`kubernetes/talos/nodes/`, workers included, and writes them to the Talos client configuration. That lists all nodes, so a
+`talosctl` command without `-n` acts on every one of them: always name the node.
+
+Cilium's release is not waited for as a whole, only its DaemonSet: `hubble-relay` needs cluster DNS, and CoreDNS comes after it.
+
+Every Kustomization under `kubernetes/apps` has `retryInterval: 2m`, from `kubernetes/flux/cluster/ks.yaml`; the two that other
+Kustomizations create (`pocket-id-provision`, `nix-config-dns`) set it themselves. The root `flux-system` one is Flux Operator's and
+retries at its own interval of 10 minutes. Without it a failed health check waits for
+the interval of 1 hour, and so does everything that depends on it.
 
 No secret is applied by hand. External Secrets logs in to OpenBao on the NAS with its own
 service-account token (Kubernetes auth, role `external-secrets`), and OpenBao checks that token

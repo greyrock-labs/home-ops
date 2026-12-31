@@ -7,8 +7,10 @@ set shell := ['bash', '-euo', 'pipefail', '-c']
 
 kubernetes_dir := justfile_dir() + '/kubernetes'
 bootstrap_dir := kubernetes_dir + '/bootstrap'
-controller := `talosctl config info -o yaml | yq -r -e '.endpoints[0]'`
-nodes := `talosctl config info -o yaml | yq -r -e '.nodes | join (" ")'`
+# The nodes come from their files, not from the Talos client configuration, which the bootstrap writes itself.
+controllers := `find "$(git rev-parse --show-toplevel)/kubernetes/talos/nodes/controlplane" -name '*.yaml.j2' -printf '%f\n' 2>/dev/null | sed 's/\.yaml\.j2$//' | sort | xargs`
+workers := `{ find "$(git rev-parse --show-toplevel)/kubernetes/talos/nodes/workers" -name '*.yaml.j2' -printf '%f\n' 2>/dev/null | sed 's/\.yaml\.j2$//' | sort | xargs; } || true`
+controller := `find "$(git rev-parse --show-toplevel)/kubernetes/talos/nodes/controlplane" -name '*.yaml.j2' -printf '%f\n' 2>/dev/null | sed 's/\.yaml\.j2$//' | sort | head -n 1`
 # Every Deployment that writes to a backed-up volume or a database (docs/cluster-rebuild.md). crowdsec stays up, since the
 # gateways ask it about every request.
 app_namespaces := "auth dev downloads home-automation kritika-system media selfhosted"
@@ -21,10 +23,18 @@ cluster: talos kubernetes (kubeconfig "node") base dns apps kubeconfig
 [private]
 talos:
     just log info "Running stage..." "stage" "{{ recipe_name() }}"
-    for n in {{ nodes }}; do
+    talosctl config context home-ops || just log fatal "The Talos client configuration has no context home-ops" "stage" "{{ recipe_name() }}"
+    talosctl config endpoint {{ controllers }}
+    talosctl config node {{ controllers }} {{ workers }}
+    for n in {{ controllers }} {{ workers }}; do
       if ! op=$(just --yes talos apply-node "$n" --insecure 2>&1); then
         if [[ "$op" == *"certificate required"* ]]; then
           just log info "Talos already configured, skipping apply of config" "stage" "{{ recipe_name() }}" "node" "$n"
+          continue
+        fi
+        # The cluster comes up without a worker, so one that is not in maintenance mode yet does not stop it.
+        if [[ " {{ workers }} " == *" $n "* ]]; then
+          just log error "Worker not configured: run 'just talos apply-node $n --insecure' once it is in maintenance mode" "stage" "{{ recipe_name() }}" "node" "$n" "output" "$op"
           continue
         fi
         just log fatal "Failed to apply Talos configuration" "stage" "{{ recipe_name() }}" "node" "$n" "output" "$op"
@@ -80,7 +90,7 @@ dns:
 [private]
 apps:
     just log info "Running stage..." "stage" "{{ recipe_name() }}"
-    if ! helmfile -f "{{ source_directory() }}/helmfile/apps.yaml" sync --hide-notes; then
+    if ! CONTROL_PLANE_NODES="{{ controllers }}" helmfile -f "{{ source_directory() }}/helmfile/apps.yaml" sync --hide-notes; then
         just log fatal "Failed to sync helmfile" "stage" "{{ recipe_name() }}"
     fi
 
@@ -88,23 +98,23 @@ apps:
 [private]
 api-ready:
     just log info "Running stage..." "stage" "{{ recipe_name() }}"
-    for n in {{ nodes }}; do
+    for n in {{ controllers }}; do
         until [[ "$(curl -ks -o /dev/null -w '%{http_code}' --connect-timeout 2 "https://${n}:6443/readyz")" == "200" ]]; do
             just log info "Waiting for kube-apiserver. Retrying in 5 seconds..." "stage" "{{ recipe_name() }}" "node" "$n"
             sleep 5
         done
     done
 
-# Wait until every node registers as Ready=False. They only become Ready=True once the CNI is healthy.
+# Wait until every control plane node has registered. It becomes Ready once the CNI is healthy. Workers join on their own.
 [private]
 nodes-ready:
     just log info "Running stage..." "stage" "{{ recipe_name() }}"
-    if ! kubectl wait nodes --for=condition=Ready=True --all --timeout=10s &>/dev/null; then
-        until kubectl wait nodes --for=condition=Ready=False --all --timeout=10s &>/dev/null; do
-            just log info "Nodes not available, waiting for nodes to be available. Retrying in 5 seconds..." "stage" "{{ recipe_name() }}"
+    for n in {{ controllers }}; do
+        until kubectl get node "$n" &>/dev/null; do
+            just log info "Waiting for the node to register. Retrying in 5 seconds..." "stage" "{{ recipe_name() }}" "node" "$n"
             sleep 5
         done
-    fi
+    done
 
 # Flux goes first, or it would start the apps again; the autoscalers go too, because they scale from 0. Suspending a CronJob
 # does not stop a Job it has already started, so the recipe waits for those, and for every app's pods to be gone.
@@ -112,6 +122,8 @@ nodes-ready:
 [doc('Before a planned rebuild: stop Flux, the CronJobs and every app that writes data')]
 stop-apps:
     mark="rebuild.greyrock.io"
+    # last-backup needs it, so find out before anything stops.
+    kubectl kopiur --version >/dev/null || just log fatal "The kubectl kopiur plugin is missing (installed with krew)"
     kubectl -n flux-system scale deployment --all --replicas=0
     kubectl -n flux-system wait pod --all --for=delete --timeout=3m
     cronjobs="$(kubectl get cronjobs -A -o json | jq -r '.items[] | select(.spec.suspend != true) | "\(.metadata.namespace) \(.metadata.name)"')"
@@ -181,6 +193,7 @@ start-apps:
 last-backup:
     failed=0
     stamp="$(date -u +%Y%m%d%H%M%S)"
+    kubectl kopiur --version >/dev/null || just log fatal "The kubectl kopiur plugin is missing (installed with krew)"
     policies="$(kubectl get snapshotpolicies.kopiur.home-operations.com -A --no-headers | awk '{print $1, $2}')"
     clusters="$(kubectl get clusters.postgresql.cnpg.io -A --no-headers | awk '{print $1, $2}')"
     [[ -n "$policies" && -n "$clusters" ]] || just log fatal "No snapshot policy or no database found"
@@ -190,6 +203,9 @@ last-backup:
             "spec: {method: plugin, cluster: {name: ${name}}, pluginConfiguration: {name: barman-cloud.cloudnative-pg.io}}" \
             | kubectl apply -f -
     done <<< "$clusters"
+    # The start, by the cluster's clock and not the workstation's.
+    read -r ns name <<< "$clusters"
+    started="$(kubectl -n "$ns" get "backups.postgresql.cnpg.io/${name}-last-${stamp}" -o jsonpath='{.metadata.creationTimestamp}')"
     while read -r ns name; do
         kubectl kopiur -n "$ns" snapshot now --policy "$name" --name "${name}-last-${stamp}" --wait --timeout 60m </dev/null \
             || { failed=1; just log error "Snapshot failed" policy "$ns/$name"; }
@@ -198,12 +214,14 @@ last-backup:
         kubectl -n "$ns" wait "backups.postgresql.cnpg.io/${name}-last-${stamp}" --for=jsonpath='{.status.phase}'=completed --timeout=30m </dev/null \
             || { failed=1; just log error "Database backup failed" cluster "$ns/$name"; }
     done <<< "$clusters"
-    # What the repository on the NAS holds, asked of Kopia itself and not of the Snapshot objects.
-    stored="$(kubectl -n system exec deploy/nas-kopia-ui -c kopia-server -- kopia snapshot list --all --json | jq -r '.[].id')"
+    # What the repository on the NAS holds, asked of Kopia itself: this snapshot by its ID, or a complete one from after the
+    # start, since the hourly schedule can take a newer one and retention keeps one per hour.
+    stored="$(kubectl -n system exec deploy/nas-kopia-ui -c kopia-server -- kopia snapshot list --all --json \
+        | jq -r --arg since "$started" '.[] | select((.incomplete // "") == "" and (.stats.errorCount // 0) == 0) | .id, (select(.startTime > $since) | "\(.source.userName)@\(.source.host)")')"
     while read -r ns name; do
-        id="$(kubectl -n "$ns" get "snapshots.kopiur.home-operations.com/${name}-last-${stamp}" -o jsonpath='{.status.snapshot.kopiaSnapshotID}' </dev/null || true)"
-        [[ -n "$id" ]] && grep -qxF "$id" <<< "$stored" \
-            || { failed=1; just log error "Snapshot is not in the repository" policy "$ns/$name"; }
+        id="$(kubectl -n "$ns" get "snapshots.kopiur.home-operations.com/${name}-last-${stamp}" --ignore-not-found -o jsonpath='{.status.snapshot.kopiaSnapshotID}' </dev/null)"
+        { [[ -n "$id" ]] && grep -qxF "$id" <<< "$stored"; } || grep -qxF "$name@$ns" <<< "$stored" \
+            || { failed=1; just log error "No snapshot from this run or later in the repository" policy "$ns/$name"; }
     done <<< "$policies"
     [[ "$failed" == 0 ]] || just log fatal "Not everything is backed up: do not wipe anything"
     just log info "All snapshots and database backups are complete, and every snapshot is in the repository" stamp "$stamp"

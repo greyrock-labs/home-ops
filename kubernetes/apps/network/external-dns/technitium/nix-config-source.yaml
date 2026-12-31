@@ -23,6 +23,7 @@ metadata:
   name: nix-config-dns
 spec:
   interval: 1h
+  retryInterval: 2m
   path: ./kubernetes/dns
   prune: true
   sourceRef:
