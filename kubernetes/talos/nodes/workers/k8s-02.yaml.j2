@@ -30,6 +30,14 @@ provisioning:
     match: disk.transport == "sata"
   grow: true
   minSize: 1GiB
+encryption:
+  provider: luks2
+  allowDiscards: true # the thin pool passes its discards on
+  keys:
+    - slot: 0
+      tpm:
+        checkSecurebootStatusOnEnroll: true
+      lockToState: true
 ---
 apiVersion: v1alpha1
 kind: LinkAliasConfig

@@ -5,13 +5,13 @@ notes live with each application under `kubernetes/apps/`.
 
 ## Node and operating system
 
-- One node, `kerfuffle` (`10.1.20.10`), running Talos as a control plane that also runs
+- One node, `k8s-01` (`10.1.20.10`), running Talos as a control plane that also runs
   workloads. The cluster is `home-ops`; the API is `https://k8s.internal.greyrock.io:6443`.
 - A second node, `k8s-02` (`10.1.20.31`, Intel NUC), is a worker only: no etcd, labelled
   `greyrock.io/workload=ci` and tainted `greyrock.io/workload=ci:NoSchedule` so that only
   pods that select and tolerate it run there. Talos sits on its NVMe. Its SATA SSD holds the
   `EPHEMERAL` volume (containerd data and image layers, capped at 150GiB) and, in the rest of the
-  disk, a miroir pool, so `miroir-local` volumes work there as on `kerfuffle`. Cilium BGP skips
+  disk, a miroir pool, so `miroir-local` volumes work there as on `k8s-01`. Cilium BGP skips
   it; the router peers only with the control plane.
 - A third node, `k8s-03` (`10.1.20.33`, Minisforum M1 Pro-125H), is Scrypted's detection
   worker, labelled and tainted `greyrock.io/workload=scrypted` the same way. Its image comes from
@@ -28,6 +28,14 @@ notes live with each application under `kubernetes/apps/`.
   `schematic.yaml` for the Talos image (a node may have its own,
   `nodes/<role>/<node>.schematic.yaml`). Templates hold `kv:kv:admin/talos:<key>` references
   resolved from OpenBao by `scripts/openbao/inject.py` when rendered (the owner's login).
+- <a id="secure-boot-and-disk-encryption"></a>Secure Boot and disk encryption: every node boots Talos' signed image. STATE, EPHEMERAL, the miroir
+  pools and the NVR drives are LUKS2; the EFI and META partitions are not encrypted. Key slot 0 is the TPM, which unlocks only
+  while Secure Boot is on with the enrolled keys, and on every volume but STATE it is also locked to STATE, so the TPM does not
+  open them for a node with a replaced STATE. On k8s-01, EPHEMERAL, the miroir pool and the NVR drives have a second slot, a
+  recovery passphrase that needs neither the TPM nor STATE; the workers hold nothing to keep and have none
+  ([before a BIOS update](runbooks.md#before-a-bios-update-on-a-talos-node),
+  [when a TPM stops unlocking](cluster-rebuild.md#a-nodes-tpm-no-longer-unlocks-its-disks)). miroir's pools therefore sit on
+  `/dev/mapper/luks2-r-miroir`. The keys enrolled include Microsoft's, for the option ROMs of the GPU and network cards.
 - Networking on the node: an active-backup bond with jumbo frames, VLAN interfaces for Internal
   (10) and Cameras (60), and dns-01 and dns-02 as resolvers.
 - Recipes: `just talos …` (render, apply, upgrade Talos, upgrade Kubernetes, reset, shutdown).
@@ -43,11 +51,14 @@ Talos nodes, in this order:
 2. Fetch a kubeconfig.
 3. Apply the CRDs the apps need before Flux exists (`helmfile/crds.yaml`: Envoy Gateway,
    Grafana Operator, kopiur, kube-prometheus-stack, snapshot-controller).
-4. Install the minimum to run Flux (`helmfile/apps.yaml`): Cilium, CoreDNS, cert-manager,
+4. Write the DNS records of the NixOS hosts' services (`bao`, `s3`, `registry`, ...) as nix-config's DNSEndpoint, before
+   external-dns can delete them as orphans ([why](cluster-rebuild.md#6-merge-and-bootstrap-k8s-01)).
+5. Install the minimum to run Flux (`helmfile/apps.yaml`): Cilium, CoreDNS, cert-manager,
    External Secrets with the `openbao` ClusterSecretStore and its `system:auth-delegator`
    binding (`apps/external-secrets/openbao/app/`), Flux Operator and the Flux instance.
 
-From there Flux installs everything else from Git.
+From there Flux installs everything else from Git. The recipe covers the nodes in the Talos client configuration, which is only
+k8s-01; the workers are applied after it ([the whole procedure](cluster-rebuild.md)).
 
 No secret is applied by hand. External Secrets logs in to OpenBao on the NAS with its own
 service-account token (Kubernetes auth, role `external-secrets`), and OpenBao checks that token
@@ -133,7 +144,7 @@ here. A push reaches Flux through the Receiver `nix-config` on `flux-webhook.gre
 
 cert-manager (`cert-manager/`) issues Google Trust Services certificates with DNS-01 through one `ClusterIssuer`, `gts`. Its
 solver is deSEC, through `cert-manager-webhook-desec`. Its external account binding key is in OpenBao
-`kv/cluster/google-trust-services-eab` (`hmac` in the `cert-manager-gts-secret` Secret; the
+`kv/cluster/google-trust-services-eab#hmac_2027` (`hmac` in the `cert-manager-gts-secret` Secret; the
 key ID is in the issuer). `enableDurationFeature` sends each Certificate's `duration` to GTS as
 the lifetime: 6 days (`144h`) for the gateway certificates, 90 days for
 `*.internal.greyrock.io`. The gateways use wildcard certificates for `greyrock.io` and
@@ -153,6 +164,13 @@ requires a contact address (the username in OpenBao
 once and expires 7 days after it is created unused, so a rebuilt host whose account is lost
 needs a new key (`gcloud publicca external-account-keys create`). Caddy cannot
 request a lifetime, so these certificates get GTS's default.
+
+Credentials without a name at their issuer:
+
+| Credential | Issuer | Stored at | Used by |
+| --- | --- | --- | --- |
+| EAB key, known by the key ID in `issuers/gts.yaml` | Google Cloud, project `grey-rock-labs` (`gcloud publicca`); it binds one ACME account and cannot be used again | `kv/cluster/google-trust-services-eab#hmac_2027` | cert-manager, ClusterIssuer `gts` |
+| k8s-01's disk recovery passphrase | None, random; revoked by removing key slot 1 from the volumes | `kv/admin/talos#K8S_01_DISK_RECOVERY_PASSPHRASE` | Talos on k8s-01, LUKS slot 1 of EPHEMERAL, `miroir`, `nvr-0`, `nvr-1` |
 
 The deSEC tokens. Each may write only what is listed, but like every deSEC token it can read all zones of the account:
 

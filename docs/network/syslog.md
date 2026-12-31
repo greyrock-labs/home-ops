@@ -84,7 +84,7 @@ _time:24h log_source:syslog hostname:"office-gw" app_name:"cam-block"
 
 ## What the senders actually put on the wire
 
-Captured with `talosctl pcap` on kerfuffle. None of it is clean RFC3164:
+Captured with `talosctl pcap` on k8s-01. None of it is clean RFC3164:
 
 - **No sender includes a HOSTNAME field.** Every packet is `<PRI>timestamp tag: msg`.
   Nothing can be parsed into `hostname`.

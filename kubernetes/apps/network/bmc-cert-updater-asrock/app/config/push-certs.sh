@@ -8,11 +8,11 @@ set -eu
 
 CERT_FILE="${CERT_FILE:-/certs/tls.crt}"
 KEY_FILE="${KEY_FILE:-/certs/tls.key}"
-TARGETS="nas|kvm-nas.internal.greyrock.io kerfuffle|kvm-kerfuffle.internal.greyrock.io"
+TARGETS="nas|kvm-nas.internal.greyrock.io k8s-01|kvm-k8s-01.internal.greyrock.io"
 
 # shellcheck disable=SC2086
 CURL="curl -k -sS --connect-timeout 10 --max-time 60"
-# The kerfuffle BMC intermittently refuses TCP connections -- roughly two in
+# The k8s-01 BMC intermittently refuses TCP connections -- roughly two in
 # five attempts never complete the handshake and hit the connect timeout, while
 # the rest connect in a few milliseconds. Retry the login rather than writing
 # the whole host off for the day.
@@ -21,7 +21,7 @@ CURL_RETRY="$CURL --retry 4 --retry-delay 5 --retry-connrefused --retry-all-erro
 password_for() {
     case "${1:?no bmc name}" in
         nas) printf '%s' "${NAS_PASSWORD:?NAS_PASSWORD not set}" ;;
-        kerfuffle) printf '%s' "${KERFUFFLE_PASSWORD:?KERFUFFLE_PASSWORD not set}" ;;
+        k8s-01) printf '%s' "${K8S_01_PASSWORD:?K8S_01_PASSWORD not set}" ;;
         *) return 1 ;;
     esac
 }
@@ -42,7 +42,7 @@ first_leaf() {
 # certificate -- which reads as "the certificate changed" and triggers a needless
 # upload on nothing worse than a transient timeout.
 # $2, when given, is a curl command to use in place of the default. The
-# skip-check passes the retrying one: kerfuffle drops a large share of
+# skip-check passes the retrying one: k8s-01 drops a large share of
 # connections, and a probe that gives up on the first timeout now fails the run
 # rather than silently reporting "no certificate served".
 served_leaf() {

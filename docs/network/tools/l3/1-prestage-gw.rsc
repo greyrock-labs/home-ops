@@ -8,7 +8,7 @@
 
 # Second pair of sessions, sourced from transit. Cilium and FRR only answer once the
 # BGP PR is merged; until then these sit in Active.
-/routing bgp connection add afi=ip comment="cilium lb pool (transit)" instance=greyrock local.address=10.255.0.1 .role=ebgp multihop=yes name=cilium-kerfuffle-transit remote.address=10.1.20.10 .as=64514
+/routing bgp connection add afi=ip comment="cilium lb pool (transit)" instance=greyrock local.address=10.255.0.1 .role=ebgp multihop=yes name=cilium-k8s-01-transit remote.address=10.1.20.10 .as=64514
 /routing bgp connection add afi=ip comment="nas service ip (transit)" instance=greyrock local.address=10.255.0.1 .role=ebgp multihop=yes name=frr-nas-transit remote.address=10.1.20.12 .as=64515
 
 # Static-only: the binding comes from the sync-office-pd script.

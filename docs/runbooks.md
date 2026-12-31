@@ -16,22 +16,9 @@ mirrors, in that order. Read its warning about the mirrors before starting.
 
 ## Rebuild the cluster (NAS intact)
 
-Rendering the Talos configuration reads `kv/admin/talos` from the NAS OpenBao, so first make
-sure it is up and unsealed and log in with userpass, since Pocket ID runs in the cluster
-([Owner logins](../scripts/openbao/README.md#owner-logins)).
-
-```sh
-just k8s-bootstrap cluster
-```
-
-What it does is described in [Kubernetes platform](platform.md#bootstrap). App volumes and
-databases restore themselves as Flux recreates each app (see
-[Storage and backups](backups/README.md)). Then check for anything that came up empty:
-
-```sh
-kubectl get restores.kopiur.home-operations.com -A
-kubectl get clusters.postgresql.cnpg.io -A
-```
+[Rebuild the cluster from scratch](cluster-rebuild.md): backup, wipe, `just k8s-bootstrap cluster`, the workers, and the checks
+that everything restored. The ISO does nothing to a node that still has Talos on its disk, and cert-manager needs a new EAB key
+every time. What the bootstrap does is described in [Kubernetes platform](platform.md#bootstrap).
 
 ## Upgrade Talos
 
@@ -39,7 +26,7 @@ Renovate updates `talos_version` in `kubernetes/talos/version.yaml`. After that 
 the node:
 
 ```sh
-just talos upgrade-node kerfuffle
+just talos upgrade-node k8s-01
 ```
 
 The recipe renders the node's config to find its image, which reads `kv/admin/talos` with the
@@ -70,13 +57,36 @@ and every pod stays Pending. Check the version with `talosctl -n <node> version`
 and remove the mark with the last two commands above. Kustomizations that failed meanwhile are then
 suspended and resumed as below.
 
+## Before a BIOS update on a Talos node
+
+**Stop: a BIOS update, a cleared TPM or CMOS, or changed Secure Boot keys can leave the node unable to unlock its disks.** The
+disks are encrypted, and the key is sealed in the node's TPM (on k8s-01 the CPU's fTPM). There is no copy of the TPM's key.
+
+- **k8s-02, k8s-03:** go ahead. If the node does not come back, wipe and install only that node, as in
+  [Rebuild the CI worker](#rebuild-the-ci-worker-k8s-02) or
+  [Rebuild Scrypted's detection worker](#rebuild-scrypteds-detection-worker-k8s-03); it holds nothing to keep. Do not follow the
+  wipe in the cluster rebuild: it also erases k8s-01.
+- **k8s-01:** it holds all app data, and if it does not come back, the way out is to rebuild from the backups. So right before
+  the update run `just k8s-bootstrap stop-apps` and `just k8s-bootstrap last-backup`, and go on only if the backup ends without
+  an error. Scrypted's recordings are in no backup: export any that must survive before `stop-apps`. If the node boots normally afterwards, run `just k8s-bootstrap start-apps`.
+
+After the update, before anything else: TPM on (k8s-01: `AMD CPU fTPM`, not `LPC TPM`), Secure Boot on, keys not reset to the
+factory's. If the node still does not unlock:
+[A node's TPM no longer unlocks its disks](cluster-rebuild.md#a-nodes-tpm-no-longer-unlocks-its-disks).
+
+The recovery passphrase in OpenBao (`kv/admin/talos#K8S_01_DISK_RECOVERY_PASSPHRASE`) is not enough to boot k8s-01: it opens the
+data volumes, not STATE.
+
 ## Rebuild the CI worker (k8s-02)
 
 `k8s-02` holds nothing that is not disposable: image layers, job scratch volumes and a miroir pool
-used only for CI job volumes. Its config is `kubernetes/talos/nodes/workers/k8s-02.yaml.j2`. From
-Talos maintenance mode:
+used only for CI job volumes. Its config is `kubernetes/talos/nodes/workers/k8s-02.yaml.j2`. Wipe both of its disks with the
+first command, if Talos still answers (`get disks` must show the 800 GB Intel SSD as `sda`), and boot it from the Secure Boot ISO
+(`just talos download-image <talos version>`). If Talos does not answer, boot the ISO's `Reset system disk` entry once, boot the
+ISO again, and wipe the SSD with `talosctl -n 10.1.20.31 wipe disk sda --insecure`. Then, from maintenance mode, the second:
 
 ```sh
+talosctl -e 10.1.20.31 -n 10.1.20.31 reset --graceful=false --wipe-mode all --user-disks-to-wipe /dev/sda --reboot --wait=false
 just talos apply-node k8s-02 --insecure
 ```
 
@@ -97,15 +107,17 @@ partition exists. Check with `talosctl -n k8s-02 get volumestatus`.
 `k8s-03` holds nothing to keep: the Scrypted worker's volume is scratch, and plugins and their
 settings live on the server. Its config is `kubernetes/talos/nodes/workers/k8s-03.yaml.j2` and its
 image `kubernetes/talos/nodes/workers/k8s-03.schematic.yaml` (Intel microcode, GPU firmware and
-the NPU driver). Boot it from that image (`just talos download-image <talos version> k8s-03`)
-with Secure Boot off, then from maintenance mode:
+the NPU driver). Wipe it with the first command, or with the image's `Reset system disk` entry if Talos does not answer. Boot it
+from that image (`just talos download-image <talos version> k8s-03`) with Secure Boot on
+([keys](cluster-rebuild.md#2-prove-secure-boot-before-anything-is-wiped)), then from maintenance mode run the second:
 
 ```sh
+talosctl -e 10.1.20.33 -n 10.1.20.33 reset --graceful=false --wipe-mode all --reboot --wait=false
 just talos apply-node k8s-03 --insecure
 ```
 
 While it is down, cameras log `no worker found for cluster labels`; recording continues on
-`kerfuffle`. Check it with the Scrypted README's checks.
+`k8s-01`. Check it with the Scrypted README's checks.
 
 ## Upgrade Kubernetes
 
@@ -121,8 +133,8 @@ repeating `kube-apiserver: waiting, config version mismatch` and `kubectl` gets 
 see whether the new container exists, and what kubelet says about the pod:
 
 ```sh
-talosctl -n kerfuffle containers -k | grep kube-apiserver
-talosctl -n kerfuffle logs kubelet | grep 'Error syncing pod' | grep kube-apiserver-kerfuffle
+talosctl -n k8s-01 containers -k | grep kube-apiserver
+talosctl -n k8s-01 logs kubelet | grep 'Error syncing pod' | grep kube-apiserver-k8s-01
 ```
 
 Only if there is no container and the error lists `mounted volumes=[...]` and ends in
@@ -131,7 +143,7 @@ running and restart kubelet from another terminal. Running containers are not af
 upgrade continues by itself. Any other error needs its own fix:
 
 ```sh
-talosctl -n kerfuffle service kubelet restart
+talosctl -n k8s-01 service kubelet restart
 ```
 
 ## Unstick a Flux object

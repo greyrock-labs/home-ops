@@ -92,7 +92,7 @@ What Prometheus scrapes outside the cluster (all on the LAN):
 | smartctl-exporter    | nas, dns-01, dns-02 and tailscale-exit-01                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | zfs_exporter         | nas (`:9134`, firewall open to the cluster nodes only)                    | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | CenterClick NTP      | time1–4 metrics                                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
-| comin                | todds-desktop, todds-workstation, tailscale-exit-01, dns-01 and dns-02 (`:4243`, firewall open to the cluster nodes only), fluxer, resolver-01 and resolver-02 (`:4243` on their tunnels, open to kerfuffle only), public-edge (`:4243` on its tunnel, a trusted interface) | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| comin                | todds-desktop, todds-workstation, tailscale-exit-01, dns-01 and dns-02 (`:4243`, firewall open to the cluster nodes only), fluxer, resolver-01 and resolver-02 (`:4243` on their tunnels, open to k8s-01 only), public-edge (`:4243` on its tunnel, a trusted interface) | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | OpenBao              | the NAS OpenBao (`nas:9201`) and the unlocker (`10.1.20.23:9201`), `/v1/sys/metrics` | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | Blackbox ICMP        | nas, home (HA), both iotawatts, the Bambu printer                 | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox TCP / TLS   | nas NFS (2049); the certificates on `home.internal.greyrock.io` and `bao.greyrock.io` | `blackbox-exporter/app/probes.yaml`                 |
@@ -147,7 +147,7 @@ resolves through Quad9, not home DNS, so it still alerts when every home resolve
 only, through the tunnel).
 
 - `home/heartbeat`: external endpoint, 5m heartbeat, as on public-edge. The cluster's Watchdog
-  pushes to `https://status-resolver-0N.greyrock.io` over the tunnel (from kerfuffle,
+  pushes to `https://status-resolver-0N.greyrock.io` over the tunnel (from k8s-01,
   10.1.20.10, allowed to 443 on `wg-home`), so it alerts when the tunnel, home's internet, the
   cluster or Alertmanager stops. Token: OpenBao `kv/cluster/gatus`,
   `resolver_0N_home_heartbeat_token`. 3 failures (5m each without a push) to alert, 2 pushes to

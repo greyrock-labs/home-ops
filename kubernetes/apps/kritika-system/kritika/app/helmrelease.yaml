@@ -11,7 +11,7 @@ spec:
   interval: 1h
   values:
     replicas: 2
-    # Both replicas run on kerfuffle, the only node they can use, so a budget blocks its drain.
+    # Both replicas run on k8s-01, the only node they can use, so a budget blocks its drain.
     podDisruptionBudget:
       enabled: false
     deploymentAnnotations:

@@ -173,9 +173,15 @@ sure it is up and unsealed and log in with userpass, since Pocket ID runs in the
 ([Owner logins](../../scripts/openbao/README.md#owner-logins)). If the NAS
 OpenBao was lost too, restore it first (step 1).
 
+Before the bootstrap, from [Rebuild the cluster from scratch](../cluster-rebuild.md): make a new EAB key for cert-manager and
+merge its key ID ([step 1](../cluster-rebuild.md#1-before-the-day)), and have k8s-01 with wiped disks in maintenance mode on the
+Secure Boot ISO ([step 5](../cluster-rebuild.md#5-wipe)). Then:
+
 ```sh
 just k8s-bootstrap cluster
 ```
+
+Then apply the workers ([step 7](../cluster-rebuild.md#7-the-workers)).
 
 Flux then brings the apps up, and the data restores itself as each one is
 created:

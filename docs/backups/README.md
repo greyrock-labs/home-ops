@@ -7,7 +7,7 @@ see [Restoring from the Backblaze B2 offsite copy](restore-from-b2.md).
 
 | Data                                   | Where                                                                   |
 | -------------------------------------- | ----------------------------------------------------------------------- |
-| App volumes (config, state)            | miroir volumes on `kerfuffle` (`miroir-local` storage class); CI job scratch volumes on `k8s-02`'s pool are deleted with their pods |
+| App volumes (config, state)            | miroir volumes on `k8s-01` (`miroir-local` storage class); CI job scratch volumes on `k8s-02`'s pool are deleted with their pods |
 | Media and documents                    | `nas` pool `tank` over NFS (`/mnt/tank/media`, `/mnt/tank/apps/paperless`) |
 | PostgreSQL databases                   | CloudNativePG clusters on miroir volumes                                |
 | Nextcloud files                        | RustFS bucket `nextcloud` on `nas`                                      |

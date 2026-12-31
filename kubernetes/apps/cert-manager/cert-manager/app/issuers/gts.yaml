@@ -12,7 +12,7 @@ spec:
     # lifetime (1 to 90 days).
     enableDurationFeature: true
     externalAccountBinding:
-      keyID: 041807f3823ec650856a81d5a6d515ac
+      keyID: 041807f3823ec6500131440ffa689155
       keySecretRef:
         name: cert-manager-gts-secret
         key: hmac

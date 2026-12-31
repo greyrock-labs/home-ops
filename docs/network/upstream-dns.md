@@ -79,15 +79,15 @@ as established.
 On each VPS (nix-config):
 
 - `wg-home` (systemd-networkd), dialling `home-wan.greyrock.io`, MTU 1420. `AllowedIPs` are
-  the router side, dns-01, dns-02, kerfuffle (10.1.20.10, the blackbox probe source and
+  the router side, dns-01, dns-02, k8s-01 (10.1.20.10, the blackbox probe source and
   Prometheus), the NAS OpenBao (10.1.25.21; `bao.greyrock.io` maps to it in `/etc/hosts`, since
   the record is only in the internal zone), envoy-internal (10.1.25.42,
   `niks3.greyrock.io`, also in `/etc/hosts`) and Internal (10.1.10.0/24, for the consoles). `wg-home-endpoint` (at boot and every
   5 minutes) sets the endpoint to `home-wan.greyrock.io`'s IPv4 address, since the VPSs have no
   global IPv6 address.
 - NixOS firewall: public SSH (22/tcp) only. On `wg-home`: 53 udp/tcp from dns-01, dns-02
-  and kerfuffle; 443/tcp from Internal and from kerfuffle (Alertmanager's Watchdog heartbeat to
-  Gatus); 9100/tcp (node-exporter) and 4243/tcp (comin) from kerfuffle.
+  and k8s-01; 443/tcp from Internal and from k8s-01 (Alertmanager's Watchdog heartbeat to
+  Gatus); 9100/tcp (node-exporter) and 4243/tcp (comin) from k8s-01.
 - Technitium, Caddy (the console and Gatus on the tunnel address, `*.greyrock.io` from Google Trust
   Services), Gatus and node-exporter run as NixOS services; their secrets come from the host's
   OpenBao Agent (AppRole `<host>`, policy `host-<host>` from `scripts/openbao/nixos_hosts.yaml`).
@@ -112,7 +112,7 @@ and the same for resolver-02. Nothing answers on the public IPs except SSH and W
 # home → upstream
 dig @10.1.20.23 example.org            # resolves
 dig @10.1.20.23 dnssec-failed.org      # SERVFAIL (validation)
-# each VPS from kerfuffle's address or dns-01
+# each VPS from k8s-01's address or dns-01
 dig @10.254.53.2 cloudflare.com +dnssec   # ad flag
 # from outside (public-edge): no answer on 53/udp, 53/tcp, 853/tcp
 dig @192.210.150.84 example.org

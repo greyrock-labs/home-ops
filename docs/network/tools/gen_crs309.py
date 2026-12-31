@@ -108,7 +108,7 @@ if room == "office":
     a('add chain=l3-nas-in rule="if (dst == 10.1.25.21/32) { accept }"')
     a('add chain=l3-out rule="if (dst in 0.0.0.0/0) { reject }"')
     a("/routing bgp connection")
-    a('add afi=ip comment="cilium lb pool" input.filter=l3-cilium-in instance=greyrock-l3 local.address=10.1.20.1 .role=ebgp name=l3-cilium-kerfuffle output.filter-chain=l3-out remote.address=10.1.20.10 .as=64514')
+    a('add afi=ip comment="cilium lb pool" input.filter=l3-cilium-in instance=greyrock-l3 local.address=10.1.20.1 .role=ebgp name=l3-cilium-k8s-01 output.filter-chain=l3-out remote.address=10.1.20.10 .as=64514')
     a('add afi=ip comment="nas service ip" input.filter=l3-nas-in instance=greyrock-l3 local.address=10.1.20.1 .role=ebgp name=l3-frr-nas output.filter-chain=l3-out remote.address=10.1.20.12 .as=64515')
     a("/interface ethernet switch")
     a("set switch1 l3-hw-offloading=yes")

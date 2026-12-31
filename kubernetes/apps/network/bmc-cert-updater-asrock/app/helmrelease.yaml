@@ -21,10 +21,10 @@ spec:
             remoteRef:
               key: cluster/cert-updater
               property: updater-username
-          - secretKey: KERFUFFLE_PASSWORD
+          - secretKey: K8S_01_PASSWORD
             remoteRef:
               key: cluster/cert-updater
-              property: kerfuffle-password
+              property: k8s-01-password
           - secretKey: NAS_PASSWORD
             remoteRef:
               key: cluster/cert-updater
