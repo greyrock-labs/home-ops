@@ -4,6 +4,18 @@
 # from this list. Check it against nix-config after a change there:
 #   grep -rhoE 'secret "kv/data/[^"]+"' nixos/modules/ nixos/hosts/<host>/
 # (nix-config docs/servers/README.md, "Secrets"). [] is a host that reads only kv/hosts/<host>/*.
+#
+# dhcp-01 and dhcp-02 check the TSIG keys of others (host_policies.py, OTHER_HOSTS).
+dhcp-01:
+  - hosts/dhcp-02/bind-transfer-tsig
+  - hosts/dhcp-02/kea-ddns-tsig
+  - hosts/dns-01/bind-transfer-tsig
+  - hosts/dns-02/bind-transfer-tsig
+  - hosts/dns-03/bind-transfer-tsig
+dhcp-02:
+  - hosts/dns-01/bind-transfer-tsig
+  - hosts/dns-02/bind-transfer-tsig
+  - hosts/dns-03/bind-transfer-tsig
 dns-01: []
 dns-02: []
 fluxer:
