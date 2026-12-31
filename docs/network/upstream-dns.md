@@ -94,7 +94,8 @@ On each VPS (nix-config):
 - CrowdSec and its firewall bouncer report to the cluster LAPI; countries are
   geo-blocked as on public-edge.
 
-Knot answers dns-01, dns-02 and k8s-01 and refuses everyone else. It has no console and no login: its settings are
+The firewall lets only dns-01, dns-02 and k8s-01 reach Knot, and Knot itself answers REFUSED to any other source that gets to it.
+It has no console and no login: its settings are
 `mySystem.knot` in nix-config. Every name below `upstream-check.internal.greyrock.io` gets `192.0.2.53` from it, a check
 that needs nothing outside the VPS. Its management API can also change its settings, so it listens on loopback only, and
 Caddy passes on one path of it: `http://<host>.internal.greyrock.io:9153/knot/metrics`, which Prometheus scrapes as
@@ -115,6 +116,7 @@ dig @10.1.20.23 dnssec-failed.org      # SERVFAIL (validation)
 # each VPS from k8s-01's address or dns-01
 dig @10.254.53.2 cloudflare.com +dnssec   # ad flag
 dig @10.254.53.2 x.upstream-check.internal.greyrock.io +short   # 192.0.2.53
+dig @10.254.53.6 x.upstream-check.internal.greyrock.io +short   # 192.0.2.53
 # from outside (public-edge): no answer on 53/udp, 53/tcp, 853/tcp
 dig @192.210.150.84 example.org
 ```

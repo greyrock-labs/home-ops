@@ -83,7 +83,7 @@ Rules: all kube-prometheus-stack default rules are on (including `TargetDown`, w
 picks up every ServiceMonitor, PodMonitor, Probe, ScrapeConfig and PrometheusRule in the
 cluster.
 
-What Prometheus scrapes outside the cluster (all on the LAN):
+What Prometheus scrapes outside the cluster (on the LAN or over WireGuard):
 
 | What                 | Targets                                                                  | Where it's defined                                  |
 | -------------------- | ------------------------------------------------------------------------ | --------------------------------------------------- |
