@@ -26,7 +26,7 @@ public-edge runs NixOS, configured in
 deployed by comin. Its reinstall is nix-config's step 28 runbook (nixos-anywhere).
 
 - The tunnel `wg-home` (systemd-networkd): address `10.254.45.2/32`, MTU 1420, one peer (`office-gw`) with allowed
-  IPs `10.1.25.41/32`, kerfuffle's `10.1.20.10/32` (Prometheus scraping node-exporter on 9100 and comin on 4243),
+  IPs `10.1.25.41/32`, k8s-01's `10.1.20.10/32` (Prometheus scraping node-exporter on 9100 and comin on 4243),
   the NAS's OpenBao `10.1.25.21/32` (the OpenBao Agent's logins), envoy-internal `10.1.25.42/32` (niks3, the Nix
   binary cache) and office-gw `10.254.45.1/32`. The endpoint is `home-wan.greyrock.io:51822`, a CNAME (the
   `public-edge` DNSEndpoint) to the router's MikroTik cloud DDNS name, `hmm0bddpjam.sn.mynetname.net`, which follows

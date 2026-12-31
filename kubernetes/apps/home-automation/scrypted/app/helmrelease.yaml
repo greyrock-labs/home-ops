@@ -41,7 +41,7 @@ spec:
             # Cluster server: ingests and records the cameras. Detection and
             # decoding run on the worker controller below (k8s-03, OpenVINO),
             # which reaches the server over the pod network; Scrypted does not
-            # use the kerfuffle GPU. Peers must reach each other with no NAT, so
+            # use the k8s-01 GPU. Peers must reach each other with no NAT, so
             # the cluster address is the pod address (eth0), not the multus ones.
             env:
               SCRYPTED_CLUSTER_ADDRESS: eth0

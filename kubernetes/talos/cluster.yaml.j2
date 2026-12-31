@@ -67,9 +67,36 @@ clusterSecret: kv:kv:admin/talos:CLUSTER_SECRET
 apiVersion: v1alpha1
 kind: UnattendedInstallConfig
 installer:
-  image: factory.talos.dev/metal-installer/{{ schematic }}:{{ talos_version }}
+  image: factory.talos.dev/metal-installer-secureboot/{{ schematic }}:{{ talos_version }}
 provisioning:
   wipe: false
+---
+# Disk encryption (docs/platform.md, "Secure Boot and disk encryption"). The TPM unseals each key only while Secure Boot
+# is on with the enrolled keys (PCR 7, the default). Talos stores the key options of STATE in plaintext in META, so STATE
+# never gets a static key.
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: STATE
+encryption:
+  provider: luks2
+  keys:
+    - slot: 0
+      tpm:
+        checkSecurebootStatusOnEnroll: true
+---
+# lockToState: a node with a replaced STATE, and so someone else's config, cannot open the volume with its TPM.
+# allowDiscards: without it FilesystemTrimConfig skips an encrypted volume.
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+encryption:
+  provider: luks2
+  allowDiscards: true
+  keys:
+    - slot: 0
+      tpm:
+        checkSecurebootStatusOnEnroll: true
+      lockToState: true
 ---
 apiVersion: v1alpha1
 kind: FilesystemTrimConfig

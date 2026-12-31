@@ -10,13 +10,21 @@ provisioning:
 ---
 apiVersion: v1alpha1
 kind: HostnameConfig
-hostname: kerfuffle
+hostname: k8s-01
 ---
 apiVersion: v1alpha1
 kind: VolumeConfig
 name: EPHEMERAL
 provisioning:
   maxSize: 150GiB
+# Slot 1 opens the data volumes when the TPM no longer does (docs/cluster-rebuild.md, "A node's TPM no longer unlocks its
+# disks"). It is added to the TPM slot of cluster.yaml.j2. Only this node has one: the workers hold nothing to keep.
+encryption:
+  provider: luks2
+  keys:
+    - slot: 1
+      static:
+        passphrase: "kv:kv:admin/talos:K8S_01_DISK_RECOVERY_PASSPHRASE"
 ---
 apiVersion: v1alpha1
 kind: RawVolumeConfig
@@ -26,6 +34,17 @@ provisioning:
     match: system_disk
   grow: true
   minSize: 1GiB
+encryption:
+  provider: luks2
+  allowDiscards: true # the thin pool passes its discards on
+  keys:
+    - slot: 0
+      tpm:
+        checkSecurebootStatusOnEnroll: true
+      lockToState: true
+    - slot: 1
+      static:
+        passphrase: "kv:kv:admin/talos:K8S_01_DISK_RECOVERY_PASSPHRASE"
 ---
 apiVersion: v1alpha1
 kind: LinkAliasConfig
@@ -40,6 +59,16 @@ provisioning:
   diskSelector:
     match: disk.wwid == "naa.5000c500fd3037b8"
   maxSize: 0
+encryption:
+  provider: luks2
+  keys:
+    - slot: 0
+      tpm:
+        checkSecurebootStatusOnEnroll: true
+      lockToState: true
+    - slot: 1
+      static:
+        passphrase: "kv:kv:admin/talos:K8S_01_DISK_RECOVERY_PASSPHRASE"
 filesystem:
   type: xfs
 # Talos resets the mount point's mode at every boot. Without group write and setgid, the kubelet
@@ -54,6 +83,16 @@ provisioning:
   diskSelector:
     match: disk.wwid == "naa.5000c500fd3a7e2a"
   maxSize: 0
+encryption:
+  provider: luks2
+  keys:
+    - slot: 0
+      tpm:
+        checkSecurebootStatusOnEnroll: true
+      lockToState: true
+    - slot: 1
+      static:
+        passphrase: "kv:kv:admin/talos:K8S_01_DISK_RECOVERY_PASSPHRASE"
 filesystem:
   type: xfs
 mount:

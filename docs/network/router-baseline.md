@@ -126,7 +126,7 @@ sit above them: `dns to dns servers` (any source, so the VPSs' Gatus can query d
 dns-02), and `upstream dns: resolver-01 to niks3 on envoy-internal` and `upstream dns:
 resolver-02 to niks3 on envoy-internal` (TCP 443 to 10.1.25.42 only, the Nix binary cache). Each
 peer allows only its VPS's tunnel address. `fluxer: drop new from wg-fluxer`
-likewise lets kerfuffle's scrape in and nothing fluxer starts, except `fluxer: fluxer doco-cd to
+likewise lets k8s-01's scrape in and nothing fluxer starts, except `fluxer: fluxer doco-cd to
 NAS OpenBao` (its OpenBao Agent's logins, despite the name) and `fluxer: fluxer to niks3 on envoy-internal` above it (TCP 443 to 10.1.25.21
 and to 10.1.25.42 only); `public edge: public-edge to niks3 on envoy-internal` does the same for
 public-edge; `wireguard fluxer` accepts UDP
@@ -268,7 +268,7 @@ multihop 2). `office-crs309` (AS 64516) peers with the same hosts on 10.1.20.1 a
 only the service /32s. Next hops resolve through the static VLAN 20 route, which is
 `scope=10` for that reason.
 
-The peers are kerfuffle (Cilium, `CiliumBGPClusterConfig`) and nas (FRR,
+The peers are k8s-01 (Cilium, `CiliumBGPClusterConfig`) and nas (FRR,
 nix-config `nixos/modules/nas/bgp.nix`); their addresses and ASNs are in NetBox.
 
 The Cilium config selects all linux nodes with one `localASN` and both peers,

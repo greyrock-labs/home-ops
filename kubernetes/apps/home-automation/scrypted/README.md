@@ -1,16 +1,16 @@
 # Scrypted NVR
 
-Scrypted NVR records the cameras on kerfuffle and runs as a **cluster server**. Object
+Scrypted NVR records the cameras on k8s-01 and runs as a **cluster server**. Object
 detection and video decoding run on the **`scrypted-worker` cluster worker**, a pod on the
-`k8s-03` node (OpenVINO on its Intel NPU), not on the kerfuffle GPU. AI event summaries come from Gemini.
+`k8s-03` node (OpenVINO on its Intel NPU), not on the k8s-01 GPU. AI event summaries come from Gemini.
 
 ## Layout
 
 | Piece                 | Where                                                                            |
 | --------------------- | -------------------------------------------------------------------------------- |
-| Cluster server        | This HelmRelease, on kerfuffle (recordings, camera ingest, UI)                   |
+| Cluster server        | This HelmRelease, on k8s-01 (recordings, camera ingest, UI)                      |
 | Detection worker      | `worker` controller of this HelmRelease on `k8s-03`, worker name `scrypted-worker` |
-| Recordings            | Two 24 TB drives on kerfuffle (Talos user volumes `nvr-0`, `nvr-1`)              |
+| Recordings            | Two 24 TB drives on k8s-01 (Talos user volumes `nvr-0`, `nvr-1`)                 |
 | Object detection      | OpenVINO plugin, runs on the worker (Intel NPU)                                  |
 | AI summaries          | Scrypted NVR → AI Summary, Gemini (`gemini-3.1-flash-lite-preview`)              |
 | Gemini usage          | `observability/stackdriver-exporter`, Grafana dashboard `gemini-scrypted`        |
@@ -92,12 +92,12 @@ the same ones `camera-cert-updater-hikvision` uses). Use digest auth against the
    Workers** lists `scrypted-worker`.
 4. **OpenVINO Object Detection** (`@scrypted/openvino`) is installed from Plugins on the
    server and forked to the worker by its label; it picks the NPU itself
-   (`AUTO:NPU,GPU,CPU`). Nothing else carries that label, so it never runs on kerfuffle,
+   (`AUTO:NPU,GPU,CPU`). Nothing else carries that label, so it never runs on k8s-01,
    whose Arc A380 hung under OpenVINO. With no worker connected it fails to start and every
    camera's analysis times out.
 
 While the worker is offline, detection is off (cameras log `no worker found for cluster labels
-{"require":["compute"]}`); recording continues on kerfuffle.
+{"require":["compute"]}`); recording continues on k8s-01.
 
 ## Gemini
 

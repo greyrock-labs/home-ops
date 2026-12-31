@@ -184,7 +184,7 @@ every VLAN; the other five are passive with flooding. PoE allocation is dynamic.
 ports are 1G PoE+ (30 W), so anything needing more (Class 5 and up) goes on a C08ZP.
 Per-port names and VLANs are in NetBox.
 
-`kerfuffle` is the Talos node. Its `bond0` is `active-backup` over a single link,
+`k8s-01` is the Talos node. Its `bond0` is `active-backup` over a single link,
 **not** LACP, so it takes a plain port with no LAG, with VLANs 10 and 60 tagged for
 Multus. `nas` is on a plain VLAN 20 port (`enp36s0f0`, no bond).
 

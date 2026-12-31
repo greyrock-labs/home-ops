@@ -42,6 +42,7 @@ How traffic from the internet reaches the house, and how devices get trusted cer
 [Kubernetes platform](platform.md): Talos (`kubernetes/talos/`), bootstrap (`kubernetes/bootstrap/`), Flux
 (`kubernetes/flux/cluster/`), Cilium, Envoy Gateway, cert-manager, External Secrets with
 OpenBao, CloudNativePG, and the shared components in `kubernetes/components/`.
+[Rebuild the cluster from scratch](cluster-rebuild.md): wiping all nodes and restoring, Secure Boot, and what to do when a TPM stops unlocking.
 
 ## 5. Storage and backups
 

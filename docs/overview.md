@@ -8,7 +8,7 @@ them. Every other page goes deeper into one part of this picture.
 | Piece                        | What it is                                                                         | Configured from                                                       |
 | ---------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Network                      | MikroTik router and switches, Ruckus ICX switches and Unleashed Wi-Fi              | By hand (and generators), recorded in NetBox                          |
-| `kerfuffle`                  | The Kubernetes cluster: a Talos control-plane node, `10.1.20.10`, the CI worker `k8s-02` (`10.1.20.31`) and Scrypted's detection worker `k8s-03` (`10.1.20.33`) | `kubernetes/` through Flux                                            |
+| `k8s-01`                  | The Kubernetes cluster: a Talos control-plane node, `10.1.20.10`, the CI worker `k8s-02` (`10.1.20.31`) and Scrypted's detection worker `k8s-03` (`10.1.20.33`) | `kubernetes/` through Flux                                            |
 | `nas`                        | The NAS, on NixOS: storage, S3 for backups, OpenBao, a container registry ([nas](nas/README.md)) | [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/nas/`, deployed by comin |
 | `dns-01`, `dns-02`           | Two NUCs: DNS (Technitium) and DHCP (Kea), as a pair, on NixOS ([DNS and DHCP](network/dns-dhcp.md)) | [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/dns-01/`, `nixos/hosts/dns-02/`, deployed by comin |
 | `tailscale-exit-01`          | NixOS host: Tailscale subnet router and exit node for remote access to the LAN     | [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/tailscale-exit-01/`, deployed by comin |
@@ -75,7 +75,7 @@ required on `main` but fails below 5 on Renovate's pull requests only. Details:
 ## Where data lives
 
 - **Application volumes** use the miroir storage classes (`miroir-local`, `miroir-replicated`)
-  on `kerfuffle`; `k8s-02` has its own pool for the CI job volumes.
+  on `k8s-01`; `k8s-02` has its own pool for the CI job volumes.
 - **Backups** go to S3 on `nas` (`s3.greyrock.io`): kopiur snapshots every app volume, and
   CloudNativePG streams base backups and WAL. Both are mirrored nightly to Backblaze B2.
   Details: [Restoring from B2](backups/restore-from-b2.md).
