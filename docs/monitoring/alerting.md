@@ -93,6 +93,7 @@ What Prometheus scrapes outside the cluster (all on the LAN):
 | zfs_exporter         | nas (`:9134`, firewall open to the cluster nodes only)                    | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | CenterClick NTP      | time1–4 metrics                                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | comin                | todds-desktop, todds-workstation, tailscale-exit-01, dns-01 and dns-02 (`:4243`, firewall open to the cluster nodes only), fluxer, resolver-01 and resolver-02 (`:4243` on their tunnels, open to k8s-01 only), public-edge (`:4243` on its tunnel, a trusted interface) | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| knot-upstream        | Knot Resolver on resolver-01 and resolver-02 (`:9153/knot/metrics` on their tunnels, open to k8s-01 only) | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | OpenBao              | the NAS OpenBao (`nas:9201`) and the unlocker (`10.1.20.23:9201`), `/v1/sys/metrics` | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | Blackbox ICMP        | nas, home (HA), both iotawatts, the Bambu printer                 | `blackbox-exporter/app/probes.yaml`                 |
 | Blackbox TCP / TLS   | nas NFS (2049); the certificates on `home.internal.greyrock.io` and `bao.greyrock.io` | `blackbox-exporter/app/probes.yaml`                 |
@@ -117,7 +118,7 @@ These jobs are excluded from `BlackboxProbeFailed`. With both home resolvers dow
 cannot resolve Pushover; the resolver-01 and resolver-02 Gatus alert instead.
 
 Outside the LAN the node-exporters of public-edge, fluxer, resolver-01 and resolver-02 are
-scraped, over their tunnels (the resolvers' DNS is probed over the tunnels too).
+scraped, over their tunnels, and so is Knot Resolver on the resolvers (their DNS is probed over the tunnels too).
 
 ## public-edge Gatus
 

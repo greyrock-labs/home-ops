@@ -13,7 +13,7 @@ client ─► dns-01 / dns-02 Technitium (cache, blocking, internal zones)
             ▼
 office-gw wg-resolver-01 :51831 10.254.53.1/30 ◄══ WireGuard ══ resolver-01  10.254.53.2  (New York)
 office-gw wg-resolver-02 :51832 10.254.53.5/30 ◄══ WireGuard ══ resolver-02 10.254.53.6  (Chicago)
-                                                       Technitium, recursive
+                                                       Knot Resolver, recursive
 ```
 
 | Host    | Public IP      | Tunnel IP   | Router side            |
@@ -82,29 +82,29 @@ On each VPS (nix-config):
   the router side, dns-01, dns-02, k8s-01 (10.1.20.10, the blackbox probe source and
   Prometheus), the NAS OpenBao (10.1.25.21; `bao.greyrock.io` maps to it in `/etc/hosts`, since
   the record is only in the internal zone), envoy-internal (10.1.25.42,
-  `niks3.greyrock.io`, also in `/etc/hosts`) and Internal (10.1.10.0/24, for the consoles). `wg-home-endpoint` (at boot and every
+  `niks3.greyrock.io`, also in `/etc/hosts`) and Internal (10.1.10.0/24, for the Gatus pages). `wg-home-endpoint` (at boot and every
   5 minutes) sets the endpoint to `home-wan.greyrock.io`'s IPv4 address, since the VPSs have no
   global IPv6 address.
 - NixOS firewall: public SSH (22/tcp) only. On `wg-home`: 53 udp/tcp from dns-01, dns-02
   and k8s-01; 443/tcp from Internal and from k8s-01 (Alertmanager's Watchdog heartbeat to
-  Gatus); 9100/tcp (node-exporter) and 4243/tcp (comin) from k8s-01.
-- Technitium, Caddy (the console and Gatus on the tunnel address, `*.greyrock.io` from Google Trust
+  Gatus); 9100/tcp (node-exporter), 4243/tcp (comin) and 9153/tcp (Knot's metrics) from k8s-01.
+- Knot Resolver, Caddy (Gatus and Knot's metrics on the tunnel address, `*.greyrock.io` from Google Trust
   Services), Gatus and node-exporter run as NixOS services; their secrets come from the host's
   OpenBao Agent (AppRole `<host>`, policy `host-<host>` from `scripts/openbao/nixos_hosts.yaml`).
 - CrowdSec and its firewall bouncer report to the cluster LAPI; countries are
   geo-blocked as on public-edge.
 
-Technitium's settings are applied through its API by `technitium-settings.service` after every start,
-logging in with OpenBao `kv/hosts/<host>/technitium` (the admin password). For a new kernel each
+Knot answers dns-01, dns-02 and k8s-01 and refuses everyone else. It has no console and no login: its settings are
+`mySystem.knot` in nix-config. Every name below `upstream-check.internal.greyrock.io` gets `192.0.2.53` from it, a check
+that needs nothing outside the VPS. Its management API can also change its settings, so it listens on loopback only, and
+Caddy passes on one path of it: `http://<host>.internal.greyrock.io:9153/knot/metrics`, which Prometheus scrapes as
+`knot-upstream`. For a new kernel each
 reboots itself, at 04:30 resolver-02 on even and resolver-01 on odd days of the month, so home never loses both at once. The reinstall is in
 [nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md) (resolver-01's install, step 16).
 
-The console and Gatus names (`resolver-01.greyrock.io`, `status-resolver-01.greyrock.io` and the same for
-resolver-02) point at each tunnel address in dns-01's Technitium, declared in nix-config
-([platform](../platform.md#gateways-and-routes); label `dns-scope: internal`, so not in public DNS). The consoles
-and Gatus pages are reachable from Internal only, through the tunnel:
-`https://resolver-01.greyrock.io`, `https://status-resolver-01.greyrock.io`,
-and the same for resolver-02. Nothing answers on the public IPs except SSH and WireGuard.
+The Gatus names (`status-resolver-01.greyrock.io` and `status-resolver-02.greyrock.io`) point at each tunnel address in dns-01's Technitium, declared in nix-config
+([platform](../platform.md#gateways-and-routes); label `dns-scope: internal`, so not in public DNS). The pages
+are reachable from Internal only, through the tunnel. Nothing answers on the public IPs except SSH and WireGuard.
 
 ## Checks
 
@@ -114,6 +114,7 @@ dig @10.1.20.23 example.org            # resolves
 dig @10.1.20.23 dnssec-failed.org      # SERVFAIL (validation)
 # each VPS from k8s-01's address or dns-01
 dig @10.254.53.2 cloudflare.com +dnssec   # ad flag
+dig @10.254.53.2 x.upstream-check.internal.greyrock.io +short   # 192.0.2.53
 # from outside (public-edge): no answer on 53/udp, 53/tcp, 853/tcp
 dig @192.210.150.84 example.org
 ```

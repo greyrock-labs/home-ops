@@ -44,7 +44,7 @@ Sources:
   5 minutes.
 
 Outside the LAN the node-exporters of `public-edge`, `fluxer`, `resolver-01` and `resolver-02` are
-scraped, over their tunnels; Fluxer itself is watched by gatus-cadshosting, and the DNS of
+scraped, over their tunnels, and Knot Resolver on the two resolvers (job `knot-upstream`); Fluxer itself is watched by gatus-cadshosting, and the DNS of
 `resolver-01` and `resolver-02` is probed over the tunnels.
 
 prometheus-adapter exposes `probe_success` to Kubernetes as an external metric. The zeroscaler

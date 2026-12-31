@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./centerclick-ntp.yaml
   - ./comin.yaml
+  - ./knot-upstream.yaml
   - ./node-exporter.yaml
   - ./node-exporter-desktops.yaml
   - ./openbao.yaml
