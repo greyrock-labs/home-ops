@@ -34,11 +34,9 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
      `reviewing-pull-requests` skill into every review and gives its runners `flate` (pinned
      there, bumped by Renovate); it also picks up the other skills in
      `.agents/skills/`. It reads these from the commit where a PR branched off `main`, so a
-     change to them reaches an open PR once it is rebased. Its
-     `ignore` setting keeps `docs/` out of its searches and index, but when a PR also changes
-     other files, the `docs/` diff still reaches the prompt, whatever Kritika's own docs say; only a
-     review large enough to be split into parts leaves it out. It skips
-     a PR that changes only `docs/` and a release PR, and its check passes there; the comment
+     change to them reaches an open PR once it is rebased. It reviews
+     `docs/` like everything else, also in a PR that changes nothing else, because it catches
+     errors there. It skips a PR from a fork, and a release PR, where its check passes and the comment
      `@greyrock-kritika review` asks for a review anyway. It scores
      every other PR from 0 to 5. `Kritika / Review` fails below 5 on Renovate's PRs only; on any other
      PR the score and findings are advice and the check passes. Findings are

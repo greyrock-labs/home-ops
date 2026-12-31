@@ -84,12 +84,6 @@ spec:
           when:
             - name: renovate
               expr: pr.author.startsWith("renovate")
-      # Keeps docs/ out of the searches and the index. A PR that changes nothing
-      # else is skipped, and its check passes. In a mixed PR the docs/ diff still
-      # reaches the prompt, although Kritika's docs say it does not; only a review
-      # split into parts leaves it out.
-      ignore:
-        - docs/**
       trigger:
         exclude:
           - name: forks
