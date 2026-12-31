@@ -42,6 +42,9 @@ spec:
       news_feed_enabled: "false"
     plugins:
       plugin_admin_enabled: "false"
+      # Bundled plugins are on the read-only root filesystem: an update unloads the plugin,
+      # fails to replace it and leaves it unregistered.
+      preinstall_auto_update: "false"
     security:
       angular_support_enabled: "true"
     server:
