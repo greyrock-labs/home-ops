@@ -188,9 +188,11 @@ Per-port names and VLANs are in NetBox.
 **not** LACP, so it takes a plain port with no LAG, with VLANs 10 and 60 tagged for
 Multus. `nas` is on a plain VLAN 20 port (`enp36s0f0`, no bond).
 
-**Office C08PF** is a two-unit stack; unit 1 (priority 128, holding the uplink) is active.
-The stack link is `1/2/1`-`2/2/1`; those are the only stack ports, so `1/2/2` and `2/2/2`
-stay data ports. Stack ports reject all interface config, including `port-name`.
+**Office C08PF** is a three-unit stack in a line; unit 1 (priority 128, holding the uplink) is
+active. The stack links are `1/2/1`-`2/2/1` and `2/2/2`-`3/2/1`, so `1/2/2` and `3/2/2` stay
+data ports. If unit 2 goes down, unit 3 loses its link to the uplink too. Stack ports reject
+all interface config, including `port-name`. A port with nothing on it stays unnamed in
+VLAN 1 until it is assigned.
 
 **Garage C08PF** is a two-unit stack with the same `1/2/1`-`2/2/1` stack link, the uplink
 on `2/2/2` and the cameras on unit 2.
@@ -199,19 +201,53 @@ it has PoE on but sits unnamed in VLAN 1. To bring it into use, put it untagged 
 VLAN 60, give it a `port-name` and add it to `names`/`access` in `gen_icx.py`; NetBox
 follows within the hour.
 
-### Joining a second C08PF unit
+### Joining another C08PF unit
 
-Set `priority 128` and `stack enable` on the unit that holds the uplink **before** the
-second unit joins, or the newcomer can win the election and the stack comes up on a blank
-config. On the new unit: `stack unit 1`, `no stack-port ethernet 1/2/2`,
-`stack suggested-id 2`, `stack enable`. It reboots into the stack, and `write memory` on
-the active unit makes its config static. 10.0 has no `stack secure-setup`.
+Put the new unit on the stack's firmware first (next section). The unit that holds the uplink
+needs `priority 128` and `stack enable` **before** the first join, or the newcomer can win the
+election and the stack comes up on a blank config. 10.0 has no `stack secure-setup`; use
+`stack interactive-setup`.
+
+The commands below are the ones for Office unit 3. Elsewhere, take a stack-capable port that is
+free and the next free unit ID; on the Garage stack `2/2/2` is the uplink, never a stack port.
+To add a second unit to a single switch, the port is the first unit's `1/2/1` (under
+`stack unit 1`, with `1/2/2` kept as the uplink) and the new ID is `2`.
+
+1. On the active unit, give the stack a port for the new link **with nothing plugged into it**.
+   It must have no VLAN config. `stack-port` adds to the unit's existing stack ports and needs
+   no reload:
+
+   ```
+   configure terminal
+   stack unit 2
+   stack-port ethernet 2/2/2
+   end
+   show stack
+   ```
+
+2. On the new unit, keep `1/2/2` out of the stack and turn stacking on: `stack unit 1`,
+   `no stack-port ethernet 1/2/2`, `exit`, `stack suggested-id 3`, `stack enable`.
+3. Connect the new unit's `1/2/1` to that port and run `stack interactive-setup` on the active
+   unit. Option 2 finds units without a saved config, option 3 those with one. Accept the
+   topology only if the existing units keep their IDs. Only the new unit reboots.
+4. When `show stack` lists it as `Ready`, run `write memory` on the active unit, which makes it
+   static (`S`).
+
+`show stack stack-ports` marks a port `up*` when it is up in IEEE mode, not in HiGig mode: the
+link works as a data port and the unit does not join, although `stack interactive-setup` finds
+it. This happened on `2/2/2`, which was made a stack port while its link was up. Replugging the
+cable and reloading the new unit did not help. Unplug the cable, run
+`no stack-port ethernet 2/2/2` and `stack-port ethernet 2/2/2` under `stack unit 2`, and plug
+it back in.
 
 ### Upgrading a factory C08PF
 
-Factory units ship on `10.0.00`. On that release the switch's own `scp` binary is broken
-(`wrong ELF class`), and `office-gw` serves no TFTP, so the image comes from a TFTP server
-on the workstation. Set the block size first - a factory unit asks for 8192-byte blocks,
+Factory units ship on an older release (`10.0.00` and `10.0.10b` so far). On `10.0.00` the
+switch's own `scp` binary is broken (`wrong ELF class`), and `office-gw` serves no TFTP, so the
+image comes from a TFTP server on the workstation. Connect one data port of the switch to a port
+that is **untagged** in VLAN 10 or 20, and check with `show ip interface` that it got an address
+there. A trunk or an unassigned port puts it in VLAN 1, which cannot reach the workstation. Run `write memory` before the reboot, or the
+new `super` password is lost. Set the block size first - a factory unit asks for 8192-byte blocks,
 which fragment and stall the transfer at 0%:
 
 ```
@@ -224,7 +260,9 @@ boot system flash primary
 ```
 
 `boot system flash primary` at the `#` prompt reboots immediately. Afterwards the switch
-updates its PoE firmware; wait for that to finish before any further reload.
+updates its PoE firmware, which takes several minutes. `show logging` gives the progress
+(`PoE Info: Firmware Download on slot 1.....100 percent completed`); do not reload or unplug
+the switch before 100, then check the version with `show inline power detail`.
 `ip mtu 9198` is rejected until the reload that activates `jumbo`.
 
 
