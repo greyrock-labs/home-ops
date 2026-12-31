@@ -147,9 +147,15 @@ database: Silo does not start on a restored database without the same key.
 | none (random values) | generated, not issued | `kv/cluster/silo#secret_key`, `#meilisearch_master_key` | Silo; its Meilisearch |
 | `silo` | RustFS on `nas` | `kv/cluster/rustfs-s3-silo#access_key_id`, `#secret_access_key` | Silo, buckets `silo-assets` and `silo-private` |
 | SMTP user `greyrock-silo` | SMTP2GO, Sending > SMTP Users | `kv/cluster/silo-smtp2go#password` | Silo, for sending mail |
-| API key `miru` (scope `admin:monitor:read`) | Silo, Admin > API Keys | `kv/cluster/silo-miru#api_key` | Miru |
+| API key `miru-admin` (unscoped, full admin) | Silo, Admin > Sign-in & Security > API Keys | `kv/cluster/silo-miru#api_key` | Miru, also to approve requests |
+| API key `Miru Realtime (<hash>)` (scope `admin:monitor:read`) | Silo; Miru creates it, revokes it on shutdown if it can, and removes leftovers before creating the next | nowhere, only in Miru's memory | Miru, for live updates |
 | `Sonarr/Radarr Webhook` (token in the address) | Silo, Admin > Autoscan | the databases of Sonarr and Radarr, webhook connection | Sonarr and Radarr, shared by the owner's choice |
 | OIDC client `silo` | Pocket ID (`PocketIDOIDCClient`) | cluster Secret `media/silo-oidc-credentials` | Silo |
+
+To change Miru's Silo key, store the new one in OpenBao, annotate the ExternalSecret (`kubectl -n media annotate externalsecret miru
+force-sync=$(date +%s) --overwrite`; otherwise it takes up to 12 hours) and check that Reloader restarted Miru. A Git revert does not
+change the key: to go back to read-only access, store a key with the scope `admin:monitor:read` the same way and delete `miru-admin`
+in Silo.
 
 ## home-automation
 
