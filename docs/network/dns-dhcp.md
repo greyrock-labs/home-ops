@@ -3,7 +3,7 @@
 Two NUC13ANHi5s in VLAN 20 that serve DNS and DHCP for the whole house. Both run NixOS,
 configured and deployed (comin) from
 [nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md)
-(`nixos/modules/dns/`, `nixos/hosts/dns-01/`, `nixos/hosts/dns-02/`); their install and reinstall are
+(`nixos/modules/dns/`, `nixos/modules/kea/`, `nixos/hosts/dns-01/`, `nixos/hosts/dns-02/`); their install and reinstall are
 there too. This file describes what the pair does and the parts that live outside nix-config:
 Technitium's settings, NetBox's records, the cluster's DNS names and the alerts.
 
@@ -54,7 +54,7 @@ it and hears its broadcasts directly, so it has no relay. Kea is
 authoritative, so a client asking to keep a lease Kea does not know gets an answer at once
 instead of silence.
 
-`kea-base.json` (nix-config `nixos/modules/dns/`) holds the subnets (pools, lease
+`kea-base.json` (nix-config `nixos/modules/kea/`) holds the subnets (pools, lease
 times, DNS, NTP, domain, netboot) and the HA setup, but no reservations,
 so no MAC addresses are in a repository. Its `MSFT` client class matches Windows clients (vendor
 class `MSFT 5.0`) and sends Microsoft's vendor option 43, sub-option 1 = 2, which turns off
@@ -68,13 +68,14 @@ the server name picks the subnet through each subnet's `router-dhcp-server` user
 VLAN 20 the pool starts at `.100`: everything below is for reservations and static service
 addresses, which Kea hands only to the client they are reserved for.
 
-`kea-sync.py` (nix-config `nixos/modules/dns/`, the same on both hosts) writes Kea's full config:
-the base, the host's interface and HA name, and the reservations. Kea starts only once that file
-exists. It syncs at startup, every 15 minutes, and when NetBox's event rule calls
+`kea-sync.py` (nix-config `nixos/modules/kea/`, the same on both hosts) writes Kea's full config:
+the base, the host's interface and HA name, and the reservations. Kea starts from that file as
+soon as its address is on the interface, so once a first sync has written it, a reboot needs neither
+NetBox nor OpenBao. `kea-sync` syncs at startup, every 15 minutes, and when NetBox's event rule calls
 `https://<host>-kea-sync.greyrock.io/hook` (Caddy, `/hook` only; the body is checked against
 NetBox's HMAC signature). A changed config goes through Kea's `config-test` on its Unix control
-socket (Kea refuses an HTTP control socket without TLS or authentication) and is then reloaded
-with `config-reload`; a rejected config, or NetBox being unreachable, leaves the running config
+socket (Kea refuses an HTTP control socket without TLS or authentication) and is then applied
+with `config-set`; a rejected config, or NetBox being unreachable, leaves the running config
 alone. Secrets come from `kv/hosts/<host>/kea-sync`: `netbox_token` (read-only NetBox token
 `kea-sync <host>`) and `webhook_secret` (also set on that host's NetBox webhook,
 `kea-sync <host>`).

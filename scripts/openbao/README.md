@@ -368,17 +368,19 @@ A host policy must follow its list in `nixos_hosts.yaml` (the paths its
 nix-config secrets read besides `kv/hosts/<host>/*`): after changing it, run
 `scripts/openbao/host_policies.py` and commit the result; `host_policies.py --check` fails while
 a policy is stale (the `Lint` workflow runs it), and refuses a reference to another host's
-prefix, `kv/admin/` or `kv/ansible/`.
+prefix, `kv/admin/` or `kv/ansible/`. The one exception is `OTHER_HOSTS` in that script: BIND on dhcp-01 and dhcp-02 checks
+TSIG keys that other hosts present, so it reads exactly those paths (`test_host_policies.py`).
 
 Roles, in `roles/<method>/<name>.json`, each the body written to `auth/<method>/role/<name>`:
 
-- `approle/<host>`: the seven NixOS hosts with secrets (nas, dns-01, dns-02, resolver-01, resolver-02, public-edge and fluxer); tokens
+- `approle/<host>`: the NixOS hosts with secrets (nas, dns-01, dns-02, resolver-01, resolver-02, public-edge and fluxer, and dhcp-01 and dhcp-02, which are not installed yet and have no `secret_id`); tokens
   1h, at most 4h; `secret_id` without TTL or use limit, bound with the token to the address the host's requests
   arrive from (`secret_id_bound_cidrs`, `token_bound_cidrs`). OpenBao sees the real client address through Caddy's
-  `X-Forwarded-For`: `10.1.25.21` for the NAS itself, `10.1.20.23` for dns-01, `10.1.20.25` for dns-02, and the VPSs' tunnel addresses
-  (resolver-01 `10.254.53.2`, resolver-02 `10.254.53.6`, public-edge `10.254.45.2`, fluxer `10.254.46.2`). Each `secret_id` was minted
-  by the owner at the host's install, is kept with the `role_id` in `kv/admin/approle/<host>`, and was placed by nix-config's
-  installer ([nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md), "Secrets").
+  `X-Forwarded-For`: `10.1.25.21` for the NAS itself, `10.1.20.23` for dns-01, `10.1.20.25` for dns-02,
+  `10.1.20.27` for dhcp-01, `10.1.20.28` for dhcp-02, and the VPSs' tunnel addresses
+  (resolver-01 `10.254.53.2`, resolver-02 `10.254.53.6`, public-edge `10.254.45.2`, fluxer `10.254.46.2`). At a host's install the
+  owner mints its `secret_id` and keeps it with the `role_id` in `kv/admin/approle/<host>`; nix-config's installer places both on
+  the host ([nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md), "Secrets").
 - `approle/claude-code`: Claude Code's login, policy `agent`, tokens 1h, at most 12h;
   `secret_id` without TTL, bound with the token to the owner's workstation (`10.1.10.15`) and
   desktop (`10.1.10.20`). A machine's `secret_id` is made with the owner's token and stored, with
