@@ -18,6 +18,7 @@ dhcp-02:
   - hosts/dns-03/bind-transfer-tsig
 dns-01: []
 dns-02: []
+dns-03: []
 fluxer:
   - cluster/crowdsec
   - cluster/gatus-fluxer-backup-heartbeat
