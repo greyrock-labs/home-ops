@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kea-rules
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: kea.rules
+      rules:
+        # kea_config_applied is 1 while the running Kea on the gateway has the wanted configuration, and 0 when it was
+        # refused or not applied (nix-config, through node-exporter). Kea then keeps its last good one. Without the
+        # metric the expression is empty and the alert does not fire.
+        - alert: KeaConfigNotApplied
+          annotations:
+            summary: Kea on {{$labels.instance}} does not run the wanted configuration; it keeps the last good one
+          expr: |
+            kea_config_applied == 0
+          for: 10m
+          labels:
+            severity: warning

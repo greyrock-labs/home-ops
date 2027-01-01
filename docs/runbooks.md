@@ -326,7 +326,7 @@ kubectl -n network logs deployment/bind-primary -c zone
 ```
 
 With `no usable zone on the volume and no copy: refusing to start empty` there is neither. An empty zone would be harmful: its
-serial starts at 1, which every other server takes for an old copy. In this order:
+serial starts at 1, which the secondaries take for an old copy. In this order:
 
 1. An older snapshot. [Restore the volume](#restore-one-apps-volume) of `bind-primary` in `network`. A secondary that
    was unreachable then may hold a newer zone, and ignores the primary until its serial has caught up. Once it is back, compare
@@ -337,8 +337,7 @@ serial starts at 1, which every other server takes for an old copy. In this orde
    (below). Both external-dns instances fill the zone within a minute or so. Remove
    `FIRST_INSTALL` again in a second pull request.
 3. After 2 the serial is lower than before. A secondary that kept the old zone ignores the primary: restart both
-   (`kubectl -n network rollout restart statefulset/bind-secondary`), since they keep nothing. Do the same for any other server that
-   holds a copy, by deleting its copy.
+   (`kubectl -n network rollout restart statefulset/bind-secondary`), since they keep nothing.
 
 To move a damaged zone aside without losing it, run a pod on the volume while the primary is stopped, then start it again:
 

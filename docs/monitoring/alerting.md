@@ -41,6 +41,10 @@ the job too; a server that is down still raises `TargetDown` for its node-export
 `CominStuck` (warning, 15m; `prometheusrules/comin.yaml`): comin fetched a new commit but neither evaluates nor builds it,
 which happens when commits follow each other faster than a host builds. `sudo systemctl restart comin` on the host fixes it.
 
+`KeaConfigNotApplied` (warning, 10m; `prometheusrules/kea.yaml`): the running Kea on the host `gateway` does not have the wanted
+configuration, because it was refused or not applied; Kea keeps the last good one. From `kea_config_applied` (1 applied, 0 not), read
+through node-exporter. No host reports it yet: the gateway is not installed and not a scrape target.
+
 Reboots (`prometheusrules/nixos-reboot.yaml`), from `nixos_reboot_required`, which every NixOS host with a node-exporter
 reports: 1 while the deployed kernel is not the running one. `NixosRebootRequired` (warning, 1h): a host that never reboots
 itself (fluxer, the desktops, the NAS) needs one. `NixosAutoRebootMissed` (warning, 4d): one that reboots
