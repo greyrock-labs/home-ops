@@ -37,7 +37,7 @@ spec:
           app:
             image: &image
               repository: ghcr.io/koush/scrypted
-              tag: v0.151.6-noble-full
+              tag: v0.151.7-noble-full
             # Cluster server: ingests and records the cameras. Detection and
             # decoding run on the worker controller below (k8s-03, OpenVINO),
             # which reaches the server over the pod network; Scrypted does not
