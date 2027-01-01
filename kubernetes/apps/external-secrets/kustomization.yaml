@@ -8,4 +8,5 @@ components:
   - ../../components/namespace
 resources:
   - ./external-secrets/ks.yaml
+  - ./onepassword/ks.yaml
   - ./openbao/ks.yaml

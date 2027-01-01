@@ -18,7 +18,7 @@ network_apps := "netbox netbox-worker unimus"
 
 [confirm('Bootstrap cluster? [y|N]')]
 [doc('Bootstrap a Talos & Kubernetes cluster end-to-end')]
-cluster: talos kubernetes (kubeconfig "node") base dns apps kubeconfig
+cluster: talos kubernetes (kubeconfig "node") base dns onepassword apps kubeconfig
 
 [private]
 talos:
@@ -85,6 +85,23 @@ dns:
     if ! curl -fsSL --retry 5 https://raw.githubusercontent.com/greyrock-labs/nix-config/main/kubernetes/dns/dnsendpoint.yaml \
         | kubectl -n network apply --server-side --force-conflicts -f -; then
         just log fatal "Failed to apply the DNSEndpoint of nix-config" "stage" "{{ recipe_name() }}"
+    fi
+
+# Connect cannot read its own credentials from 1Password, so the owner's `op` does. Flux does not manage this Secret.
+[doc("Write 1Password Connect's credentials and token to the cluster, from the owner's 1Password")]
+onepassword:
+    just log info "Running stage..." "stage" "{{ recipe_name() }}"
+    if ! credentials="$(op document get "home-ops-connect Credentials File" --vault Infrastructure)" || ! jq -e .verifier <<< "${credentials}" >/dev/null; then
+        just log fatal "Failed to read Connect's credentials file" "stage" "{{ recipe_name() }}"
+    fi
+    if ! token="$(op item get "home-ops-connect Access Token: home-ops-connect" --vault Infrastructure --fields label=credential --reveal)" || [[ "${token}" != ey* ]]; then
+        just log fatal "Failed to read Connect's token" "stage" "{{ recipe_name() }}"
+    fi
+    kubectl create namespace external-secrets --dry-run=client -o yaml | kubectl apply --server-side -f -
+    if ! kubectl -n external-secrets create secret generic onepassword-connect-secret --dry-run=client -o yaml \
+        --from-file=1password-credentials.json=<(printf '%s' "${credentials}") --from-file=token=<(printf '%s' "${token}") \
+        | kubectl apply --server-side --force-conflicts -f -; then
+        just log fatal "Failed to write the Secret onepassword-connect-secret" "stage" "{{ recipe_name() }}"
     fi
 
 [private]

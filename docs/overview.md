@@ -84,7 +84,8 @@ required on `main` but passes whatever the score. Details:
   External Secrets in the cluster, the NixOS hosts' OpenBao Agents, the Talos templates and the agents
   read OpenBao. OpenBao's own break-glass material (its seal files, the
   owner's fallback login and the B2 key and age key its restore needs) is kept outside it, in the
-  owner's 1Password.
+  owner's 1Password. 1Password is to replace OpenBao: its Connect server runs in the cluster, but no app reads it yet
+  ([platform](platform.md#secrets)).
 
 ## Where to look when something is wrong
 

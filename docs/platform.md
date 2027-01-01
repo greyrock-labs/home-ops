@@ -54,7 +54,8 @@ Talos nodes, in this order:
    Grafana Operator, kopiur, kube-prometheus-stack, snapshot-controller).
 4. Write the DNS records of the NixOS hosts' services (`bao`, `s3`, `registry`, ...) as nix-config's DNSEndpoint, before
    external-dns can delete them as orphans ([why](cluster-rebuild.md#6-merge-and-bootstrap-k8s-01)).
-5. Install the minimum to run Flux (`helmfile/apps.yaml`): Cilium, CoreDNS, cert-manager,
+5. Write 1Password Connect's credentials to the cluster, from the owner's 1Password ([Secrets](#secrets)).
+6. Install the minimum to run Flux (`helmfile/apps.yaml`): Cilium, CoreDNS, cert-manager,
    External Secrets with the `openbao` ClusterSecretStore and its `system:auth-delegator`
    binding (`apps/external-secrets/openbao/app/`), Flux Operator and the Flux instance.
 
@@ -69,7 +70,7 @@ Kustomizations create (`pocket-id-provision`, `nix-config-dns`) set it themselve
 retries at its own interval of 10 minutes. Without it a failed health check waits for
 the interval of 1 hour, and so does everything that depends on it.
 
-No secret is applied by hand. External Secrets logs in to OpenBao on the NAS with its own
+Only Connect's Secret is applied from outside Git and the stores ([Secrets](#secrets)). External Secrets logs in to OpenBao on the NAS with its own
 service-account token (Kubernetes auth, role `external-secrets`), and OpenBao checks that token
 against the API server at `k8s.internal.greyrock.io:6443` with the cluster CA it holds. A
 cluster rebuilt with its existing Talos secrets keeps that CA, so the store comes up Ready. A
@@ -254,6 +255,19 @@ Secrets (`external-secrets/`) reads OpenBao's `kv/` on the NAS through the `Clus
 `cluster/<path>` with the key as `property`.
 PushSecrets write `kv/cluster-push/` through
 the same store.
+
+OpenBao is to go, and 1Password takes its place ([the plan](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/secrets-plan.md),
+in nix-config). The `ClusterSecretStore` `onepassword` (`external-secrets/onepassword/`) is there beside `openbao` and reads and writes the
+vault `Kubernetes`, and no other, through a 1Password Connect server in the cluster. No app uses it yet: a new app still takes `openbao`.
+
+Connect cannot fetch its own login, so the Secret `onepassword-connect-secret` is not in Git and Flux does not manage it. The owner
+writes it with `just k8s-bootstrap onepassword`, which reads both parts with his `op`; a rebuild does the same. Run it again after
+replacing either part; Reloader then restarts Connect.
+
+| Name at the issuer | Issuer | Stored at | Used by |
+| --- | --- | --- | --- |
+| Connect server `home-ops-connect` (credentials file) | 1Password, Developer > Connect servers | 1Password, vault Infrastructure, `home-ops-connect Credentials File` | Connect |
+| Token `home-ops-connect` of that server, for the vault `Kubernetes` alone | the same page | 1Password, vault Infrastructure, `home-ops-connect Access Token: home-ops-connect` | the store `onepassword` |
 
 ## Storage
 

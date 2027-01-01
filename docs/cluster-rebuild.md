@@ -188,7 +188,8 @@ choose `Reset system disk` in its boot menu when it stops because Talos is still
 2. Owner: detach the ISO or stick from every node. Talos runs from memory in maintenance mode, and a node that boots the ISO again
    after the install stops there while the next command waits for it.
 3. Owner, from the main checkout, with all three nodes in maintenance mode, the NAS OpenBao unsealed, and logged in with
-   userpass, since Pocket ID is down ([Owner logins](../scripts/openbao/README.md#owner-logins)):
+   userpass, since Pocket ID is down ([Owner logins](../scripts/openbao/README.md#owner-logins)). `op` has to be signed in too: the
+   stage `onepassword` reads Connect's credentials:
 
    ```fish
    git pull
