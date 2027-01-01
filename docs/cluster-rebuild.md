@@ -254,6 +254,23 @@ means it is still waiting. Every database is `Cluster in healthy state`. An
 unreachable repository does not give empty volumes; those restores wait and retry. If an app is empty although it has
 snapshots, [restore its volume](runbooks.md#restore-one-apps-volume) before it takes new ones.
 
+Owner: give OpenBao the new secret of its Pocket ID client. The Pocket ID operator makes a new secret for every client on the new
+cluster and retires the old one, and nothing passes OpenBao's on. Until this is done, every new Pocket ID login to OpenBao fails
+with `invalid_client`, while logins from before the rebuild keep working until they expire. Wait until
+`kubectl -n auth get pocketidoidcclient openbao` is Ready and Pocket ID has its certificate, because OpenBao checks the discovery
+URL before it saves the secret: `curl -fsS https://auth.greyrock.io/.well-known/openid-configuration` must succeed. Then, with
+`op` signed in (`eval (op signin)` where the 1Password app does not do it):
+
+```fish
+op read "op://OpenBao/NAS OpenBao - userpass/password" | tr -d '\n' | mise x -- bao login -no-print -address=https://bao.greyrock.io -method=userpass username=todd password=- >/dev/null
+and mise x -- scripts/openbao/nas-owner-login.sh setup
+```
+
+Then log in at `https://bao.greyrock.io` through Pocket ID in a private window: a browser that is still logged in does not test the
+new secret. RustFS and zot on the NAS get their new secrets by themselves, through a
+`PushSecret` to OpenBao. *(this rebuild: done on 2026-12-31; Pocket ID refused OpenBao's logins before it and accepted the next.
+RustFS and zot had the new secrets in OpenBao and restarted 4 minutes later; their logins were not tested.)*
+
 Then open Pocket ID, NetBox, Nextcloud, Paperless and Miniflux and look for a change made just before step 4. Scrypted needs
 its two NVR volumes `Bound` and starts recording from nothing.
 `kubectl -n selfhosted get jobs` must show the last `nextcloud-cron` as `Complete`; if not:
