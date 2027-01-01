@@ -219,8 +219,9 @@ Nextcloud sends mail through SMTP2GO with its own SMTP user, as `no-reply@greyro
 
 | App                         | What it is                                                                  | Hostname / gateway          |
 | --------------------------- | --------------------------------------------------------------------------- | --------------------------- |
+| `bind`                      | `greyrock.io` for home: one primary, two secondaries; no client uses it yet ([BIND in the cluster](network/dns-dhcp.md#bind-in-the-cluster)) | `10.1.25.45`, `10.1.25.46` |
 | `envoy-gateway`             | The `envoy-internal` and `envoy-external` gateways ([platform](platform.md#gateways-and-routes)) | `ingress-int`, `ingress-ext` |
-| `external-dns`              | Publishes route names to Technitium and deSEC                               | none                        |
+| `external-dns`              | Publishes route names to Technitium, BIND and deSEC                         | none                        |
 | `multus`                    | Extra VLAN interfaces for pods                                              | none                        |
 | `netbox`                    | Network source of truth ([NetBox](network/netbox.md)); CloudNativePG        | `netbox`, internal          |
 | `netbox-inbound`            | Hourly sync from the devices into NetBox                                    | none                        |

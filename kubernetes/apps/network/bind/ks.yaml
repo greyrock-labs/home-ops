@@ -1,0 +1,45 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: bind-primary
+spec:
+  components:
+    - ../../../../components/kopiur/backup
+  dependsOn:
+    - name: miroir
+      namespace: miroir-system
+  interval: 1h
+  path: "./kubernetes/apps/network/bind/primary"
+  postBuild:
+    substitute:
+      APP: bind-primary
+      KOPIUR_CAPACITY: 1Gi
+      # BIND's user in its image
+      KOPIUR_MOVER_GID: "53"
+      KOPIUR_MOVER_UID: "53"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: network
+  wait: true
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: bind-secondary
+spec:
+  dependsOn:
+    - name: bind-primary
+  interval: 1h
+  path: "./kubernetes/apps/network/bind/secondary"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: network

@@ -204,6 +204,10 @@ restart the node. The waiting command then goes on.
 k8s-01 took 5 minutes from its configuration to a running API server, most of it downloading the installer and encrypting the two
 24 TB drives. Until then STATE reads `failed` (`no disks matched selector for volume`), which is normal.
 
+BIND's primary gets its zone `greyrock.io` back without help: kopiur fills its volume from the latest snapshot, and before BIND starts
+an init container takes a newer copy if a server in `bind/primary/resources/copies` has one. If it refuses to start:
+[Zone `greyrock.io` lost](runbooks.md#zone-greyrockio-lost).
+
 Before Flux starts, the `dns`
 stage writes the DNS records of the NixOS hosts' services. external-dns still owns those records in Technitium from the old
 cluster and deletes what it owns and does not find: without that stage `bao.greyrock.io` and `s3.greyrock.io` disappear until

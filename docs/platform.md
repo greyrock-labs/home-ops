@@ -9,7 +9,8 @@ notes live with each application under `kubernetes/apps/`.
   workloads. The cluster is `home-ops`; the API is `https://k8s.internal.greyrock.io:6443`.
 - A second node, `k8s-02` (`10.1.20.31`, Intel NUC), is a worker only: no etcd, labelled
   `greyrock.io/workload=ci` and tainted `greyrock.io/workload=ci:NoSchedule` so that only
-  pods that select and tolerate it run there. Talos sits on its NVMe. Its SATA SSD holds the
+  pods that select and tolerate it run there, plus one of the two BIND secondaries, which tolerate any
+  `greyrock.io/workload` taint so that they never share a node. Talos sits on its NVMe. Its SATA SSD holds the
   `EPHEMERAL` volume (containerd data and image layers, capped at 150GiB) and, in the rest of the
   disk, a miroir pool, so `miroir-local` volumes work there as on `k8s-01`. Cilium BGP skips
   it; the router peers only with the control plane.
@@ -130,12 +131,14 @@ Envoy Gateway (`network/envoy-gateway/`) runs two Gateways:
 The shared `ClientTrafficPolicy` raises the HTTP/2 upload windows to 2 MiB per stream and 8 MiB per connection. With Envoy
 Gateway's default of 64 KiB per stream, one upload over Wi-Fi reached about 16 MiB/s. The listeners behind `public-edge` have their own policies and keep the default.
 
-Apps publish an `HTTPRoute` against one of them. external-dns (`network/external-dns/`) has two
-instances. One writes every route's name and every `DNSEndpoint` to Technitium. The other writes
-`envoy-external` routes and a few `DNSEndpoint`s to public DNS at deSEC. A `DNSEndpoint` labelled
-`dns-scope: internal` (internal addresses, such as a VPS's tunnel address) reaches Technitium only: the public
+Apps publish an `HTTPRoute` against one of them. external-dns (`network/external-dns/`) has four
+instances. `externaldns-technitium` writes every route's name and every `DNSEndpoint` to Technitium. `externaldns-desec` writes
+`envoy-external` routes and a few `DNSEndpoint`s to public DNS at deSEC. `externaldns-bind` (routes and Services) and
+`externaldns-bind-crd` (`DNSEndpoint`s) write the same names as the first one to
+[BIND in the cluster](network/dns-dhcp.md#bind-in-the-cluster), which no client uses yet. A `DNSEndpoint` labelled
+`dns-scope: internal` (internal addresses, such as a VPS's tunnel address) reaches Technitium and BIND only: the public
 instance skips it (`labelFilter: dns-scope!=internal`, which every object without the label matches).
-A route whose name nix-config also publishes needs the label `dns-scope: external`: the Technitium instance skips it
+A route whose name nix-config also publishes needs the label `dns-scope: external`: the Technitium and BIND instances skip it
 (`labelFilter`), so nix-config's record stands at home, and public DNS still has the route. It goes in an HTTPRoute's
 `metadata.labels`, or in app-template's `route.<name>.labels`. Without the label external-dns warns about the conflict every
 minute, and between two CNAMEs it may take the route's. The CI job `DNS conflicts with nix-config` fails a pull request

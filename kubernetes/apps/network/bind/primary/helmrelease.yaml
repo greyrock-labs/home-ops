@@ -1,0 +1,177 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: bind-primary
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: bind-primary
+  interval: 30m
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 53
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 53
+        runAsNonRoot: true
+        runAsUser: 53
+    controllers:
+      bind-primary:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        strategy: Recreate
+        initContainers:
+          zone:
+            image:
+              repository: docker.io/internetsystemsconsortium/bind9
+              tag: "9.20"
+            command:
+              - /bin/sh
+              - /config/zone-init.sh
+            # Only for the very first install: without it BIND refuses to start from nothing.
+            env:
+              FIRST_INSTALL: "yes"
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+        containers:
+          app:
+            image:
+              repository: docker.io/internetsystemsconsortium/bind9
+              tag: "9.20"
+            # In the foreground, everything to stderr, IPv4, two threads instead of one per core.
+            args:
+              - -g
+              - "-4"
+              - -n
+              - "2"
+              - -c
+              - /config/named.conf
+            command:
+              - /usr/sbin/named
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 53
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - /bin/sh
+                      - -c
+                      - test -n "$(dig @127.0.0.1 +norecurse +short +time=2 +tries=1 greyrock.io SOA)"
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+          exporter:
+            image:
+              repository: docker.io/prometheuscommunity/bind-exporter
+              tag: v0.8.0
+            args:
+              - --bind.stats-url=http://127.0.0.1:8053/
+              - --bind.stats-groups=server,view
+            ports:
+              - name: metrics
+                containerPort: 9119
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+    persistence:
+      cache:
+        type: emptyDir
+        advancedMounts:
+          bind-primary:
+            app:
+              - path: /var/cache/bind
+      config:
+        type: configMap
+        name: bind-primary-configmap
+        advancedMounts:
+          bind-primary:
+            app:
+              - path: /config
+                readOnly: true
+            zone:
+              - path: /config
+                readOnly: true
+      data:
+        existingClaim: bind-primary
+        advancedMounts:
+          bind-primary:
+            app:
+              - path: /var/lib/bind
+            zone:
+              - path: /var/lib/bind
+      keys:
+        type: secret
+        name: bind-primary-secret
+        advancedMounts:
+          bind-primary:
+            app:
+              - path: /keys
+                readOnly: true
+            zone:
+              - path: /keys
+                readOnly: true
+      tmpfs:
+        type: emptyDir
+        advancedMounts:
+          bind-primary:
+            zone:
+              - path: /tmp
+    podMonitor:
+      app:
+        controller:
+          identifier: bind-primary
+        podMetricsEndpoints:
+          - port: metrics
+            interval: 30s
+    service:
+      app:
+        # The secondaries' named.conf names this address.
+        clusterIP: 10.96.0.53
+        controller: bind-primary
+        ports:
+          dns-tcp:
+            port: 53
+            protocol: TCP
+          dns-udp:
+            port: 53
+            protocol: UDP
