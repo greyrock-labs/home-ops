@@ -31,9 +31,6 @@ spec:
             command:
               - /bin/sh
               - /config/zone-init.sh
-            # Only for the very first install: without it BIND refuses to start from nothing.
-            env:
-              FIRST_INSTALL: "yes"
             resources:
               requests:
                 cpu: 10m

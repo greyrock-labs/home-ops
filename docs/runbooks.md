@@ -184,14 +184,30 @@ for 7 days. This uses the `kubectl kopiur` plugin (installed with krew on the wo
    kubectl kopiur snapshots list -n <namespace>
    ```
 
-2. Stop the app and keep Flux from starting it again:
+2. Stop everything that mounts the claim; `kubectl -n <namespace> describe pvc <claim>` lists the pods under `Used By`. Keep Flux
+   from starting it again:
 
    ```sh
    flux suspend helmrelease <app> -n <namespace>
+   ```
+
+   First a CronJob, if there is one, such as `nextcloud-cron`. Suspend it while the app still runs, since its pods may need the
+   app's, and wait until it has no active Job. Delete a Job that hangs.
+
+   ```sh
+   kubectl -n <namespace> patch cronjob/<cronjob> -p '{"spec":{"suspend":true}}'
+   kubectl -n <namespace> get cronjob <cronjob>
+   ```
+
+   Then the app, and any other Deployment or StatefulSet on the claim, such as `deployment/netbox-worker` beside `netbox`. Note
+   how many replicas each had.
+
+   ```sh
    kubectl -n <namespace> scale deployment/<app> --replicas 0
    ```
 
-   (Some apps are a `statefulset`.)
+   Go on once every pod still listed under `Used By` is `Completed` or `Error`. To delete the PVC, delete those pods first, or it
+   stays `Terminating`.
 3. Restore into the existing volume, choosing the snapshot by name (`--from-snapshot`), by
    count back from the latest (`--offset 1` is the one before the latest) or by time
    (`--as-of 2026-12-08T10:00:00Z`). `--enable-file-deletion` makes the volume an exact copy
@@ -205,20 +221,20 @@ for 7 days. This uses the `kubectl kopiur` plugin (installed with krew on the wo
    The claim is the app's PVC, named after the app unless its `ks.yaml` sets `KOPIUR_CLAIM`.
    Follow it with `kubectl -n <namespace> get restores.kopiur.home-operations.com -w` until
    its phase is `Completed`; `kubectl kopiur logs` streams the mover's log.
-4. Start the app again; resuming the HelmRelease puts the replicas back:
+4. Start the app again. Resuming alone leaves it at zero: Helm sees no change, so it does not touch the replicas.
 
    ```sh
    flux resume helmrelease <app> -n <namespace>
+   kubectl -n <namespace> scale deployment/<app> --replicas 1
    ```
 
-   Apps on NFS that use the zeroscaler component keep their autoscaler disabled after a
-   manual scale to zero: after resuming, also run
-   `kubectl -n <namespace> scale deployment/<app> --replicas 1`.
+   Undo the rest of step 2 by hand as well: the second command for each other workload, with the replicas it had, and the patch
+   with `"suspend":false` for a CronJob that was not suspended before.
 5. Delete the Restore the command created. Leave the Restore named after the app alone: it
    belongs to Flux and fills the volume when the PVC is recreated.
 
 To restore the latest snapshot instead, it is simpler to let the app recreate its volume:
-with the app scaled down as above, delete the PVC and resume. Flux recreates the PVC (at the
+with the app scaled down as above, delete the PVC, then start the app as in step 4. Flux recreates the PVC (at the
 app's Kustomization's next reconcile) and the populator fills it from the latest snapshot.
 
 ## Nextcloud's cron job fails after a restore
