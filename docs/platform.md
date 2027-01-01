@@ -106,7 +106,7 @@ OpenBao has to be unsealed first. Restoring data afterwards is covered in
   (`10.1.20.1`) and `office-gw` (`10.255.0.1`). The pool is not a VLAN.
 - **Egress policy** (`cilium/netpols/`): by default a pod may reach anything. A pod that carries
   one of the `egress.policy.home.arpa/…` labels opts into a restricted mode: only DNS, plus
-  `internet: "true"` for the internet and `envoy-external`'s HTTPS listener (our own public
+  `internet: "true"` for the internet and `envoy-external` (our own public
   names), `kube-api: "true"` for the API server, and `block-all: "true"` for nothing else. Apps
   add their own `CiliumNetworkPolicy` for anything more specific.
 - **Ingress policy**: the observability workloads (Prometheus, Alertmanager, Grafana,
