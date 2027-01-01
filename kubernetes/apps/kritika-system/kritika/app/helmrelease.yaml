@@ -157,6 +157,8 @@ spec:
           conditions: ["[STATUS] == 200"]
           guarded: false
           path: /api/v1/meta
+      labels:
+        dns-scope: shared
       hostnames:
         - kritika.greyrock.io
       parentRefs:

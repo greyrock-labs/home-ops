@@ -4,16 +4,14 @@ apiVersion: externaldns.k8s.io/v1alpha1
 kind: DNSEndpoint
 metadata:
   name: public-edge
+  labels:
+    dns-scope: shared
 spec:
   endpoints:
     - dnsName: ingress-ext.greyrock.io
       recordType: A
       targets:
         - &vps_ip 104.168.59.58
-    - dnsName: ingress-ext.cadshosting.com
-      recordType: A
-      targets:
-        - *vps_ip
     - dnsName: home-wan.greyrock.io
       recordType: CNAME
       targets:

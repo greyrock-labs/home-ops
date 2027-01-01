@@ -131,6 +131,8 @@ spec:
           - path: /etc/unimus
     route:
       app:
+        labels:
+          dns-scope: internal
         hostnames:
           - unimus.greyrock.io
         parentRefs:

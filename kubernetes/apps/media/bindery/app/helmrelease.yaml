@@ -136,6 +136,8 @@ spec:
           - path: /tmp
     route:
       app:
+        labels:
+          dns-scope: internal
         hostnames:
           - bindery.greyrock.io
         parentRefs:

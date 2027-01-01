@@ -147,6 +147,8 @@ spec:
             chown-tmpdirs: *tmpdirs
     route:
       app:
+        labels:
+          dns-scope: internal
         hostnames:
           - manyfold.greyrock.io
         parentRefs:

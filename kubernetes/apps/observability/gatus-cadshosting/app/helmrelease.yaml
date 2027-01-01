@@ -74,6 +74,8 @@ spec:
         # Keep this route off the greyrock.io Gatus.
         annotations:
           gatus.home-operations.com/enabled: "false"
+        labels:
+          dns-scope: external
         hostnames:
           - status.cadshosting.com
         parentRefs:

@@ -38,6 +38,8 @@ spec:
                 memory: 64M
     route:
       app:
+        labels:
+          dns-scope: internal
         hostnames:
           - echo-server.greyrock.io
         parentRefs:

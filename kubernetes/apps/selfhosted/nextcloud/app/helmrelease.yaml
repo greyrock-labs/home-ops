@@ -218,6 +218,8 @@ spec:
           ); ?>
     httpRoute:
       enabled: true
+      labels:
+        dns-scope: internal
       hostnames:
         - *host
       parentRefs:

@@ -106,6 +106,8 @@ spec:
                 subPath: Library
     route:
       app:
+        labels:
+          dns-scope: internal
         hostnames:
           - audiobookshelf.greyrock.io
         parentRefs:

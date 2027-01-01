@@ -122,6 +122,8 @@ spec:
                     protocol: TCP
     route:
       app:
+        labels:
+          dns-scope: internal
         hostnames:
           - office.greyrock.io
         parentRefs:

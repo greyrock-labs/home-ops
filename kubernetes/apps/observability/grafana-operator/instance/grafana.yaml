@@ -91,6 +91,9 @@ spec:
               persistentVolumeClaim:
                 claimName: grafana-pvc
   httpRoute:
+    metadata:
+      labels:
+        dns-scope: internal
     spec:
       hostnames:
         - grafana.greyrock.io

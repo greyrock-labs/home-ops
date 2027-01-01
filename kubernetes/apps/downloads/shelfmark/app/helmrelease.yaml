@@ -112,6 +112,8 @@ spec:
             subPath: var-log
     route:
       app:
+        labels:
+          dns-scope: internal
         hostnames:
           - shelfmark.greyrock.io
         parentRefs:

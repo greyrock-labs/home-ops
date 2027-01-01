@@ -7,6 +7,8 @@ metadata:
   annotations:
     gatus.home-operations.com/endpoint: |-
       conditions: ["[STATUS] == 404"]
+  labels:
+    dns-scope: shared
 spec:
   hostnames:
     - flux-webhook.greyrock.io

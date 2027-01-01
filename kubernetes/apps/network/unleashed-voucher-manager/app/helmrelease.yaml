@@ -79,6 +79,8 @@ spec:
               - path: /work
     route:
       app:
+        labels:
+          dns-scope: internal
         hostnames:
           - voucher.greyrock.io
         parentRefs:

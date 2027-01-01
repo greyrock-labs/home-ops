@@ -157,6 +157,8 @@ spec:
             subPath: scripts
     route:
       app:
+        labels:
+          dns-scope: internal
         hostnames:
           - sabnzbd.greyrock.io
         parentRefs:

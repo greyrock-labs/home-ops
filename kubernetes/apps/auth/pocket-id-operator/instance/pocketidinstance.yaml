@@ -31,6 +31,8 @@ spec:
       memory: 512Mi
   route:
     enabled: true
+    labels:
+      dns-scope: shared
     parentRefs:
       - group: gateway.networking.k8s.io
         kind: Gateway
