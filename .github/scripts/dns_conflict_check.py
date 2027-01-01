@@ -3,7 +3,8 @@
 
 Technitium's external-dns reads both the routes here and nix-config's DNSEndpoint. The label keeps the route out of the
 internal zone, so nix-config's record stands (docs/platform.md, "Gateways and routes"). Without it external-dns warns about
-the conflict on every pass when nix-config has an A or AAAA, and may take the route's record when it has a CNAME.
+the conflict on every pass when nix-config has an A or AAAA, and may take the route's record when it has a CNAME. In the
+cluster's BIND, routes and DNSEndpoints have an external-dns each, and whichever writes a shared name first keeps it.
 
 Needs PyYAML; BaseLoader keeps every value a string. --records reads nix-config's manifest from a file instead of GitHub.
 """

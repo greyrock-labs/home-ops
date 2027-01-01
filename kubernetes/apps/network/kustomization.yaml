@@ -16,6 +16,7 @@ patches:
         value:
           pss.policy.greyrock.io/baseline: audit
 resources:
+  - ./bind/ks.yaml
   - ./bmc-cert-updater-asrock/ks.yaml
   - ./bmc-cert-updater-supermicro/ks.yaml
   - ./camera-cert-updater-hikvision/ks.yaml

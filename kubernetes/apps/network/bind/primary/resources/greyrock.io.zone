@@ -1,0 +1,11 @@
+; The zone of the very first install. After that BIND owns the file on the volume.
+$TTL 300
+@ IN SOA bind-primary.network.svc.cluster.local. hostmaster.greyrock.io. (
+  1       ; serial
+  15m     ; refresh
+  1m      ; retry
+  28d     ; expire
+  60      ; negative TTL
+)
+; Outside the zone, so it needs no address here.
+@ IN NS bind-secondary.network.svc.cluster.local.

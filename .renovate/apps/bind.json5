@@ -1,0 +1,13 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  packageRules: [
+    {
+      // Odd minors (9.21) are BIND's development branches; only 9.20, 9.22 and so on are stable. The image has no tags
+      // for single releases, so the digest is what moves.
+      description: "BIND: stable branches only",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["docker.io/internetsystemsconsortium/bind9", "internetsystemsconsortium/bind9"],
+      allowedVersions: "/^\\d+\\.\\d*[02468]$/",
+    },
+  ],
+}

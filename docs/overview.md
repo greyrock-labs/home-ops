@@ -52,8 +52,9 @@ truth for addresses, VLANs, devices and DHCP reservations. Details: [Network](RE
   as an exit node.
 
 Some services have their own load-balancer address instead of a route: the Kubernetes API
-(`10.1.25.50`), Plex (`10.1.25.63`) and syslog into VictoriaLogs
-(`10.1.25.44`).
+(`10.1.25.50`), Plex (`10.1.25.63`), syslog into VictoriaLogs
+(`10.1.25.44`) and the two BIND secondaries (`10.1.25.45`, `10.1.25.46`;
+[BIND in the cluster](network/dns-dhcp.md#bind-in-the-cluster)).
 
 ## How a change reaches each piece
 

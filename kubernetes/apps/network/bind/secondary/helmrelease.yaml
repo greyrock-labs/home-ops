@@ -1,0 +1,202 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: bind-secondary
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: bind-secondary
+  interval: 30m
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 53
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 53
+        runAsNonRoot: true
+        runAsUser: 53
+    controllers:
+      bind-secondary:
+        type: statefulset
+        annotations:
+          reloader.stakater.com/auto: "true"
+        statefulset:
+          podManagementPolicy: Parallel
+          serviceName:
+            identifier: headless
+        pod:
+          affinity:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - podAffinityTerm:
+                    labelSelector:
+                      matchLabels:
+                        app.kubernetes.io/name: bind-primary
+                    topologyKey: kubernetes.io/hostname
+                  weight: 100
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: bind-secondary
+                  topologyKey: kubernetes.io/hostname
+          # Two secondaries on two nodes, and only k8s-01 has no taint.
+          tolerations:
+            - key: greyrock.io/workload
+              operator: Exists
+              effect: NoSchedule
+        podDisruptionBudget:
+          minAvailable: 1
+        replicas: 2
+        strategy: RollingUpdate
+        containers:
+          app:
+            image:
+              repository: docker.io/internetsystemsconsortium/bind9
+              tag: "9.20"
+            # In the foreground, everything to stderr, IPv4, two threads instead of one per core.
+            args:
+              - -g
+              - "-4"
+              - -n
+              - "2"
+              - -c
+              - /config/named.conf
+            command:
+              - /usr/sbin/named
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 53
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - /bin/sh
+                      - -c
+                      - test -n "$(dig @127.0.0.1 +norecurse +short +time=2 +tries=1 greyrock.io SOA)"
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+          exporter:
+            image:
+              repository: docker.io/prometheuscommunity/bind-exporter
+              tag: v0.8.0
+            args:
+              - --bind.stats-url=http://127.0.0.1:8053/
+              - --bind.stats-groups=server,view
+            ports:
+              - name: metrics
+                containerPort: 9119
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+    persistence:
+      cache:
+        type: emptyDir
+        advancedMounts:
+          bind-secondary:
+            app:
+              - path: /var/cache/bind
+      config:
+        type: configMap
+        name: bind-secondary-configmap
+        advancedMounts:
+          bind-secondary:
+            app:
+              - path: /config
+                readOnly: true
+      keys:
+        type: secret
+        name: bind-secondary-secret
+        advancedMounts:
+          bind-secondary:
+            app:
+              - path: /keys
+                readOnly: true
+    podMonitor:
+      app:
+        controller:
+          identifier: bind-secondary
+        podMetricsEndpoints:
+          - port: metrics
+            interval: 30s
+    service:
+      "0":
+        type: LoadBalancer
+        annotations:
+          lbipam.cilium.io/ips: 10.1.25.45
+        # The primary's named.conf names this address.
+        clusterIP: 10.96.0.54
+        controller: bind-secondary
+        # Not Local: only k8s-01 announces addresses, and a secondary runs on a worker. Cilium's DSR keeps the client's address.
+        externalTrafficPolicy: Cluster
+        extraSelectorLabels:
+          statefulset.kubernetes.io/pod-name: bind-secondary-0
+        ports:
+          dns-tcp:
+            port: 53
+            protocol: TCP
+          dns-udp:
+            port: 53
+            protocol: UDP
+        # A secondary without the zone is not ready, and the primary's notify is what makes it fetch it at once.
+        publishNotReadyAddresses: true
+      "1":
+        type: LoadBalancer
+        annotations:
+          lbipam.cilium.io/ips: 10.1.25.46
+        # The primary's named.conf names this address.
+        clusterIP: 10.96.0.55
+        controller: bind-secondary
+        # Not Local: only k8s-01 announces addresses, and a secondary runs on a worker. Cilium's DSR keeps the client's address.
+        externalTrafficPolicy: Cluster
+        extraSelectorLabels:
+          statefulset.kubernetes.io/pod-name: bind-secondary-1
+        ports:
+          dns-tcp:
+            port: 53
+            protocol: TCP
+          dns-udp:
+            port: 53
+            protocol: UDP
+        # A secondary without the zone is not ready, and the primary's notify is what makes it fetch it at once.
+        publishNotReadyAddresses: true
+      headless:
+        clusterIP: None
+        controller: bind-secondary
+        forceRename: bind-secondary
+        ports:
+          dns-tcp:
+            port: 53
+            protocol: TCP
+          dns-udp:
+            port: 53
+            protocol: UDP

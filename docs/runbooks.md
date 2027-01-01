@@ -299,6 +299,48 @@ the next one is right. Either wait, or, once approved, restart CoreDNS:
 kubectl -n kube-system rollout restart deployment coredns
 ```
 
+## Zone `greyrock.io` lost
+
+For [BIND in the cluster](network/dns-dhcp.md#bind-in-the-cluster). The primary takes the newest of its volume and the copies it can
+reach on the secondaries each time it starts, so a lost volume or a lost secondary needs nothing. The init container `zone` logs what it
+found:
+
+```sh
+kubectl -n network logs deployment/bind-primary -c zone
+```
+
+With `no usable zone on the volume and no copy: refusing to start empty` there is neither. An empty zone would be harmful: its
+serial starts at 1, which every other server takes for an old copy. In this order:
+
+1. An older snapshot. [Restore the volume](#restore-one-apps-volume) of `bind-primary` in `network`. A secondary that
+   was unreachable then may hold a newer zone, and ignores the primary until its serial has caught up. Once it is back, compare
+   the serials (`dig @127.0.0.1 +short greyrock.io SOA` in each pod); if it is ahead, restart the primary, which takes its copy.
+2. No usable snapshot. Everything in the zone comes from external-dns, so it can be written anew. Set `FIRST_INSTALL: "yes"` in the
+   env of the init container `zone` (`kubernetes/apps/network/bind/primary/helmrelease.yaml`) through a pull request. If the log
+   says `damaged`, the volume still holds a zone BIND cannot read, and that one is never overwritten: move it aside first
+   (below). Both external-dns instances fill the zone within a minute or so. Remove
+   `FIRST_INSTALL` again in a second pull request.
+3. After 2 the serial is lower than before. A secondary that kept the old zone ignores the primary: restart both
+   (`kubectl -n network rollout restart statefulset/bind-secondary`), since they keep nothing. Do the same for any other server that
+   holds a copy, by deleting its copy.
+
+To move a damaged zone aside without losing it, run a pod on the volume while the primary is stopped, then start it again:
+
+```sh
+flux suspend helmrelease bind-primary -n network
+kubectl -n network scale deployment/bind-primary --replicas 0
+kubectl -n network wait --for=delete pod -l app.kubernetes.io/name=bind-primary --timeout=2m
+kubectl -n network run bind-rescue --rm -i --restart=Never --image=docker.io/internetsystemsconsortium/bind9:9.20 --overrides='
+{"spec": {"securityContext": {"runAsUser": 53, "runAsGroup": 53, "fsGroup": 53},
+  "volumes": [{"name": "data", "persistentVolumeClaim": {"claimName": "bind-primary"}}],
+  "containers": [{"name": "bind-rescue", "image": "docker.io/internetsystemsconsortium/bind9:9.20",
+    "command": ["sh", "-c", "cd /v && mv zone zone.damaged && ls -la . zone.damaged"],
+    "volumeMounts": [{"name": "data", "mountPath": "/v"}]}]}}'
+flux resume helmrelease bind-primary -n network
+kubectl -n network scale deployment/bind-primary --replicas 1
+kubectl -n network rollout status deployment/bind-primary --timeout=2m
+```
+
 ## Add a host to CrowdSec
 
 A new VPS that should report to, and be protected by, the cluster's CrowdSec: follow
