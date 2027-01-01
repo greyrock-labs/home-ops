@@ -14,8 +14,8 @@ spec:
     logLevel: info
     domainFilters:
       - greyrock.io
-    # An object labelled dns-scope: external is for public DNS only (docs/platform.md).
-    labelFilter: dns-scope!=external
+    # A name is published at home only if its label says so (docs/platform.md).
+    labelFilter: dns-scope in (internal,shared)
     podAnnotations:
       secret.reloader.stakater.com/reload: externaldns-technitium-secret
     policy: sync

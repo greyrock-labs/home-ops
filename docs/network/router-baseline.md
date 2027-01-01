@@ -98,7 +98,7 @@ DNS servers DHCP gives them.
 
 **The v4 and v6 filter chains have opposite shapes and this matters.** v4 forward is
 default-accept with targeted drops (cameras get no new outbound connections beyond DNS to
-the DNS servers and NTP, guest reaches only `WAN` beyond those and the voucher portal). v6 forward is stock defconf: default-deny,
+the DNS servers and NTP, guest reaches only `WAN` beyond those and the two gateways). v6 forward is stock defconf: default-deny,
 ending in `drop everything else not coming from LAN`.
 
 The consequence is that anything outside the `LAN` list gets v4 connectivity for free and
@@ -110,10 +110,11 @@ final drop covers them.
 `guest: internet only`, below guest's other v4 rules, drops anything from `GUEST` not bound for
 `WAN`. The drops above it go by interface list, so they miss VLAN 1 and the WireGuard tunnels.
 
-The one exception to guest's `LAN` drop is `guest: voucher portal`, an accept above it for
-TCP 443 to envoy-internal (10.1.25.42), kept for the voucher manager. It has no
-connection-state match, because the drop below it has none either and would otherwise
-catch the rest of the connection.
+Two accepts for TCP 443 sit above guest's `LAN` drop: `guest: voucher portal` to envoy-internal
+(10.1.25.42), kept for the voucher manager, and `guest: public names` to envoy-external
+(10.1.25.41), for the public names, whose address at home is to become that one. Neither has a connection-state
+match, because the drop below them has none either and would otherwise catch the rest of the
+connection. Unleashed has its own list of addresses guests may reach, and both are on it too.
 
 Work (VLAN 4001) is internet-only: `work: internet only` drops anything from `WORK` not
 bound for `WAN`, and `guest: no work` keeps guest out of it. It exists so a work laptop

@@ -29,8 +29,8 @@ spec:
       - --rfc2136-tsig-secret-alg=hmac-sha256
       - --rfc2136-zone=greyrock.io
     fullnameOverride: externaldns-bind-crd
-    # An object labelled dns-scope: external is for public DNS only (docs/platform.md).
-    labelFilter: dns-scope!=external
+    # A name is published at home only if its label says so (docs/platform.md).
+    labelFilter: dns-scope in (internal,shared)
     logLevel: info
     managedRecordTypes:
       - A
