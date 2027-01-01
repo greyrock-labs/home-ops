@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test what external-secrets.hcl grants: kv/cluster/, kv/cluster-push/ and the DNS nodes' greyrock.io keys, no more."""
+"""Test what external-secrets.hcl grants: kv/cluster/ and kv/cluster-push/, no more."""
 import re
 import unittest
 from pathlib import Path
@@ -19,9 +19,6 @@ class ExternalSecretsPolicy(unittest.TestCase):
             "kv/data/cluster/*": ["read"],
             "kv/data/cluster-push/*": PUSH,
             "kv/metadata/cluster-push/*": PUSH,
-            "kv/data/hosts/dns-01/bind-cluster-tsig": ["read"],
-            "kv/data/hosts/dns-02/bind-cluster-tsig": ["read"],
-            "kv/data/hosts/dns-03/bind-cluster-tsig": ["read"],
         })
 
 

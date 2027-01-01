@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./centerclick-ntp.yaml
   - ./comin.yaml
+  - ./kea.yaml
   - ./nixos-reboot.yaml
   - ./oomkilled.yaml
   - ./openbao.yaml

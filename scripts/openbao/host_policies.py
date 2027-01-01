@@ -4,8 +4,7 @@
 The source is nixos_hosts.yaml, the NixOS hosts built from greyrock-labs/nix-config. Each host reads
 kv/hosts/<host>/* and, path by path, every other kv/ path its list names (kv/shared/, kv/cluster/,
 kv/cluster-push/): README.md, "Auth and policies". The list is empty for a host that reads only
-kv/hosts/<host>/*. A path under kv/admin/, kv/ansible/ or another host's prefix is refused, except the
-TSIG keys in OTHER_HOSTS.
+kv/hosts/<host>/*. A path under kv/admin/, kv/ansible/ or another host's prefix is refused.
 
 The hosts' OpenBao Agents read a value with a KV v2 get (GET kv/data/<path>), so
 `read` on data/ is all a host needs; its token renews itself through the default policy.
@@ -31,14 +30,6 @@ NIXOS_HOSTS = REPO / "scripts/openbao/nixos_hosts.yaml"
 HOST = re.compile(r"[a-z0-9][a-z0-9-]*")
 KV_PATH = re.compile(r"[a-z0-9][a-z0-9_-]*(?:/[a-z0-9][a-z0-9_.-]*)+")
 
-# Whoever checks a TSIG key reads it: BIND on dhcp-01 those of its secondaries and of dhcp-02's Kea, BIND on dhcp-02
-# those of the DNS nodes.
-DNS_NODES = {f"hosts/{h}/bind-transfer-tsig" for h in ("dns-01", "dns-02", "dns-03")}
-OTHER_HOSTS = {
-    "dhcp-01": DNS_NODES | {"hosts/dhcp-02/bind-transfer-tsig", "hosts/dhcp-02/kea-ddns-tsig"},
-    "dhcp-02": DNS_NODES,
-}
-
 
 def allowed(host: str, path: str, where: str) -> str:
     if not HOST.fullmatch(host):
@@ -46,9 +37,7 @@ def allowed(host: str, path: str, where: str) -> str:
     if not KV_PATH.fullmatch(path) or ".." in path:
         sys.exit(f"{where}: {path!r} is not a kv/ path (no glob, quote, '..' or empty segment)")
     if path.startswith(("admin/", "ansible/")) or (
-        path.startswith("hosts/")
-        and not path.startswith(f"hosts/{host}/")
-        and path not in OTHER_HOSTS.get(host, set())
+        path.startswith("hosts/") and not path.startswith(f"hosts/{host}/")
     ):
         sys.exit(f"{where}: a host may not read kv/{path}")
     return path

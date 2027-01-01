@@ -160,8 +160,10 @@ yet: it is part of the [DNS redesign](https://github.com/greyrock-labs/nix-confi
 | `bind-secondary-0` | `10.1.25.45` | Transfers the zone from the primary and answers; keeps nothing on disk |
 | `bind-secondary-1` | `10.1.25.46` | the same, always on another node |
 
-- **Who may ask.** The network policies admit pods of the cluster and the DNS nodes: dns-01, dns-02 and dns-03 (`10.1.20.34`). Any
-  other client gets no answer. Both addresses are announced by k8s-01, the only node that speaks BGP.
+- **Who may ask.** The network policies admit the cluster (its pods and nodes) and, on port 53, the three DNS nodes of the
+  redesign: ns-01 (`10.1.20.34`), ns-02 (`10.1.20.35`) and ns-03 (`10.1.20.36`). None of them is installed yet, and none
+  copies the zone: they only ask. Any other client gets no answer, dns-01 and dns-02 included. Both addresses are announced
+  by k8s-01, the only node that speaks BGP.
 - **Who writes.** `externaldns-bind` (routes and Services, owner `main`) and `externaldns-bind-crd` (`DNSEndpoint`s, owner
   `main-crd`). Each has its own key and leaves the other's records alone, so a name that moves from one to
   the other is only written once its old owner has deleted it. If that owner can't (the name was added to its
@@ -171,7 +173,8 @@ yet: it is part of the [DNS redesign](https://github.com/greyrock-labs/nix-confi
   takes the newest it can reach, so that the serial does not go back. If there is nothing to start from it refuses
   ([Zone `greyrock.io` lost](../runbooks.md#zone-greyrockio-lost)). `bind/test_zone_init.py` tests it; with
   `BIND_IMAGE=docker.io/internetsystemsconsortium/bind9:9.20` it uses the real BIND tools.
-- **Secondaries** send notifies for dns-03 to `10.1.20.34` port 5301. Metrics come from a bind-exporter beside each BIND.
+- **Who copies.** Only the secondaries, from the primary, and the primary from them when it starts.
+- **Metrics** come from a bind-exporter beside each BIND.
 
 Every key is a TSIG key (`hmac-sha256`). Its name is part of the BIND configuration, so it is revoked there:
 
@@ -180,7 +183,6 @@ Every key is a TSIG key (`hmac-sha256`). Its name is part of the BIND configurat
 | `external-dns` | `bind-primary` | `kv/cluster/bind-external-dns#secret` | `externaldns-bind`, to read and update the zone |
 | `external-dns-crd` | `bind-primary` | `kv/cluster/bind-external-dns-crd#secret` | `externaldns-bind-crd`, to read and update the zone |
 | `cluster-transfer` | `bind-primary` | `kv/cluster/bind-transfer#secret` | zone transfers and notifies between the primary and its secondaries |
-| `cluster-dns-03` | `bind-secondary` | `kv/hosts/dns-03/bind-cluster-tsig#secret` | dns-03, to transfer the zone from the secondaries |
 
 ## Blocking
 
