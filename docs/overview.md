@@ -42,8 +42,8 @@ truth for addresses, VLANs, devices and DHCP reservations. Details: [Network](RE
 
 ## How traffic gets in
 
-- **From the LAN:** internal routes' names resolve to `envoy-internal` (`10.1.25.42`), public routes' names to
-  `public-edge`, as from the internet. The NixOS hosts' services have their own addresses. external-dns publishes a
+- **From the LAN:** internal routes' names resolve to `envoy-internal` (`10.1.25.42`), public routes' names under
+  `greyrock.io` to `envoy-external` (`10.1.25.41`). The NixOS hosts' services have their own addresses. external-dns publishes a
   route's name to Technitium, to public DNS or to both, as [its label](platform.md#gateways-and-routes) says.
 - **From the internet:** public names resolve to `public-edge`. It forwards over a dedicated
   WireGuard tunnel to `office-gw`, which delivers to `envoy-external` (`10.1.25.41`). Nothing

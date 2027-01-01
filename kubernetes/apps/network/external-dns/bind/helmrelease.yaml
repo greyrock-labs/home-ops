@@ -18,9 +18,6 @@ spec:
           secretKeyRef:
             name: externaldns-bind-secret
             key: tsig-secret
-    # The Service of envoy-external and the DNSEndpoint public-edge both name it. At home it is the VPS, as the DNSEndpoint says.
-    excludeDomains:
-      - ingress-ext.greyrock.io
     extraArgs:
       # Without it a record that sets no TTL gets 0. Not --rfc2136-min-ttl: it raises a lower TTL only when writing, so
       # external-dns would write such a record again on every pass.

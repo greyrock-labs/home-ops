@@ -8,10 +8,6 @@ metadata:
     dns-scope: shared
 spec:
   endpoints:
-    - dnsName: ingress-ext.greyrock.io
-      recordType: A
-      targets:
-        - &vps_ip 104.168.59.58
     - dnsName: home-wan.greyrock.io
       recordType: CNAME
       targets:
@@ -19,7 +15,7 @@ spec:
     - dnsName: public-edge.vps.greyrock.io
       recordType: A
       targets:
-        - *vps_ip
+        - &vps_ip 104.168.59.58
     - dnsName: status-public-edge.greyrock.io
       recordType: A
       targets:

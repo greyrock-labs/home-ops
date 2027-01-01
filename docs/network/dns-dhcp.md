@@ -163,9 +163,10 @@ yet: it is part of the [DNS redesign](https://github.com/greyrock-labs/nix-confi
 - **Who may ask.** The network policies admit pods of the cluster and the DNS nodes: dns-01, dns-02 and dns-03 (`10.1.20.34`). Any
   other client gets no answer. Both addresses are announced by k8s-01, the only node that speaks BGP.
 - **Who writes.** `externaldns-bind` (routes and Services, owner `main`) and `externaldns-bind-crd` (`DNSEndpoint`s, owner
-  `main-crd`). Each has its own key and leaves the other's records alone. `ingress-ext.greyrock.io` comes from the `DNSEndpoint`
-  only, as in Technitium, and is excluded from `externaldns-bind`. A record that sets no TTL gets 300 s; the
-  ownership TXT records, which only external-dns reads, have 0.
+  `main-crd`). Each has its own key and leaves the other's records alone, so a name that moves from one to
+  the other is only written once its old owner has deleted it. If that owner can't (the name was added to its
+  `excludeDomains`), delete the record and its ownership TXT (`k8s.main.a-<name>` or `k8s.main-crd.a-<name>`) from the
+  primary by hand. A record that sets no TTL gets 300 s; the ownership TXT records, which only external-dns reads, have 0.
 - **When the primary starts**, its init container `zone` compares the volume with the copies in `primary/resources/copies` and
   takes the newest it can reach, so that the serial does not go back. If there is nothing to start from it refuses
   ([Zone `greyrock.io` lost](../runbooks.md#zone-greyrockio-lost)). `bind/test_zone_init.py` tests it; with

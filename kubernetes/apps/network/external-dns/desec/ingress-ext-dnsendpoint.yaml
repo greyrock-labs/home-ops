@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/externaldns.k8s.io/dnsendpoint_v1alpha1.json
+# Public DNS only: at home the name is envoy-external itself, from the gateway's Service.
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: ingress-ext
+  labels:
+    dns-scope: external
+spec:
+  endpoints:
+    - dnsName: ingress-ext.greyrock.io
+      recordType: A
+      targets:
+        - "" # public-edge.vps.greyrock.io, from kustomization.yaml

@@ -14,8 +14,19 @@ client ─► public-edge Caddy (layer4) :443 / :80
                                    envoy-external 10.1.25.41 :8443 / :8080
 ```
 
-`ingress-ext.greyrock.io`, `public-edge.vps.greyrock.io` and `status-public-edge.greyrock.io` point at the VPS through the
-`public-edge` DNSEndpoint in `kubernetes/apps/network/external-dns/desec/`.
+`public-edge.vps.greyrock.io` and `status-public-edge.greyrock.io` point at the VPS through the `public-edge` DNSEndpoint in
+`kubernetes/apps/network/external-dns/desec/`.
+
+`ingress-ext.greyrock.io`, which the public routes' names under `greyrock.io` point at, has two addresses, so nothing at home
+goes out to the internet and back in for them (`s3.greyrock.io` is the NAS at home, and `cadshosting.com` still goes over the VPS):
+
+- **Public DNS:** the VPS, from the `ingress-ext` DNSEndpoint in the same folder (`dns-scope: external`).
+- **At home:** envoy-external (`10.1.25.41`), from the gateway's Service. A network that may not reach that address loses the
+  public names: guest Wi-Fi has an accept on the router (`guest: public names`) and in Unleashed, and pods with
+  `egress.policy.home.arpa/internet: "true"` are let through by that policy.
+
+Gatus checks the public names through `1.1.1.1`, so it still watches the path over the VPS.
+
 For cadshosting.com, see [cadshosting.com](#cadshostingcom).
 
 ## public-edge

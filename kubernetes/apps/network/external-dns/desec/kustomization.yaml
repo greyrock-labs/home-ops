@@ -6,11 +6,12 @@ resources:
   - ./cadshosting-com-dnsendpoint.yaml
   - ./dns-upstream-dnsendpoint.yaml
   - ./fluxer-dnsendpoint.yaml
+  - ./ingress-ext-dnsendpoint.yaml
   - ./public-edge-dnsendpoint.yaml
   - ./externalsecret.yaml
   - ./helmrelease.yaml
   - ./ocirepository.yaml
-# The VPSs' addresses stand once, in the other two DNSEndpoints.
+# The VPSs' addresses stand once, in the DNSEndpoints fluxer and public-edge.
 replacements:
   - source:
       kind: DNSEndpoint
@@ -32,3 +33,8 @@ replacements:
           name: cadshosting-com
         fieldPaths:
           - spec.endpoints.[dnsName=ingress-ext.cadshosting.com].targets.0
+      - select:
+          kind: DNSEndpoint
+          name: ingress-ext
+        fieldPaths:
+          - spec.endpoints.[dnsName=ingress-ext.greyrock.io].targets.0

@@ -103,7 +103,7 @@ F = [
     'chain=forward comment="guest: reject encrypted dns 853 tcp" dst-port=853 in-interface-list=GUEST out-interface-list=WAN protocol=tcp action=reject reject-with=icmp-network-unreachable',
     'chain=forward comment="guest: reject encrypted dns 853 udp" dst-port=853 in-interface-list=GUEST out-interface-list=WAN protocol=udp action=reject reject-with=icmp-network-unreachable',
     'chain=forward comment="guest: voucher portal" dst-address=10.1.25.42 dst-port=443 in-interface-list=GUEST protocol=tcp action=accept',
-    'chain=forward comment="guest: public names" dst-address=10.1.25.41 dst-port=443 in-interface-list=GUEST protocol=tcp action=accept',
+    'chain=forward comment="guest: public names" dst-address=10.1.25.41 dst-port=80,443 in-interface-list=GUEST protocol=tcp action=accept',
     'chain=forward comment="guest: no lan" in-interface-list=GUEST log=yes log-prefix=guest-lan out-interface-list=LAN action=drop',
     'chain=forward comment="guest: no cameras" in-interface-list=GUEST log=yes log-prefix=guest-cam out-interface-list=RESTRICTED action=drop',
     'chain=forward comment="guest: no work" in-interface-list=GUEST out-interface-list=WORK action=drop',

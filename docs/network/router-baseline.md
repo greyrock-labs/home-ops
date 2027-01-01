@@ -110,9 +110,9 @@ final drop covers them.
 `guest: internet only`, below guest's other v4 rules, drops anything from `GUEST` not bound for
 `WAN`. The drops above it go by interface list, so they miss VLAN 1 and the WireGuard tunnels.
 
-Two accepts for TCP 443 sit above guest's `LAN` drop: `guest: voucher portal` to envoy-internal
-(10.1.25.42), kept for the voucher manager, and `guest: public names` to envoy-external
-(10.1.25.41), for the public names, whose address at home is to become that one. Neither has a connection-state
+Two accepts sit above guest's `LAN` drop: `guest: voucher portal`, TCP 443 to envoy-internal
+(10.1.25.42), kept for the voucher manager, and `guest: public names`, TCP 80 (it only redirects) and 443 to envoy-external
+(10.1.25.41), which is the address of the public names at home. Neither has a connection-state
 match, because the drop below them has none either and would otherwise catch the rest of the
 connection. Unleashed has its own list of addresses guests may reach, and both are on it too.
 
