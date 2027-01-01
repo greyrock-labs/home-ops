@@ -13,6 +13,8 @@ spec:
     name: prometheus
     access: proxy
     isDefault: true
+    jsonData:
+      timeInterval: 1m # Must match scrapeInterval in helmrelease.yaml
     url: http://prometheus-operated.observability.svc.cluster.local:9090
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadatasource_v1beta1.json
