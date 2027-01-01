@@ -1,0 +1,20 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: onepassword-connect
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: onepassword-connect
+  interval: 30m
+  values:
+    connect:
+      annotations:
+        reloader.stakater.com/auto: "true"
+      api:
+        serviceMonitor:
+          enabled: true
+      # Not from Git or a store: `just k8s-bootstrap onepassword` writes it (docs/platform.md, "Secrets").
+      credentialsName: onepassword-connect-secret
