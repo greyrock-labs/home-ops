@@ -34,7 +34,7 @@ spec:
           app:
             image:
               repository: ghcr.io/home-operations/silo-server
-              # No way back to an older release: updates wait for the owner (.renovate/autoMerge.json5).
+              # No way back to an older release: updates wait for the owner (`confidence.floors` in .kritika.yaml).
               tag: 0.24.1
             env:
               DATABASE_URL:

@@ -109,11 +109,10 @@ the take, with the search that came up empty, is enough.
 ### Renovate's rules
 
 `.renovaterc.json5` and the files in `.renovate/` that it extends are the
-source for how Renovate treats this update. Updates for which a
-rule in `.renovate/autoMerge.json5` sets `automerge: false` wait for the
-owner, and so does any update that Kritika does not approve: a score below 5, a risk
-above low, or a change to Kritika's own configuration. Every other update
-automerges once the required checks pass, so the review is the last look before
+source for how Renovate treats this update. An update that
+Kritika does not approve waits for the owner's approval: a score below 5, a risk above low (always
+so for the paths under `confidence.floors` in `.kritika.yaml`), or a change to
+Kritika's own configuration. Every other update automerges once the required checks pass, so the review is the last look before
 the merge. The `groupName` rules in `.renovate/groups.json5` say
 which PRs move several packages at once, each of which the review
 covers. The shared preset puts `!` only in the title of a major update and
