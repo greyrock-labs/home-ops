@@ -42,9 +42,9 @@ truth for addresses, VLANs, devices and DHCP reservations. Details: [Network](RE
 
 ## How traffic gets in
 
-- **From the LAN:** names under `*.greyrock.io` resolve to `envoy-internal` (`10.1.25.42`), the
-  Envoy Gateway for internal routes. external-dns publishes each route's name to Technitium,
-  and routes on `envoy-external` to public DNS as well.
+- **From the LAN:** internal routes' names resolve to `envoy-internal` (`10.1.25.42`), public routes' names to
+  `public-edge`, as from the internet. The NixOS hosts' services have their own addresses. external-dns publishes a
+  route's name to Technitium, to public DNS or to both, as [its label](platform.md#gateways-and-routes) says.
 - **From the internet:** public names resolve to `public-edge`. It forwards over a dedicated
   WireGuard tunnel to `office-gw`, which delivers to `envoy-external` (`10.1.25.41`). Nothing
   at home is exposed directly. Details: [Public edge](network/public-edge.md).

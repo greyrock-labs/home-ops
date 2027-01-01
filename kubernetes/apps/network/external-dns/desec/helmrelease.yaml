@@ -52,9 +52,8 @@ spec:
         secret:
           secretName: externaldns-desec-secret
     fullnameOverride: externaldns-desec
-    # A DNSEndpoint labelled dns-scope: internal is for Technitium only (docs/platform.md); everything without the
-    # label, every existing DNSEndpoint and HTTPRoute included, still matches.
-    labelFilter: dns-scope!=internal
+    # A name is public only if its label says so, routes on envoy-external included (docs/platform.md).
+    labelFilter: dns-scope in (external,shared)
     logLevel: info
     podAnnotations:
       secret.reloader.stakater.com/reload: externaldns-desec-secret

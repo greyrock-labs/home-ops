@@ -11,3 +11,12 @@ spec:
   egress:
     - toEntities:
         - world
+    # Our own public names, which are this gateway.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.networking.k8s.io/gateway-name: envoy-external
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP

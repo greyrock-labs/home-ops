@@ -106,9 +106,9 @@ OpenBao has to be unsealed first. Restoring data afterwards is covered in
   (`10.1.20.1`) and `office-gw` (`10.255.0.1`). The pool is not a VLAN.
 - **Egress policy** (`cilium/netpols/`): by default a pod may reach anything. A pod that carries
   one of the `egress.policy.home.arpa/…` labels opts into a restricted mode: only DNS, plus
-  `internet: "true"` for the internet, `kube-api: "true"` for the API server, and
-  `block-all: "true"` for nothing else. Apps add their own `CiliumNetworkPolicy` for anything
-  more specific.
+  `internet: "true"` for the internet and `envoy-external`'s HTTPS listener (our own public
+  names), `kube-api: "true"` for the API server, and `block-all: "true"` for nothing else. Apps
+  add their own `CiliumNetworkPolicy` for anything more specific.
 - **Ingress policy**: the observability workloads (Prometheus, Alertmanager, Grafana,
   VictoriaLogs, the exporters, kromgo and Gatus) and Pocket ID each have an ingress
   `CiliumNetworkPolicy` that lists their callers. A new consumer of, say, the Prometheus or
@@ -132,17 +132,33 @@ The shared `ClientTrafficPolicy` raises the HTTP/2 upload windows to 2 MiB per s
 Gateway's default of 64 KiB per stream, one upload over Wi-Fi reached about 16 MiB/s. The listeners behind `public-edge` have their own policies and keep the default.
 
 Apps publish an `HTTPRoute` against one of them. external-dns (`network/external-dns/`) has four
-instances. `externaldns-technitium` writes every route's name and every `DNSEndpoint` to Technitium. `externaldns-desec` writes
-`envoy-external` routes and a few `DNSEndpoint`s to public DNS at deSEC. `externaldns-bind` (routes and Services) and
-`externaldns-bind-crd` (`DNSEndpoint`s) write the same names as the first one to
-[BIND in the cluster](network/dns-dhcp.md#bind-in-the-cluster), which no client uses yet. A `DNSEndpoint` labelled
-`dns-scope: internal` (internal addresses, such as a VPS's tunnel address) reaches Technitium and BIND only: the public
-instance skips it (`labelFilter: dns-scope!=internal`, which every object without the label matches).
+instances. `externaldns-technitium` writes the names for home to Technitium: routes, the gateways' Services and `DNSEndpoint`s.
+`externaldns-desec` writes `envoy-external` routes and `DNSEndpoint`s to public DNS at deSEC. `externaldns-bind` (routes and
+Services) and `externaldns-bind-crd` (`DNSEndpoint`s) write the same names as the first one to
+[BIND in the cluster](network/dns-dhcp.md#bind-in-the-cluster), which no client uses yet.
+
+The label `dns-scope` says where a name is published. Without it the name is published nowhere.
+
+| `dns-scope` | At home (Technitium, BIND) | Public DNS (deSEC)                       |
+| ----------- | -------------------------- | ---------------------------------------- |
+| `internal`  | yes                        | no                                       |
+| `external`  | no                         | yes; a route also needs `envoy-external` |
+| `shared`    | yes                        | yes; a route also needs `envoy-external` |
+| none        | no                         | no                                       |
+
+A Service's name is published at home only, so its label is `internal` or `shared`.
+
+It goes on every `HTTPRoute` with a hostname, every `DNSEndpoint` and every Service with an external-dns hostname (the gateways' get
+it from the `EnvoyProxy`): in `metadata.labels`, or in app-template's `route.<name>.labels`. A chart may have another value for it, or
+none (NetBox: a post-renderer). The CI job `flate` fails a pull request in which one of them has no label. Every
+instance has `policy: sync`, so a name whose label goes loses its record.
+
+`cadshosting.com` is `external`: no DNS server at home has that zone.
+
 A route whose name nix-config also publishes needs the label `dns-scope: external`: the Technitium and BIND instances skip it
-(`labelFilter`), so nix-config's record stands at home, and public DNS still has the route. It goes in an HTTPRoute's
-`metadata.labels`, or in app-template's `route.<name>.labels`. Without the label external-dns warns about the conflict every
-minute, and between two CNAMEs it may take the route's. The CI job `DNS conflicts with nix-config` fails a pull request
-that forgets it.
+(`labelFilter`), so nix-config's record stands at home, and public DNS still has the route. With another label external-dns
+warns about the conflict every minute, and between two CNAMEs it may take the route's. The CI job `DNS conflicts with
+nix-config` fails a pull request that forgets it.
 
 The names of the NixOS hosts' services are declared beside each service in nix-config
 ([its docs](https://github.com/greyrock-labs/nix-config/blob/main/docs/dns-records.md)), which generates one

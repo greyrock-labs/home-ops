@@ -194,12 +194,16 @@ Route (web UI/API):
 ```yaml
 route:
   app:
+    labels:
+      dns-scope: internal # shared for public apps
     hostnames:
       - <app>.greyrock.io
     parentRefs:
       - name: envoy-internal # envoy-external for public apps
         namespace: network
 ```
+
+`dns-scope` decides where the name is published: `internal` (home only), or `shared` on `envoy-external` (home and public). Without it nothing is (`docs/platform.md`, "Gateways and routes").
 
 For a `*.cadshosting.com` hostname, attach the route to the `envoy-external-cadshosting` ListenerSet instead of a Gateway; see `docs/network/public-edge.md`.
 
