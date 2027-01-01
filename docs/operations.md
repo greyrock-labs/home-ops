@@ -38,11 +38,12 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
      `docs/` like everything else, also in a PR that changes nothing else, because it catches
      errors there. It skips a PR from a fork, and a release PR, where its check passes and the comment
      `@greyrock-kritika review` asks for a review anyway. It scores
-     every other PR from 0 to 5. `Kritika / Review` fails below 5 on Renovate's PRs only; on any other
-     PR the score and findings are advice and the check passes. Findings are
+     every other PR from 0 to 5. `Kritika / Review` passes
+     whatever the score and fails only when the review itself does. Renovate's PRs also need an
+     approval ([Dependency updates](#dependency-updates)); on any other PR the score and findings are advice. Findings are
      answered in one ordinary PR comment, because every reply in a thread
      starts another model run. Only threads that are fixed or do not apply are resolved: resolving one
-     dismisses its finding, and the next score leaves it out. Only a Renovate PR that the check blocks is re-run, with the comment
+     dismisses its finding, and the next score leaves it out. A review that failed is re-run with the comment
      `@greyrock-kritika review`.
 4. **Merge.** Squash merge, branch deleted. Merging is deploying: there is no separate release
    step. The ruleset `Main` requires `Kritika / Review`, `Build Success` and `Docs updated`, and
@@ -100,22 +101,21 @@ DNS names to Technitium.
   settings are in `.renovaterc.json5`, which extends the shared
   [greyrock-labs/renovate-config](https://github.com/greyrock-labs/renovate-config) presets and the
   local presets in `.renovate/`.
-- **Renovate automerges** an update once Kritika approves it and the required checks pass (the
-  shared preset turns automerge on; the ruleset `Main` requires `Kritika / Review` and CI).
-  Kritika approves only a PR that scores 5 and that it rates low risk, so every update rated
-  medium or higher waits for the owner. `Kritika / Review` looks at the score alone, so a second
-  ruleset, `Renovate approval`, requires one approval on `main` and drops it when a push
-  changes the PR's diff. Any approval from an account with write access counts, so the owner can
-  release a waiting update by approving it; agents never approve one. The ruleset exempts `doonga`
+- **Renovate automerges** every update once it has one approval and the required checks pass (the
+  shared preset turns automerge on for all of them). Kritika approves an update that scores 5 and
+  that it rates low risk. Any other one waits until the owner approves it, and then merges by itself.
+  The ruleset `Renovate approval` requires the approval on `main` and drops it when a push
+  changes the PR's diff. GitHub counts an approval from any account with write access; agents never
+  approve one. The ruleset exempts `doonga`
   and `greyrock-agent-smith`, whose merges need no approval but still need the checks in `Main`.
   The same ruleset is in esphome-config, unleashed-voucher-manager and renovate-config.
   Kritika never approves a change to `.kritika.yaml` or `.agents/skills/`, so the `flate` bump
-  there waits too. Some updates always wait for the owner, even at low risk (`.renovate/autoMerge.json5`): Talos and
-  Kubernetes, Cilium, Flux, CloudNativePG, miroir, kopiur and Silo.
+  there waits too. Talos and Kubernetes, Cilium, Flux, CloudNativePG, miroir, kopiur and Silo always
+  wait for the owner: `confidence.floors` in `.kritika.yaml` rates a change to their paths at least high risk.
 - Kubernetes patch and minor releases get separate PRs (`.renovate/groups.json5`).
 - GitHub Actions from outside the `actions` organization wait until a release is 3 days old
   (`.renovate/githubActions.json5`).
-- Renovate PRs left open (not approved by Kritika, or listed in `.renovate/autoMerge.json5`) are worked through with the owner,
+- Renovate PRs left open (not approved by Kritika) are worked through with the owner,
   following the
   [reviewing-pull-requests skill](../.agents/skills/reviewing-pull-requests/SKILL.md).
 

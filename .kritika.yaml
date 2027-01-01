@@ -1,5 +1,21 @@
 ---
 # yaml-language-server: $schema=https://kritika.home-operations.com/kritika.schema.json
+confidence:
+  # Always rated at least high, so Kritika never approves a change here and a
+  # Renovate update waits for the owner's approval (docs/operations.md).
+  floors:
+    high:
+      - kubernetes/apps/database/cloudnative-pg/**
+      - kubernetes/apps/flux-system/flux-instance/**
+      - kubernetes/apps/flux-system/flux-operator/**
+      - kubernetes/apps/kube-system/cilium/**
+      # Silo's database migrations cannot be undone.
+      - kubernetes/apps/media/silo/**
+      - kubernetes/apps/miroir-system/**
+      - kubernetes/apps/system/kopiur/**
+      - kubernetes/components/cnpg/**
+      - kubernetes/components/kopiur/**
+      - kubernetes/talos/**
 skills:
   scope:
     reviewing-pull-requests:

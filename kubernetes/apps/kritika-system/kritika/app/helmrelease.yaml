@@ -76,15 +76,11 @@ spec:
         # Approves at score 5 and low risk (the default). Renovate automerges only
         # what is approved: the ruleset `Renovate approval` (docs/operations.md).
         approve: true
-      # Every reviewed PR is scored, but only Renovate's fails Kritika / Review
-      # below 5, and the ruleset on main holds it (docs/operations.md). Other PRs show their score and pass.
+      # Without `gate`, Kritika / Review shows the score and passes. A Renovate PR
+      # merges on an approval, Kritika's or the owner's (docs/operations.md).
       confidence:
         model: anthropic/~sonnet-latest
         fallback: openrouter/~anthropic/claude-sonnet-latest
-        gate:
-          when:
-            - name: renovate
-              expr: pr.author.startsWith("renovate")
       trigger:
         exclude:
           - name: forks
