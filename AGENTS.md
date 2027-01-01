@@ -83,7 +83,7 @@ These are the owner's hard rules, in every repository.
 
 ### Renovate
 
-- Renovate PRs automerge once Kritika scores 5 and required checks pass; high-risk updates (`.renovate/autoMerge.json5`) never do. Agents do not merge, relabel or push to an open Renovate PR unless the owner says so for that PR. Open ones (score below 5, or high-risk) are worked with the owner via the reviewing-pull-requests skill.
+- Renovate PRs automerge once Kritika approves them (score 5 and low risk) and required checks pass; updates listed in `.renovate/autoMerge.json5` never do. The ruleset `Renovate approval` exempts the agent's account from the approval, not from the required checks in `Main`. Agents do not approve, merge, relabel or push to an open Renovate PR unless the owner says so for that PR. Open ones (not approved, or listed there) are worked with the owner via the reviewing-pull-requests skill.
 
 ### Live systems and network
 
