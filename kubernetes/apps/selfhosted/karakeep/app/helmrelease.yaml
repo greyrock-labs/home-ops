@@ -232,6 +232,8 @@ spec:
                 subPath: tmp_meilisearch
     route:
       karakeep:
+        labels:
+          dns-scope: internal
         hostnames:
           - karakeep.greyrock.io
         parentRefs:

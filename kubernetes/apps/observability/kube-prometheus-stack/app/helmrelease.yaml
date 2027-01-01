@@ -22,6 +22,8 @@ spec:
       route:
         main:
           enabled: true
+          labels:
+            dns-scope: internal
           hostnames:
             - alertmanager.greyrock.io
           parentRefs:
@@ -152,6 +154,8 @@ spec:
       route:
         main:
           enabled: true
+          labels:
+            dns-scope: internal
           hostnames:
             - prometheus.greyrock.io
           parentRefs:

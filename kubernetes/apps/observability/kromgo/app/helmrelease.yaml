@@ -75,6 +75,8 @@ spec:
       annotations:
         gatus.home-operations.com/endpoint: |-
           conditions: ["[STATUS] == 200"]
+      labels:
+        dns-scope: shared
       parentRefs:
         - name: envoy-external
           namespace: network

@@ -9,6 +9,17 @@ spec:
     kind: OCIRepository
     name: netbox
   interval: 30m
+  # The chart has no value for labels on its route.
+  postRenderers:
+    - kustomize:
+        patches:
+          - patch: |
+              - op: add
+                path: /metadata/labels/dns-scope
+                value: internal
+            target:
+              kind: HTTPRoute
+              name: netbox
   values:
     cachingDatabase: &valkey
       host: netbox-valkey

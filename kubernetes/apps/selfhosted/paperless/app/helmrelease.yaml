@@ -137,6 +137,8 @@ spec:
               - path: /data/nas
     route:
       app:
+        labels:
+          dns-scope: internal
         hostnames:
           - paperless.greyrock.io
         parentRefs:

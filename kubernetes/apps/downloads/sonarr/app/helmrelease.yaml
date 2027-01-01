@@ -166,6 +166,8 @@ spec:
             subPath: tmp
     route:
       app:
+        labels:
+          dns-scope: internal
         hostnames:
           - sonarr.greyrock.io
         parentRefs:

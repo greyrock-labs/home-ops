@@ -141,6 +141,8 @@ spec:
             - identifier: gatus
     route:
       app:
+        labels:
+          dns-scope: shared
         hostnames:
           - gatus.greyrock.io
           - status.greyrock.io

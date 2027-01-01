@@ -24,6 +24,8 @@ spec:
       retentionPeriod: 14d
       route:
         enabled: true
+        extraLabels:
+          dns-scope: internal
         hostnames:
           - victoria-logs.greyrock.io
         parentRefs:

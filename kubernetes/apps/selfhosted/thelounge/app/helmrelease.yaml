@@ -69,6 +69,8 @@ spec:
         existingClaim: thelounge
     route:
       app:
+        labels:
+          dns-scope: internal
         hostnames:
           - thelounge.greyrock.io
         parentRefs:

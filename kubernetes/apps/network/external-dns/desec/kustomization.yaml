@@ -3,9 +3,32 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  - ./cadshosting-com-dnsendpoint.yaml
   - ./dns-upstream-dnsendpoint.yaml
   - ./fluxer-dnsendpoint.yaml
   - ./public-edge-dnsendpoint.yaml
   - ./externalsecret.yaml
   - ./helmrelease.yaml
   - ./ocirepository.yaml
+# The VPSs' addresses stand once, in the other two DNSEndpoints.
+replacements:
+  - source:
+      kind: DNSEndpoint
+      name: fluxer
+      fieldPath: spec.endpoints.[dnsName=fluxer.vps.greyrock.io].targets.0
+    targets:
+      - select:
+          kind: DNSEndpoint
+          name: cadshosting-com
+        fieldPaths:
+          - spec.endpoints.[dnsName=fluxer.cadshosting.com].targets.0
+  - source:
+      kind: DNSEndpoint
+      name: public-edge
+      fieldPath: spec.endpoints.[dnsName=public-edge.vps.greyrock.io].targets.0
+    targets:
+      - select:
+          kind: DNSEndpoint
+          name: cadshosting-com
+        fieldPaths:
+          - spec.endpoints.[dnsName=ingress-ext.cadshosting.com].targets.0

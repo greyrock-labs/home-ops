@@ -57,6 +57,8 @@ spec:
         # Checked by gatus-cadshosting (status.cadshosting.com), not the greyrock.io Gatus.
         annotations:
           gatus.home-operations.com/enabled: "false"
+        labels:
+          dns-scope: external
         hostnames:
           - trusttracker.cadshosting.com
         parentRefs:

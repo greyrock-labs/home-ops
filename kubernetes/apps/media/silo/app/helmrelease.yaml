@@ -325,6 +325,8 @@ spec:
                 subPath: meilisearch
     route:
       app:
+        labels:
+          dns-scope: shared
         hostnames:
           - silo.greyrock.io
         parentRefs:

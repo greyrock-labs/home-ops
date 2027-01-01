@@ -133,6 +133,8 @@ spec:
             url: https://plex.greyrock.io/identity
             conditions:
               - "[STATUS] == 200"
+        labels:
+          dns-scope: shared
         hostnames:
           - plex.greyrock.io
         parentRefs:

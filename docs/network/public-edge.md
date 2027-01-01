@@ -136,8 +136,8 @@ is the only thing the two share.
 - external-dns (`desec`) has `cadshosting.com` in `domainFilters` and runs with
   `enableGatewayListenerSets: true`. A ListenerSet's target annotation overrides its
   Gateway's, so routes on the ListenerSet get `CNAME ingress-ext.cadshosting.com`.
-- `ingress-ext.cadshosting.com` is an A record for the VPS in the `public-edge`
-  DNSEndpoint, next to `ingress-ext.greyrock.io`.
+- `ingress-ext.cadshosting.com` is an A record for the VPS in the `cadshosting-com`
+  DNSEndpoint.
 
 A new hostname needs no VPS change. Caddy forwards every TLS name it does not serve itself.
 
@@ -148,6 +148,8 @@ Attach the route to the ListenerSet, not to the Gateway:
 ```yaml
 route:
   app:
+    labels:
+      dns-scope: external # public DNS only
     hostnames:
       - <app>.cadshosting.com
     parentRefs:

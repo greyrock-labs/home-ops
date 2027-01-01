@@ -10,6 +10,8 @@ metadata:
       url: https://nvr.greyrock.io/_punch/cloudflared_callback
       conditions:
         - "[STATUS] == 200"
+  labels:
+    dns-scope: shared
 spec:
   hostnames:
     - nvr.greyrock.io

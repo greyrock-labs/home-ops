@@ -86,6 +86,8 @@ spec:
         existingClaim: atuin
     route:
       app:
+        labels:
+          dns-scope: internal
         hostnames:
           - atuin.greyrock.io
         parentRefs:

@@ -61,6 +61,8 @@ spec:
             subPath: tmp
     route:
       app:
+        labels:
+          dns-scope: internal
         hostnames:
           - it-tools.greyrock.io
         parentRefs:
