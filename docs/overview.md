@@ -68,8 +68,8 @@ through a pull request; merging to `main` is deploying.
 | `kubernetes/talos/`| Rendered with `scripts/openbao/inject.py` (OpenBao) and applied by hand with the `just talos` recipes.                                                          |
 | Network gear       | Changed by hand on the devices, then recorded in NetBox. DHCP reservations and DNS names flow the other way: from NetBox to Kea and Technitium.                 |
 
-Renovate opens dependency PRs and GitHub merges each one kritika scores safe, except high-risk
-updates, which wait for the owner; kritika reviews and scores every pull request except releases and those from forks, and its check is
+Renovate opens dependency PRs and GitHub merges each one kritika approves (score 5, low risk), except
+the components that always wait for the owner; kritika reviews and scores every pull request except releases and those from forks, and its check is
 required on `main` but fails below 5 on Renovate's pull requests only. Details:
 [How things operate](operations.md).
 

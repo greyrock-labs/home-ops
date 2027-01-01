@@ -48,7 +48,8 @@ lives in [AGENTS.md](../AGENTS.md) under "How work is expected to happen".
    step. The ruleset `Main` requires `Kritika / Review`, `Build Success` and `Docs updated`, and
    refuses direct pushes. Each check counts only from its own app: `Kritika / Review` from the GitHub
    App `greyrock-kritika`, the other two from GitHub Actions. Admins can still merge a pull request past a failing check; only the owner
-   does. Workflows of outside contributors' pull requests wait for approval.
+   does. The ruleset `Renovate approval` holds Renovate's PRs until they are approved (see
+   [Dependency updates](#dependency-updates)). Workflows of outside contributors' pull requests wait for approval.
 5. **Deploy.** Depends on what changed; see below.
 6. **Watch.** Flux reports failures to Alertmanager (`kubernetes/components/flux-alerts/`), and
    from there to Pushover.
@@ -99,14 +100,22 @@ DNS names to Technitium.
   settings are in `.renovaterc.json5`, which extends the shared
   [greyrock-labs/renovate-config](https://github.com/greyrock-labs/renovate-config) presets and the
   local presets in `.renovate/`.
-- **Renovate automerges** every update once Kritika scores it 5 and the required checks pass
-  (the shared preset turns automerge on; the ruleset on `main` requires `Kritika / Review`
-  and CI). High-risk updates always wait for the owner (`.renovate/autoMerge.json5`): Talos and
+- **Renovate automerges** an update once Kritika approves it and the required checks pass (the
+  shared preset turns automerge on; the ruleset `Main` requires `Kritika / Review` and CI).
+  Kritika approves only a PR that scores 5 and that it rates low risk, so every update rated
+  medium or higher waits for the owner. `Kritika / Review` looks at the score alone, so a second
+  ruleset, `Renovate approval`, requires one approval on `main` and drops it when a push
+  changes the PR's diff. Any approval from an account with write access counts, so the owner can
+  release a waiting update by approving it; agents never approve one. The ruleset exempts `doonga`
+  and `greyrock-agent-smith`, whose merges need no approval but still need the checks in `Main`.
+  The same ruleset is in esphome-config, unleashed-voucher-manager and renovate-config.
+  Kritika never approves a change to `.kritika.yaml` or `.agents/skills/`, so the `flate` bump
+  there waits too. Some updates always wait for the owner, even at low risk (`.renovate/autoMerge.json5`): Talos and
   Kubernetes, Cilium, Flux, CloudNativePG, miroir, kopiur and Silo.
 - Kubernetes patch and minor releases get separate PRs (`.renovate/groups.json5`).
 - GitHub Actions from outside the `actions` organization wait until a release is 3 days old
   (`.renovate/githubActions.json5`).
-- Renovate PRs left open (Kritika below 5, or high-risk) are worked through with the owner,
+- Renovate PRs left open (not approved by Kritika, or listed in `.renovate/autoMerge.json5`) are worked through with the owner,
   following the
   [reviewing-pull-requests skill](../.agents/skills/reviewing-pull-requests/SKILL.md).
 

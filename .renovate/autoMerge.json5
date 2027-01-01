@@ -1,8 +1,8 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  // The shared preset automerges every update once Kritika scores it 5 and CI
-  // passes (branch protection holds the rest). These updates always wait for the
-  // owner, whatever the score.
+  // The shared preset automerges every update once Kritika approves it (score
+  // 5, low risk) and CI passes (the rulesets on main hold the rest). These updates always wait for the
+  // owner, whatever the score or risk.
   packageRules: [
     {
       description: "High-risk components never automerge",

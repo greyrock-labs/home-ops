@@ -73,10 +73,11 @@ spec:
       review:
         model: chatgpt/~sol-latest
         fallback: openrouter/~openai/gpt-sol-latest
+        # Approves at score 5 and low risk (the default). Renovate automerges only
+        # what is approved: the ruleset `Renovate approval` (docs/operations.md).
         approve: true
       # Every reviewed PR is scored, but only Renovate's fails Kritika / Review
-      # below 5; the ruleset on main holds it, and Renovate automerges the ones that
-      # pass (docs/operations.md). Other PRs show their score and pass.
+      # below 5, and the ruleset on main holds it (docs/operations.md). Other PRs show their score and pass.
       confidence:
         model: anthropic/~sonnet-latest
         fallback: openrouter/~anthropic/claude-sonnet-latest
