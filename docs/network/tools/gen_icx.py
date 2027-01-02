@@ -53,9 +53,9 @@ S = {
     "office-c08pf": {
         "ip": "10.1.99.12", "querier": False,
         "names": {"1/1/1": "time1", "1/1/2": "time2", "1/1/3": "time3", "1/1/4": "time4",
-                  "1/1/5": "homeassistant", "1/1/6": "tailscale-exit-01", "1/1/7": "kvm-hass", "1/1/8": "kvm-nas",
+                  "1/1/5": "homeassistant", "1/1/6": "tailscale-exit-01", "1/1/7": "kvm-office-gateway", "1/1/8": "kvm-nas",
                   "2/1/1": "kvm-k8s-01", "2/1/2": "kvm-tailscale-exit-01", "2/1/3": "kvm-k8s-03",
-                  "2/1/4": "dns-01", "2/1/5": "kvm-dns-01", "2/1/6": "dns-02", "2/1/7": "kvm-dns-02",
+                  "2/1/4": "dns-01", "2/1/5": "kvm-home-assistant", "2/1/6": "dns-02", "2/1/7": "kvm-dns-02",
                   "1/2/2": "uplink-office-crs309"},
         "ap": [],
         "access": {"1/1/1": 20, "1/1/2": 20, "1/1/3": 20, "1/1/4": 20, "1/1/5": 10, "1/1/6": 20,
