@@ -258,7 +258,10 @@ the same store.
 
 OpenBao is to go, and 1Password takes its place ([the plan](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/secrets-plan.md),
 in nix-config). The `ClusterSecretStore` `onepassword` (`external-secrets/onepassword/`) is there beside `openbao` and reads and writes the
-vault `Kubernetes`, and no other, through a 1Password Connect server in the cluster. No app uses it yet: a new app still takes `openbao`.
+vault `Kubernetes`, and no other, through a 1Password Connect server in the cluster. Every value the
+apps read was copied to it on 2027-01-02: `cluster/<name>` and `cluster-push/<name>` are the item `<name>` with the same keys as fields, and
+what OpenBao's custom metadata recorded is in the item's notes. The apps move in two pull requests. The first has the `downloads` apps, BookBoss,
+Karakeep, Manyfold and `jetkvm-cert-updater`. Until the second is merged, change a value of the others in OpenBao and in 1Password.
 
 Connect cannot fetch its own login, so the Secret `onepassword-connect-secret` is not in Git and Flux does not manage it. The owner
 writes it with `just k8s-bootstrap onepassword`, which reads both parts with his `op`; a rebuild does the same. Run it again after
