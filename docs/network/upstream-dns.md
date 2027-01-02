@@ -65,12 +65,12 @@ router's MikroTik cloud name, so it follows a WAN address change) on 51831 (reso
 51832 (resolver-02), with a 25 s keepalive. The router's peers have no endpoint, and the input
 rules `wireguard upstream dns: resolver-01/resolver-02` accept UDP 51831 from 192.210.150.84
 and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys are in OpenBao `kv/ansible/<host>/wireguard-mikrotik`; nix-config's install places the private key on the host
-(`/var/lib/wireguard/wg-home.key`), since OpenBao is reached only through the tunnel.
+(`/var/lib/wireguard/wg-home.key`).
 
 On the router (see [router-baseline.md](router-baseline.md#firewall)), new connections from
 the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver-02`). Above that,
-each may reach the NAS OpenBao (10.1.25.21
-tcp/443, for the host's OpenBao Agent) and
+each may reach the NAS (10.1.25.21
+tcp/443, no longer used) and
 envoy-internal (10.1.25.42 tcp/443, for the Nix binary cache `niks3.greyrock.io`),
 and `dns to dns servers` lets them query dns-01 and dns-02 on 53 (Gatus's public-name checks).
 Replies to home's queries, and to Prometheus's scrapes and Alertmanager's heartbeat pushes, pass
@@ -80,17 +80,16 @@ On each VPS (nix-config):
 
 - `wg-home` (systemd-networkd), dialling `home-wan.greyrock.io`, MTU 1420. `AllowedIPs` are
   the router side, dns-01, dns-02, k8s-01 (10.1.20.10, the blackbox probe source and
-  Prometheus), the NAS OpenBao (10.1.25.21; `bao.greyrock.io` maps to it in `/etc/hosts`, since
-  the record is only in the internal zone), envoy-internal (10.1.25.42,
-  `niks3.greyrock.io`, also in `/etc/hosts`) and Internal (10.1.10.0/24, for the Gatus pages). `wg-home-endpoint` (at boot and every
+  Prometheus), envoy-internal (10.1.25.42; `niks3.greyrock.io` maps to it in `/etc/hosts`, since
+  the record is only in the internal zone) and Internal (10.1.10.0/24, for the Gatus pages). `wg-home-endpoint` (at boot and every
   5 minutes) sets the endpoint to `home-wan.greyrock.io`'s IPv4 address, since the VPSs have no
   global IPv6 address.
 - NixOS firewall: public SSH (22/tcp) only. On `wg-home`: 53 udp/tcp from dns-01, dns-02
   and k8s-01; 443/tcp from Internal and from k8s-01 (Alertmanager's Watchdog heartbeat to
   Gatus); 9100/tcp (node-exporter), 4243/tcp (comin) and 9153/tcp (Knot's metrics) from k8s-01.
 - Knot Resolver, Caddy (Gatus and Knot's metrics on the tunnel address, `*.greyrock.io` from Google Trust
-  Services), Gatus and node-exporter run as NixOS services; their secrets come from the host's
-  OpenBao Agent (AppRole `<host>`, policy `host-<host>` from `scripts/openbao/nixos_hosts.yaml`).
+  Services), Gatus and node-exporter run as NixOS services; their secrets come from
+  sops files in nix-config (`secrets/<host>/`).
 - CrowdSec and its firewall bouncer report to the cluster LAPI; countries are
   geo-blocked as on public-edge.
 

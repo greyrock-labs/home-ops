@@ -179,9 +179,9 @@ deSEC, `*.greyrock.io`), all from Google Trust Services
 (`https://dv.acme-v02.api.pki.goog/directory`). Let's Encrypt allows only five certificates a
 week for the same set of names, and five hosts each requesting `*.greyrock.io` used that up
 after one key change and two rebuilds; GTS publishes only per-project hourly quotas. GTS
-requires a contact address (the username in OpenBao
-`kv/shared/public-edge-acme`) and an external account binding: each host has its own key, `kid` and `hmac` in OpenBao
-`kv/hosts/<host>/google-trust-services-eab`, for nas in nix-config's `secrets/nas/google-trust-services-eab-caddy.yaml`. A key binds one ACME account
+requires a contact address (`public-edge-acme.yaml` in the
+sops files of public-edge and fluxer) and an external account binding: each host has its own key, `kid` and `hmac` in nix-config's
+`secrets/<host>/google-trust-services-eab*.yaml`, for dns-01 and dns-02 in OpenBao `kv/hosts/<host>/google-trust-services-eab-caddy`. A key binds one ACME account
 once and expires 7 days after it is created unused, so a rebuilt host whose account is lost
 needs a new key (`gcloud publicca external-account-keys create`). Caddy cannot
 request a lifetime, so these certificates get GTS's default.
@@ -249,7 +249,7 @@ to the same vault. In these documents `op://Kubernetes/<item>/<field>` names a v
 Agents: [onepassword.instructions.md](../.agents/instructions/onepassword.instructions.md).
 
 The cluster's values were copied from OpenBao on 2027-01-02, compared by hash: `kv/cluster/<name>` and `kv/cluster-push/<name>` became the item `<name>`.
-Nothing in the cluster reads or writes application secrets in OpenBao any more. The hosts do, all but the NAS, until they move to sops
+Nothing in the cluster reads or writes application secrets in OpenBao any more. Of the hosts only dns-01 and dns-02 do, until they are replaced
 ([the plan, step 12](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/dns-redesign-plan/step-12-openbao-off.md)).
 
 - **Two values the cluster makes for the NAS** are copied by hand: the Pocket ID clients of RustFS and Zot. Pocket ID Operator keeps them in the Secrets
@@ -263,8 +263,9 @@ Nothing in the cluster reads or writes application secrets in OpenBao any more. 
   kubectl -n auth get secret rustfs-oidc-credentials -o json | jq '.data | {client_id, client_secret} | map_values(@base64d)' |
     nix shell nixpkgs#sops -c sops encrypt --filename-override $f --output $f /dev/stdin
   ```
-- **Five values are in both places**, because hosts read them too: `crowdsec`, `gatus`, `gatus-fluxer-backup-heartbeat`, `pushover` and `pushover-gatus`.
-  Change them in `kv/cluster/<name>` and in the item.
+- **Five items are also in nix-config**, because hosts read values of them too: `crowdsec`, `gatus`, `gatus-fluxer-backup-heartbeat`, `pushover` and
+  `pushover-gatus`. Change them in the item and in `secrets/<host>/<name>.yaml` of each host that has the file
+  ([nix-config, "What the VPSs read"](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md#what-the-vpss-read)).
 - **RustFS's keys for the cluster** are the items `rustfs-s3-*`. nix-config's `scripts/rustfs-setup.sh` makes them there.
 
 Deleting an item does not delete the Secret made from it: External Secrets reports an error and keeps the last value. To retire one credential,

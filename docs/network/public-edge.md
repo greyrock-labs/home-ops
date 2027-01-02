@@ -38,13 +38,13 @@ deployed by comin. Its reinstall is nix-config's step 28 runbook (nixos-anywhere
 
 - The tunnel `wg-home` (systemd-networkd): address `10.254.45.2/32`, MTU 1420, one peer (`office-gw`) with allowed
   IPs `10.1.25.41/32`, k8s-01's `10.1.20.10/32` (Prometheus scraping node-exporter on 9100 and comin on 4243),
-  the NAS's OpenBao `10.1.25.21/32` (the OpenBao Agent's logins), envoy-internal `10.1.25.42/32` (niks3, the Nix
+  envoy-internal `10.1.25.42/32` (niks3, the Nix
   binary cache) and office-gw `10.254.45.1/32`. The endpoint is `home-wan.greyrock.io:51822`, a CNAME (the
   `public-edge` DNSEndpoint) to the router's MikroTik cloud DDNS name, `hmm0bddpjam.sn.mynetname.net`, which follows
   the DHCP WAN address.
 - Each allowed IP is a route `dev wg-home scope link src 10.254.45.2`, and nothing else is routed through the tunnel,
-  so the VPS reaches nothing else at home. `bao.greyrock.io` and `niks3.greyrock.io` are mapped in `/etc/hosts`, since
-  their records are only in the internal zone and the VPS resolves with Quad9.
+  so the VPS reaches nothing else at home. `niks3.greyrock.io` is mapped in `/etc/hosts`, since
+  its record is only in the internal zone and the VPS resolves with Quad9.
 - `wg-home` is a trusted interface in the NixOS firewall; office-gw's rules decide what enters it. Publicly open:
   TCP 80, 443 (Caddy) and 22 (host SSH).
 
@@ -63,17 +63,17 @@ crosses the tunnel. Every hop carries PROXY v2, so Envoy sees the real client ad
 Requests public-edge makes to the public names arrive at Envoy as `104.168.59.58`.
 
 Caddy's certificate for `status-public-edge.greyrock.io` comes from Google Trust Services with an EAB key in
-`kv/hosts/public-edge/google-trust-services-eab` (`kid`, `hmac`), and the ACME account's e-mail in
-`kv/shared/public-edge-acme` (`username`). A key binds to the first ACME account registered with it, and the account
+nix-config `secrets/public-edge/google-trust-services-eab.yaml` (`kid`, `hmac`), and the ACME account's e-mail in
+`public-edge-acme.yaml` beside it (`username`). A key binds to the first ACME account registered with it, and the account
 lives in Caddy's data directory (`/var/lib/caddy/.local/share/caddy`), so a reinstall that does not carry that
-directory over needs a new key first. In fish, with your OpenBao login:
+directory over needs a new key first. In fish, in a nix-config checkout, and by pull request:
 
 ```fish
-set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and echo $j | jq -e '{kid: .keyId, hmac: .b64MacKey}' | env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv put -mount=kv hosts/public-edge/google-trust-services-eab - >/dev/null; set -e j
+set -l f secrets/public-edge/google-trust-services-eab.yaml; set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | jq -e 'if .keyId and .b64MacKey then {kid: .keyId, hmac: .b64MacKey} else error("no key") end' | string collect); and string length -q -- $j; and echo $j | nix shell nixpkgs#sops -c sops encrypt --filename-override $f --output $f /dev/stdin; set -e j
 ```
 
-The command writes a new version only when `gcloud` succeeded and both values are present
-(`jq -e` fails on a missing one), so a failed key creation leaves the old version current.
+The command writes the file only when `gcloud` succeeded and both values are present, so a failed key creation
+leaves the old one.
 gcloud also prints the new key on stderr; `2>/dev/null` keeps it off the terminal.
 
 ## office-gw
@@ -87,7 +87,7 @@ The RB5009 (`office-gw`, 10.1.99.1).
   else from it to the router hits that drop.
 - Forward: `public edge: public-edge to envoy-external` accepts new TCP to `10.1.25.41`
   ports 8080 and 8443. `public edge: public-edge doco-cd to NAS OpenBao` accepts new
-  TCP to `10.1.25.21` port 443 (the OpenBao Agent's logins, despite the name). `public edge: public-edge to niks3 on envoy-internal` accepts
+  TCP to `10.1.25.21` port 443, which public-edge no longer uses. `public edge: public-edge to niks3 on envoy-internal` accepts
   new TCP to `10.1.25.42` port 443 (the Nix binary cache). `public edge: drop everything else` drops the rest from the
   tunnel.
 - No srcnat. Envoy's policy matches on `10.254.45.2`, so the source must arrive unchanged.
@@ -251,21 +251,20 @@ subscribed in the Console.
 
 ### Credentials
 
-All in OpenBao `kv/cluster/crowdsec` and, for the cluster, in `op://Kubernetes/crowdsec`, with the same keys. The NixOS hosts' OpenBao Agents
-read the first, the cluster's External Secrets the second:
+All in `op://Kubernetes/crowdsec`. Each NixOS host has its own two values in nix-config's `secrets/<host>/crowdsec.yaml`, under the same names:
 
 | Field                         | Used by                                                             |
 | ----------------------------- | ------------------------------------------------------------------- |
 | `password`                    | Console enrollment key (`ENROLL_KEY` on LAPI)                       |
 | `bouncer_key_envoy`           | envoy bouncer; registered on LAPI by `BOUNCER_KEY_envoy`            |
 | `bouncer_key_public_edge`       | public-edge firewall bouncer (NixOS); registered by `BOUNCER_KEY_public_edge`   |
-| `public_edge_machine_password`  | public-edge agent (NixOS, read by its OpenBao Agent)                  |
+| `public_edge_machine_password`  | public-edge agent (NixOS)                  |
 | `bouncer_key_fluxer`      | fluxer firewall bouncer (NixOS); registered by `BOUNCER_KEY_fluxer` |
-| `fluxer_machine_password` | fluxer agent (NixOS, read by its OpenBao Agent)                 |
+| `fluxer_machine_password` | fluxer agent (NixOS)                 |
 | `bouncer_key_resolver_01`          | resolver-01 firewall bouncer; registered by `BOUNCER_KEY_resolver_01`         |
-| `resolver_01_machine_password`     | resolver-01 agent (NixOS, read by its OpenBao Agent)                     |
+| `resolver_01_machine_password`     | resolver-01 agent (NixOS)                     |
 | `bouncer_key_resolver_02`         | resolver-02 firewall bouncer; registered by `BOUNCER_KEY_resolver_02`       |
-| `resolver_02_machine_password`    | resolver-02 agent (NixOS, read by its OpenBao Agent)                    |
+| `resolver_02_machine_password`    | resolver-02 agent (NixOS)                    |
 
 Bouncer keys are re-registered from the env vars on every LAPI start. The `public-edge`,
 `fluxer`, `resolver-01` and `resolver-02` machines are not: they live in the LAPI database. To add one for the first time,
@@ -282,11 +281,10 @@ kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi -- cscli machines
 
 A new VPS reports to LAPI as a machine (its agent) and pulls decisions as a bouncer (its
 firewall bouncer). resolver-01's entries in the files below are a complete example. `<host>` is the host's inventory name (`resolver-01`); in
-kv keys and secret keys its hyphens become underscores (`<host_>`, `resolver_01`).
+the names of keys its hyphens become underscores (`<host_>`, `resolver_01`).
 
-1. In OpenBao `kv/cluster/crowdsec` and in the 1Password item `crowdsec`, add `bouncer_key_<host_>` and
-   `<host_>_machine_password` (random strings, a new version, with the owner's login). The host
-   side and the cluster side both read them from here.
+1. In the 1Password item `crowdsec`, which the cluster reads, and in nix-config's `secrets/<host>/crowdsec.yaml`, which the
+   host reads, add `bouncer_key_<host_>` and `<host_>_machine_password` (random strings, the same in both).
 2. `kubernetes/apps/crowdsec/crowdsec/app/externalsecret.yaml`: map them into
    `crowdsec-secret` as `BOUNCER_KEY_<host_>` and `<HOST_>_MACHINE_PASSWORD`.
 3. `kubernetes/apps/crowdsec/crowdsec/app/helmrelease.yaml`: add `BOUNCER_KEY_<host_>` to
@@ -297,8 +295,7 @@ kv keys and secret keys its hyphens become underscores (`<host_>`, `resolver_01`
    403 from `crowdsec-lapi.greyrock.io`.
 5. On the host: nix-config's `nixos/modules/crowdsec.nix` (trait `crowdsec`), as public-edge, fluxer
    and the resolvers use it: an agent that logs in as machine `<host>` with
-   `<host_>_machine_password`, and a firewall bouncer with `bouncer_key_<host_>`. Add
-   `cluster/crowdsec` to the host's list in `scripts/openbao/nixos_hosts.yaml`.
+   `<host_>_machine_password`, and a firewall bouncer with `bouncer_key_<host_>`.
 6. After the cluster change is deployed, add the machine with the `cscli machines add`
    command above, using the host's name and password field. Machines are not registered from
    the environment.

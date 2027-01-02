@@ -115,7 +115,7 @@ Resume them only after step 2 is verified, as [step 4](#4-resume-the-mirrors-and
 
 ### OpenBao
 
-The other hosts read their secrets from the NAS OpenBao; the NAS itself and the copies from B2 below do not need it. If it was lost with the NAS,
+Only dns-01, dns-02, the workstations and the agents read secrets from the NAS OpenBao, the key for Fluxer's backups among them; the other hosts and the copies from B2 below do not need it. If it was lost with the NAS,
 restore it from its snapshots in B2 first; that needs the unlocker on dns-01. Fetch the newest snapshot
 from the workstation with the bucket's keys in 1Password and decrypt it straight into a
 root-only file on the rebuilt NAS (bash, the owner's `op`, nothing is printed). The bucket's key is also in

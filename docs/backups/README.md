@@ -102,7 +102,7 @@ backup but not delete it: the old version can be fetched for 7 days. Fields: `ac
 | `home-ops-nextcloud-backups` | `op://Kubernetes/backblaze-b2-nextcloud` | `offsite-sync` |
 | `home-ops-technitium-backups` | `kv/hosts/dns-01/backblaze-b2-technitium-backups` | dns-01 `technitium-backup` |
 | `home-ops-openbao-backups` | nix-config `secrets/nas/backblaze-b2-openbao-backups.yaml`, and 1Password `OpenBao/Backblaze - B2 - OpenBao Backups` for the owner's restores | nas `openbao-backup` |
-| `bonk-squad-fluxer` | `kv/hosts/fluxer/backblaze-b2-backups` | fluxer `fluxer-backup-sweep` |
+| `bonk-squad-fluxer` | nix-config `secrets/fluxer/backblaze-b2-backups.yaml` | fluxer `fluxer-backup-sweep` |
 
 The Nextcloud copy is encrypted with `op://Kubernetes/rclone-crypt-nextcloud/password` and `password2` (random values, generated, not issued), used
 by `offsite-sync`; without them it cannot be read.

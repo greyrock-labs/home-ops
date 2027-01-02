@@ -5,11 +5,11 @@ Every alert ends up in Pushover. There are four independent senders:
 | Sender                            | Config                                                                  | Pushover app token                               |
 | --------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Alertmanager (cluster)            | `kubernetes/apps/observability/kube-prometheus-stack/app/`              | `op://Kubernetes/pushover-alertmanager`                         |
-| Gatus on public-edge                | nix-config `nixos/modules/public-edge.nix`                                | `kv/cluster/pushover-gatus`                                |
-| Gatus on resolver-01 and resolver-02       | nix-config `nixos/modules/resolver.nix` | `kv/cluster/pushover-gatus`                                |
+| Gatus on public-edge                | nix-config `nixos/modules/public-edge.nix`                                | nix-config `secrets/<host>/pushover-gatus.yaml`                                |
+| Gatus on resolver-01 and resolver-02       | nix-config `nixos/modules/resolver.nix` | nix-config `secrets/<host>/pushover-gatus.yaml`                                |
 | gatus-cadshosting (cluster)       | `kubernetes/apps/observability/gatus-cadshosting/app/resources/config.yaml` | `op://Kubernetes/pushover-gatus`                                |
 
-The user key for all four is `userkey_todd`, in `op://Kubernetes/pushover` for the cluster and `kv/cluster/pushover` in OpenBao for the hosts.
+The user key for all four is `userkey_todd`, in `op://Kubernetes/pushover` for the cluster and nix-config `secrets/<host>/pushover.yaml` for the hosts.
 
 The cluster Gatus (`status.greyrock.io`, `kubernetes/apps/observability/gatus/`) sends
 nothing. It has no `alerting` block and Prometheus doesn't scrape it, so the
@@ -24,7 +24,7 @@ Alertmanager routing (`alertmanagerconfig.yaml`):
 - `Watchdog` (always firing) goes to the `gatus-heartbeat` receiver about every 4m (a 2m30s
   repeat, sent on the 2m group-interval tick): one webhook
   each to the Gatus on public-edge, resolver-01 and resolver-02 (their `home/heartbeat`), with
-  its own token from `op://Kubernetes/gatus`, the same as in the hosts' OpenBao `kv/cluster/gatus`; see below.
+  its own token from `op://Kubernetes/gatus`, the same as in the hosts' sops files (nix-config `secrets/<host>/gatus.yaml`); see below.
 - `InfoInhibitor` goes nowhere.
 - Everything else goes to Pushover, warnings included. Critical inhibits warning for the same
   `alertname` and `namespace`. Repeats every 12h.
@@ -154,7 +154,7 @@ only, through the tunnel).
 - `home/heartbeat`: external endpoint, 5m heartbeat, as on public-edge. The cluster's Watchdog
   pushes to `https://status-resolver-0N.greyrock.io` over the tunnel (from k8s-01,
   10.1.20.10, allowed to 443 on `wg-home`), so it alerts when the tunnel, home's internet, the
-  cluster or Alertmanager stops. Token: `op://Kubernetes/gatus`, and OpenBao `kv/cluster/gatus` for the hosts,
+  cluster or Alertmanager stops. Token: `op://Kubernetes/gatus`, and nix-config `secrets/<host>/gatus.yaml` for the hosts,
   `resolver_0N_home_heartbeat_token`. 3 failures (5m each without a push) to alert, 2 pushes to
   resolve.
 - `home-dns/dns-01 | public name`, `home-dns/dns-02 | public name`: each server must resolve

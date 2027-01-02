@@ -13,10 +13,9 @@ Its reinstall is that repository's runbook ("Install (step 30)").
   and `/guidelines` from nix-config `nixos/modules/fluxer/site/`. Voice goes straight to the host on 7881/tcp and
   7882/udp.
 - **Email** goes through SMTP2GO as `noreply@cadshosting.com`, with its own SMTP user `cadshosting-fluxer` (issued and
-  revoked in SMTP2GO, Sending > SMTP Users; password in OpenBao `kv/hosts/fluxer/smtp2go`, `password`).
+  revoked in SMTP2GO, Sending > SMTP Users; password in nix-config `secrets/fluxer/smtp2go.yaml`, `password`).
 - **The tunnel** `wg-home` (`10.254.46.2/32`) to office-gw carries only Prometheus's scrapes (node-exporter on 9100,
-  comin on 4243), the OpenBao Agent's logins to the NAS and comin's downloads from niks3, the Nix binary
-  cache, on envoy-internal.
+  comin on 4243) and comin's downloads from niks3, the Nix binary cache, on envoy-internal.
   Its private key is OpenBao `kv/ansible/fluxer/wireguard-mikrotik`; nix-config's install places it on the host.
 - **Checks:** `gatus-cadshosting` (<https://status.cadshosting.com>) watches `/_health`, `/api/v1/_health` and the
   backup heartbeat, and alerts through Pushover itself; see
@@ -38,14 +37,14 @@ files (restore staging). An hourly timer retries anything the watcher missed. B2
 After each upload the sweep pushes `success=true` to the cadshosting Gatus external endpoint `fluxer backup` (group
 `external`), and `success=false` if any step fails. A failure, or no push for 25 hours, sends a Pushover alert.
 
-| OpenBao                                   | Holds                                                                                   |
+| Stored at                                 | Holds                                                                                   |
 | ----------------------------------------- | --------------------------------------------------------------------------------------- |
-| `kv/hosts/fluxer/backblaze-b2-backups`    | B2 endpoint, region and key (only this bucket, without `deleteFiles`)                   |
-| `kv/cluster/gatus-fluxer-backup-heartbeat` | the heartbeat's `token`, read by the sweep; Gatus (`gatus-cadshosting-secret`) has it from `op://Kubernetes/gatus-fluxer-backup-heartbeat`   |
-| `kv/workstation/fluxer-backups-age`       | the age private key (`password`); only the public key is on the host                    |
+| nix-config `secrets/fluxer/backblaze-b2-backups.yaml` | B2 endpoint, region and key (only this bucket, without `deleteFiles`)                   |
+| nix-config `secrets/fluxer/gatus-fluxer-backup-heartbeat.yaml` | the heartbeat's `token`, read by the sweep; Gatus (`gatus-cadshosting-secret`) has it from `op://Kubernetes/gatus-fluxer-backup-heartbeat`   |
+| OpenBao `kv/workstation/fluxer-backups-age` | the age private key (`password`); only the public key is on the host                    |
 
-The host's OpenBao Agent renders the first two to `/run/secrets/fluxer-backup-rclone` and
-`/run/secrets/fluxer-backup-heartbeat`.
+On the host the first two are `/run/secrets/rendered/fluxer-backup-rclone` and
+`/run/secrets/rendered/fluxer-backup-heartbeat`.
 
 Run a backup by hand, on the host:
 
@@ -61,7 +60,7 @@ archive is pulled through the host, decrypted locally, and streamed back. The ke
 your OpenBao login (or an agent's, `BAO_TOKEN` set). rclone is not on the host's `PATH`; `RCLONE` finds the sweep's:
 
 ```fish
-set RCLONE 'sudo $(grep -oE "/nix/store/[^:\"]+-rclone-[^:\"]+/bin" $(systemctl show -p ExecStart --value fluxer-backup-sweep | grep -oE "/nix/store/[^ ;]+/bin/fluxer-backup-sweep" | head -1) | head -1)/rclone --config /run/secrets/fluxer-backup-rclone'
+set RCLONE 'sudo $(grep -oE "/nix/store/[^:\"]+-rclone-[^:\"]+/bin" $(systemctl show -p ExecStart --value fluxer-backup-sweep | grep -oE "/nix/store/[^ ;]+/bin/fluxer-backup-sweep" | head -1) | head -1)/rclone --config /run/secrets/rendered/fluxer-backup-rclone'
 ssh fluxer.vps.greyrock.io "$RCLONE lsl b2:bonk-squad-fluxer/"
 ```
 
@@ -92,16 +91,16 @@ sudo find /var/lib/fluxer/backups -type f -delete
 ## Certificate
 
 Caddy's certificate for `fluxer.cadshosting.com` comes from Google Trust Services with an EAB key in
-`kv/hosts/fluxer/google-trust-services-eab` (`kid`, `hmac`), and the ACME account's e-mail in
-`kv/shared/public-edge-acme` (`username`). A key binds to the first ACME account registered with it, and the account
+nix-config `secrets/fluxer/google-trust-services-eab.yaml` (`kid`, `hmac`), and the ACME account's e-mail in
+`public-edge-acme.yaml` beside it (`username`). A key binds to the first ACME account registered with it, and the account
 lives in Caddy's data directory (`/var/lib/caddy/.local/share/caddy`), so a reinstall that does not carry that directory
-over needs a new key first. In fish, with your OpenBao login:
+over needs a new key first. In fish, in a nix-config checkout, and by pull request:
 
 ```fish
-set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and echo $j | jq -e '{kid: .keyId, hmac: .b64MacKey}' | env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv put -mount=kv hosts/fluxer/google-trust-services-eab - >/dev/null; set -e j
+set -l f secrets/fluxer/google-trust-services-eab.yaml; set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | jq -e 'if .keyId and .b64MacKey then {kid: .keyId, hmac: .b64MacKey} else error("no key") end' | string collect); and string length -q -- $j; and echo $j | nix shell nixpkgs#sops -c sops encrypt --filename-override $f --output $f /dev/stdin; set -e j
 ```
 
-The command writes a new version only when `gcloud` succeeded and both values are present. gcloud also prints the new
+The command writes the file only when `gcloud` succeeded and both values are present. gcloud also prints the new
 key on stderr; `2>/dev/null` keeps it off the terminal.
 
 ## First Fluxer setup
