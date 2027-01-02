@@ -64,7 +64,7 @@ Each VPS starts its tunnel, as public-edge does: its endpoint is `home-wan.greyr
 router's MikroTik cloud name, so it follows a WAN address change) on 51831 (resolver-01) or
 51832 (resolver-02), with a 25 s keepalive. The router's peers have no endpoint, and the input
 rules `wireguard upstream dns: resolver-01/resolver-02` accept UDP 51831 from 192.210.150.84
-and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys are in OpenBao `kv/ansible/<host>/wireguard-mikrotik`; nix-config's install places the private key on the host
+and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys are in `op://Infrastructure/wireguard-<host>`; nix-config's install places the private key on the host
 (`/var/lib/wireguard/wg-home.key`).
 
 On the router (see [router-baseline.md](router-baseline.md#firewall)), new connections from

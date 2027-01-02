@@ -78,25 +78,25 @@ Resume them only after step 2 is verified, as [step 4](#4-resume-the-mirrors-and
 
 1. Install NixOS on `nas` again ([nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/nas.md)), with its pools and datasets.
    Its key has to be at `/var/lib/sops-nix/key.txt` (1Password, vault Infrastructure, `sops - nas age key`): every service there has its secrets from sops files.
-2. Bring back the NAS OpenBao (below), for the hosts that still read it and the desktops' backup keys.
+2. Bring back the NAS OpenBao (below), for dns-01 and dns-02, which still read it.
 3. RustFS needs its four formatted SSDs (nix-config, above). Any
    two of the four disks hold everything. If its data was lost it starts empty: from a checkout of nix-config on the
    workstation (bash, with the owner's `op`), give every consumer its bucket, user, policy and a new key. A consumer whose place still holds a key keeps it
-   and gets no user, so on an empty RustFS first remove the old keys, at the places the script lists: archive the items in 1Password, soft-delete the
-   desktops' paths in OpenBao. Go on only if that ends with "old keys gone"; it can be run again. Only on an empty RustFS: on a running one the consumers lose their access:
+   and gets no user, so on an empty RustFS first remove the old keys, at the places the script lists: archive the items in
+   1Password. Go on only if that ends with "old keys gone"; it can be run again. Only on an empty RustFS: on a running one the consumers lose their access:
 
    ```sh
-   export BAO_ADDR=https://bao.greyrock.io
    (
      set -euo pipefail
-     items=$(op item list --vault Kubernetes --format json | jq -er '.[].title')
      list=$(scripts/rustfs-setup.sh consumers)
-     while read -r _ _ path _; do
-       case "$path" in
-         op://*) if grep -qxF "${path##*/}" <<<"$items"; then op item delete "${path##*/}" --vault Kubernetes --archive </dev/null; fi ;;
-         *) bao kv delete "$path" ;;
-       esac
-     done <<<"$list"
+     if [ -z "$list" ] || awk '{print $3}' <<<"$list" | grep -qvE '^op://(Kubernetes|Infrastructure)/'; then echo "nix-config is too old: pull it"; exit 1; fi
+     for vault in Kubernetes Infrastructure; do
+       items=$(op item list --vault "$vault" --format json | jq -er '.[].title')
+       while read -r _ _ path _; do
+         [[ $path == "op://$vault/"* ]] || continue
+         if grep -qxF "${path##*/}" <<<"$items"; then op item delete "${path##*/}" --vault "$vault" --archive </dev/null; fi
+       done <<<"$list"
+     done
      echo "old keys gone"
    )
    ```
@@ -115,7 +115,7 @@ Resume them only after step 2 is verified, as [step 4](#4-resume-the-mirrors-and
 
 ### OpenBao
 
-Only dns-01, dns-02, the workstations and the agents read secrets from the NAS OpenBao, the key for Fluxer's backups among them; the other hosts and the copies from B2 below do not need it. If it was lost with the NAS,
+Only dns-01 and dns-02 read secrets from the NAS OpenBao; the other hosts and the copies from B2 below do not need it. If it was lost with the NAS,
 restore it from its snapshots in B2 first; that needs the unlocker on dns-01. Fetch the newest snapshot
 from the workstation with the bucket's keys in 1Password and decrypt it straight into a
 root-only file on the rebuilt NAS (bash, the owner's `op`, nothing is printed). The bucket's key is also in

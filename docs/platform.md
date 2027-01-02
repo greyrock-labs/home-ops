@@ -199,7 +199,7 @@ The deSEC tokens. Each may write only what is listed, but like every deSEC token
 | --- | --- | --- | --- | --- |
 | `cert-manager` | deSEC, Token Management | `op://Kubernetes/desec-cert-manager/token` | cert-manager, through its webhook | TXT `_acme-challenge` in `cadshosting.com` and `greyrock.io`, and `_acme-challenge.internal` in `greyrock.io` |
 | `external-dns` | deSEC, Token Management | `op://Kubernetes/desec-external-dns/token` | external-dns (`externaldns-desec`) | A, AAAA, CNAME and TXT in `cadshosting.com` and `greyrock.io`, except TXT at the zone name itself and at `_dmarc` |
-| `home-assistant` | deSEC, Token Management | `kv/hosts/home-assistant/desec-letsencrypt#token`, entered in the app's options | Home Assistant's Let's Encrypt app (`dns-desec`, `propagation_seconds: 300`) for `*.internal.greyrock.io` | TXT `_acme-challenge.internal` in `greyrock.io` |
+| `home-assistant` | deSEC, Token Management | `op://Infrastructure/home-assistant-desec/token`, entered in the app's options | Home Assistant's Let's Encrypt app (`dns-desec`, `propagation_seconds: 300`) for `*.internal.greyrock.io` | TXT `_acme-challenge.internal` in `greyrock.io` |
 
 The hosts' own tokens (`caddy - <host>`) are recorded in
 [nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md#caddys-desec-tokens).

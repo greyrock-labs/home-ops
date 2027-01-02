@@ -60,9 +60,15 @@ class StoreItem(unittest.TestCase):
         self.store(op)
         self.assertEqual(fields(op.items["app"]), [("notesPlain", "name: app"), ("other", "kept"), ("token", VALUE)])
 
+    def test_every_command_names_the_vault(self):
+        op = FakeOp([{"title": "app", "fields": []}])
+        with mock.patch.object(desec_tokens.subprocess, "run", op):
+            desec_tokens.store_item("app", VALUE, "name: app", "Infrastructure")
+        self.assertEqual({command[command.index("--vault") + 1] for command in op.commands}, {"Infrastructure"})
+
 
 class Main(unittest.TestCase):
-    def run_main(self, op):
+    def run_main(self, op, token=None):
         calls = []
 
         def call(_auth, method, path, body=None):
@@ -71,7 +77,7 @@ class Main(unittest.TestCase):
                 return []
             return {"id": "new-id", "token": VALUE} if path == "/auth/tokens/" else None
 
-        token = {"item": "app", "used_by": "a test", "rules": {"example.org": []}}
+        token = token or {"item": "app", "used_by": "a test", "rules": {"example.org": []}}
         out = io.StringIO()
         with (
             mock.patch.object(desec_tokens, "TOKENS", {"app": token}),
@@ -95,6 +101,14 @@ class Main(unittest.TestCase):
         self.assertFalse(failed)
         self.assertNotIn("DELETE", [method for method, _ in calls])
         self.assertIn("stored at op://Kubernetes/app/token", out)
+
+    def test_stores_home_assistants_in_the_owners_vault(self):
+        token = desec_tokens.TOKENS["home-assistant"] | {"rules": {"example.org": []}}
+        op = FakeOp()
+        failed, _, out = self.run_main(op, token)
+        self.assertFalse(failed)
+        self.assertEqual({command[command.index("--vault") + 1] for command in op.commands}, {"Infrastructure"})
+        self.assertIn("stored at op://Infrastructure/home-assistant-desec/token", out)
 
     def test_deletes_a_token_it_cannot_store(self):
         failed, calls, out = self.run_main(FakeOp(fail="create"))

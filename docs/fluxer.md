@@ -16,7 +16,7 @@ Its reinstall is that repository's runbook ("Install (step 30)").
   revoked in SMTP2GO, Sending > SMTP Users; password in nix-config `secrets/fluxer/smtp2go.yaml`, `password`).
 - **The tunnel** `wg-home` (`10.254.46.2/32`) to office-gw carries only Prometheus's scrapes (node-exporter on 9100,
   comin on 4243) and comin's downloads from niks3, the Nix binary cache, on envoy-internal.
-  Its private key is OpenBao `kv/ansible/fluxer/wireguard-mikrotik`; nix-config's install places it on the host.
+  Its private key is `op://Infrastructure/wireguard-fluxer/private_key`; nix-config's install places it on the host.
 - **Checks:** `gatus-cadshosting` (<https://status.cadshosting.com>) watches `/_health`, `/api/v1/_health` and the
   backup heartbeat, and alerts through Pushover itself; see
   [alerting](monitoring/alerting.md#gatus-cadshosting-fluxer). CrowdSec is described in
@@ -41,7 +41,7 @@ After each upload the sweep pushes `success=true` to the cadshosting Gatus exter
 | ----------------------------------------- | --------------------------------------------------------------------------------------- |
 | nix-config `secrets/fluxer/backblaze-b2-backups.yaml` | B2 endpoint, region and key (only this bucket, without `deleteFiles`)                   |
 | nix-config `secrets/fluxer/gatus-fluxer-backup-heartbeat.yaml` | the heartbeat's `token`, read by the sweep; Gatus (`gatus-cadshosting-secret`) has it from `op://Kubernetes/gatus-fluxer-backup-heartbeat`   |
-| OpenBao `kv/workstation/fluxer-backups-age` | the age private key (`password`); only the public key is on the host                    |
+| `op://Infrastructure/fluxer-backups-age` | the age private key (`password`); only the public key is on the host                    |
 
 On the host the first two are `/run/secrets/rendered/fluxer-backup-rclone` and
 `/run/secrets/rendered/fluxer-backup-heartbeat`.
@@ -56,8 +56,8 @@ journalctl -u fluxer-backup-sweep -n 5
 ### Restore
 
 A backup must come from the same Fluxer release or an earlier one. The private key stays on the workstation: the
-archive is pulled through the host, decrypted locally, and streamed back. The key comes from OpenBao, so run these with
-your OpenBao login (or an agent's, `BAO_TOKEN` set). rclone is not on the host's `PATH`; `RCLONE` finds the sweep's:
+archive is pulled through the host, decrypted locally, and streamed back. The key comes from the vault Infrastructure, so the owner runs
+these, with their `op`; an agent cannot open it. rclone is not on the host's `PATH`; `RCLONE` finds the sweep's:
 
 ```fish
 set RCLONE 'sudo $(grep -oE "/nix/store/[^:\"]+-rclone-[^:\"]+/bin" $(systemctl show -p ExecStart --value fluxer-backup-sweep | grep -oE "/nix/store/[^ ;]+/bin/fluxer-backup-sweep" | head -1) | head -1)/rclone --config /run/secrets/rendered/fluxer-backup-rclone'
@@ -68,7 +68,7 @@ Check a backup without changing anything:
 
 ```fish
 set OBJECT <object>
-ssh fluxer.vps.greyrock.io "$RCLONE cat b2:bonk-squad-fluxer/$OBJECT" | mise exec age -- age -d -i (env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv get -mount=kv -field=password workstation/fluxer-backups-age | psub) | ssh fluxer.vps.greyrock.io 'sudo podman exec -i fluxer fluxerd restore --check -'
+ssh fluxer.vps.greyrock.io "$RCLONE cat b2:bonk-squad-fluxer/$OBJECT" | mise exec age -- age -d -i (op read op://Infrastructure/fluxer-backups-age/password | psub) | ssh fluxer.vps.greyrock.io 'sudo podman exec -i fluxer fluxerd restore --check -'
 ```
 
 Restore it. This replaces everything in `/var/lib/fluxer`, so Fluxer is stopped first. Stopping it removes the container,
@@ -77,7 +77,7 @@ so its image is read before:
 ```fish
 set IMAGE (ssh fluxer.vps.greyrock.io 'sudo podman inspect -f "{{.ImageName}}" fluxer')
 ssh fluxer.vps.greyrock.io 'sudo systemctl stop podman-fluxer'
-ssh fluxer.vps.greyrock.io "$RCLONE cat b2:bonk-squad-fluxer/$OBJECT" | mise exec age -- age -d -i (env BAO_ADDR=https://bao.greyrock.io:443 mise x -- bao kv get -mount=kv -field=password workstation/fluxer-backups-age | psub) | ssh fluxer.vps.greyrock.io "sudo podman run --rm -i -v /var/lib/fluxer:/var/lib/fluxer -e FLUXER_DOMAIN=fluxer.cadshosting.com -e FLUXER_INSTALL_METHOD=compose $IMAGE restore -"
+ssh fluxer.vps.greyrock.io "$RCLONE cat b2:bonk-squad-fluxer/$OBJECT" | mise exec age -- age -d -i (op read op://Infrastructure/fluxer-backups-age/password | psub) | ssh fluxer.vps.greyrock.io "sudo podman run --rm -i -v /var/lib/fluxer:/var/lib/fluxer -e FLUXER_DOMAIN=fluxer.cadshosting.com -e FLUXER_INSTALL_METHOD=compose $IMAGE restore -"
 ssh fluxer.vps.greyrock.io 'sudo systemctl start podman-fluxer'
 ```
 

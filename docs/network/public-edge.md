@@ -48,7 +48,7 @@ deployed by comin. Its reinstall is nix-config's step 28 runbook (nixos-anywhere
 - `wg-home` is a trusted interface in the NixOS firewall; office-gw's rules decide what enters it. Publicly open:
   TCP 80, 443 (Caddy) and 22 (host SSH).
 
-Keys are in OpenBao `kv/ansible/public-edge/wireguard-mikrotik`: `private_key` is
+Keys are in `op://Infrastructure/wireguard-public-edge`: `private_key` is
 public-edge's and `server_public_key` the router's (public-edge's public key follows from its
 private key, `wg pubkey`). nix-config's install places the private key on the host
 (`/var/lib/wireguard/wg-home.key`).

@@ -82,7 +82,7 @@ required on `main` but passes whatever the score. Details:
   Details: [Restoring from B2](backups/restore-from-b2.md).
 - **Secrets** of the cluster live in 1Password, which External Secrets reads through a Connect server
   ([platform](platform.md#secrets)). Talos's are there too, for the owner's login alone. The NixOS hosts have sops files in nix-config;
-  only dns-01, dns-02, the workstations and the agents read OpenBao on the NAS ([scripts/openbao/README.md](../scripts/openbao/README.md)). OpenBao's own break-glass material (its seal files, the
+  the workstations and the agents read 1Password too; only dns-01 and dns-02 read OpenBao on the NAS ([scripts/openbao/README.md](../scripts/openbao/README.md)). OpenBao's own break-glass material (its seal files, the
   owner's fallback login and the B2 key and age key its restore needs) is kept outside it, in the
   owner's 1Password.
 

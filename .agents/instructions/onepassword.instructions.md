@@ -6,8 +6,8 @@ except dns-01's and dns-02's, which are in OpenBao (`openbao.instructions.md`).
 
 ## Logging in
 
-Agents use their own service account, `claude-code`, never the owner's `op` login. It opens the vaults `Kubernetes` and `Agent` and no
-other. Its token is in the keyring of the owner's workstation and desktop. Call `op` only through this function, in every example below too.
+Agents use their own service account, `claude-code`, never the owner's `op` login. It opens the vault `Kubernetes`, and `Agent` only to read, and no
+other. What changes in `Agent` the owner stores there. Its token is in the keyring of the owner's workstation and desktop. Call `op` only through this function, in every example below too.
 Without the token `op` would use the owner's login, so it stops when there is none:
 
 ```sh
@@ -22,6 +22,17 @@ aop read "op://Kubernetes/<item>/<field>"
 
 The account allows 1,000 requests a day and 100 writes an hour (`aop service-account ratelimit`), so read in batches and never in a loop that polls.
 The cluster has its own way in, Connect, without that limit.
+
+Claude Code's own credentials are in `Agent`. `~/.local/bin/claude-tank-setup` reads the first two into `$XDG_RUNTIME_DIR/bao-claude-code/`, where the wrappers find
+them (nix-config, `docs/migration/home.md`, "Personal data and secrets", has their record):
+
+- `agent-github` (`token`): its GitHub account `greyrock-agent-smith` (team `Agents`, write on every repository), issued as `claude-code-local` and valid
+  until 2027-12-28. Only the wrappers `tgit` and `tgh` use it.
+- `agent-ssh` (`private_key`): its login key for the hosts. Home Assistant's SSH add-on accepts it too, for the user `hassio`.
+- `agent-age-reservations` (`age_key`): opens nix-config's `secrets/gateway/reservations` and nothing else.
+
+Cloud sessions use a separate GitHub CLI login of the same account, without expiry. It is stored in the owner's Claude account, sent there by `/web-setup`, and
+revoked on GitHub in the agent's account under Settings > Applications > Authorized OAuth Apps, entry GitHub CLI.
 
 ## Items
 

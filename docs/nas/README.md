@@ -54,9 +54,9 @@ Secrets, one per consumer. The S3 keys have the fields `access_key_id` and `secr
 | `nextcloud` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-nextcloud` | Nextcloud, bucket `nextcloud` |
 | `offsite-sync-nextcloud` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-offsite-sync-nextcloud` | `offsite-sync`, bucket `nextcloud`, read-only |
 | `silo` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-silo` | Silo, buckets `silo-assets` and `silo-private` |
-| `restic-todds-desktop` | RustFS on `nas` | `kv/workstation/rustfs-s3-restic-todds-desktop` | restic on `todds-desktop`, bucket `restic-todds-desktop` |
-| `restic-todds-workstation` | RustFS on `nas` | `kv/workstation/rustfs-s3-restic-todds-workstation` | restic on `todds-workstation`, bucket `restic-todds-workstation` |
-| `restic-andys-desktop` | RustFS on `nas` | `kv/workstation/rustfs-s3-restic-andys-desktop` | restic on `andys-desktop` (not installed yet), bucket `restic-andys-desktop` |
+| `restic-todds-desktop` | RustFS on `nas` | `op://Infrastructure/rustfs-s3-restic-todds-desktop` | restic on `todds-desktop`, bucket `restic-todds-desktop` |
+| `restic-todds-workstation` | RustFS on `nas` | `op://Infrastructure/rustfs-s3-restic-todds-workstation` | restic on `todds-workstation`, bucket `restic-todds-workstation` |
+| `restic-andys-desktop` | RustFS on `nas` | `op://Infrastructure/rustfs-s3-restic-andys-desktop` | restic on `andys-desktop` (not installed yet), bucket `restic-andys-desktop` |
 
 ## OpenBao
 
