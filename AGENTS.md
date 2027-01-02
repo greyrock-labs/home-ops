@@ -83,7 +83,7 @@ These are the owner's hard rules, in every repository.
 
 ### Renovate
 
-- Renovate PRs automerge once the required checks pass and Kritika (score 5 and low risk) or the owner approves them. Kritika never approves a change to the paths under `confidence.floors` in `.kritika.yaml`, so those always wait for the owner. The ruleset `Renovate approval` exempts the agent's account from the approval, not from the required checks in `Main`. Agents do not approve, merge, relabel or push to an open Renovate PR unless the owner says so for that PR. Open ones (not approved) are worked with the owner via the reviewing-pull-requests skill.
+- Renovate PRs automerge once the required checks pass and Kritika (score 5 and at most medium risk) or the owner approves them. Kritika never approves a change to the paths under `confidence.floors` in `.kritika.yaml`, so those always wait for the owner. The ruleset `Renovate approval` exempts the agent's account from the approval, not from the required checks in `Main`. Agents do not approve, merge, relabel or push to an open Renovate PR unless the owner says so for that PR. Open ones (not approved) are worked with the owner via the reviewing-pull-requests skill.
 
 ### Live systems and network
 

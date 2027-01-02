@@ -9,7 +9,6 @@ spec:
     kind: OCIRepository
     name: prometheus-adapter
   interval: 30m
-  timeout: 15m
   values:
     prometheus:
       url: http://prometheus-operated.observability.svc.cluster.local

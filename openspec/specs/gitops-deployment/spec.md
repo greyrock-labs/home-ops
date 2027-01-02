@@ -71,7 +71,8 @@ HelmRelease installation and upgrade behavior through child Flux Kustomizations.
 
 - **WHEN** `cluster-apps` builds child Flux Kustomizations
 - **THEN** its patches configure those children to patch HelmReleases
-- **AND** those HelmRelease patches define install and upgrade strategies and remediation behavior
+- **AND** those HelmRelease patches create and replace CRDs on install and upgrade
+- **AND** helm-controller retries a failed install or upgrade without rolling it back
 
 ## Baseline Evidence
 
