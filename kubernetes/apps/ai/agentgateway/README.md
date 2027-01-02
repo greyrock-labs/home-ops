@@ -37,11 +37,11 @@ Before adding targets to an alias, verify checkpoint, limits, modalities, tool a
 
 Anthropic's own terms cover retention on the direct route; the zero-retention routing below applies only to OpenRouter.
 
-The Anthropic API key is named `agent-gateway` at platform.claude.com (Settings, API keys, where it is revoked). It is stored in `kv/cluster/anthropic-agent-gateway` (`api_key`) and read by AgentGateway alone.
+The Anthropic API key is named `agent-gateway` at platform.claude.com (Settings, API keys, where it is revoked). It is stored in `op://Kubernetes/anthropic-agent-gateway` (`api_key`) and read by AgentGateway alone.
 
 ## OpenRouter privacy and routing
 
-AgentGateway sends OpenRouter traffic using the `agentgateway-openrouter` ExternalSecret. The key is named `agent-gateway` at openrouter.ai (Settings, Keys, where it is revoked). It is stored in `kv/cluster/openrouter-agent-gateway` (`password`) and read by AgentGateway alone. The native OpenRouter provider uses `https://openrouter.ai/api/v1`. Its concrete model sets the upstream model ID and overwrites the final `provider` object with ZDR, no data collection, and required endpoint support for all request parameters. OpenRouter still requires the account or key guardrail to enforce **ZDR only** so safety-retention endpoints are excluded. The policy discards caller-supplied model fallback, preset, plug-in, and storage options where those apply. The model policy limits the model to Chat Completions and model discovery, and applies equally when a virtual alias selects the target. [OpenRouter provider routing](https://openrouter.ai/docs/guides/routing/provider-selection)
+AgentGateway sends OpenRouter traffic using the `agentgateway-openrouter` ExternalSecret. The key is named `agent-gateway` at openrouter.ai (Settings, Keys, where it is revoked). It is stored in `op://Kubernetes/openrouter-agent-gateway` (`password`) and read by AgentGateway alone. The native OpenRouter provider uses `https://openrouter.ai/api/v1`. Its concrete model sets the upstream model ID and overwrites the final `provider` object with ZDR, no data collection, and required endpoint support for all request parameters. OpenRouter still requires the account or key guardrail to enforce **ZDR only** so safety-retention endpoints are excluded. The policy discards caller-supplied model fallback, preset, plug-in, and storage options where those apply. The model policy limits the model to Chat Completions and model discovery, and applies equally when a virtual alias selects the target. [OpenRouter provider routing](https://openrouter.ai/docs/guides/routing/provider-selection)
 
 For Sonnet, the ordered allowlist is `google-vertex/global`, `amazon-bedrock`, the two endpoints OpenRouter lists with zero data retention and `safety_retention: false`. [OpenRouter ZDR registry](https://openrouter.ai/api/v1/endpoints/zdr)
 
@@ -69,13 +69,13 @@ kubectl -n ai wait --for=condition=Ready externalsecret/agentgateway-anthropic e
 kubectl -n ai port-forward svc/agentgateway 18080:8080
 ```
 
-In another shell, run the following with an OpenBao token that can read `kv/cluster-push/`. Headers travel through stdin. Use synthetic prompts only. Check the upstream model ID and usage, and check that the unauthenticated request returns 401.
+In another shell, run the following with an `op` that can read the vault `Kubernetes`. Headers travel through stdin. Use synthetic prompts only. Check the upstream model ID and usage, and check that the unauthenticated request returns 401.
 
 ```sh
 set +x
 gateway=http://127.0.0.1:18080/v1
 gateway_call() {
-  bao kv get -field=credential kv/cluster-push/agent-gateway-kguardian |
+  op read op://Kubernetes/agent-gateway-kguardian/credential |
     awk 'NF { print "Authorization: Bearer " $0 }' |
     curl --disable -fsS --max-time 60 --header @- "$@"
 }

@@ -145,7 +145,7 @@ certificate to the primary.
 `greyrock.io` is a Forwarder zone (`this-server`, in the catalog) for `externaldns-technitium`
 (`kubernetes/apps/network/external-dns/technitium`): it holds only the records external-dns
 writes, and every other `greyrock.io` name resolves publicly. Its Technitium user
-`external-dns` (OpenBao `kv/cluster/technitium-external-dns`) has Zones: View and Modify (the
+`external-dns` (`op://Kubernetes/technitium-external-dns`) has Zones: View and Modify (the
 webhook reads zone options, which needs section Modify) and View, Modify and Delete on
 `greyrock.io` only, so it cannot touch `internal.greyrock.io`.
 
@@ -178,11 +178,11 @@ yet: it is part of the [DNS redesign](https://github.com/greyrock-labs/nix-confi
 
 Every key is a TSIG key (`hmac-sha256`). Its name is part of the BIND configuration, so it is revoked there:
 
-| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| Name at the issuer | Issuer | Stored at | Used by |
 | --- | --- | --- | --- |
-| `external-dns` | `bind-primary` | `kv/cluster/bind-external-dns#secret` | `externaldns-bind`, to read and update the zone |
-| `external-dns-crd` | `bind-primary` | `kv/cluster/bind-external-dns-crd#secret` | `externaldns-bind-crd`, to read and update the zone |
-| `cluster-transfer` | `bind-primary` | `kv/cluster/bind-transfer#secret` | zone transfers and notifies between the primary and its secondaries |
+| `external-dns` | `bind-primary` | `op://Kubernetes/bind-external-dns/secret` | `externaldns-bind`, to read and update the zone |
+| `external-dns-crd` | `bind-primary` | `op://Kubernetes/bind-external-dns-crd/secret` | `externaldns-bind-crd`, to read and update the zone |
+| `cluster-transfer` | `bind-primary` | `op://Kubernetes/bind-transfer/secret` | zone transfers and notifies between the primary and its secondaries |
 
 ## Blocking
 

@@ -6,7 +6,7 @@ description: Use when reviewing a pull request or Renovate update in this Flux r
 # Reviewing pull requests in home-ops
 
 Flux reconciles `kubernetes/` from `main`: a merge rolls out within
-minutes. Secrets are ExternalSecrets from OpenBao: judge key names and
+minutes. Secrets are ExternalSecrets from 1Password: judge key names and
 mappings from the manifests.
 
 Use the sections that fit the pull request: a Renovate update, on a

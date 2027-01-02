@@ -2,7 +2,7 @@
 
 Read this before an agent reads, writes or deletes anything in the NAS OpenBao
 (`https://bao.greyrock.io`). The layout, the policies and the owner's logins are in
-`scripts/openbao/README.md`.
+`scripts/openbao/README.md`. The cluster's secrets are in 1Password (`onepassword.instructions.md`).
 
 ## Logging in
 

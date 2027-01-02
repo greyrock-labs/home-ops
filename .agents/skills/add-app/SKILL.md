@@ -21,7 +21,7 @@ Work these out from the request, upstream's documentation and neighboring apps, 
 2. **Image** repository + tag (upstream's current release)
 3. **Port** the app listens on, and whether it gets a **route** (hostname); internal (`envoy-internal`, default) or public (`envoy-external`)
 4. **Persistence** — does the app store state? (→ kopiur backup component)
-5. **Secrets** — env vars from OpenBao? (→ ExternalSecret). Get the `kv/cluster/<path>` AND its exact keys — never guess keys. The owner writes the value to that path first
+5. **Secrets** — env vars from 1Password? (→ ExternalSecret). Get the item in the vault `Kubernetes` AND its exact field names — never guess them. The owner writes the value to that item first
 6. **Config files** — mounted config? (→ configMapGenerator + `resources/`)
 7. **Dependencies** — other Flux Kustomizations this app needs
 
@@ -255,7 +255,7 @@ spec:
   refreshInterval: 12h
   secretStoreRef:
     kind: ClusterSecretStore
-    name: openbao
+    name: onepassword
   target:
     name: <app>-secret
     creationPolicy: Owner
@@ -264,14 +264,14 @@ spec:
         SOME_ENV_VAR: "{{ .<app>_field_name }}"
   dataFrom:
     - extract:
-        key: cluster/<path>
+        key: <item>
       rewrite:
         - regexp:
             source: "(.*)"
             target: "<app>_$1"
 ```
 
-Convention: `metadata.name` is `<app>`, the generated Secret is `<app>-secret`, and `dataFrom.extract` + `rewrite` prefixes the path's keys for use in `template.data` (see wotcher for a multi-item example). The `.<prefix>_<key>` references must use the path's real keys (from Step 1) — a wrong key renders an empty value with no error. A single value uses `data` with `remoteRef.key: cluster/<path>` and always a `property`: without one the store returns the whole secret as JSON. If the keys weren't provided and you can't ask, insert `<FIXME: openbao key>` placeholders and call them out.
+Convention: `metadata.name` is `<app>`, the generated Secret is `<app>-secret`, and `dataFrom.extract` + `rewrite` prefixes the item's fields for use in `template.data` (see wotcher for a multi-item example). The `.<prefix>_<key>` references must use the item's real field names (from Step 1) — a wrong key renders an empty value with no error. A single value uses `data` with `remoteRef.key: <item>` and always a `property`: without one the store reads the field `password`. If the keys weren't provided and you can't ask, insert `<FIXME: 1password field>` placeholders and call them out.
 
 ## Step 3: Register in the namespace kustomization
 
@@ -286,7 +286,7 @@ kustomize build kubernetes/apps/<namespace>/<app>/app   # must render; ${APP} va
 yamllint --config-file .yamllint.yaml kubernetes/apps/<namespace>/<app>
 ```
 
-Then commit and open the PR as `AGENTS.md` describes; the PR is where the owner sees the files. While an OpenBao path or key is missing or a `<FIXME: openbao key>` is left, keep the change on its branch without a PR and tell the owner what is missing. Open the PR once every key exists (check the names, never print values) and every placeholder is replaced. Commit style: `feat(<app>): Deploy`.
+Then commit and open the PR as `AGENTS.md` describes; the PR is where the owner sees the files. While an item or field is missing or a `<FIXME: 1password field>` is left, keep the change on its branch without a PR and tell the owner what is missing. Open the PR once every key exists (check the names, never print values) and every placeholder is replaced. Commit style: `feat(<app>): Deploy`.
 
 ## Common mistakes
 

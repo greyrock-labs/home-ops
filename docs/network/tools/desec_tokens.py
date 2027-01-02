@@ -5,11 +5,11 @@
 
 Run by the owner. Asks for a deSEC token that can manage tokens, without showing it.
 For every token below with rules for ZONE: makes it when deSEC has none with that name,
-adds the missing policies, and stores a new token's value in OpenBao with its issuer,
-name and user. No value is printed. Running it again changes nothing that is already
+adds the missing policies, and stores a new token's value with its issuer,
+name and user: in 1Password (vault Kubernetes) for the cluster, in OpenBao for the hosts. No value is printed. Running it again changes nothing that is already
 right. A token that could not be limited or stored is deleted again.
 
-Uses the bao CLI with the login of whoever runs it.
+Uses the bao and op CLIs with the logins of whoever runs it.
 """
 import argparse
 import getpass
@@ -46,10 +46,10 @@ def caddy(host, subnet=None):
     }
 
 
-# Name at deSEC: OpenBao path (mount kv, key token), user, and (subname, type, may write) per zone.
+# Name at deSEC: 1Password item (field token) or OpenBao path (mount kv, key token), user, and (subname, type, may write) per zone.
 TOKENS = {
     "cert-manager": {
-        "path": "cluster/desec-cert-manager",
+        "item": "desec-cert-manager",
         "used_by": "cert-manager in the cluster, through cert-manager-webhook-desec",
         "rules": {
             "cadshosting.com": challenge("_acme-challenge"),
@@ -57,7 +57,7 @@ TOKENS = {
         },
     },
     "external-dns": {
-        "path": "cluster/desec-external-dns",
+        "item": "desec-external-dns",
         "used_by": "external-dns in the cluster (externaldns-desec)",
         "rules": {"cadshosting.com": EXTERNAL_DNS, "greyrock.io": EXTERNAL_DNS},
     },
@@ -94,6 +94,27 @@ def bao(*args, value=None):
     result = subprocess.run(["bao", "kv", *args], input=value, text=True, capture_output=True)
     if result.returncode:
         sys.exit(f"bao kv {args[0]}: {result.stderr.strip()[:300]}")
+
+
+def op(*args, value=None):
+    result = subprocess.run(["op", "item", *args, "--vault", "Kubernetes", "--format", "json"], input=value, text=True, capture_output=True)
+    if result.returncode:
+        sys.exit(f"op item {args[0]}: {result.stderr.strip()[:300]}")
+    return json.loads(result.stdout)
+
+
+def store_item(title, value, record):
+    """Put the value into the item's field token and the record into its notes. Makes the item if there is none."""
+    fields = [
+        {"label": "token", "type": "CONCEALED", "value": value},
+        {"id": "notesPlain", "label": "notesPlain", "type": "STRING", "purpose": "NOTES", "value": record},
+    ]
+    if not any(item["title"] == title for item in op("list")):
+        op("create", "-", value=json.dumps({"title": title, "category": "SERVER", "fields": fields}))
+        return
+    item = op("get", title)
+    item["fields"] = [field for field in item["fields"] if field["label"] not in ("token", "notesPlain")] + fields
+    op("edit", title, "-", value=json.dumps(item))
 
 
 def limit(auth, token_id, zone, rules):
@@ -140,11 +161,18 @@ def main():
         new = call(auth, "POST", "/auth/tokens/", body)
         try:
             added = limit(auth, new["id"], zone, token["rules"][zone])
-            bao("put", "-mount=kv", token["path"], "token=-", value=new["token"])
+            if "item" in token:
+                record = f"issuer: deSEC, Token Management\nname: {name}\nused_by: {token['used_by']}"
+                store_item(token["item"], new["token"], record)
+            else:
+                bao("put", "-mount=kv", token["path"], "token=-", value=new["token"])
         except BaseException:
             call(auth, "DELETE", f"/auth/tokens/{new['id']}/")
             print(f"{name}: failed, token deleted again", file=sys.stderr)
             raise
+        if "item" in token:
+            print(f"{name}: made with {added} policies, stored at op://Kubernetes/{token['item']}/token")
+            continue
         bao(
             "metadata",
             "put",

@@ -34,11 +34,11 @@ the NAS, and this procedure leaves the buckets alone. Never empty `kopiur` or `c
 
 ## 1. Before the day
 
-1. Owner: make the EAB key and store it under a new property, so the running cluster keeps its own. The last line printed is
-   the key ID, which is not secret. In fish:
+1. Owner: make the EAB key and store it under a new property with today's date, so the running cluster keeps its own. The last line printed is
+   the property and the key ID, neither of them secret. In fish:
 
    ```fish
-   set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and echo $j | jq -e '{hmac_2027: (.b64MacKey // error("no key"))}' | mise x -- bao kv patch -mount=kv cluster/google-trust-services-eab - >/dev/null; and echo $j | jq -r .keyId; set -e j
+   set -l f hmac_(date +%Y%m%d); set -l j (gcloud publicca external-account-keys create --project grey-rock-labs --format=json 2>/dev/null | string collect); and begin; op item get google-trust-services-eab --vault Kubernetes --format json; echo $j; end | jq -es --arg f $f '(.[1].b64MacKey // error("no key")) as $k | .[0] | if any(.fields[]; .label == $f) then error("field exists") else .fields += [{label: $f, type: "CONCEALED", value: $k}] end' | op item edit google-trust-services-eab --vault Kubernetes --format json - >/dev/null; and echo $f (echo $j | jq -r .keyId); set -e j
    ```
 
 2. Agent: put the key ID in `issuers/gts.yaml` and the property in cert-manager's `externalsecret.yaml`, open the pull request
@@ -114,7 +114,7 @@ Secure Boot off, wipe it again and install it from `main`.
    descriptions of the router's BGP source address and of both switch ports), then restart `dns-sync` on dns-01. This comes before the
    backup, because NetBox runs in the cluster and is restored from it. Also rename the BGP connections on office-gw and crs309
    and the port names on the ICX switches, as in `docs/network/tools/`, and store the BMC's password under
-   `kv/cluster/cert-updater#k8s-01-password`.
+   `op://Kubernetes/cert-updater/k8s-01-password`.
 2. Agent or owner: `just k8s-bootstrap stop-apps`. It stops Flux, the CronJobs and every app that writes data, and waits for
    running Jobs and for the apps' pods to end; it fails if a Job takes longer than 10 minutes. The databases, their operator,
    kopiur, CrowdSec, the gateways and monitoring keep running.
@@ -284,8 +284,8 @@ its two NVR volumes `Bound` and starts recording from nothing.
 `UnleashedBackupMissing`, `OpenBaoKvPurgeMissing` and `OffsiteSyncMissing` fire about 30 minutes after the rebuild, because their CronJobs
 have not run on the new cluster yet. Each clears after its first successful run, all within a day.
 
-Agent, afterwards: remove the EAB key that the new one replaces from `kv/cluster/google-trust-services-eab`. *(this rebuild: done on
-2026-12-31, `hmac` and `kv/cluster/cert-updater#kerfuffle-password` removed after the `gts` ClusterIssuer was Ready and the BMC job
+Agent, afterwards: remove the EAB key that the new one replaces from `op://Kubernetes/google-trust-services-eab`. *(this rebuild: done on
+2026-12-31 in OpenBao, `hmac` and `cert-updater`'s `kerfuffle-password` removed after the `gts` ClusterIssuer was Ready and the BMC job
 had updated both BMCs.)*
 
 ## A node's TPM no longer unlocks its disks

@@ -251,8 +251,8 @@ subscribed in the Console.
 
 ### Credentials
 
-All in OpenBao `kv/cluster/crowdsec`; the NixOS hosts' OpenBao Agents and the cluster's External Secrets
-read it there:
+All in OpenBao `kv/cluster/crowdsec` and, for the cluster, in `op://Kubernetes/crowdsec`, with the same keys. The NixOS hosts' OpenBao Agents
+read the first, the cluster's External Secrets the second:
 
 | Field                         | Used by                                                             |
 | ----------------------------- | ------------------------------------------------------------------- |
@@ -284,7 +284,7 @@ A new VPS reports to LAPI as a machine (its agent) and pulls decisions as a boun
 firewall bouncer). resolver-01's entries in the files below are a complete example. `<host>` is the host's inventory name (`resolver-01`); in
 kv keys and secret keys its hyphens become underscores (`<host_>`, `resolver_01`).
 
-1. In OpenBao `kv/cluster/crowdsec`, add `bouncer_key_<host_>` and
+1. In OpenBao `kv/cluster/crowdsec` and in the 1Password item `crowdsec`, add `bouncer_key_<host_>` and
    `<host_>_machine_password` (random strings, a new version, with the owner's login). The host
    side and the cluster side both read them from here.
 2. `kubernetes/apps/crowdsec/crowdsec/app/externalsecret.yaml`: map them into

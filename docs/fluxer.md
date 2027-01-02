@@ -41,7 +41,7 @@ After each upload the sweep pushes `success=true` to the cadshosting Gatus exter
 | OpenBao                                   | Holds                                                                                   |
 | ----------------------------------------- | --------------------------------------------------------------------------------------- |
 | `kv/hosts/fluxer/backblaze-b2-backups`    | B2 endpoint, region and key (only this bucket, without `deleteFiles`)                   |
-| `kv/cluster/gatus-fluxer-backup-heartbeat` | the heartbeat's `token`, read by the sweep and by Gatus (`gatus-cadshosting-secret`)   |
+| `kv/cluster/gatus-fluxer-backup-heartbeat` | the heartbeat's `token`, read by the sweep; Gatus (`gatus-cadshosting-secret`) has it from `op://Kubernetes/gatus-fluxer-backup-heartbeat`   |
 | `kv/workstation/fluxer-backups-age`       | the age private key (`password`); only the public key is on the host                    |
 
 The host's OpenBao Agent renders the first two to `/run/secrets/fluxer-backup-rclone` and

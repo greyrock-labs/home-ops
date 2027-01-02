@@ -37,10 +37,10 @@ servers.
 
 `niks3` is the Nix binary cache (`nix-config` CI pushes the desktop system's build outputs; the NixOS hosts
 read from it). Objects live in the `niks3-cache` bucket of RustFS on `nas` (`s3.greyrock.io`, [RustFS](nas/README.md#rustfs)) with their own credentials
-(`kv/cluster/rustfs-s3-niks3`); the bucket is private, so reads go through niks3's read proxy at
+(`op://Kubernetes/rustfs-s3-niks3`); the bucket is private, so reads go through niks3's read proxy at
 `https://niks3.greyrock.io`, which needs no client credentials. Narinfos are signed with the key at
-`kv/cluster/niks3-signing-key` (public key `nix-cache-1:m/5YtOVRteRxabEaud00zjL6Te1XC3NoQI1Gl0Ke1iI=`); pushing
-the server's own API token is at `kv/cluster/niks3-api-token`. CI jobs in `greyrock-labs/nix-config` push with a
+`op://Kubernetes/niks3-signing-key` (public key `nix-cache-1:m/5YtOVRteRxabEaud00zjL6Te1XC3NoQI1Gl0Ke1iI=`); pushing
+the server's own API token is at `op://Kubernetes/niks3-api-token`. CI jobs in `greyrock-labs/nix-config` push with a
 short-lived GitHub Actions OIDC token (issuer
 `https://token.actions.githubusercontent.com`), with scope `write` only, so no stored credential is involved. Its CloudNativePG database tracks which objects belong to
 which store path for garbage collection (daily at 03:00, objects older than 30 days; only a failed run's pod is kept). At its start niks3 also installs a lifecycle rule on the bucket that aborts
@@ -77,14 +77,14 @@ Kritika signs in through Pocket ID (`kritika` client): `kritika-admins` get the 
 It serves one connection, `github`, for the GitHub App `greyrock-kritika`, which sends its webhooks to `/hooks/github`. The site is public because GitHub must reach it; without a sign-in it
 answers only the page itself and its version. The App belongs to the organization `greyrock-labs`, where its keys are revoked
 (Settings, Developer settings, GitHub Apps). Its client ID, private key and webhook secret are in
-`kv/cluster/github-kritika` (`client_id`, `private_key`, `webhook_secret`), read by Kritika alone.
+`op://Kubernetes/github-kritika` (`client_id`, `private_key`, `webhook_secret`), read by Kritika alone.
 A repository is reviewed only once it is enabled on the account's Repositories page in Kritika.
 Reviews run on `sol` through the owner's ChatGPT plan, which Kritika signs in to itself and keeps in its database. Scores
 run on Anthropic's Sonnet, with the API key named `kritika` at console.anthropic.com (API keys, where it is revoked), in
-`kv/cluster/anthropic-kritika` (`api_key`), read by Kritika alone.
+`op://Kubernetes/anthropic-kritika` (`api_key`), read by Kritika alone.
 When a call fails, OpenRouter answers it with its own latest `sol` or Sonnet, so a lost sign-in costs money but
 stops no review. OpenRouter also makes the embeddings. Its API key is named `kritika` at openrouter.ai (Settings, Keys,
-where it is revoked) and is in `kv/cluster/openrouter-kritika` (`api_key`), read by Kritika alone. To sign in to
+where it is revoked) and is in `op://Kubernetes/openrouter-kritika` (`api_key`), read by Kritika alone. To sign in to
 ChatGPT again, forward port 1455 of a Kritika pod and run `/kritika chatgpt login chatgpt` in that same pod.
 The replicas share the review runners' tool downloads in the RustFS bucket `kritika-cache`
 ([RustFS](nas/README.md#rustfs)), which can be emptied at any time.
@@ -134,7 +134,7 @@ switch must be on. Silo shows the webhook with its public address; both apps use
 
 Silo sends approved requests to Sonarr at `http://sonarr.downloads.svc.cluster.local:8989` and to Radarr at
 `http://radarr.downloads.svc.cluster.local:7878`. Both servers are added in Silo's admin pages with the app's own API key
-(`kv/cluster/sonarr#api_key`, `kv/cluster/radarr#api_key`), which Silo keeps in its database; a changed key must be entered there too.
+(`op://Kubernetes/sonarr/api_key`, `op://Kubernetes/radarr/api_key`), which Silo keeps in its database; a changed key must be entered there too.
 
 Artwork, preview images and downloaded subtitles are in the RustFS bucket `silo-assets`, avatars and other private files in
 `silo-private`. Apps load artwork straight from `s3.greyrock.io` with presigned links. At home that name is the NAS; from the
@@ -142,17 +142,17 @@ internet it goes through `envoy-external`, where the route `silo-s3` passes only
 plugins. Silo's own backups are off, since CloudNativePG backs up the database. `SECRET_KEY` encrypts credentials in that
 database: Silo does not start on a restored database without the same key.
 
-| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| Name at the issuer | Issuer | Stored at | Used by |
 | --- | --- | --- | --- |
-| none (random values) | generated, not issued | `kv/cluster/silo#secret_key`, `#meilisearch_master_key` | Silo; its Meilisearch |
-| `silo` | RustFS on `nas` | `kv/cluster/rustfs-s3-silo#access_key_id`, `#secret_access_key` | Silo, buckets `silo-assets` and `silo-private` |
-| SMTP user `greyrock-silo` | SMTP2GO, Sending > SMTP Users | `kv/cluster/silo-smtp2go#password` | Silo, for sending mail |
-| API key `miru-admin` (unscoped, full admin) | Silo, Admin > Sign-in & Security > API Keys | `kv/cluster/silo-miru#api_key` | Miru, also to approve requests |
+| none (random values) | generated, not issued | `op://Kubernetes/silo/secret_key`, `meilisearch_master_key` | Silo; its Meilisearch |
+| `silo` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-silo/access_key_id`, `secret_access_key` | Silo, buckets `silo-assets` and `silo-private` |
+| SMTP user `greyrock-silo` | SMTP2GO, Sending > SMTP Users | `op://Kubernetes/silo-smtp2go/password` | Silo, for sending mail |
+| API key `miru-admin` (unscoped, full admin) | Silo, Admin > Sign-in & Security > API Keys | `op://Kubernetes/silo-miru/api_key` | Miru, also to approve requests |
 | API key `Miru Realtime (<hash>)` (scope `admin:monitor:read`) | Silo; Miru creates it, revokes it on shutdown if it can, and removes leftovers before creating the next | nowhere, only in Miru's memory | Miru, for live updates |
 | `Sonarr/Radarr Webhook` (token in the address) | Silo, Admin > Autoscan | the databases of Sonarr and Radarr, webhook connection | Sonarr and Radarr, shared by the owner's choice |
 | OIDC client `silo` | Pocket ID (`PocketIDOIDCClient`) | cluster Secret `media/silo-oidc-credentials` | Silo |
 
-To change Miru's Silo key, store the new one in OpenBao, annotate the ExternalSecret (`kubectl -n media annotate externalsecret miru
+To change Miru's Silo key, store the new one in its item, annotate the ExternalSecret (`kubectl -n media annotate externalsecret miru
 force-sync=$(date +%s) --overwrite`; otherwise it takes up to 12 hours) and check that Reloader restarted Miru. A Git revert does not
 change the key: to go back to read-only access, store a key with the scope `admin:monitor:read` the same way and delete `miru-admin`
 in Silo.
@@ -210,10 +210,10 @@ OnlyOffice's desktop program uses the same server through "Connect to cloud".
 
 Nextcloud sends mail through SMTP2GO with its own SMTP user, as `no-reply@greyrock.io`.
 
-| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| Name at the issuer | Issuer | Stored at | Used by |
 | --- | --- | --- | --- |
-| none (random value) | generated, not issued | `kv/cluster/onlyoffice#jwt_secret` | the link between `onlyoffice` and `nextcloud`; both ends need the same value |
-| SMTP user `greyrock-nextcloud` | SMTP2GO, Sending > SMTP Users | `kv/cluster/nextcloud-smtp2go#password` | Nextcloud, for sending mail |
+| none (random value) | generated, not issued | `op://Kubernetes/onlyoffice/jwt_secret` | the link between `onlyoffice` and `nextcloud`; both ends need the same value |
+| SMTP user `greyrock-nextcloud` | SMTP2GO, Sending > SMTP Users | `op://Kubernetes/nextcloud-smtp2go/password` | Nextcloud, for sending mail |
 
 ## network
 
@@ -232,6 +232,6 @@ Nextcloud sends mail through SMTP2GO with its own SMTP user, as `no-reply@greyro
 | `internal-greyrock-io-cert` | The `*.internal.greyrock.io` certificate                                    | none                        |
 | `*-cert-updater-*`          | CronJobs that push that certificate to BMCs, cameras, the doorbell, JetKVM, the printer and the Wi-Fi controller | none |
 
-| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| Name at the issuer | Issuer | Stored at | Used by |
 | --- | --- | --- | --- |
-| none (random value) | generated, not issued | `kv/cluster/nix-config-webhook#token` | the push webhook on `github.com/greyrock-labs/nix-config` and the Flux Receiver `network/nix-config`; both ends need the same value |
+| none (random value) | generated, not issued | `op://Kubernetes/nix-config-webhook/token` | the push webhook on `github.com/greyrock-labs/nix-config` and the Flux Receiver `network/nix-config`; both ends need the same value |

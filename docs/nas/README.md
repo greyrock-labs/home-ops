@@ -42,18 +42,18 @@ SSH as `todd`.
 
 Secrets, one per consumer. The S3 keys have the fields `access_key_id` and `secret_access_key`; RustFS issues and revokes them (`rc admin user rm root <name>`, or the Console).
 
-| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| Name at the issuer | Issuer | Stored at | Used by |
 | --- | --- | --- | --- |
 | none (random values) | generated, not issued | `kv/hosts/nas/rustfs#access_key`, `#secret_key` | RustFS's root user, for setup and for when Pocket ID is down |
 | OIDC client `rustfs` | Pocket ID (`PocketIDOIDCClient`) | `kv/cluster-push/pocket-id-rustfs#client_id`, `#client_secret` | RustFS |
-| `kopiur` | RustFS on `nas` | `kv/cluster/rustfs-s3-kopiur` | kopiur, bucket `kopiur` |
-| `cnpg` | RustFS on `nas` | `kv/cluster/rustfs-s3-cnpg` | CloudNativePG, bucket `cnpg` |
-| `offsite-sync-cnpg` | RustFS on `nas` | `kv/cluster/rustfs-s3-offsite-sync-cnpg` | `offsite-sync`, bucket `cnpg`, read-only |
-| `niks3` | RustFS on `nas` | `kv/cluster/rustfs-s3-niks3` | niks3, bucket `niks3-cache` |
-| `kritika` | RustFS on `nas` | `kv/cluster/rustfs-s3-kritika` | Kritika, bucket `kritika-cache` |
-| `nextcloud` | RustFS on `nas` | `kv/cluster/rustfs-s3-nextcloud` | Nextcloud, bucket `nextcloud` |
-| `offsite-sync-nextcloud` | RustFS on `nas` | `kv/cluster/rustfs-s3-offsite-sync-nextcloud` | `offsite-sync`, bucket `nextcloud`, read-only |
-| `silo` | RustFS on `nas` | `kv/cluster/rustfs-s3-silo` | Silo, buckets `silo-assets` and `silo-private` |
+| `kopiur` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-kopiur` | kopiur, bucket `kopiur` |
+| `cnpg` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-cnpg` | CloudNativePG, bucket `cnpg` |
+| `offsite-sync-cnpg` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-offsite-sync-cnpg` | `offsite-sync`, bucket `cnpg`, read-only |
+| `niks3` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-niks3` | niks3, bucket `niks3-cache` |
+| `kritika` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-kritika` | Kritika, bucket `kritika-cache` |
+| `nextcloud` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-nextcloud` | Nextcloud, bucket `nextcloud` |
+| `offsite-sync-nextcloud` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-offsite-sync-nextcloud` | `offsite-sync`, bucket `nextcloud`, read-only |
+| `silo` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-silo` | Silo, buckets `silo-assets` and `silo-private` |
 | `restic-todds-desktop` | RustFS on `nas` | `kv/workstation/rustfs-s3-restic-todds-desktop` | restic on `todds-desktop`, bucket `restic-todds-desktop` |
 | `restic-todds-workstation` | RustFS on `nas` | `kv/workstation/rustfs-s3-restic-todds-workstation` | restic on `todds-workstation`, bucket `restic-todds-workstation` |
 | `restic-andys-desktop` | RustFS on `nas` | `kv/workstation/rustfs-s3-restic-andys-desktop` | restic on `andys-desktop` (not installed yet), bucket `restic-andys-desktop` |

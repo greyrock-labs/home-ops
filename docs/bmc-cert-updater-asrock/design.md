@@ -72,16 +72,16 @@ infrastructure in its own Flux Kustomization, mounted by all three cert-updater 
 ### 3. ExternalSecret `bmc-cert-updater-asrock`
 
 Follows the house pattern (`refreshInterval: 12h`, ClusterSecretStore
-`openbao`, `creationPolicy: Owner`), targeting Secret
-`bmc-cert-updater-asrock-secret` from OpenBao `cluster/cert-updater`:
+`onepassword`, `creationPolicy: Owner`), targeting Secret
+`bmc-cert-updater-asrock-secret` from the 1Password item `cert-updater`:
 
-| secretKey (env var name) | OpenBao path   | property (key)        |
+| secretKey (env var name) | item           | property (key)        |
 | ------------------------ | -------------- | --------------------- |
 | `UPDATER_USERNAME`       | cert-updater   | `updater-username`    |
 | `NAS_PASSWORD`    | cert-updater   | `nas-password` |
 | `K8S_01_PASSWORD`     | cert-updater   | `k8s-01-password`  |
 
-Note: the OpenBao keys keep their hyphens; the Secret keys use underscores
+Note: the item's fields keep their hyphens; the Secret keys use underscores
 because `envFrom` requires valid environment-variable names. A single shared
 `updater` admin account is used on both BMCs, with a per-BMC password.
 
@@ -157,7 +157,7 @@ first successful push). No openssl/jq dependency — string handling only.
 ## Prerequisites (user actions, one-time)
 
 - Dedicated `updater` admin account exists on **both** BMC web UIs: same username,
-  per-BMC passwords, matching OpenBao `kv/cluster/cert-updater` exactly
+  per-BMC passwords, matching `op://Kubernetes/cert-updater` exactly
 - BMC firmware: both boards on a reasonably current X570D4U-2L2T BMC firmware (any
   version exposing the `/api/` web endpoints; current firmware family is fine)
 

@@ -22,24 +22,24 @@ day.
 Not backed up anywhere: the regenerable cache volumes (`plex-cache`, `radarr-cache`,
 `sabnzbd-cache`), `silo-meilisearch` and `motte`, which rebuild themselves.
 
-### Secrets you need (OpenBao on the NAS)
+### Secrets you need (1Password, vault `Kubernetes`)
 
-| Path (`kv/`)                    | Keys                                             | Used for                        |
+| Item                            | Keys                                             | Used for                        |
 | ------------------------------- | ------------------------------------------------ | ------------------------------- |
-| `cluster/backblaze-b2-kopiur`   | `access_key_id`, `secret_access_key`, `endpoint`, `region` | Reading `home-ops-kopiur-backups` |
-| `cluster/backblaze-b2-cnpg`     | the same                                         | Reading `home-ops-cnpg-backups` |
-| `cluster/backblaze-b2-nextcloud` | the same                                        | Reading `home-ops-nextcloud-backups` |
-| `cluster/kopiur`                | `repository_password`                            | Decrypting the Kopia repository |
-| `cluster/rustfs-s3-kopiur`      | `access_key_id`, `secret_access_key`             | S3 keys for the `kopiur` bucket |
-| `cluster/rustfs-s3-cnpg`        | `access_key_id`, `secret_access_key`             | S3 keys for the `cnpg` bucket   |
-| `cluster/rustfs-s3-offsite-sync-cnpg` | `access_key_id`, `secret_access_key`       | `offsite-sync`, reading `cnpg`  |
-| `cluster/rclone-crypt-nextcloud` | `password`, `password2`                         | Decrypting it                   |
-| `cluster/rustfs-s3-nextcloud`   | `access_key_id`, `secret_access_key`             | S3 keys for the `nextcloud` bucket |
-| `cluster/rustfs-s3-offsite-sync-nextcloud` | `access_key_id`, `secret_access_key`  | `offsite-sync`, reading `nextcloud` |
-| `cluster/rustfs-s3-silo`        | `access_key_id`, `secret_access_key`             | S3 keys for `silo-assets` and `silo-private` |
+| `backblaze-b2-kopiur`   | `access_key_id`, `secret_access_key`, `endpoint`, `region` | Reading `home-ops-kopiur-backups` |
+| `backblaze-b2-cnpg`     | the same                                         | Reading `home-ops-cnpg-backups` |
+| `backblaze-b2-nextcloud` | the same                                        | Reading `home-ops-nextcloud-backups` |
+| `kopiur`                | `repository_password`                            | Decrypting the Kopia repository |
+| `rustfs-s3-kopiur`      | `access_key_id`, `secret_access_key`             | S3 keys for the `kopiur` bucket |
+| `rustfs-s3-cnpg`        | `access_key_id`, `secret_access_key`             | S3 keys for the `cnpg` bucket   |
+| `rustfs-s3-offsite-sync-cnpg` | `access_key_id`, `secret_access_key`       | `offsite-sync`, reading `cnpg`  |
+| `rclone-crypt-nextcloud` | `password`, `password2`                         | Decrypting it                   |
+| `rustfs-s3-nextcloud`   | `access_key_id`, `secret_access_key`             | S3 keys for the `nextcloud` bucket |
+| `rustfs-s3-offsite-sync-nextcloud` | `access_key_id`, `secret_access_key`  | `offsite-sync`, reading `nextcloud` |
+| `rustfs-s3-silo`        | `access_key_id`, `secret_access_key`             | S3 keys for `silo-assets` and `silo-private` |
 
-They are read with your OpenBao login, or an agent's with `BAO_TOKEN` set
-([.agents/instructions/openbao.instructions.md](../../.agents/instructions/openbao.instructions.md)).
+They are read with your `op`, or by an agent with its service account
+([.agents/instructions/onepassword.instructions.md](../../.agents/instructions/onepassword.instructions.md)).
 The NAS OpenBao itself restores without OpenBao: its B2 key and age key are read from
 1Password (step 1).
 
@@ -82,7 +82,9 @@ Resume them only after step 2 is verified, as [step 4](#4-resume-the-mirrors-and
    two of the four disks hold everything. If its data was lost it starts empty: from a checkout of nix-config on the
    workstation (bash), give every consumer its bucket, user, policy and a new key. A consumer whose path still holds a key keeps it
    and gets no user, so on an empty RustFS first soft-delete the old keys, at the paths the script lists (`kv/cluster/` and `kv/workstation/`). Go on only
-   if that ends with "old keys gone":
+   if that ends with "old keys gone". The script stores every key in OpenBao, and the cluster reads its own from 1Password: afterwards copy both
+   fields of each `kv/cluster/rustfs-s3-<name>` to the item `rustfs-s3-<name>`. Only on an empty RustFS: on a running one these paths stay
+   ([why](../platform.md#secrets)):
 
    ```sh
    export BAO_ADDR=https://bao.greyrock.io
@@ -97,7 +99,7 @@ Resume them only after step 2 is verified, as [step 4](#4-resume-the-mirrors-and
 
 ### OpenBao
 
-The next steps read their keys from the NAS OpenBao. If it was lost with the NAS,
+The NAS's services and Talos read their secrets from the NAS OpenBao; the copies from B2 below do not need it. If it was lost with the NAS,
 restore it from its snapshots in B2 first; that needs the unlocker on dns-01. The NAS's
 `openbao-backup` job gets its B2 key from OpenBao itself, so fetch the newest snapshot
 from the workstation with the bucket's keys in 1Password and decrypt it straight into a
@@ -124,10 +126,10 @@ Then restore it into the new, empty OpenBao as the
 
 ## 2. Copy B2 back to the NAS
 
-Run from the repository on the workstation in bash or zsh, not fish (rclone and `bao` via mise; secrets come from OpenBao with your login, userpass while Pocket ID is down ([Owner logins](../../scripts/openbao/README.md#owner-logins)); nothing is printed):
+Run from the repository on the workstation in bash or zsh, not fish (rclone via mise; secrets come from 1Password with your `op`; nothing is printed):
 
 ```sh
-b() { mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field="$2" "cluster/$1"; }
+b() { op read "op://Kubernetes/$1/$2"; }
 export RCLONE_CONFIG_B2_TYPE=s3 RCLONE_CONFIG_B2_PROVIDER=Other RCLONE_CONFIG_B2_NO_CHECK_BUCKET=true
 export RCLONE_CONFIG_T_TYPE=s3 RCLONE_CONFIG_T_PROVIDER=Other RCLONE_CONFIG_T_ENDPOINT=https://s3.greyrock.io RCLONE_CONFIG_T_FORCE_PATH_STYLE=true
 
@@ -234,9 +236,9 @@ kubectl get clusters.postgresql.cnpg.io -A
 3. Optionally, prove the B2 Kopia copy opens independently of the cluster:
 
    ```sh
-   b() { mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field="$2" "cluster/$1"; }
+   b() { op read "op://Kubernetes/$1/$2"; }
    D=$(mktemp -d); export KOPIA_CONFIG_PATH=$D/b2.config KOPIA_CACHE_DIRECTORY=$D/cache KOPIA_LOG_DIR=$D/logs
-   export KOPIA_PASSWORD="$(mise x -- bao kv get -address=https://bao.greyrock.io -mount=kv -field=repository_password cluster/kopiur)"
+   export KOPIA_PASSWORD="$(b kopiur repository_password)"
    mise x kopia@latest -- kopia repository connect s3 --readonly --bucket home-ops-kopiur-backups --region "$(b backblaze-b2-kopiur region)" \
      --endpoint "$(b backblaze-b2-kopiur endpoint | sed 's#https://##')" \
      --access-key "$(b backblaze-b2-kopiur access_key_id)" \
@@ -255,7 +257,7 @@ and new backups then land only in B2:
   and `secretRef: kopiur-b2-secret`.
 - `kubernetes/components/cnpg/base/`: set `CNPG_ENDPOINT` and `CNPG_BUCKET`
   (per app in `ks.yaml` or as component defaults), and point the objectstore
-  ExternalSecret at `cluster/backblaze-b2-cnpg` in the `openbao` store (same field names).
+  ExternalSecret at the item `backblaze-b2-cnpg` (same field names).
 - Suspend `offsite-sync` and `RepositoryReplication/b2`, because source and
   destination would be the same.
 

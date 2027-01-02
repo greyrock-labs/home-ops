@@ -18,11 +18,11 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: openbao
+          name: onepassword
         data:
           - secretKey: PLEX_TOKEN
             remoteRef:
-              key: cluster/plex
+              key: plex
               property: PLEX_TOKEN
     networkpolicies:
       plex-image-cleanup:

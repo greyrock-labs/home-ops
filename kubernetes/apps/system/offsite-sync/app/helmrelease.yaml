@@ -15,63 +15,63 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: openbao
+          name: onepassword
         data:
           - secretKey: RCLONE_CONFIG_RUSTFSCNPG_ACCESS_KEY_ID
             remoteRef:
-              key: cluster/rustfs-s3-offsite-sync-cnpg
+              key: rustfs-s3-offsite-sync-cnpg
               property: access_key_id
           - secretKey: RCLONE_CONFIG_RUSTFSCNPG_SECRET_ACCESS_KEY
             remoteRef:
-              key: cluster/rustfs-s3-offsite-sync-cnpg
+              key: rustfs-s3-offsite-sync-cnpg
               property: secret_access_key
           - secretKey: RCLONE_CONFIG_B2CNPG_ACCESS_KEY_ID
             remoteRef:
-              key: cluster/backblaze-b2-cnpg
+              key: backblaze-b2-cnpg
               property: access_key_id
           - secretKey: RCLONE_CONFIG_B2CNPG_SECRET_ACCESS_KEY
             remoteRef:
-              key: cluster/backblaze-b2-cnpg
+              key: backblaze-b2-cnpg
               property: secret_access_key
           - secretKey: RCLONE_CONFIG_B2CNPG_ENDPOINT
             remoteRef:
-              key: cluster/backblaze-b2-cnpg
+              key: backblaze-b2-cnpg
               property: endpoint
           - secretKey: RCLONE_CONFIG_B2CNPG_REGION
             remoteRef:
-              key: cluster/backblaze-b2-cnpg
+              key: backblaze-b2-cnpg
               property: region
           - secretKey: RCLONE_CONFIG_RUSTFSNEXTCLOUD_ACCESS_KEY_ID
             remoteRef:
-              key: cluster/rustfs-s3-offsite-sync-nextcloud
+              key: rustfs-s3-offsite-sync-nextcloud
               property: access_key_id
           - secretKey: RCLONE_CONFIG_RUSTFSNEXTCLOUD_SECRET_ACCESS_KEY
             remoteRef:
-              key: cluster/rustfs-s3-offsite-sync-nextcloud
+              key: rustfs-s3-offsite-sync-nextcloud
               property: secret_access_key
           - secretKey: RCLONE_CONFIG_B2NEXTCLOUD_ACCESS_KEY_ID
             remoteRef:
-              key: cluster/backblaze-b2-nextcloud
+              key: backblaze-b2-nextcloud
               property: access_key_id
           - secretKey: RCLONE_CONFIG_B2NEXTCLOUD_SECRET_ACCESS_KEY
             remoteRef:
-              key: cluster/backblaze-b2-nextcloud
+              key: backblaze-b2-nextcloud
               property: secret_access_key
           - secretKey: RCLONE_CONFIG_B2NEXTCLOUD_ENDPOINT
             remoteRef:
-              key: cluster/backblaze-b2-nextcloud
+              key: backblaze-b2-nextcloud
               property: endpoint
           - secretKey: RCLONE_CONFIG_B2NEXTCLOUD_REGION
             remoteRef:
-              key: cluster/backblaze-b2-nextcloud
+              key: backblaze-b2-nextcloud
               property: region
           - secretKey: NEXTCLOUD_CRYPT_PASSWORD
             remoteRef:
-              key: cluster/rclone-crypt-nextcloud
+              key: rclone-crypt-nextcloud
               property: password
           - secretKey: NEXTCLOUD_CRYPT_PASSWORD2
             remoteRef:
-              key: cluster/rclone-crypt-nextcloud
+              key: rclone-crypt-nextcloud
               property: password2
     controllers:
       offsite-sync:

@@ -171,8 +171,8 @@ here. A push reaches Flux through the Receiver `nix-config` on `flux-webhook.gre
 ## Certificates
 
 cert-manager (`cert-manager/`) issues Google Trust Services certificates with DNS-01 through one `ClusterIssuer`, `gts`. Its
-solver is deSEC, through `cert-manager-webhook-desec`. Its external account binding key is in OpenBao
-`kv/cluster/google-trust-services-eab#hmac_2027` (`hmac` in the `cert-manager-gts-secret` Secret; the
+solver is deSEC, through `cert-manager-webhook-desec`. Its external account binding key is in
+`op://Kubernetes/google-trust-services-eab/hmac_2027` (`hmac` in the `cert-manager-gts-secret` Secret; the
 key ID is in the issuer). `enableDurationFeature` sends each Certificate's `duration` to GTS as
 the lifetime: 6 days (`144h`) for the gateway certificates, 90 days for
 `*.internal.greyrock.io`. The gateways use wildcard certificates for `greyrock.io` and
@@ -197,15 +197,15 @@ Credentials without a name at their issuer:
 
 | Credential | Issuer | Stored at | Used by |
 | --- | --- | --- | --- |
-| EAB key, known by the key ID in `issuers/gts.yaml` | Google Cloud, project `grey-rock-labs` (`gcloud publicca`); it binds one ACME account and cannot be used again | `kv/cluster/google-trust-services-eab#hmac_2027` | cert-manager, ClusterIssuer `gts` |
+| EAB key, known by the key ID in `issuers/gts.yaml` | Google Cloud, project `grey-rock-labs` (`gcloud publicca`); it binds one ACME account and cannot be used again | `op://Kubernetes/google-trust-services-eab/hmac_2027` | cert-manager, ClusterIssuer `gts` |
 | k8s-01's disk recovery passphrase | None, random; revoked by removing key slot 1 from the volumes | `kv/admin/talos#K8S_01_DISK_RECOVERY_PASSPHRASE` | Talos on k8s-01, LUKS slot 1 of EPHEMERAL, `miroir`, `nvr-0`, `nvr-1` |
 
 The deSEC tokens. Each may write only what is listed, but like every deSEC token it can read all zones of the account:
 
 | Name at the issuer | Issuer | Stored at | Used by | May write |
 | --- | --- | --- | --- | --- |
-| `cert-manager` | deSEC, Token Management | `kv/cluster/desec-cert-manager#token` | cert-manager, through its webhook | TXT `_acme-challenge` in `cadshosting.com` and `greyrock.io`, and `_acme-challenge.internal` in `greyrock.io` |
-| `external-dns` | deSEC, Token Management | `kv/cluster/desec-external-dns#token` | external-dns (`externaldns-desec`) | A, AAAA, CNAME and TXT in `cadshosting.com` and `greyrock.io`, except TXT at the zone name itself and at `_dmarc` |
+| `cert-manager` | deSEC, Token Management | `op://Kubernetes/desec-cert-manager/token` | cert-manager, through its webhook | TXT `_acme-challenge` in `cadshosting.com` and `greyrock.io`, and `_acme-challenge.internal` in `greyrock.io` |
+| `external-dns` | deSEC, Token Management | `op://Kubernetes/desec-external-dns/token` | external-dns (`externaldns-desec`) | A, AAAA, CNAME and TXT in `cadshosting.com` and `greyrock.io`, except TXT at the zone name itself and at `_dmarc` |
 | `home-assistant` | deSEC, Token Management | `kv/hosts/home-assistant/desec-letsencrypt#token`, entered in the app's options | Home Assistant's Let's Encrypt app (`dns-desec`, `propagation_seconds: 300`) for `*.internal.greyrock.io` | TXT `_acme-challenge.internal` in `greyrock.io` |
 
 The hosts' own tokens (`caddy - <host>`) are recorded in
@@ -250,18 +250,26 @@ All seven domains are registered at Porkbun and served by deSEC (`ns1.desec.io`,
 ## Secrets
 
 Every app secret is an `ExternalSecret`; values never appear in Helm values or in Git. External
-Secrets (`external-secrets/`) reads OpenBao's `kv/` on the NAS through the `ClusterSecretStore`
-`openbao` (`external-secrets/openbao/`, Kubernetes auth, role `external-secrets`), at
-`cluster/<path>` with the key as `property`.
-PushSecrets write `kv/cluster-push/` through
-the same store.
+Secrets (`external-secrets/`) reads the 1Password vault `Kubernetes`, and no other, through the `ClusterSecretStore` `onepassword`
+(`external-secrets/onepassword/`) and a 1Password Connect server in the cluster: `key` is the item, `property` the field. PushSecrets write
+to the same vault. In these documents `op://Kubernetes/<item>/<field>` names a value. Each item's notes say who issued it, under which name, and what uses it.
+Agents: [onepassword.instructions.md](../.agents/instructions/onepassword.instructions.md).
 
-OpenBao is to go, and 1Password takes its place ([the plan](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/secrets-plan.md),
-in nix-config). The `ClusterSecretStore` `onepassword` (`external-secrets/onepassword/`) is there beside `openbao` and reads and writes the
-vault `Kubernetes`, and no other, through a 1Password Connect server in the cluster. Every value the
-apps read was copied to it on 2027-01-02: `cluster/<name>` and `cluster-push/<name>` are the item `<name>` with the same keys as fields, and
-what OpenBao's custom metadata recorded is in the item's notes. The apps move in two pull requests. The first has the `downloads` apps, BookBoss,
-Karakeep, Manyfold and `jetkvm-cert-updater`. Until the second is merged, change a value of the others in OpenBao and in 1Password.
+The cluster's values were copied from OpenBao on 2027-01-02, compared by hash: `kv/cluster/<name>` and `kv/cluster-push/<name>` became the item `<name>`.
+OpenBao on the NAS still has the hosts' secrets until they move to sops
+([the plan, step 12](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/dns-redesign-plan/step-12-openbao-off.md)). Until then:
+
+- **Two values the cluster makes for the NAS** go to OpenBao: the Pocket ID clients of RustFS and Zot, with the PushSecrets
+  `pushsecret-rustfs.yaml` and `pushsecret-zot.yaml` (`auth/pocket-id-operator/instance/`), through the store `openbao`
+  (`external-secrets/openbao/`, Kubernetes auth, role `external-secrets`). Nothing else uses that store.
+- **Five values are in both places**, because hosts read them too: `crowdsec`, `gatus`, `gatus-fluxer-backup-heartbeat`, `pushover` and `pushover-gatus`.
+  Change them in `kv/cluster/<name>` and in the item.
+- **RustFS's keys for the cluster** (`rustfs-s3-*`) stay in `kv/cluster/` too. `scripts/rustfs-setup.sh` of nix-config looks for them there, and
+  takes a missing path for a new app: it would give RustFS a new key that the cluster does not have. They go when the script uses 1Password.
+
+Deleting an item does not delete the Secret made from it: External Secrets reports an error and keeps the last value. To retire one credential,
+revoke it at its issuer, remove its entry in the ExternalSecret and what uses it, and see that its key is gone from the Secret and the others are
+there. Remove the ExternalSecret only when nothing needs the whole Secret, and see that the Secret is gone.
 
 Connect cannot fetch its own login, so the Secret `onepassword-connect-secret` is not in Git and Flux does not manage it. The owner
 writes it with `just k8s-bootstrap onepassword`, which reads both parts with his `op`; a rebuild does the same. Run it again after
@@ -327,15 +335,15 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   `PocketIDInstance` with SQLite and its uploads on the volume `pocket-id` (hourly kopiur
   snapshots). Prometheus scrapes both, and the operator chart brings the alerts. Its
   encryption key is
-  `kv/cluster/pocket-id` (`encryption_key`).
+  `op://Kubernetes/pocket-id` (`encryption_key`).
   Users, and groups in the namespace of the app they are for, are in the private GitHub repository `greyrock-labs/pocket-id-provision`,
   which Flux pulls with the read-only deploy key `flux-pocket-id-provision`, stored at
-  `kv/cluster/github-pocket-id-provision-flux` (`private_key`). A push to it reaches Flux through the Receiver `pocket-id-provision` (token
-  `kv/cluster/pocket-id-provision-webhook`, `token`), served on `flux-webhook.greyrock.io` like
+  `op://Kubernetes/github-pocket-id-provision-flux` (`private_key`). A push to it reaches Flux through the Receiver `pocket-id-provision` (token
+  `op://Kubernetes/pocket-id-provision-webhook`, `token`), served on `flux-webhook.greyrock.io` like
   the home-ops one; each client sits beside its app, and the OpenBao client in
   `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux, Nextcloud, Grafana, NetBox, Miru, Silo, Kritika, and Zot and RustFS's Console (both on the NAS) sign in through it, with their credentials pushed to `kv/cluster-push/pocket-id-zot` and `kv/cluster-push/pocket-id-rustfs`.
   It sends mail, including login codes, through SMTP2GO as `no-reply@greyrock.io`, with its own SMTP user
-  `greyrock-pocket-id` (issued and revoked in SMTP2GO, Sending > SMTP Users; password in `kv/cluster/pocket-id-smtp2go`, `password`). Non-admin
+  `greyrock-pocket-id` (issued and revoked in SMTP2GO, Sending > SMTP Users; password in `op://Kubernetes/pocket-id-smtp2go`, `password`). Non-admin
   users must verify their email address before they can use it.
 - **kguardian** (`kguardian/`) profiles workloads (network traffic, syscalls, images).
 - **openbao-kv-purge** (`security/openbao-kv-purge/`) hard-deletes OpenBao KV paths soft-deleted
