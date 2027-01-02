@@ -15,11 +15,11 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: openbao
+          name: onepassword
         data:
           - secretKey: api_key
             remoteRef:
-              key: cluster/sonarr
+              key: sonarr
               property: api_key
     controllers:
       sonarr:

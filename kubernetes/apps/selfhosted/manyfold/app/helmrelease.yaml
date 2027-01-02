@@ -15,14 +15,14 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: openbao
+          name: onepassword
         target:
           template:
             data:
               MANYFOLD_SECRET_KEY: "{{ .manyfold_config_secret_key }}"
         dataFrom:
           - extract:
-              key: cluster/manyfold
+              key: manyfold
             rewrite:
               - regexp:
                   source: "(.*)"
