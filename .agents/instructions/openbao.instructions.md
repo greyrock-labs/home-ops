@@ -2,7 +2,8 @@
 
 Read this before an agent reads, writes or deletes anything in the NAS OpenBao
 (`https://bao.greyrock.io`). The layout, the policies and the owner's logins are in
-`scripts/openbao/README.md`. The cluster's secrets are in 1Password (`onepassword.instructions.md`).
+`scripts/openbao/README.md`. Only dns-01 and dns-02 read it; the cluster's, the workstations'
+and the agents' secrets are in 1Password (`onepassword.instructions.md`).
 
 ## Logging in
 
@@ -35,17 +36,7 @@ Agents log in with their own credential and policy `agent`, never with the owner
   `~/.vault-token`, which holds the owner's login. Using the owner's token needs his go for
   that task, its `ttl` checked first.
 
-  Claude Code's own GitHub account is `greyrock-agent-smith` (team `Agents`, write on every
-  repository). Its token is in `kv/workstation/github-agent-smith` (`token`), issued as
-  `claude-code-local` and valid until 2027-12-28; only the wrappers `tgit` and `tgh` use it.
-
-  Cloud sessions use a separate GitHub CLI login of the same account, without expiry. It is stored in
-  the owner's Claude account, sent there by `/web-setup`, and revoked on GitHub in the agent's account
-  under Settings > Applications > Authorized OAuth Apps, entry GitHub CLI.
-
-  Its login key for the hosts is `ssh_private_key` in `kv/workstation/forgejo-tank`, the
-  only key there. The path keeps the name of the agent's old Forgejo account.
-  Home Assistant's SSH add-on accepts it too, for the user `hassio`.
+Claude Code's own GitHub token and SSH key are in 1Password (`onepassword.instructions.md`).
 
 ## What the agent policy allows
 
@@ -84,7 +75,7 @@ overwrite another.
   keys unchanged (compare by hash); the path stays. No hard delete by hand: the CronJob
   `security/openbao-kv-purge` deletes the path's metadata 30 days after the soft delete
   (`scripts/openbao/README.md`, "Purge after 30 days").
-- Write nothing new to `kv/cluster/` or `kv/cluster-push/`: the cluster's secrets are in 1Password. Five values are also in
+- Write nothing new to `kv/cluster/`, `kv/cluster-push/`, `kv/workstation/` or `kv/ansible/`: those secrets are in 1Password. Five values are also in
   hosts' sops files in nix-config and change in both places (`docs/platform.md`, "Secrets").
 
 ## What to report after each write or delete

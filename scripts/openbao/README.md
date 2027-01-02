@@ -1,6 +1,6 @@
 # OpenBao tooling
 
-OpenBao on the NAS holds the secrets of dns-01's and dns-02's OpenBao Agents, of the workstations and of the agents. The cluster's and Talos's are in
+OpenBao on the NAS holds the secrets of dns-01's and dns-02's OpenBao Agents. The cluster's, Talos's, the workstations' and the agents' are in
 1Password since 2027-01-02 ([platform](../../docs/platform.md#secrets)), the other hosts' in sops files in nix-config. OpenBao's own
 break-glass material is kept outside it, in the owner's 1Password. This README has the design and the scripts. The unlocker runs on dns-01
 ([docs/network/dns-dhcp.md](../../docs/network/dns-dhcp.md#openbao-unlocker)), the main OpenBao on
@@ -49,10 +49,8 @@ One KV v2 mount, `kv/`, laid out by consumer, so each policy is a prefix. Item n
 - `kv/shared/<item>`: values more than one host uses, granted path by path.
 - `kv/cluster/<item>`: the ExternalSecrets' sources until 2027-01-02. The VPSs read five of its paths until they moved to sops the same day. It is soft-deleted once the apps have run on 1Password, and the VPSs on sops, for a day.
 - `kv/cluster-push/<item>`: what PushSecrets wrote until 2027-01-02. Nothing reads or writes it any more, so it is soft-deleted in the same way.
-- `kv/ansible/<host>/<item>`: WireGuard keys of the VPSs, placed at their install (the name is from
-  the time of the playbooks).
-- `kv/workstation/<item>`: values tools on the owner's workstation use (mise's GitHub token, the
-  Fluxer backups' age private key).
+- `kv/ansible/<host>/<item>` and `kv/workstation/<item>`: the VPSs' WireGuard keys and what the workstations and the agents used, until 2027-01-02. They are in
+  1Password now. They are soft-deleted once both workstations have run for a day on [nix-config#66](https://github.com/greyrock-labs/nix-config/pull/66).
 - `kv/admin/<item>`: restricted, below.
 
 **Restricted paths, `kv/admin/`:** no agent policy reads them. A credential goes here when it
@@ -61,7 +59,7 @@ needs it; app credentials, API tokens, OAuth client secrets and backup keys stay
 
 - `kv/admin/approle/<host>`: each host's AppRole `role_id` and `secret_id`, placed at its
   install.
-- `kv/admin/sops-age-keys`: the age keys the dotfiles render to `~/.config/sops/age/keys.txt`.
+- `kv/admin/sops-age-keys`: in 1Password since 2027-01-02 (`op://Infrastructure/sops-age-keys`), soft-deleted by the owner.
 
 OpenBao's own root material (recovery keys, root tokens, the unlocker's static key and CA key)
 is never in `kv/`; it lives only in the `OpenBao` break-glass vault ("Break-glass items").
