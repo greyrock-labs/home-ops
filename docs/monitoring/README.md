@@ -67,6 +67,14 @@ size, snapshots and compression of each dataset.
 VictoriaLogs keeps 14 days. The victoria-logs collector ships container logs from the
 cluster. Network gear sends syslog to `10.1.25.44:514` (UDP); see [Syslog](../network/syslog.md).
 
+Two more ways in are for the NixOS router and the DNS nodes of nix-config's
+[DNS and router plan](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/dns-redesign-plan.md), which are not in use yet:
+
+- Their journals, by Vector, to `https://logs-insert.greyrock.io/insert/jsonline`. That host has this one path, and only the
+  router (`10.255.0.1`) and ns-01 to ns-03 (`10.1.20.34` to `.36`) may use it, and no other machine (`observability/victoria-logs/app/securitypolicy.yaml`). Pods count as trusted there.
+- The router's kernel messages (netconsole) to `10.1.25.44:6666` (UDP), for what it says when it can no longer write a log. Only `10.255.0.1` gets in.
+  They carry `log_source=netconsole`; the lines are plain text, without a severity.
+
 ## Health checks
 
 - The cluster Gatus at `https://status.greyrock.io` is a status page only. It sends no alerts.

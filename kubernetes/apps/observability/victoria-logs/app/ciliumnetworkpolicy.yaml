@@ -38,3 +38,10 @@ spec:
         - ports:
             - port: "5140"
               protocol: UDP
+    # netconsole from the NixOS router's transit address, the same way.
+    - fromCIDRSet:
+        - cidr: 10.255.0.1/32
+      toPorts:
+        - ports:
+            - port: "6666"
+              protocol: UDP

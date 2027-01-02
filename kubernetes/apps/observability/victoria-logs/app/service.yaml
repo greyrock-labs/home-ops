@@ -14,6 +14,10 @@ spec:
       port: 514
       protocol: UDP
       targetPort: syslog-udp
+    - name: netconsole
+      port: 6666
+      protocol: UDP
+      targetPort: netconsole
   selector:
     app: server
     app.kubernetes.io/instance: victoria-logs

@@ -41,6 +41,13 @@ spec:
             useLocalTimestamp: true
             useRemoteIP: true
             value: :5140
+          # The router's kernel messages (netconsole), which are plain text without a syslog header.
+          - name: netconsole
+            extraFields: '{"log_source":"netconsole"}'
+            streamFields: '["remote_ip"]'
+            useLocalTimestamp: true
+            useRemoteIP: true
+            value: :6666
     dashboards:
       enabled: true
       grafanaOperator:
