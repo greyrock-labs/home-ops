@@ -1,4 +1,4 @@
-"""The few OpenBao HTTP calls the tools here need; shared by apply.py, copy.py and inject.py.
+"""The few OpenBao HTTP calls the tools here need; shared by apply.py and copy.py.
 
 The token comes from BAO_TOKEN or ~/.vault-token (what `bao login` leaves), the address from
 BAO_ADDR (default https://bao.greyrock.io). Request bodies go over HTTPS, never on a command

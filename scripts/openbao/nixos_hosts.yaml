@@ -10,9 +10,6 @@ fluxer:
   - cluster/crowdsec
   - cluster/gatus-fluxer-backup-heartbeat
   - shared/public-edge-acme
-nas:
-  - cluster-push/pocket-id-rustfs
-  - cluster-push/pocket-id-zot
 public-edge:
   - cluster/crowdsec
   - cluster/gatus

@@ -22,6 +22,8 @@ mod talos "kubernetes/talos"
 log lvl msg *args:
     gum log -t rfc3339 -s -l "{{ lvl }}" "{{ msg }}" {{ args }}
 
+# `op inject` asks for a login even when there is nothing to fill in, as in the schematics.
 [private]
 template file *args:
-    minijinja-cli "{{ file }}" {{ args }} | "{{ justfile_directory() }}/scripts/openbao/inject.py"
+    rendered="$(minijinja-cli "{{ file }}" {{ args }})"; \
+    if [[ "${rendered}" == *op://* ]]; then op inject <<< "${rendered}"; else printf '%s\n' "${rendered}"; fi

@@ -94,16 +94,6 @@ releases:
         events:
           - postsync
         showlogs: true
-      - # Apply the openbao ClusterSecretStore and its auth-delegator binding
-        command: kubectl
-        args:
-          - apply
-          - --server-side
-          - --force-conflicts
-          - --kustomize=../../apps/external-secrets/openbao/app/
-        events:
-          - postsync
-        showlogs: true
 
   - name: flux-operator
     namespace: flux-system

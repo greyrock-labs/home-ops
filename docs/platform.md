@@ -27,8 +27,8 @@ notes live with each application under `kubernetes/apps/`.
   `controlplane.yaml.j2` or `workers.yaml.j2` per role, `kubernetes/talos/nodes/<role>/<node>.yaml.j2`
   per node, and
   `schematic.yaml` for the Talos image (a node may have its own,
-  `nodes/<role>/<node>.schematic.yaml`). Templates hold `kv:kv:admin/talos:<key>` references
-  resolved from OpenBao by `scripts/openbao/inject.py` when rendered (the owner's login).
+  `nodes/<role>/<node>.schematic.yaml`). Templates hold `op://Infrastructure/talos-machine-secrets/<key>`
+  references, which `op inject` resolves when they are rendered (the owner's 1Password login; agents cannot read that vault).
 - <a id="secure-boot-and-disk-encryption"></a>Secure Boot and disk encryption: every node boots Talos' signed image. STATE, EPHEMERAL, the miroir
   pools and the NVR drives are LUKS2; the EFI and META partitions are not encrypted. Key slot 0 is the TPM, which unlocks only
   while Secure Boot is on with the enrolled keys, and on every volume but STATE it is also locked to STATE, so the TPM does not
@@ -47,8 +47,8 @@ notes live with each application under `kubernetes/apps/`.
 `just k8s-bootstrap cluster` (`kubernetes/bootstrap/mod.just`) builds the cluster from bare
 Talos nodes, in this order:
 
-1. Apply Talos configuration and bootstrap etcd. Rendering it needs the NAS OpenBao unsealed
-   and the owner's login (userpass while Pocket ID is down).
+1. Apply Talos configuration and bootstrap etcd. Rendering it needs the owner's
+   1Password login.
 2. Fetch a kubeconfig.
 3. Apply the CRDs the apps need before Flux exists (`helmfile/crds.yaml`: Envoy Gateway,
    Grafana Operator, kopiur, kube-prometheus-stack, snapshot-controller).
@@ -56,8 +56,7 @@ Talos nodes, in this order:
    external-dns can delete them as orphans ([why](cluster-rebuild.md#6-merge-and-bootstrap-k8s-01)).
 5. Write 1Password Connect's credentials to the cluster, from the owner's 1Password ([Secrets](#secrets)).
 6. Install the minimum to run Flux (`helmfile/apps.yaml`): Cilium, CoreDNS, cert-manager,
-   External Secrets with the `openbao` ClusterSecretStore and its `system:auth-delegator`
-   binding (`apps/external-secrets/openbao/app/`), Flux Operator and the Flux instance.
+   External Secrets, Flux Operator and the Flux instance.
 
 From there Flux installs everything else from Git ([the whole procedure](cluster-rebuild.md)). The recipe takes the nodes from
 `kubernetes/talos/nodes/`, workers included, and writes them to the Talos client configuration. That lists all nodes, so a
@@ -70,15 +69,9 @@ Kustomizations create (`pocket-id-provision`, `nix-config-dns`) set it themselve
 retries at its own interval of 10 minutes. Without it a failed health check waits for
 the interval of 1 hour, and so does everything that depends on it.
 
-Only Connect's Secret is applied from outside Git and the stores ([Secrets](#secrets)). External Secrets logs in to OpenBao on the NAS with its own
-service-account token (Kubernetes auth, role `external-secrets`), and OpenBao checks that token
-against the API server at `k8s.internal.greyrock.io:6443` with the cluster CA it holds. A
-cluster rebuilt with its existing Talos secrets keeps that CA, so the store comes up Ready. A
-cluster with a new CA leaves the store not Ready (its login is refused) until the owner
-runs `scripts/openbao/apply.py roles` with his OpenBao login, which writes the new CA from the
-`kube-root-ca.crt` configmap ([scripts/openbao/README.md](../scripts/openbao/README.md)).
-OpenBao has to be unsealed first. Restoring data afterwards is covered in
-[Restoring from B2](backups/restore-from-b2.md).
+Only Connect's Secret is applied from outside Git and the store ([Secrets](#secrets)). Restoring data afterwards is covered in
+[Restoring from B2](backups/restore-from-b2.md). The CronJob `openbao-kv-purge` logs in to OpenBao with a Kubernetes token, so
+after a rebuild with a new cluster CA the owner runs `scripts/openbao/apply.py roles`.
 
 ## Flux
 
@@ -188,7 +181,7 @@ week for the same set of names, and five hosts each requesting `*.greyrock.io` u
 after one key change and two rebuilds; GTS publishes only per-project hourly quotas. GTS
 requires a contact address (the username in OpenBao
 `kv/shared/public-edge-acme`) and an external account binding: each host has its own key, `kid` and `hmac` in OpenBao
-`kv/hosts/<host>/google-trust-services-eab` (on nas `google-trust-services-eab-caddy`). A key binds one ACME account
+`kv/hosts/<host>/google-trust-services-eab`, for nas in nix-config's `secrets/nas/google-trust-services-eab-caddy.yaml`. A key binds one ACME account
 once and expires 7 days after it is created unused, so a rebuilt host whose account is lost
 needs a new key (`gcloud publicca external-account-keys create`). Caddy cannot
 request a lifetime, so these certificates get GTS's default.
@@ -198,7 +191,7 @@ Credentials without a name at their issuer:
 | Credential | Issuer | Stored at | Used by |
 | --- | --- | --- | --- |
 | EAB key, known by the key ID in `issuers/gts.yaml` | Google Cloud, project `grey-rock-labs` (`gcloud publicca`); it binds one ACME account and cannot be used again | `op://Kubernetes/google-trust-services-eab/hmac_2027` | cert-manager, ClusterIssuer `gts` |
-| k8s-01's disk recovery passphrase | None, random; revoked by removing key slot 1 from the volumes | `kv/admin/talos#K8S_01_DISK_RECOVERY_PASSPHRASE` | Talos on k8s-01, LUKS slot 1 of EPHEMERAL, `miroir`, `nvr-0`, `nvr-1` |
+| k8s-01's disk recovery passphrase | None, random; revoked by removing key slot 1 from the volumes | `op://Infrastructure/talos-machine-secrets/K8S_01_DISK_RECOVERY_PASSPHRASE` | Talos on k8s-01, LUKS slot 1 of EPHEMERAL, `miroir`, `nvr-0`, `nvr-1` |
 
 The deSEC tokens. Each may write only what is listed, but like every deSEC token it can read all zones of the account:
 
@@ -256,16 +249,23 @@ to the same vault. In these documents `op://Kubernetes/<item>/<field>` names a v
 Agents: [onepassword.instructions.md](../.agents/instructions/onepassword.instructions.md).
 
 The cluster's values were copied from OpenBao on 2027-01-02, compared by hash: `kv/cluster/<name>` and `kv/cluster-push/<name>` became the item `<name>`.
-OpenBao on the NAS still has the hosts' secrets until they move to sops
-([the plan, step 12](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/dns-redesign-plan/step-12-openbao-off.md)). Until then:
+Nothing in the cluster reads or writes application secrets in OpenBao any more. The hosts do, all but the NAS, until they move to sops
+([the plan, step 12](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/dns-redesign-plan/step-12-openbao-off.md)).
 
-- **Two values the cluster makes for the NAS** go to OpenBao: the Pocket ID clients of RustFS and Zot, with the PushSecrets
-  `pushsecret-rustfs.yaml` and `pushsecret-zot.yaml` (`auth/pocket-id-operator/instance/`), through the store `openbao`
-  (`external-secrets/openbao/`, Kubernetes auth, role `external-secrets`). Nothing else uses that store.
+- **Two values the cluster makes for the NAS** are copied by hand: the Pocket ID clients of RustFS and Zot. Pocket ID Operator keeps them in the Secrets
+  `rustfs-oidc-credentials` and `zot-oidc-credentials` (`auth`), and the NAS has them in nix-config's `secrets/nas/pocket-id-rustfs.yaml` and
+  `pocket-id-zot.yaml`. They change only when a client is made anew. Then, in a nix-config checkout (bash, with `KUBECONFIG` set to
+  this repository's `kubeconfig`), and by pull request:
+
+  ```bash
+  set -o pipefail
+  f=secrets/nas/pocket-id-rustfs.yaml
+  kubectl -n auth get secret rustfs-oidc-credentials -o json | jq '.data | {client_id, client_secret} | map_values(@base64d)' |
+    nix shell nixpkgs#sops -c sops encrypt --filename-override $f --output $f /dev/stdin
+  ```
 - **Five values are in both places**, because hosts read them too: `crowdsec`, `gatus`, `gatus-fluxer-backup-heartbeat`, `pushover` and `pushover-gatus`.
   Change them in `kv/cluster/<name>` and in the item.
-- **RustFS's keys for the cluster** (`rustfs-s3-*`) stay in `kv/cluster/` too. `scripts/rustfs-setup.sh` of nix-config looks for them there, and
-  takes a missing path for a new app: it would give RustFS a new key that the cluster does not have. They go when the script uses 1Password.
+- **RustFS's keys for the cluster** are the items `rustfs-s3-*`. nix-config's `scripts/rustfs-setup.sh` makes them there.
 
 Deleting an item does not delete the Secret made from it: External Secrets reports an error and keeps the last value. To retire one credential,
 revoke it at its issuer, remove its entry in the ExternalSecret and what uses it, and see that its key is gone from the Secret and the others are
@@ -341,7 +341,7 @@ Kustomize components in `kubernetes/components/`, included from an app's `ks.yam
   `op://Kubernetes/github-pocket-id-provision-flux` (`private_key`). A push to it reaches Flux through the Receiver `pocket-id-provision` (token
   `op://Kubernetes/pocket-id-provision-webhook`, `token`), served on `flux-webhook.greyrock.io` like
   the home-ops one; each client sits beside its app, and the OpenBao client in
-  `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux, Nextcloud, Grafana, NetBox, Miru, Silo, Kritika, and Zot and RustFS's Console (both on the NAS) sign in through it, with their credentials pushed to `kv/cluster-push/pocket-id-zot` and `kv/cluster-push/pocket-id-rustfs`.
+  `pocket-id-operator/instance/`. The owner's OpenBao login (`scripts/openbao/`) goes through it. Miniflux, Nextcloud, Grafana, NetBox, Miru, Silo, Kritika, and Zot and RustFS's Console (both on the NAS) sign in through it; the NAS has copies of those two clients' credentials ([Secrets](#secrets)).
   It sends mail, including login codes, through SMTP2GO as `no-reply@greyrock.io`, with its own SMTP user
   `greyrock-pocket-id` (issued and revoked in SMTP2GO, Sending > SMTP Users; password in `op://Kubernetes/pocket-id-smtp2go`, `password`). Non-admin
   users must verify their email address before they can use it.

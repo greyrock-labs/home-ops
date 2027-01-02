@@ -84,8 +84,8 @@ overwrite another.
   keys unchanged (compare by hash); the path stays. No hard delete by hand: the CronJob
   `security/openbao-kv-purge` deletes the path's metadata 30 days after the soft delete
   (`scripts/openbao/README.md`, "Purge after 30 days").
-- Never write `kv/cluster-push/` paths (External Secrets owns them) or remove their
-  `managed-by=external-secrets` metadata.
+- Write nothing new to `kv/cluster/` or `kv/cluster-push/`: the cluster's secrets are in 1Password. The exception is the five values
+  that hosts read too, which change in both places (`docs/platform.md`, "Secrets").
 
 ## What to report after each write or delete
 

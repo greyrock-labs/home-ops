@@ -78,14 +78,14 @@ Flux-managed objects are reverted at the next reconcile.
 nas, tailscale-exit-01, dns-01, dns-02, resolver-01, resolver-02, public-edge and fluxer run NixOS, configured in [nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md)
 (`nixos/hosts/<host>/`) and deployed by comin, which pulls nix-config's `main`. They authorize two keys for `todd`, both in nix-config: yours
 (`nixos/keys/todd.pub`) and Claude Code's (`nixos/keys/tank.pub`). There is no separate account, so on the hosts Claude Code's actions appear as `todd`.
-nas's, dns-01's, dns-02's, resolver-01's, resolver-02's, public-edge's and fluxer's OpenBao Agents log in with their AppRoles; their policies `host-<host>` are generated from
+nas has its secrets from sops files in nix-config. dns-01's, dns-02's, resolver-01's, resolver-02's, public-edge's and fluxer's OpenBao Agents log in with their AppRoles; their policies `host-<host>` are generated from
 `scripts/openbao/nixos_hosts.yaml` ([scripts/openbao/README.md](../scripts/openbao/README.md)).
 
 ### Talos (`kubernetes/talos/`)
 
-Templates are rendered with `minijinja-cli` and `scripts/openbao/inject.py`, which reads
-`kv/admin/talos` from OpenBao with the owner's login, and applied by hand with the `just talos`
-recipes (`apply-node`, `upgrade-node`, `upgrade-k8s`, …), each of which asks for
+Templates are rendered with `minijinja-cli` and `op inject`, which reads the item
+`talos-machine-secrets` in the 1Password vault `Infrastructure` with the owner's login, and applied
+by hand with the `just talos` recipes (`apply-node`, `upgrade-node`, `upgrade-k8s`, …), each of which asks for
 confirmation. Versions are pinned in `kubernetes/talos/version.yaml` and updated by Renovate.
 Rendered output contains real credentials: never paste or commit it.
 

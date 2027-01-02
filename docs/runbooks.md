@@ -29,9 +29,9 @@ the node:
 just talos upgrade-node k8s-01
 ```
 
-The recipe renders the node's config to find its image, which reads `kv/admin/talos` with the
-owner's OpenBao login. If that read fails (`HTTP 403: permission denied`), it stops before touching
-the node: log in again and rerun it. `apply-node` stops the same way.
+The recipe renders the node's config to find its image, which reads Talos's secrets with the
+owner's 1Password login. If that read fails, it stops before touching the node: unlock 1Password and
+rerun it. `apply-node` stops the same way.
 
 The node power-cycles into the new image (10-minute timeout). With a single control-plane node,
 the whole cluster is down until it is back. Upgrade the workers the same way
@@ -74,7 +74,7 @@ After the update, before anything else: TPM on (k8s-01: `AMD CPU fTPM`, not `LPC
 factory's. If the node still does not unlock:
 [A node's TPM no longer unlocks its disks](cluster-rebuild.md#a-nodes-tpm-no-longer-unlocks-its-disks).
 
-The recovery passphrase in OpenBao (`kv/admin/talos#K8S_01_DISK_RECOVERY_PASSPHRASE`) is not enough to boot k8s-01: it opens the
+The recovery passphrase in 1Password (`op://Infrastructure/talos-machine-secrets/K8S_01_DISK_RECOVERY_PASSPHRASE`) is not enough to boot k8s-01: it opens the
 data volumes, not STATE.
 
 ## Rebuild the CI worker (k8s-02)

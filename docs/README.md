@@ -89,7 +89,7 @@ person or agent, making them.
 - [How things operate](operations.md): branches and PRs on GitHub, AI review, merge is deploy
   (Flux for `kubernetes/`, comin for the NixOS hosts), Renovate, and what to
   do when a deploy is stuck
-- [OpenBao](../scripts/openbao/README.md): where the hosts and Talos read their secrets (the cluster's are in 1Password: [platform](platform.md#secrets)), the design,
+- [OpenBao](../scripts/openbao/README.md): where the hosts but the NAS read their secrets (the cluster's and Talos's are in 1Password: [platform](platform.md#secrets)), the design,
   the break-glass items and the tooling
 - [AGENTS.md](../AGENTS.md): repository policy, including how agents are expected to work
 - Skills: [add an app](../.agents/skills/add-app/SKILL.md),

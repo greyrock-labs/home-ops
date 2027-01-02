@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Compare every Talos node's render at a base git ref with its render in the working tree.
 #
-# Both sides render through scripts/openbao/inject.py (an OpenBao token with kv/admin/talos). Each
-# render goes from `just talos render-config` straight into a hash; nothing is written to disk or
+# Both sides render with the owner's logins, each as its tree does it: 1Password, and OpenBao for a
+# BASE before Talos's secrets moved. Each render goes from `just talos render-config` straight into a hash; nothing is written to disk or
 # printed but the node, the render's size, how many references were left unresolved and the
 # verdict. It fails if the two trees have different nodes or any render fails.
 #
-# Usage, from the repository root: scripts/openbao/talos_render_check.sh BASE
+# Usage, from the repository root: scripts/talos_render_check.sh BASE
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
@@ -38,7 +38,7 @@ fi
 digest() {
     python3 -c 'import hashlib, re, sys
 t = sys.stdin.buffer.read()
-print(len(t), len(re.findall(rb"kv:(?:[^:\s]+:)?kv:", t)), hashlib.sha256(t).hexdigest())'
+print(len(t), len(re.findall(rb"kv:(?:[^:\s]+:)?kv:|op://", t)), hashlib.sha256(t).hexdigest())'
 }
 
 status=0

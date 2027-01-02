@@ -77,19 +77,35 @@ Resume them only after step 2 is verified, as [step 4](#4-resume-the-mirrors-and
 ## 1. Rebuild S3 on the NAS
 
 1. Install NixOS on `nas` again ([nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/nas.md)), with its pools and datasets.
-2. Bring back the NAS OpenBao (below): every other service on the NAS gets its secrets from it.
-3. RustFS needs its four formatted SSDs (nix-config, above) and `kv/hosts/nas/rustfs` ([RustFS](../nas/README.md#rustfs)). Any
+   Its key has to be at `/var/lib/sops-nix/key.txt` (1Password, vault Infrastructure, `sops - nas age key`): every service there has its secrets from sops files.
+2. Bring back the NAS OpenBao (below), for the hosts that still read it and the desktops' backup keys.
+3. RustFS needs its four formatted SSDs (nix-config, above). Any
    two of the four disks hold everything. If its data was lost it starts empty: from a checkout of nix-config on the
-   workstation (bash), give every consumer its bucket, user, policy and a new key. A consumer whose path still holds a key keeps it
-   and gets no user, so on an empty RustFS first soft-delete the old keys, at the paths the script lists (`kv/cluster/` and `kv/workstation/`). Go on only
-   if that ends with "old keys gone". The script stores every key in OpenBao, and the cluster reads its own from 1Password: afterwards copy both
-   fields of each `kv/cluster/rustfs-s3-<name>` to the item `rustfs-s3-<name>`. Only on an empty RustFS: on a running one these paths stay
-   ([why](../platform.md#secrets)):
+   workstation (bash, with the owner's `op`), give every consumer its bucket, user, policy and a new key. A consumer whose place still holds a key keeps it
+   and gets no user, so on an empty RustFS first remove the old keys, at the places the script lists: archive the items in 1Password, soft-delete the
+   desktops' paths in OpenBao. Go on only if that ends with "old keys gone"; it can be run again. Only on an empty RustFS: on a running one the consumers lose their access:
 
    ```sh
    export BAO_ADDR=https://bao.greyrock.io
-   scripts/rustfs-setup.sh consumers | while read -r _ _ path _; do bao kv delete "$path" || exit 1; done && echo "old keys gone"
-   export RC_HOST_root="https://$(bao kv get -field=access_key kv/hosts/nas/rustfs):$(bao kv get -field=secret_key kv/hosts/nas/rustfs)@rustfs.greyrock.io"
+   (
+     set -euo pipefail
+     items=$(op item list --vault Kubernetes --format json | jq -er '.[].title')
+     list=$(scripts/rustfs-setup.sh consumers)
+     while read -r _ _ path _; do
+       case "$path" in
+         op://*) if grep -qxF "${path##*/}" <<<"$items"; then op item delete "${path##*/}" --vault Kubernetes --archive </dev/null; fi ;;
+         *) bao kv delete "$path" ;;
+       esac
+     done <<<"$list"
+     echo "old keys gone"
+   )
+   ```
+
+   Then:
+
+   ```sh
+   root() { SOPS_AGE_KEY="$(op document get "sops - owner age key")" nix shell nixpkgs#sops -c sops decrypt --extract "[\"$1\"]" secrets/nas/rustfs.yaml; }
+   export RC_HOST_root="https://$(root access_key):$(root secret_key)@rustfs.greyrock.io"
    nix shell nixpkgs#rustfs-cli nixpkgs#jq nixpkgs#openssl nixpkgs#curl -c scripts/rustfs-setup.sh create
    ```
 
@@ -99,14 +115,11 @@ Resume them only after step 2 is verified, as [step 4](#4-resume-the-mirrors-and
 
 ### OpenBao
 
-The NAS's services and Talos read their secrets from the NAS OpenBao; the copies from B2 below do not need it. If it was lost with the NAS,
-restore it from its snapshots in B2 first; that needs the unlocker on dns-01. The NAS's
-`openbao-backup` job gets its B2 key from OpenBao itself, so fetch the newest snapshot
+The other hosts read their secrets from the NAS OpenBao; the NAS itself and the copies from B2 below do not need it. If it was lost with the NAS,
+restore it from its snapshots in B2 first; that needs the unlocker on dns-01. Fetch the newest snapshot
 from the workstation with the bucket's keys in 1Password and decrypt it straight into a
-root-only file on the rebuilt NAS (bash, the owner's `op`, nothing is printed). These two reads
-stay in 1Password on purpose, since an OpenBao restore cannot depend on OpenBao: when the
-bucket's key changes in `kv/hosts/nas/backblaze-b2-openbao-backups`, change it in
-`OpenBao/Backblaze - B2 - OpenBao Backups` too.
+root-only file on the rebuilt NAS (bash, the owner's `op`, nothing is printed). The bucket's key is also in
+nix-config's `secrets/nas/backblaze-b2-openbao-backups.yaml`, for the NAS: change it in both.
 
 ```sh
 item='op://OpenBao/Backblaze - B2 - OpenBao Backups'
@@ -170,10 +183,7 @@ mise x rclone -- rclone lsf --dirs-only c:deleted | sort -r | while read -r d; d
 
 ## 3. Bootstrap the cluster
 
-Rendering the Talos configuration reads `kv/admin/talos` from the NAS OpenBao, so first make
-sure it is up and unsealed and log in with userpass, since Pocket ID runs in the cluster
-([Owner logins](../../scripts/openbao/README.md#owner-logins)). If the NAS
-OpenBao was lost too, restore it first (step 1).
+Rendering the Talos configuration reads the item `talos-machine-secrets` from 1Password with the owner's login.
 
 Before the bootstrap, from [Rebuild the cluster from scratch](../cluster-rebuild.md): make a new EAB key for cert-manager and
 merge its key ID ([step 1](../cluster-rebuild.md#1-before-the-day)), and have all three nodes with wiped disks in maintenance mode
@@ -196,6 +206,9 @@ created:
   backup and replays WAL from its `<app>-postgres-pg18` prefix in `cnpg`, then
   carries on archiving to the same prefix. Don't use `initdb` or
   `just k8s seed-cnpg` here: those are for clusters that have no backups yet.
+
+RustFS and zot on the NAS still have the old secrets of their Pocket ID clients. Once both clients are Ready, copy the new ones
+([platform, "Secrets"](../platform.md#secrets)), merge that in nix-config, and log in to both once the NAS has it.
 
 Watch for apps that came up empty:
 

@@ -24,7 +24,7 @@ encryption:
   keys:
     - slot: 1
       static:
-        passphrase: "kv:kv:admin/talos:K8S_01_DISK_RECOVERY_PASSPHRASE"
+        passphrase: "op://Infrastructure/talos-machine-secrets/K8S_01_DISK_RECOVERY_PASSPHRASE"
 ---
 apiVersion: v1alpha1
 kind: RawVolumeConfig
@@ -44,7 +44,7 @@ encryption:
       lockToState: true
     - slot: 1
       static:
-        passphrase: "kv:kv:admin/talos:K8S_01_DISK_RECOVERY_PASSPHRASE"
+        passphrase: "op://Infrastructure/talos-machine-secrets/K8S_01_DISK_RECOVERY_PASSPHRASE"
 ---
 apiVersion: v1alpha1
 kind: LinkAliasConfig
@@ -68,7 +68,7 @@ encryption:
       lockToState: true
     - slot: 1
       static:
-        passphrase: "kv:kv:admin/talos:K8S_01_DISK_RECOVERY_PASSPHRASE"
+        passphrase: "op://Infrastructure/talos-machine-secrets/K8S_01_DISK_RECOVERY_PASSPHRASE"
 filesystem:
   type: xfs
 # Talos resets the mount point's mode at every boot. Without group write and setgid, the kubelet
@@ -92,7 +92,7 @@ encryption:
       lockToState: true
     - slot: 1
       static:
-        passphrase: "kv:kv:admin/talos:K8S_01_DISK_RECOVERY_PASSPHRASE"
+        passphrase: "op://Infrastructure/talos-machine-secrets/K8S_01_DISK_RECOVERY_PASSPHRASE"
 filesystem:
   type: xfs
 mount:

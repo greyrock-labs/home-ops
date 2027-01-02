@@ -1,7 +1,7 @@
 # OpenBao tooling
 
-OpenBao on the NAS holds the secrets of the NixOS hosts' OpenBao Agents, the Talos templates and the agents. The cluster's are in
-1Password since 2027-01-02 ([platform](../../docs/platform.md#secrets)). OpenBao's own
+OpenBao on the NAS holds the secrets of the NixOS hosts' OpenBao Agents and of the agents. The cluster's and Talos's are in
+1Password since 2027-01-02 ([platform](../../docs/platform.md#secrets)), the NAS's own in sops files in nix-config. OpenBao's own
 break-glass material is kept outside it, in the owner's 1Password. This README has the design and the scripts. The unlocker runs on dns-01
 ([docs/network/dns-dhcp.md](../../docs/network/dns-dhcp.md#openbao-unlocker)), the main OpenBao on
 the NAS ([docs/nas/README.md](../../docs/nas/README.md#openbao)).
@@ -16,7 +16,6 @@ the NAS ([docs/nas/README.md](../../docs/nas/README.md#openbao)).
 | `nas-owner-login.sh` | the owner's workstation | the owner policy, OIDC through Pocket ID and userpass on the NAS OpenBao; then revokes the root token |
 | `host_policies.py` | the workstation, CI | generates `policies/host-<host>.hcl` from each NixOS host's list in `nixos_hosts.yaml` |
 | `apply.py` | the owner's workstation | applies the `kv/` mount, `policies/` and `roles/` to the NAS OpenBao; `plan` shows the changes first |
-| `inject.py` | the owner's workstation | renders the Talos templates: replaces `kv:kv:<path>:<key>` with values from OpenBao |
 
 None of them prints key material or a secret value. Everything they make that is secret goes only into the
 `OpenBao` vault in the owner's 1Password, which no service account can read, never into the
@@ -46,37 +45,27 @@ One KV v2 mount, `kv/`, laid out by consumer, so each policy is a prefix. Item n
 (lowercase, anything else to `-`):
 
 - `kv/hosts/<host>/<item>`: values exactly one host uses; an item whose fields
-  serve different hosts is split per host (`kv/hosts/nas/google-trust-services-eab-caddy` key `hmac`).
+  serve different hosts is split per host (`kv/hosts/dns-01/google-trust-services-eab-caddy` key `hmac`).
 - `kv/shared/<item>`: values more than one host uses, granted path by path. A value the cluster
-  pushes and a host reads stays in `kv/cluster-push/`, one the cluster and a host both read in
-  `kv/cluster/`; that host's policy grants the one path.
-- `kv/cluster/<item>`: the ExternalSecrets' sources until 2027-01-02. What no host and no script (`rustfs-s3-*`) reads is soft-deleted once the apps have run on 1Password for a day.
-- `kv/cluster-push/<item>`: the targets of the two PushSecrets that a host reads (`pocket-id-rustfs`, `pocket-id-zot`), the only non-admin paths External Secrets
-  writes.
+  and a host both read is in `kv/cluster/`, and that host's policy grants the one path.
+- `kv/cluster/<item>`: the ExternalSecrets' sources until 2027-01-02. What no host reads is soft-deleted once the apps have run on 1Password for a day.
+- `kv/cluster-push/<item>`: what PushSecrets wrote until 2027-01-02. Nothing reads or writes it any more, so it is soft-deleted in the same way.
 - `kv/ansible/<host>/<item>`: WireGuard keys of the VPSs, placed at their install (the name is from
   the time of the playbooks).
 - `kv/workstation/<item>`: values tools on the owner's workstation use (mise's GitHub token, the
   Fluxer backups' age private key).
 - `kv/admin/<item>`: restricted, below.
 
-References in the Talos templates are `kv:<mount>:<path>:<key>`; a path may contain `/`, no part may contain `:`.
-
 **Restricted paths, `kv/admin/`:** no agent policy reads them. A credential goes here when it
 mints or changes other access, or is root over a whole system, and routine agent work never
 needs it; app credentials, API tokens, OAuth client secrets and backup keys stay readable.
 
-- `kv/admin/talos`: the Talos machine secrets and client config; the owner renders Talos with
-  his own login.
 - `kv/admin/approle/<host>`: each host's AppRole `role_id` and `secret_id`, placed at its
   install.
 - `kv/admin/sops-age-keys`: the age keys the dotfiles render to `~/.config/sops/age/keys.txt`.
 
 OpenBao's own root material (recovery keys, root tokens, the unlocker's static key and CA key)
 is never in `kv/`; it lives only in the `OpenBao` break-glass vault ("Break-glass items").
-
-**PushSecret targets must be marked:** External Secrets refuses to overwrite an existing KV v2
-secret unless its `custom_metadata` has `managed-by=external-secrets`
-(`providers/v1/vault/client_push.go`). Set it before a PushSecret takes over an existing path.
 
 **Versions and deletes:** `bao kv delete` is a soft delete (`bao kv undelete` restores it; a KV
 v2 delete without `-versions` marks only the latest version), and an overwritten value comes
@@ -98,8 +87,7 @@ can be undone with `bao kv undelete`.
 | Consumer | Auth | Policy |
 | --- | --- | --- |
 | Each NixOS host with secrets | AppRole per host; `secret_id` without TTL, bound with its tokens to the host's source address; tokens 1h | `host-<host>`: read `kv/hosts/<host>/*` and each other path its list in `nixos_hosts.yaml` names, generated by `host_policies.py` |
-| External Secrets | Kubernetes auth, role `external-secrets`; OpenBao reviews the client's own JWT (no reviewer token), so the service account has `system:auth-delegator` | `external-secrets`: read `kv/cluster/*`; read, create and update `kv/cluster-push/*` `data/` and `metadata/` |
-| Talos rendering, the owner | OIDC through Pocket ID, userpass fallback ("Owner logins") | `owner` |
+| The owner | OIDC through Pocket ID, userpass fallback ("Owner logins") | `owner` |
 | KV purge CronJob | Kubernetes auth, role `openbao-kv-purge` (service account `openbao-kv-purge` in `security`); tokens 15m | `kv-purge`: read, list and delete `kv/metadata/*`; no `data/` |
 | Agents | Claude Code: AppRole `claude-code` bound to the owner's workstation and desktop | `agent`: `kv/` except `kv/admin/`, with the rules above ([.agents/instructions/openbao.instructions.md](../../.agents/instructions/openbao.instructions.md)) |
 | NAS → unlocker | one orphan periodic token, period `768h` | `transit/encrypt/nas-unseal`, `transit/decrypt/nas-unseal`, `auth/token/renew-self` |
@@ -331,7 +319,7 @@ script then removes the instance, its data and the snapshot file. In bash:
 ```sh
 nas=nas.internal.greyrock.io bucket=b2:home-ops-openbao-backups
 export RCLONE_CONFIG_B2_TYPE=s3 RCLONE_CONFIG_B2_PROVIDER=Other RCLONE_CONFIG_B2_NO_CHECK_BUCKET=true
-field() { mise x -- bao kv get -address=https://bao.greyrock.io -field="$1" kv/hosts/nas/backblaze-b2-openbao-backups; }
+field() { op read "op://OpenBao/Backblaze - B2 - OpenBao Backups/$1"; }
 export RCLONE_CONFIG_B2_ACCESS_KEY_ID="$(field access_key_id)" RCLONE_CONFIG_B2_SECRET_ACCESS_KEY="$(field secret_access_key)"
 export RCLONE_CONFIG_B2_ENDPOINT="$(field endpoint)" RCLONE_CONFIG_B2_REGION="$(field region)"
 object=$(mise x rclone -- rclone lsf "$bucket" | sort | tail -n 1)
@@ -361,7 +349,6 @@ Policies, in `policies/`, one per consumer; the file name is the policy name:
 | --- | --- | --- |
 | `owner` | the owner's OIDC and userpass logins | everything |
 | `host-<host>` | each host's AppRole | read `kv/hosts/<host>/*` and each other path its list in `nixos_hosts.yaml` names; generated by `host_policies.py` |
-| `external-secrets` | Kubernetes role `external-secrets` | read `kv/cluster/*`; create, read and update `kv/cluster-push/*`, data and metadata |
 | `agent` | AppRole `claude-code` | all of `kv/` but `kv/admin/`: write, soft-delete, undelete, read and list metadata, write `custom_metadata` (not under `kv/cluster-push/`); destroy and `kv/admin/` denied, no other metadata changes |
 
 A host policy must follow its list in `nixos_hosts.yaml` (the paths its
@@ -372,10 +359,10 @@ prefix, `kv/admin/` or `kv/ansible/`. `test_host_policies.py` tests what it refu
 
 Roles, in `roles/<method>/<name>.json`, each the body written to `auth/<method>/role/<name>`:
 
-- `approle/<host>`: the NixOS hosts with secrets (nas, dns-01, dns-02, resolver-01, resolver-02, public-edge and fluxer); tokens
+- `approle/<host>`: the NixOS hosts with secrets (dns-01, dns-02, resolver-01, resolver-02, public-edge and fluxer); tokens
   1h, at most 4h; `secret_id` without TTL or use limit, bound with the token to the address the host's requests
   arrive from (`secret_id_bound_cidrs`, `token_bound_cidrs`). OpenBao sees the real client address through Caddy's
-  `X-Forwarded-For`: `10.1.25.21` for the NAS itself, `10.1.20.23` for dns-01, `10.1.20.25` for dns-02, and
+  `X-Forwarded-For`: `10.1.20.23` for dns-01, `10.1.20.25` for dns-02, and
   the VPSs' tunnel addresses (resolver-01 `10.254.53.2`, resolver-02 `10.254.53.6`, public-edge `10.254.45.2`, fluxer `10.254.46.2`). At a host's install the
   owner mints its `secret_id` and keeps it with the `role_id` in `kv/admin/approle/<host>`; nix-config's installer places both on
   the host ([nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md), "Secrets").
@@ -397,7 +384,6 @@ Roles, in `roles/<method>/<name>.json`, each the body written to `auth/<method>/
 - `kubernetes/config.json`: the API server; `apply.py` adds the cluster's CA certificate from
   the `kube-root-ca.crt` configmap. No reviewer token is stored, so OpenBao reviews each client's
   own JWT, and each client's service account needs `system:auth-delegator` (stages 7 and 10).
-- `kubernetes/external-secrets` (service account `external-secrets/external-secrets`).
 
 Applied with the owner's login, from the repository root; `plan` changes nothing and shows each
 change as old -> new, each other step applies one part and then plans it again:
@@ -412,21 +398,3 @@ scripts/openbao/apply.py roles
 `apply.py` removes nothing: a live policy or role without a file is listed as kept, for the owner
 to delete by hand. It reads the token from `BAO_TOKEN` or `~/.vault-token` and `BAO_ADDR`
 (default `https://bao.greyrock.io`).
-
-## Rendering Talos
-
-`inject.py` replaces each `kv:kv:<path>:<key>` in its input with the value from OpenBao, reading
-each path once, and fails without output if any is missing:
-
-```sh
-minijinja-cli kubernetes/talos/controlplane.yaml.j2 | scripts/openbao/inject.py | talosctl …
-```
-
-`.justfile`'s `template` recipe is this pipe, so it runs whenever a `just talos` recipe renders
-configuration or a schematic.
-The Talos values are in `kv/admin/talos`, which only the owner's login reads: log in first
-("Owner logins").
-
-`talos_render_check.sh BASE` renders every node at a git ref and in the working tree and compares
-the two by hash; it prints only each node's size, unresolved references and verdict, and fails
-if the two trees have different nodes or a render fails.

@@ -19,8 +19,8 @@ operate what the rest of this repository depends on. Drive layout: [drive invent
 | zfs_exporter | space of each pool and dataset as metrics, for the Grafana dashboard "ZFS" |
 
 The names are declared beside each service in nix-config and written by external-dns
-([platform](../platform.md#gateways-and-routes)). The host's secrets come from OpenBao through its
-own agent (AppRole `nas`, bound to `10.1.25.21`; [scripts/openbao/README.md](../../scripts/openbao/README.md)). Logins are over
+([platform](../platform.md#gateways-and-routes)). The host's secrets are sops files in nix-config
+(`secrets/nas/`), which only the host's key and the owner's open. Logins are over
 SSH as `todd`.
 
 ## RustFS
@@ -44,8 +44,8 @@ Secrets, one per consumer. The S3 keys have the fields `access_key_id` and `secr
 
 | Name at the issuer | Issuer | Stored at | Used by |
 | --- | --- | --- | --- |
-| none (random values) | generated, not issued | `kv/hosts/nas/rustfs#access_key`, `#secret_key` | RustFS's root user, for setup and for when Pocket ID is down |
-| OIDC client `rustfs` | Pocket ID (`PocketIDOIDCClient`) | `kv/cluster-push/pocket-id-rustfs#client_id`, `#client_secret` | RustFS |
+| none (random values) | generated, not issued | nix-config `secrets/nas/rustfs.yaml`, `access_key` and `secret_key` | RustFS's root user, for setup and for when Pocket ID is down |
+| OIDC client `rustfs` | Pocket ID (`PocketIDOIDCClient`) | Secret `rustfs-oidc-credentials` in `auth`; for the NAS nix-config `secrets/nas/pocket-id-rustfs.yaml` | RustFS |
 | `kopiur` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-kopiur` | kopiur, bucket `kopiur` |
 | `cnpg` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-cnpg` | CloudNativePG, bucket `cnpg` |
 | `offsite-sync-cnpg` | RustFS on `nas` | `op://Kubernetes/rustfs-s3-offsite-sync-cnpg` | `offsite-sync`, bucket `cnpg`, read-only |
@@ -80,10 +80,10 @@ The main OpenBao ([scripts/openbao/README.md](../../scripts/openbao/README.md#de
 - **Metrics:** a second listener serves only `/v1/sys/metrics`, unauthenticated, on `10.1.20.12:9201`, open to the cluster nodes.
   It answers while sealed. Alerts: [alerting](../monitoring/alerting.md).
 - **Backups:** `openbao-backup.timer`, every night at 08:45 UTC. The job renews its token, takes a Raft snapshot, encrypts it with age to
-  the recipient in `kv/hosts/nas/openbao-backups-age` (a post-quantum hybrid key, `age1pq1…`, so decrypting needs age 1.3.0 or
+  the recipient in nix-config's `secrets/nas/openbao-backups-age.yaml` (a post-quantum hybrid key, `age1pq1…`, so decrypting needs age 1.3.0 or
   newer; the private key is only in 1Password, `op://OpenBao/OpenBao Backups - age`) and uploads it to the B2 bucket
   `home-ops-openbao-backups` as `nas-<UTC time>.snap.age`, with a key limited to that bucket
-  (`kv/hosts/nas/backblaze-b2-openbao-backups`). It reports `openbao_snapshot_last_success_timestamp_seconds` and, after checking
+  (nix-config `secrets/nas/backblaze-b2-openbao-backups.yaml`). It reports `openbao_snapshot_last_success_timestamp_seconds` and, after checking
   the certificate the unlocker serves against the CA, `openbao_unseal_tls_not_after_seconds`. A snapshot is still sealed by
   `nas-unseal`, so restoring it needs the unlocker or the break-glass backup of that key. The job's token (policy
   `openbao-snapshot`, periodic `768h`) never leaves the NAS. Run one now: `sudo systemctl start openbao-backup`.

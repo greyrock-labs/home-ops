@@ -65,7 +65,7 @@ through a pull request; merging to `main` is deploying.
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `kubernetes/`      | A GitHub webhook calls the Flux `Receiver`, Flux fetches the new revision and every Kustomization reconciles. The 1-hour interval is only a fallback. |
 | The NixOS hosts    | Configured in [nix-config](https://github.com/greyrock-labs/nix-config), not here: comin on each host polls its `main` and switches to it.                                                 |
-| `kubernetes/talos/`| Rendered with `scripts/openbao/inject.py` (OpenBao) and applied by hand with the `just talos` recipes.                                                          |
+| `kubernetes/talos/`| Rendered with `op inject` (1Password) and applied by hand with the `just talos` recipes.                                                                        |
 | Network gear       | Changed by hand on the devices, then recorded in NetBox. DHCP reservations and DNS names flow the other way: from NetBox to Kea and Technitium.                 |
 
 Renovate opens dependency PRs and GitHub merges each one that kritika (score 5, low risk) or the owner
@@ -81,8 +81,8 @@ required on `main` but passes whatever the score. Details:
   CloudNativePG streams base backups and WAL. Both are mirrored nightly to Backblaze B2.
   Details: [Restoring from B2](backups/restore-from-b2.md).
 - **Secrets** of the cluster live in 1Password, which External Secrets reads through a Connect server
-  ([platform](platform.md#secrets)). The NixOS hosts' OpenBao Agents, the Talos templates and the agents read OpenBao on the NAS
-  ([scripts/openbao/README.md](../scripts/openbao/README.md)). OpenBao's own break-glass material (its seal files, the
+  ([platform](platform.md#secrets)). Talos's are there too, for the owner's login alone. The NAS has sops files in nix-config;
+  the other NixOS hosts' OpenBao Agents and the agents read OpenBao on the NAS ([scripts/openbao/README.md](../scripts/openbao/README.md)). OpenBao's own break-glass material (its seal files, the
   owner's fallback login and the B2 key and age key its restore needs) is kept outside it, in the
   owner's 1Password.
 
