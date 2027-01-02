@@ -68,7 +68,7 @@ through a pull request; merging to `main` is deploying.
 | `kubernetes/talos/`| Rendered with `op inject` (1Password) and applied by hand with the `just talos` recipes.                                                                        |
 | Network gear       | Changed by hand on the devices, then recorded in NetBox. DHCP reservations and DNS names flow the other way: from NetBox to Kea and Technitium.                 |
 
-Renovate opens dependency PRs and GitHub merges each one that kritika (score 5, low risk) or the owner
+Renovate opens dependency PRs and GitHub merges each one that kritika (score 5, at most medium risk) or the owner
 approves; kritika reviews and scores every pull request except releases and those from forks, and its check is
 required on `main` but passes whatever the score. Details:
 [How things operate](operations.md).

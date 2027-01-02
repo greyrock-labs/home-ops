@@ -79,7 +79,7 @@ after a rebuild with a new cluster CA the owner runs `scripts/openbao/apply.py r
   (`flux-instance/`) that syncs `kubernetes/flux/cluster` from GitHub. See
   [How things operate](operations.md) for how a merge reaches it.
 - `kubernetes/flux/cluster/ks.yaml` applies `kubernetes/apps/` and gives every HelmRelease the
-  same install, upgrade and remediation defaults. A separate Kustomization applies the
+  same install and upgrade defaults. A separate Kustomization applies the
   pod security baseline (`kubernetes/flux/cluster/pod-security-baseline/`).
 - Layout: `kubernetes/apps/<namespace>/kustomization.yaml` lists the namespace's apps and sets
   the namespace of their Flux Kustomizations. Each app has a `ks.yaml` (its Flux

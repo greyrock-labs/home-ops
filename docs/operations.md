@@ -66,7 +66,10 @@ only a fallback for a missed webhook.
 
 The entry point is `kubernetes/flux/cluster/ks.yaml` (`cluster-apps`). It applies
 `kubernetes/apps/` and patches every HelmRelease with shared install and upgrade defaults: CRDs
-created and replaced, retry on install failure, remediation with two retries on upgrade.
+created and replaced. A failed install or upgrade is retried every 5 minutes until it succeeds and is never
+rolled back (`DefaultToRetryOnFailure` on helm-controller, set in the `FluxInstance`), so a bad upgrade
+stays in place until a fix or a revert is merged. If the upgrade already migrated the app's database, a revert
+also needs the database [restored](backups/README.md) from before the migration.
 
 After a merge, check the Flux object's conditions once its last applied revision equals the
 merge commit. A Kustomization or HelmRelease that stays failed after its cause is cleared (for
@@ -103,7 +106,7 @@ DNS names to Technitium.
   local presets in `.renovate/`.
 - **Renovate automerges** every update once it has one approval and the required checks pass (the
   shared preset turns automerge on for all of them). Kritika approves an update that scores 5 and
-  that it rates low risk. Any other one waits until the owner approves it, and then merges by itself.
+  that it rates at most medium risk. Any other one waits until the owner approves it, and then merges by itself.
   The ruleset `Renovate approval` requires the approval on `main` and drops it when a push
   changes the PR's diff. GitHub counts an approval from any account with write access; agents never
   approve one. The ruleset exempts `doonga`

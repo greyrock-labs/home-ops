@@ -78,6 +78,10 @@ The mirrors to B2 (warning, 30m; each beside its app in `system/`): `OffsiteSync
 over 26 h old, or when its metric is missing, which says nothing about the mirror itself: check kube-state-metrics first. See
 [Offsite copy](../backups/README.md#offsite-copy-backblaze-b2).
 
+PostgreSQL backups (`kubernetes/apps/database/cloudnative-pg/plugin/prometheusrule.yaml`), for every CloudNativePG cluster:
+`PostgresWALArchivingFailing` (critical, 15m: the last WAL archive attempt failed) and `PostgresBackupTooOld` (critical, 1h: the
+last base backup is over 36 h old, or there is none).
+
 Silences are managed by silence-operator (`kubernetes/apps/observability/silence-operator/silences/`):
 `KubeHpaMaxedOut`, `NodeMemoryHighUtilization` on nas, and `TargetDown` for the `comin` job (the
 desktops sleep).
