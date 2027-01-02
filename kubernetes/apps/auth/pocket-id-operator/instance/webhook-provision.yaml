@@ -8,7 +8,7 @@ spec:
   refreshInterval: 12h
   secretStoreRef:
     kind: ClusterSecretStore
-    name: openbao
+    name: onepassword
   target:
     name: pocket-id-provision-webhook
     template:
@@ -17,7 +17,7 @@ spec:
   data:
     - secretKey: token
       remoteRef:
-        key: cluster/pocket-id-provision-webhook
+        key: pocket-id-provision-webhook
         property: token
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/receiver-notification-v1.json

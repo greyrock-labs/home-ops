@@ -182,10 +182,10 @@ deprecated.
 
 ### Users
 
-| User             | Group            | Used by                                   | OpenBao                            |
+| User             | Group            | Used by                                   | Stored at                          |
 | ---------------- | ---------------- | ----------------------------------------- | ---------------------------------- |
-| `cert-updater`   | `cert-updater`   | router-cert-updater-mikrotik (`network`)  | `kv/cluster/mikrotik-cert-updater`   |
-| `netbox-inbound` | `netbox-inbound` | netbox-inbound CronJob (`network`), SSH   | `kv/cluster/mikrotik-netbox-inbound` |
+| `cert-updater`   | `cert-updater`   | router-cert-updater-mikrotik (`network`)  | `op://Kubernetes/mikrotik-cert-updater`   |
+| `netbox-inbound` | `netbox-inbound` | netbox-inbound CronJob (`network`), SSH   | `op://Kubernetes/mikrotik-netbox-inbound` |
 
 The `netbox-inbound` group is `ssh,read` only. The `cert-updater` group is
 `ssh,ftp,read,write` (`ftp` for its SFTP uploads), limited to `address=10.1.20.0/24` and

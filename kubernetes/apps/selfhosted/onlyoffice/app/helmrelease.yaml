@@ -84,14 +84,14 @@ spec:
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: openbao
+          name: onepassword
         target:
           template:
             data:
               JWT_SECRET: "{{ .onlyoffice_jwt_secret }}"
         dataFrom:
           - extract:
-              key: cluster/onlyoffice
+              key: onlyoffice
             rewrite:
               - regexp:
                   source: "(.*)"

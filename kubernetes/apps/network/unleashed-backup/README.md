@@ -31,9 +31,9 @@ Open the `unleashed-backup` snapshot in Kopia at `https://kopiur.greyrock.io`, d
 
 ## Secret
 
-| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| Name at the issuer | Issuer | Stored at | Used by |
 | --- | --- | --- | --- |
-| `unleashed_backup` | Unleashed, administrator account | `kv/cluster/unleashed-backup#username`, `#password` | this CronJob only |
+| `unleashed_backup` | Unleashed, administrator account | `op://Kubernetes/unleashed-backup/username`, `password` | this CronJob only |
 
 Unleashed allows no dash in the name. The account needs an administrator role: with the wrong role the
 controller refuses the login itself, exactly as it does for a wrong password.

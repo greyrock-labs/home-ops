@@ -8,7 +8,7 @@ spec:
   refreshInterval: 12h
   secretStoreRef:
     kind: ClusterSecretStore
-    name: openbao
+    name: onepassword
   target:
     name: nix-config-webhook
     template:
@@ -17,7 +17,7 @@ spec:
   data:
     - secretKey: token
       remoteRef:
-        key: cluster/nix-config-webhook
+        key: nix-config-webhook
         property: token
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/receiver-notification-v1.json

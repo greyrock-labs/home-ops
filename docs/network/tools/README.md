@@ -48,7 +48,7 @@ Port 53 is intercepted at home, except on VLAN 20, so run `dig` on the NAS or a 
 
 ## deSEC tokens
 
-`desec_tokens.py ZONE` makes the deSEC tokens that write to a zone, limits each to its own records and stores them in OpenBao. The
+`desec_tokens.py ZONE` makes the deSEC tokens that write to a zone, limits each to its own records and stores them: the cluster's in 1Password, the hosts' in OpenBao. The
 owner runs it with a deSEC token that can manage tokens. The list of tokens, paths and rules is at the top of the script; a second run
 only adds what is missing.
 

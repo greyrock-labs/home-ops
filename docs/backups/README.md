@@ -95,16 +95,16 @@ bucket. B2 cannot limit a key to a client address. Capabilities: `listBuckets`, 
 `readFiles`, `writeFiles`, and `deleteFiles` only for the three mirrors. Without it a stolen host key can hide or overwrite a
 backup but not delete it: the old version can be fetched for 7 days. Fields: `access_key_id`, `secret_access_key`, `endpoint`, `region`.
 
-| Name at the issuer | Stored at (OpenBao) | Used by |
+| Name at the issuer | Stored at | Used by |
 | --- | --- | --- |
-| `home-ops-kopiur-backups` | `kv/cluster/backblaze-b2-kopiur` | kopiur `RepositoryReplication/b2` |
-| `home-ops-cnpg-backups` | `kv/cluster/backblaze-b2-cnpg` | `offsite-sync` |
-| `home-ops-nextcloud-backups` | `kv/cluster/backblaze-b2-nextcloud` | `offsite-sync` |
+| `home-ops-kopiur-backups` | `op://Kubernetes/backblaze-b2-kopiur` | kopiur `RepositoryReplication/b2` |
+| `home-ops-cnpg-backups` | `op://Kubernetes/backblaze-b2-cnpg` | `offsite-sync` |
+| `home-ops-nextcloud-backups` | `op://Kubernetes/backblaze-b2-nextcloud` | `offsite-sync` |
 | `home-ops-technitium-backups` | `kv/hosts/dns-01/backblaze-b2-technitium-backups` | dns-01 `technitium-backup` |
 | `home-ops-openbao-backups` | `kv/hosts/nas/backblaze-b2-openbao-backups`, and 1Password `OpenBao/Backblaze - B2 - OpenBao Backups` for a restore without OpenBao | nas `openbao-backup` |
 | `bonk-squad-fluxer` | `kv/hosts/fluxer/backblaze-b2-backups` | fluxer `fluxer-backup-sweep` |
 
-The Nextcloud copy is encrypted with `kv/cluster/rclone-crypt-nextcloud#password` and `#password2` (random values, generated, not issued), used
+The Nextcloud copy is encrypted with `op://Kubernetes/rclone-crypt-nextcloud/password` and `password2` (random values, generated, not issued), used
 by `offsite-sync`; without them it cannot be read.
 
 ## Outside the cluster

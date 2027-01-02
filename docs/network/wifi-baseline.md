@@ -135,7 +135,7 @@ Each AP also answers SSH on its own address with the same login and drops into t
 Unleashed sends its alerts itself, as `admin@greyrock.io` through SMTP2GO: `mail.smtp2go.com`, port 465, TLS on,
 STARTTLS off, with its own SMTP user.
 
-| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| Name at the issuer | Issuer | Stored at | Used by |
 | --- | --- | --- | --- |
 | SMTP user `greyrock-unleashed` | SMTP2GO, Sending > SMTP Users | not in OpenBao; entered in Unleashed's email server settings | Unleashed, for sending alerts |
 
@@ -184,7 +184,7 @@ request for `<client LEVEL='1' client-type='3'/>`, which returns each client's `
 `wifi-cert-updater-ruckus` (`kubernetes/apps/network/wifi-cert-updater-ruckus/`) pushes the
 `*.internal.greyrock.io` certificate nightly at 03:00 and reboots the controller only when
 the served certificate changed. It logs in as `certupdater`, an Unleashed user with an
-Admin-level role, using OpenBao `kv/cluster/cert-updater`; repeated failed logins lock the
+Admin-level role, using `op://Kubernetes/cert-updater`; repeated failed logins lock the
 account (`API_CommonUserAdminLock`). See
 [docs/wifi-cert-updater-ruckus/design.md](../wifi-cert-updater-ruckus/design.md).
 

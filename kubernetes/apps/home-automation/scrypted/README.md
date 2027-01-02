@@ -53,7 +53,7 @@ Hikvision settings set on the cameras themselves (via ISAPI or the camera UI):
 - Smart Supplement Light on. It is not `supplementLightMode` in ISAPI and is not in the
   image capabilities; set it in the camera UI.
 
-ISAPI notes: user `admin`, passwords in OpenBao (`kv/cluster/<camera>`, one path per camera,
+ISAPI notes: user `admin`, passwords in 1Password (`op://Kubernetes/<camera>/password`, one item per camera,
 the same ones `camera-cert-updater-hikvision` uses). Use digest auth against the hostname
 (`*.internal.greyrock.io`), the way `push-certs.py` does.
 
@@ -63,7 +63,7 @@ the same ones `camera-cert-updater-hikvision` uses). Use digest auth against the
 
 - `SCRYPTED_CLUSTER_MODE=server`, `SCRYPTED_CLUSTER_LABELS=storage`,
   `SCRYPTED_CLUSTER_ADDRESS=eth0`.
-- `SCRYPTED_CLUSTER_SECRET` from OpenBao `kv/cluster/scrypted` → `cluster-secret` via
+- `SCRYPTED_CLUSTER_SECRET` from `op://Kubernetes/scrypted` → `cluster-secret` via
   `externalsecret.yaml`; the worker reads the same Secret.
 - Workers connect to port **10556** on the `scrypted` Service. Scrypted requires peers to reach
   each other with no NAT: the server checks that a worker's connection comes from the address the

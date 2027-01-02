@@ -73,16 +73,16 @@ spec:
         data:
           - secretKey: UNLEASHED_PASSWORD
             remoteRef:
-              key: cluster/unleashed-backup
+              key: unleashed-backup
               property: password
           - secretKey: UNLEASHED_USERNAME
             remoteRef:
-              key: cluster/unleashed-backup
+              key: unleashed-backup
               property: username
         refreshInterval: 12h
         secretStoreRef:
           kind: ClusterSecretStore
-          name: openbao
+          name: onepassword
     networkpolicies:
       unleashed-backup:
         type: cilium

@@ -41,8 +41,8 @@ Jobs push to niks3 with a short-lived GitHub Actions token (its `github` provide
 
 ## Credential
 
-| Name at the issuer | Issuer | Stored at (OpenBao) | Used by |
+| Name at the issuer | Issuer | Stored at | Used by |
 | --- | --- | --- | --- |
-| `greyrock-arc-nix-config` | GitHub App of the organization `greyrock-labs` (Settings, Developer settings, GitHub Apps), installed on `nix-config` only | `kv/cluster/github-arc-nix-config` (`app_id`, `installation_id`, `private_key`) | the controller and the listener, to register runners |
+| `greyrock-arc-nix-config` | GitHub App of the organization `greyrock-labs` (Settings, Developer settings, GitHub Apps), installed on `nix-config` only | `op://Kubernetes/github-arc-nix-config` (`app_id`, `installation_id`, `private_key`) | the controller and the listener, to register runners |
 
 Its permissions are administration: write and metadata: read, which registering on one repository needs. Job pods never see the key.

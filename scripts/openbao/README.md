@@ -1,7 +1,7 @@
 # OpenBao tooling
 
-OpenBao on the NAS holds every secret the machines read: External Secrets in the cluster, the
-NixOS hosts' OpenBao Agents, the Talos templates and the agents. OpenBao's own
+OpenBao on the NAS holds the secrets of the NixOS hosts' OpenBao Agents, the Talos templates and the agents. The cluster's are in
+1Password since 2027-01-02 ([platform](../../docs/platform.md#secrets)). OpenBao's own
 break-glass material is kept outside it, in the owner's 1Password. This README has the design and the scripts. The unlocker runs on dns-01
 ([docs/network/dns-dhcp.md](../../docs/network/dns-dhcp.md#openbao-unlocker)), the main OpenBao on
 the NAS ([docs/nas/README.md](../../docs/nas/README.md#openbao)).
@@ -50,8 +50,8 @@ One KV v2 mount, `kv/`, laid out by consumer, so each policy is a prefix. Item n
 - `kv/shared/<item>`: values more than one host uses, granted path by path. A value the cluster
   pushes and a host reads stays in `kv/cluster-push/`, one the cluster and a host both read in
   `kv/cluster/`; that host's policy grants the one path.
-- `kv/cluster/<item>`: the ExternalSecrets' sources.
-- `kv/cluster-push/<item>`: the PushSecrets' targets, the only non-admin paths External Secrets
+- `kv/cluster/<item>`: the ExternalSecrets' sources until 2027-01-02. What no host and no script (`rustfs-s3-*`) reads is soft-deleted once the apps have run on 1Password for a day.
+- `kv/cluster-push/<item>`: the targets of the two PushSecrets that a host reads (`pocket-id-rustfs`, `pocket-id-zot`), the only non-admin paths External Secrets
   writes.
 - `kv/ansible/<host>/<item>`: WireGuard keys of the VPSs, placed at their install (the name is from
   the time of the playbooks).

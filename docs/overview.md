@@ -80,12 +80,11 @@ required on `main` but passes whatever the score. Details:
 - **Backups** go to S3 on `nas` (`s3.greyrock.io`): kopiur snapshots every app volume, and
   CloudNativePG streams base backups and WAL. Both are mirrored nightly to Backblaze B2.
   Details: [Restoring from B2](backups/restore-from-b2.md).
-- **Secrets** live in OpenBao on the NAS ([scripts/openbao/README.md](../scripts/openbao/README.md)).
-  External Secrets in the cluster, the NixOS hosts' OpenBao Agents, the Talos templates and the agents
-  read OpenBao. OpenBao's own break-glass material (its seal files, the
+- **Secrets** of the cluster live in 1Password, which External Secrets reads through a Connect server
+  ([platform](platform.md#secrets)). The NixOS hosts' OpenBao Agents, the Talos templates and the agents read OpenBao on the NAS
+  ([scripts/openbao/README.md](../scripts/openbao/README.md)). OpenBao's own break-glass material (its seal files, the
   owner's fallback login and the B2 key and age key its restore needs) is kept outside it, in the
-  owner's 1Password. 1Password is to replace OpenBao: its Connect server runs in the cluster, but no app reads it yet
-  ([platform](platform.md#secrets)).
+  owner's 1Password.
 
 ## Where to look when something is wrong
 
