@@ -23,8 +23,7 @@ Interface addresses, VLANs and prefixes are in [NetBox](https://netbox.greyrock.
 WireGuard tunnel to public-edge; see [public-edge.md](public-edge.md). `wg-resolver-01`
 (10.254.53.1/30) and `wg-resolver-02` (10.254.53.5/30) are the tunnels to the upstream DNS
 resolvers; see [upstream-dns.md](upstream-dns.md). `wg-fluxer` (10.254.46.1/30, port 51833)
-is the tunnel to fluxer, for Prometheus's scrapes of its exporters, its OpenBao Agent's logins to
-the NAS's OpenBao and its connections to envoy-internal (niks3); see
+is the tunnel to fluxer, for Prometheus's scrapes of its exporters and its connections to envoy-internal (niks3); see
 [Fluxer](../fluxer.md). None of the four is in an interface list.
 
 ### VLAN 1
@@ -128,7 +127,7 @@ dns-02), and `upstream dns: resolver-01 to niks3 on envoy-internal` and `upstrea
 resolver-02 to niks3 on envoy-internal` (TCP 443 to 10.1.25.42 only, the Nix binary cache). Each
 peer allows only its VPS's tunnel address. `fluxer: drop new from wg-fluxer`
 likewise lets k8s-01's scrape in and nothing fluxer starts, except `fluxer: fluxer doco-cd to
-NAS OpenBao` (its OpenBao Agent's logins, despite the name) and `fluxer: fluxer to niks3 on envoy-internal` above it (TCP 443 to 10.1.25.21
+NAS OpenBao` (no longer used) and `fluxer: fluxer to niks3 on envoy-internal` above it (TCP 443 to 10.1.25.21
 and to 10.1.25.42 only); `public edge: public-edge to niks3 on envoy-internal` does the same for
 public-edge; `wireguard fluxer` accepts UDP
 51833 only from 192.3.55.67.

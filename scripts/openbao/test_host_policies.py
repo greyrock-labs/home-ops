@@ -24,7 +24,7 @@ class Allowed(unittest.TestCase):
     def test_everything_else_is_refused(self):
         for host, path in (
             ("dns-01", "hosts/dns-02/kea-sync"),
-            ("resolver-01", "hosts/resolver-02/gatus"),
+            ("dns-02", "hosts/dns-01/kea-sync"),
             ("dns-01", "ansible/resolver-01/wireguard"),
             ("dns-01", "admin/talos"),
         ):
