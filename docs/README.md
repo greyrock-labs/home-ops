@@ -15,10 +15,11 @@ and how a change in this repository reaches each of them.
 
 The physical and logical network everything else sits on.
 
-- [Router baseline](network/router-baseline.md): `office-gw` (RB5009), VLANs and routing
+- [The router `gateway`](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/gateway.md) (NixOS, in nix-config): VLANs, routing, firewall, IPv6, BGP
 - [Switch baseline](network/switch-baseline.md): Ruckus ICX8200 and MikroTik CRS309
 - [Wi-Fi baseline](network/wifi-baseline.md): Ruckus Unleashed
-- [Network build generators](network/tools/README.md) and the [office L3 routing](network/tools/l3/README.md)
+- [Office L3 routing](network/office-l3.md): VLANs 10 and 20 on `office-crs309`
+- [Network build generators](network/tools/README.md)
 - [DNS and DHCP](network/dns-dhcp.md): dns-01 and dns-02 (Technitium and Kea, NixOS)
 - [NetBox](network/netbox.md): the source of truth, and the syncs to Kea, Technitium and back from the devices
 
@@ -34,7 +35,6 @@ How traffic from the internet reaches the house, and how devices get trusted cer
   [SuperMicro BMC](bmc-cert-updater-supermicro/design.md),
   [Hikvision cameras](camera-cert-updater-hikvision/design.md),
   [Brother printer](printer-cert-updater-brother/design.md),
-  [MikroTik router](router-cert-updater-mikrotik/design.md),
   [Ruckus Wi-Fi](wifi-cert-updater-ruckus/design.md)
 
 ## 4. Kubernetes platform

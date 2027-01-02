@@ -15,7 +15,7 @@ of which owns a defined set of fields and leaves everything else alone.
 NetBox ────────┤
                └──────────── dns-sync (dns-01) ─────────────────────► Technitium A/AAAA + PTR
    ▲
-   └──────────── netbox-inbound (cluster CronJob, hourly) ◄────────── routers, switches, APs
+   └──────────── netbox-inbound (cluster CronJob, hourly) ◄────────── switches, APs
 ```
 
 | Sync             | Direction             | Owns                                                                  | Details                                              |

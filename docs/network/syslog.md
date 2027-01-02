@@ -7,7 +7,7 @@ LoadBalancer in front of the `syslog-udp` listener on `:5140`
 `10.0.0.0/8`; a sender outside that range is dropped silently. Port 6666 of the same address is for the
 NixOS router's kernel messages ([Monitoring](../monitoring/README.md#logs)).
 
-Senders: the RB5009 and all three CRS309s directly, the Unleashed APs, and the six ICX by
+Senders: all three CRS309s directly, the Unleashed APs, and the six ICX by
 way of Unleashed (its syslog server setting points at `10.1.25.44`).
 
 ## MikroTik senders
@@ -31,43 +31,15 @@ Gotchas:
   facility, severity and app_name.
 - `syslog-time-format=bsd-syslog` is a different property (Timestamp Format) and does not
   fix that. `bsd-syslog=yes` is not a valid property in RouterOS 7.
-- **Without `src-address` the router identifies itself as `10.255.0.1`**, its transit
-  address, because routing picks that interface toward the cluster (the service /32s are
-  reached via `office-crs309`). Pin it to the management address.
-- The action name is deliberately identical on all four devices, so the configs match;
+- **Pin `src-address` to the management address.** Without it the device uses the address of the interface that routing picks.
+- The action name is deliberately identical on all three devices, so the configs match;
   `hostname` is what identifies the sender. That action name also becomes `app_name` for
   anything that isn't a firewall rule.
 
 Unlike the Ruckus gear, these parse fully: `hostname` is the device identity, `facility`
 is 16 (local0), and severity comes from the topic.
 
-`!debug` on the dhcp rule drops the per-field packet dumps (every DHCPv4 request/ack and
-the 2.5-minute office PD renew), about 40k records a day. Lease `assigned`/`deassigned` and
-the WAN client's `got`/`lost IP address` lines are info and still arrive.
-
-### Firewall logging
-
-`office-gw` only, with `/system logging add topics=firewall action=victorialogs`. Rules
-carry `log=yes` and a `log-prefix`, and **the prefix arrives as `app_name`**:
-
-| Chain        | Rule                                  | Prefix         |
-| ------------ | ------------------------------------- | -------------- |
-| input        | drop invalid                          | `in-invalid`   |
-| forward      | cameras: no forwarding out of vlan 60 | `cam-block`    |
-| forward      | guest: no lan                         | `guest-lan`    |
-| forward      | guest: no cameras                     | `guest-cam`    |
-| forward      | drop invalid                          | `fwd-invalid`  |
-| input (v6)   | drop invalid                          | `in6-invalid`  |
-| forward (v6) | drop invalid                          | `fwd6-invalid` |
-| forward (v6) | drop packets with bad src ipv6        | `bad6-src`     |
-| forward (v6) | drop packets with bad dst ipv6        | `bad6-dst`     |
-| forward (v6) | rfc4890 drop hop-limit=1              | `rfc4890`      |
-| forward (v6) | guest: no lan                         | `guest6-lan`   |
-| forward (v6) | guest: no cameras                     | `guest6-cam`   |
-
-The WAN-facing drops are deliberately **not** logged - v4 `drop all not coming from LAN`
-and `drop all from WAN not DSTNATed`, and both v6 `drop everything else not coming from
-LAN` rules. That is internet background noise.
+`!debug` on the dhcp rule drops the per-field packet dumps.
 
 ### Telling MikroTik from Ruckus
 
@@ -77,11 +49,30 @@ on the names, or exclude the addresses:
 
 ```
 _time:24h log_source:syslog -hostname:~"^[0-9]"          (MikroTik only)
-_time:24h log_source:syslog hostname:"office-gw"
-_time:24h log_source:syslog hostname:"office-gw" app_name:"cam-block"
+_time:24h log_source:syslog hostname:"office-crs309"
 ```
 
 `facility` does not separate them either - the APs also send local0.
+
+## The router
+
+`gateway` (NixOS) sends no syslog. Vector ships its journal to `https://logs-insert.greyrock.io` and netconsole its kernel's last
+words to `10.1.25.44:6666`; see [Monitoring](../monitoring/README.md#logs). Its records have
+`node=gateway` and the unit in `app`.
+
+The firewall logs what these rules drop, at most ten packets a second, and **the name stands at the start of the message**:
+
+| Rule                              | Message starts with |
+| --------------------------------- | ------------------- |
+| cameras to anywhere               | `cam-block:`        |
+| guest to a network of the house   | `guest-lan:`        |
+| guest to the cameras              | `guest-cam:`        |
+
+```
+_time:24h node:gateway _msg:~"^cam-block:"
+```
+
+Drops from the internet are not logged: that is background noise.
 
 ## What the senders actually put on the wire
 

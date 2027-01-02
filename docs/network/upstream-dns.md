@@ -11,15 +11,15 @@ client ─► dns-01 / dns-02 Technitium (cache, blocking, internal zones)
             │  root forwarder zone: 10.254.53.2, 10.254.53.6 (UDP, together, serve stale)
             │  only if both fail: Quad9 (DoQ), Cloudflare (DoT)
             ▼
-office-gw wg-resolver-01 :51831 10.254.53.1/30 ◄══ WireGuard ══ resolver-01  10.254.53.2  (New York)
-office-gw wg-resolver-02 :51832 10.254.53.5/30 ◄══ WireGuard ══ resolver-02 10.254.53.6  (Chicago)
+gateway, port 51831      10.254.53.1/30 ◄══ WireGuard ══ resolver-01  10.254.53.2  (New York)
+gateway, port 51832      10.254.53.5/30 ◄══ WireGuard ══ resolver-02 10.254.53.6  (Chicago)
                                                        Knot Resolver, recursive
 ```
 
 | Host    | Public IP      | Tunnel IP   | Router side            |
 | ------- | -------------- | ----------- | ---------------------- |
-| resolver-01  | 192.210.150.84 | 10.254.53.2 | `wg-resolver-01` 10.254.53.1 |
-| resolver-02 | 64.188.8.13    | 10.254.53.6 | `wg-resolver-02` 10.254.53.5 |
+| resolver-01  | 192.210.150.84 | 10.254.53.2 | 10.254.53.1 |
+| resolver-02 | 64.188.8.13    | 10.254.53.6 | 10.254.53.5 |
 
 Both are 2 GB / 2 vCPU, each in a different data center, and run NixOS with the setup below,
 configured in [nix-config](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/README.md) (`nixos/hosts/<host>/`,
@@ -60,21 +60,14 @@ Rollback: delete the `.` zone on dns-01; the global forwarders take over again.
 
 ## Tunnels
 
-Each VPS starts its tunnel, as public-edge does: its endpoint is `home-wan.greyrock.io` (the
-router's MikroTik cloud name, so it follows a WAN address change) on 51831 (resolver-01) or
-51832 (resolver-02), with a 25 s keepalive. The router's peers have no endpoint, and the input
-rules `wireguard upstream dns: resolver-01/resolver-02` accept UDP 51831 from 192.210.150.84
-and 51832 from 64.188.8.13 on `WAN`, nothing else. The VPSs open no port. Keys are in OpenBao `kv/ansible/<host>/wireguard-mikrotik`; nix-config's install places the private key on the host
-(`/var/lib/wireguard/wg-home.key`), since OpenBao is reached only through the tunnel.
+Each VPS starts its tunnel, as public-edge does: its endpoint is `home-wan.greyrock.io` (the router keeps its WAN address there) on
+51831 (resolver-01) or 51832 (resolver-02), with a 25 s keepalive. The router answers 51831 only from 192.210.150.84 and 51832
+only from 64.188.8.13. The VPSs open no port. Keys are in OpenBao `kv/ansible/<host>/wireguard-mikrotik`; nix-config's install
+places the private key on the host (`/var/lib/wireguard/wg-home.key`), since OpenBao is reached only through the tunnel.
 
-On the router (see [router-baseline.md](router-baseline.md#firewall)), new connections from
-the tunnels are dropped (`upstream dns: drop new from wg-resolver-01/wg-resolver-02`). Above that,
-each may reach the NAS OpenBao (10.1.25.21
-tcp/443, for the host's OpenBao Agent) and
-envoy-internal (10.1.25.42 tcp/443, for the Nix binary cache `niks3.greyrock.io`),
-and `dns to dns servers` lets them query dns-01 and dns-02 on 53 (Gatus's public-name checks).
-Replies to home's queries, and to Prometheus's scrapes and Alertmanager's heartbeat pushes, pass
-as established.
+What a VPS may start through its tunnel is in the router's list ([gateway.md](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/gateway.md),
+`nixos/modules/gateway/policy.nix`): the NAS's OpenBao (10.1.25.21 tcp/443, for the host's OpenBao Agent), envoy-internal
+(10.1.25.42 tcp/443, for the Nix binary cache `niks3.greyrock.io`), dns-01 and dns-02 on 53 (Gatus's public-name checks), and the time servers on UDP 123.
 
 On each VPS (nix-config):
 

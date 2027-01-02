@@ -32,7 +32,7 @@ A new or reset AP needs no setup of its own:
 1. It boots untagged on VLAN 1 and gets a 10.1.1.x address from Kea, with option 43 naming the two
    master addresses ([dns-dhcp.md](dns-dhcp.md#kea-dhcp)).
 2. It joins the R750. The router lets VLAN 1 reach only those two addresses, DNS and NTP
-   ([router-baseline.md](router-baseline.md#vlan-1)).
+   ([the router](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/gateway.md)).
 3. The R750 moves it to tagged VLAN 99 (AP management VLAN 99 in the AP policy), it restarts, and it
    gets its reserved address.
 

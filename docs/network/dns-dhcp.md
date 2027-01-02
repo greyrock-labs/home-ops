@@ -81,7 +81,13 @@ alone. Secrets come from `kv/hosts/<host>/kea-sync`: `netbox_token` (read-only N
 `kea-sync <host>`) and `webhook_secret` (also set on that host's NetBox webhook,
 `kea-sync <host>`).
 
-Edit a reservation in NetBox and both hosts have it within seconds; nothing is committed.
+Edit a reservation in NetBox and both hosts have it within seconds; nothing is committed. For a new device, find its lease on
+dns-01 (`sudo grep -i <mac or hostname> /var/lib/kea/kea-leases4.csv`) and add that address; Kea keeps the address it has.
+
+**VLAN 20 hands out no domain.** Talos takes it as a search domain and passes it to every pod, and
+`*.internal.greyrock.io` answers NOERROR without records for names that do not exist. glibc then tries the next candidate, but
+musl (Alpine) stops at the first NOERROR, so with `ndots:5` a container's `dl-cdn.alpinelinux.org` fails with "no address for
+host", which breaks every image build's `apk add`.
 
 Kea does not register names in DNS. A reserved device's name is its NetBox `dns_name`,
 which dns-sync puts in Technitium (see "DNS from NetBox").
@@ -207,8 +213,8 @@ address there, or one with no name, is the cue to reserve it.
 | 192.168.23.0/24                                                  | `guest`      | Adult content only        |
 
 The most specific network wins. VLAN 10 clients with a hard-coded resolver reach Technitium
-from 10.255.0.1, through the router's `dns: masquerade lan redirect to dns-01` rules (see
-[router-baseline.md](router-baseline.md)). Blocked names answer NXDOMAIN with a 120-second TTL; a
+from 10.255.0.1, because the router sends such questions to dns-01 in its own name
+([DNS](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/gateway.md)). Blocked names answer NXDOMAIN with a 120-second TTL; a
 TXT query for a blocked name reports the group and list that blocked it.
 
 ### Lists

@@ -8,7 +8,7 @@ operate what the rest of this repository depends on. Drive layout: [drive invent
 
 | Service | What it does |
 | --- | --- |
-| FRR | announces `10.1.25.21/32`, the address of the names below, over BGP (AS 64515) to `office-gw` and `office-crs309` |
+| FRR | announces `10.1.25.21/32`, the address of the names below, over BGP (AS 64515) to `gateway` and `office-crs309` |
 | Caddy | reverse proxy on `10.1.25.21` with a wildcard certificate for `*.greyrock.io` |
 | NFS | v4 only, `/mnt/tank/media` and `/mnt/tank/apps/paperless`, for the cluster nodes alone |
 | [RustFS](#rustfs) | S3 at `s3.greyrock.io`, its Console at `rustfs.greyrock.io` |

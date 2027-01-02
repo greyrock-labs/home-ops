@@ -107,9 +107,8 @@ spec:
               - ports:
                   - port: "8080"
                     protocol: TCP
-          # SSH to the routers and switches. office-crs309 answers on its loopback.
+          # SSH to the switches. office-crs309 answers on its loopback.
           - toCIDR:
-              - 10.1.99.1/32
               - 10.1.99.11/32
               - 10.1.99.12/32
               - 10.1.99.20/32

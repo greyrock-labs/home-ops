@@ -112,7 +112,7 @@ Secure Boot off, wipe it again and install it from `main`.
 
 1. Agent *(this rebuild)*: rename in NetBox (`k8s-01.internal.greyrock.io`, `kvm-k8s-01.internal.greyrock.io`, and the
    descriptions of the router's BGP source address and of both switch ports), then restart `dns-sync` on dns-01. This comes before the
-   backup, because NetBox runs in the cluster and is restored from it. Also rename the BGP connections on office-gw and crs309
+   backup, because NetBox runs in the cluster and is restored from it. Also rename the BGP connection on office-crs309
    and the port names on the ICX switches, as in `docs/network/tools/`, and store the BMC's password under
    `kv/cluster/cert-updater#k8s-01-password`.
 2. Agent or owner: `just k8s-bootstrap stop-apps`. It stops Flux, the CronJobs and every app that writes data, and waits for

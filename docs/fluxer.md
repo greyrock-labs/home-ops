@@ -14,7 +14,7 @@ Its reinstall is that repository's runbook ("Install (step 30)").
   7882/udp.
 - **Email** goes through SMTP2GO as `noreply@cadshosting.com`, with its own SMTP user `cadshosting-fluxer` (issued and
   revoked in SMTP2GO, Sending > SMTP Users; password in OpenBao `kv/hosts/fluxer/smtp2go`, `password`).
-- **The tunnel** `wg-home` (`10.254.46.2/32`) to office-gw carries only Prometheus's scrapes (node-exporter on 9100,
+- **The tunnel** `wg-home` (`10.254.46.2/32`) to the router `gateway` carries only Prometheus's scrapes (node-exporter on 9100,
   comin on 4243), the OpenBao Agent's logins to the NAS and comin's downloads from niks3, the Nix binary
   cache, on envoy-internal.
   Its private key is OpenBao `kv/ansible/fluxer/wireguard-mikrotik`; nix-config's install places it on the host.

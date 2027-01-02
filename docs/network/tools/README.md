@@ -1,8 +1,7 @@
 # Network build generators
 
-Scripts that produce the switch and router build configs. They hold the port maps
-and conventions described in [switch-baseline.md](../switch-baseline.md) and
-[router-baseline.md](../router-baseline.md). [NetBox](https://netbox.greyrock.io) is the
+Scripts that produce the switches' build configs. They hold the port maps
+and conventions described in [switch-baseline.md](../switch-baseline.md). [NetBox](https://netbox.greyrock.io) is the
 source of truth for that data; when a port moves, update NetBox and the data here together,
 so a rebuilt device comes out the same as the running one. None of them emit secrets.
 
@@ -10,23 +9,19 @@ so a rebuilt device comes out the same as the running one. None of them emit sec
 | ------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `gen_icx.py`       | FastIron 10.0 CLI config for one ICX8200                   | `gen_icx.py <office\|gameroom\|garage>-<c08zp\|c08pf> <out.txt>`                                    |
 | `gen_crs309.py`    | RouterOS import for one CRS309 (office also routes 10/20)  | `gen_crs309.py <office\|gameroom\|garage> <out.rsc>`                                                |
-| `gen_office_gw.py` | RB5009 base import (not the running config, see below)     | `gen_office_gw.py <out-main.rsc> <out-stage4-ipv6.rsc>`                                             |
 
 ## Building a device
 
 - **ICX:** console bootstrap first (static `ve 99` address, `todd.pub` from TFTP; see
   switch-baseline.md), then paste the generated config over SSH. `jumbo` needs a reload, then
   `ip mtu 9198` on `ve 99`.
-- **CRS309:** netinstall the RouterOS version the other switches run (NetBox `firmware`) from the RB5009 (switch-baseline.md, "CRS309 netinstall from the
-  RB5009"), then `/import` the generated file, dry run first
+- **CRS309:** netinstall the RouterOS version the other switches run (NetBox `firmware`) (switch-baseline.md, "CRS309
+  netinstall"), then `/import` the generated file, dry run first
   (`/import file-name=<file> dry-run verbose=yes`). The import adds a `bench` 192.168.88.x
   address for the build; remove it once the switch is in its rack.
-- **RB5009:** restore from the router's own config, not the generator. Config history is
-  Unimus's job: it backs up every switch and the router (export with secrets, every version,
-  diffs) into its PostgreSQL database; import an export on a no-defaults router on the same
-  RouterOS version. An export lacks local user passwords, certificates and SSH host keys; no
-  binary backup is kept. `gen_office_gw.py` generates a base import that
-  differs from the running router; it is not needed for a restore.
+- **Restoring a switch:** config history is Unimus's job: it backs up every switch (export with secrets, every version, diffs)
+  into its PostgreSQL database. Import an export on a switch without defaults on the same RouterOS version. An export lacks
+  local user passwords, certificates and SSH host keys; no binary backup is kept.
 
 Generated output goes outside the repo; it is reproducible from these scripts.
 

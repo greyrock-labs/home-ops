@@ -23,6 +23,11 @@ spec:
         - tailscale-exit-01.internal.greyrock.io:4243
         - todds-desktop.internal.greyrock.io:4243
         - todds-workstation.internal.greyrock.io:4243
+    # The router, by its address: it has to be reachable when DNS is not.
+    - targets:
+        - 10.255.0.1:4243
+      labels:
+        instance: gateway.internal.greyrock.io:4243
   metricsPath: /metrics
   relabelings:
     - action: replace

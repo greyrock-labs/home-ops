@@ -7,7 +7,7 @@ them. Every other page goes deeper into one part of this picture.
 
 | Piece                        | What it is                                                                         | Configured from                                                       |
 | ---------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Network                      | MikroTik router and switches, Ruckus ICX switches and Unleashed Wi-Fi              | By hand (and generators), recorded in NetBox                          |
+| Network                      | MikroTik switches, Ruckus ICX switches and Unleashed Wi-Fi              | By hand (and generators), recorded in NetBox                          |
 | `k8s-01`                  | The Kubernetes cluster: a Talos control-plane node, `10.1.20.10`, the CI worker `k8s-02` (`10.1.20.31`) and Scrypted's detection worker `k8s-03` (`10.1.20.33`) | `kubernetes/` through Flux                                            |
 | `nas`                        | The NAS, on NixOS: storage, S3 for backups, OpenBao, a container registry ([nas](nas/README.md)) | [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/nas/`, deployed by comin |
 | `dns-01`, `dns-02`           | Two NUCs: DNS (Technitium) and DHCP (Kea), as a pair, on NixOS ([DNS and DHCP](network/dns-dhcp.md)) | [nix-config](https://github.com/greyrock-labs/nix-config) `nixos/hosts/dns-01/`, `nixos/hosts/dns-02/`, deployed by comin |
@@ -21,9 +21,9 @@ them. Every other page goes deeper into one part of this picture.
 
 ## Network in one paragraph
 
-`office-gw` (RB5009) is the only gateway to the internet. `office-crs309` routes the Internal
+[`gateway`](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/gateway.md) (NixOS, nix-config) is the only gateway to the internet. `office-crs309` routes the Internal
 (VLAN 10, `10.1.10.0/24`) and Servers (VLAN 20, `10.1.20.0/24`) networks; every other VLAN is
-routed on `office-gw`. The cluster's load-balancer addresses come from `10.1.25.0/24`, which is
+routed on `gateway`. The cluster's load-balancer addresses come from `10.1.25.0/24`, which is
 not a VLAN: Cilium announces each address as a /32 over BGP. dns-01 (`10.1.20.23`) and dns-02
 (`10.1.20.25`) answer DNS for everything, including the Talos node. NetBox is the source of
 truth for addresses, VLANs, devices and DHCP reservations. Details: [Network](README.md#2-network) and [NetBox](network/netbox.md).
@@ -32,13 +32,13 @@ truth for addresses, VLANs, devices and DHCP reservations. Details: [Network](RE
 | ---- | --------- | ------------------ | ----------------------------------------- |
 | 10   | Internal  | `10.1.10.0/24`     | Gateway on `office-crs309`                |
 | 20   | Servers   | `10.1.20.0/24`     | Gateway on `office-crs309`                |
-| 30   | Container | `10.1.30.0/24`     | Containers on `office-gw`                 |
+| 30   | Container | `10.1.30.0/24`     | Nothing on it                             |
 | 50   | IoT       | `10.1.50.0/24`     |                                           |
 | 60   | Cameras   | `10.1.60.0/24`     |                                           |
 | 99   | Mgmt      | `10.1.99.0/24`     | Switch and AP management                  |
 | 4000 | Guest     | `192.168.23.0/24`  |                                           |
 | 4001 | Work      | `192.168.24.0/24`  | Internet only                             |
-| 4090 | Transit   | `10.255.0.0/30`    | `office-gw` ↔ `office-crs309`             |
+| 4090 | Transit   | `10.255.0.0/30`    | `gateway` ↔ `office-crs309`               |
 
 ## How traffic gets in
 
@@ -46,7 +46,7 @@ truth for addresses, VLANs, devices and DHCP reservations. Details: [Network](RE
   `greyrock.io` to `envoy-external` (`10.1.25.41`). The NixOS hosts' services have their own addresses. external-dns publishes a
   route's name to Technitium, to public DNS or to both, as [its label](platform.md#gateways-and-routes) says.
 - **From the internet:** public names resolve to `public-edge`. It forwards over a dedicated
-  WireGuard tunnel to `office-gw`, which delivers to `envoy-external` (`10.1.25.41`). Nothing
+  WireGuard tunnel to `gateway`, which delivers to `envoy-external` (`10.1.25.41`). Nothing
   at home is exposed directly. Details: [Public edge](network/public-edge.md).
 - **Remote access:** Tailscale through `tailscale-exit-01`, which advertises the home prefixes and acts
   as an exit node.

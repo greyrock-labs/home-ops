@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gateway-rules
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: gateway.rules
+      rules:
+        # gateway_change_undone (nix-config nixos/modules/gateway/undo.py, through node-exporter) is 1 after the router
+        # switched back to the system before, because the house or the internet was out of reach after a change.
+        - alert: GatewayChangeUndone
+          annotations:
+            summary: "{{$labels.instance}} took its last change back (`journalctl -u 'gateway-*'` on the host says what was out of reach)"
+          expr: |
+            gateway_change_undone == 1
+          labels:
+            severity: critical

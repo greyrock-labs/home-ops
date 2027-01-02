@@ -104,7 +104,7 @@ OpenBao has to be unsealed first. Restoring data afterwards is covered in
   Hubble.
 - **Load balancer addresses** come from `10.1.25.0/24` (`cilium/config/pool.yaml`). Cilium
   announces them over BGP (`cilium/config/l3.yaml`, local ASN 64514) to `office-crs309`
-  (`10.1.20.1`) and `office-gw` (`10.255.0.1`). The pool is not a VLAN.
+  (`10.1.20.1`) and the router `gateway` (`10.255.0.1`). The pool is not a VLAN.
 - **Egress policy** (`cilium/netpols/`): by default a pod may reach anything. A pod that carries
   one of the `egress.policy.home.arpa/…` labels opts into a restricted mode: only DNS, plus
   `internet: "true"` for the internet and `envoy-external` (our own public

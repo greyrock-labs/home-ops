@@ -43,7 +43,11 @@ which happens when commits follow each other faster than a host builds. `sudo sy
 
 `KeaConfigNotApplied` (warning, 10m; `prometheusrules/kea.yaml`): the running Kea on the host `gateway` does not have the wanted
 configuration, because it was refused or not applied; Kea keeps the last good one. From `kea_config_applied` (1 applied, 0 not), read
-through node-exporter. No host reports it yet: the gateway is not installed and not a scrape target.
+through node-exporter. No host reports it yet: Kea is not on the gateway yet.
+
+`GatewayChangeUndone` (critical, at once; `prometheusrules/gateway.yaml`): after a change the router found the house or the internet
+out of reach and switched back to the system before (`gateway_change_undone`, through node-exporter). The change is still in
+nix-config and has to be corrected there; see [the router](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/gateway.md).
 
 Reboots (`prometheusrules/nixos-reboot.yaml`), from `nixos_reboot_required`, which every NixOS host with a node-exporter
 reports: 1 while the deployed kernel is not the running one. `NixosRebootRequired` (warning, 1h): a host that never reboots
@@ -91,12 +95,12 @@ What Prometheus scrapes outside the cluster (on the LAN or over WireGuard):
 
 | What                 | Targets                                                                  | Where it's defined                                  |
 | -------------------- | ------------------------------------------------------------------------ | --------------------------------------------------- |
-| node-exporter        | nas, dns-01, dns-02, tailscale-exit-01, resolver-01 and resolver-02 (the cluster nodes in-cluster) | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| node-exporter        | gateway, nas, dns-01, dns-02, tailscale-exit-01, resolver-01 and resolver-02 (the cluster nodes in-cluster) | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | node-exporter-desktops | todds-desktop and todds-workstation                                    | `kube-prometheus-stack/app/scrapeconfigs/`          |
-| smartctl-exporter    | nas, dns-01, dns-02 and tailscale-exit-01                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| smartctl-exporter    | gateway, nas, dns-01, dns-02 and tailscale-exit-01                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | zfs_exporter         | nas (`:9134`, firewall open to the cluster nodes only)                    | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | CenterClick NTP      | time1–4 metrics                                                          | `kube-prometheus-stack/app/scrapeconfigs/`          |
-| comin                | todds-desktop, todds-workstation, tailscale-exit-01, dns-01 and dns-02 (`:4243`, firewall open to the cluster nodes only), fluxer, resolver-01 and resolver-02 (`:4243` on their tunnels, open to k8s-01 only), public-edge (`:4243` on its tunnel, a trusted interface) | `kube-prometheus-stack/app/scrapeconfigs/`          |
+| comin                | gateway, todds-desktop, todds-workstation, tailscale-exit-01, dns-01 and dns-02 (`:4243`, firewall open to the cluster nodes only), fluxer, resolver-01 and resolver-02 (`:4243` on their tunnels, open to k8s-01 only), public-edge (`:4243` on its tunnel, a trusted interface) | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | knot-upstream        | Knot Resolver on resolver-01 and resolver-02 (`:9153/knot/metrics` on their tunnels, open to k8s-01 only) | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | OpenBao              | the NAS OpenBao (`nas:9201`) and the unlocker (`10.1.20.23:9201`), `/v1/sys/metrics` | `kube-prometheus-stack/app/scrapeconfigs/`          |
 | Blackbox ICMP        | nas, home (HA), both iotawatts, the Bambu printer                 | `blackbox-exporter/app/probes.yaml`                 |

@@ -11,6 +11,11 @@ spec:
         - dns-02.internal.greyrock.io:9633
         - nas.internal.greyrock.io:9633
         - tailscale-exit-01.internal.greyrock.io:9633
+    # The router, by its address: it has to be reachable when DNS is not.
+    - targets:
+        - 10.255.0.1:9633
+      labels:
+        instance: gateway.internal.greyrock.io:9633
   metricsPath: /metrics
   relabelings:
     - action: replace

@@ -16,6 +16,11 @@ spec:
         - resolver-01.internal.greyrock.io:9100
         - resolver-02.internal.greyrock.io:9100
         - tailscale-exit-01.internal.greyrock.io:9100
+    # The router, by its address: it has to be reachable when DNS is not.
+    - targets:
+        - 10.255.0.1:9100
+      labels:
+        instance: gateway.internal.greyrock.io:9100
   metricsPath: /metrics
   relabelings:
     - action: replace

@@ -1,14 +1,14 @@
 # Public edge
 
 Public traffic for `*.greyrock.io` and `*.cadshosting.com` enters at `public-edge`, the RackNerd VPS, and reaches
-`envoy-external` (10.1.25.41) over a dedicated WireGuard tunnel to `office-gw`. Nothing at
+`envoy-external` (10.1.25.41) over a dedicated WireGuard tunnel to the router `gateway`. Nothing at
 home is exposed to the internet except the tunnel's UDP port.
 
 ```
 client ─► public-edge Caddy (layer4) :443 / :80
             │  PROXY v2, raw TCP
             ▼
-          public-edge (10.254.45.2) ══ WireGuard ══► office-gw wg-public-edge :51822
+          public-edge (10.254.45.2) ══ WireGuard ══► gateway, port 51822
                                                       │  forward, no NAT
                                                       ▼
                                    envoy-external 10.1.25.41 :8443 / :8080
@@ -22,7 +22,7 @@ goes out to the internet and back in for them (`s3.greyrock.io` is the NAS at ho
 
 - **Public DNS:** the VPS, from the `ingress-ext` DNSEndpoint in the same folder (`dns-scope: external`).
 - **At home:** envoy-external (`10.1.25.41`), from the gateway's Service. A network that may not reach that address loses the
-  public names: guest Wi-Fi has an accept on the router (`guest: public names`) and in Unleashed, and pods with
+  public names: guest Wi-Fi has an accept on the router and in Unleashed, and pods with
   `egress.policy.home.arpa/internet: "true"` are let through by that policy.
 
 Gatus checks the public names through `1.1.1.1`, so it still watches the path over the VPS.
@@ -36,16 +36,15 @@ public-edge runs NixOS, configured in
 (`nixos/hosts/public-edge/`, `nixos/modules/public-edge.nix`, `wg-home.nix`, `crowdsec.nix`, `geo-block.nix`) and
 deployed by comin. Its reinstall is nix-config's step 28 runbook (nixos-anywhere).
 
-- The tunnel `wg-home` (systemd-networkd): address `10.254.45.2/32`, MTU 1420, one peer (`office-gw`) with allowed
+- The tunnel `wg-home` (systemd-networkd): address `10.254.45.2/32`, MTU 1420, one peer (`gateway`) with allowed
   IPs `10.1.25.41/32`, k8s-01's `10.1.20.10/32` (Prometheus scraping node-exporter on 9100 and comin on 4243),
   the NAS's OpenBao `10.1.25.21/32` (the OpenBao Agent's logins), envoy-internal `10.1.25.42/32` (niks3, the Nix
-  binary cache) and office-gw `10.254.45.1/32`. The endpoint is `home-wan.greyrock.io:51822`, a CNAME (the
-  `public-edge` DNSEndpoint) to the router's MikroTik cloud DDNS name, `hmm0bddpjam.sn.mynetname.net`, which follows
-  the DHCP WAN address.
+  binary cache) and `gateway` `10.254.45.1/32`. The endpoint is `home-wan.greyrock.io:51822`, an address
+  that the router itself keeps current at deSEC (nix-config).
 - Each allowed IP is a route `dev wg-home scope link src 10.254.45.2`, and nothing else is routed through the tunnel,
   so the VPS reaches nothing else at home. `bao.greyrock.io` and `niks3.greyrock.io` are mapped in `/etc/hosts`, since
   their records are only in the internal zone and the VPS resolves with Quad9.
-- `wg-home` is a trusted interface in the NixOS firewall; office-gw's rules decide what enters it. Publicly open:
+- `wg-home` is a trusted interface in the NixOS firewall; the router's rules decide what enters it. Publicly open:
   TCP 80, 443 (Caddy) and 22 (host SSH).
 
 Keys are in OpenBao `kv/ansible/public-edge/wireguard-mikrotik`: `private_key` is
@@ -76,30 +75,14 @@ The command writes a new version only when `gcloud` succeeded and both values ar
 (`jq -e` fails on a missing one), so a failed key creation leaves the old version current.
 gcloud also prints the new key on stderr; `2>/dev/null` keeps it off the terminal.
 
-## office-gw
+## The router
 
-The RB5009 (`office-gw`, 10.1.99.1).
+The router's end of the tunnel, and what the tunnel may reach, are in nix-config ([gateway.md](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/gateway.md),
+`nixos/modules/gateway/tunnels.nix` and `policy.nix`): envoy-external on 8080 and 8443, the NAS's OpenBao and envoy-internal
+on 443, the DNS servers on 53, the time servers on UDP 123, and nothing else. There is no NAT, because Envoy's policy matches on `10.254.45.2`.
 
-- `wg-public-edge`: listen port 51822, MTU 1420, address `10.254.45.1/24`, a single peer
-  `public-edge` with `allowed-address=10.254.45.2/32`.
-- Input: `wireguard public edge` accepts UDP 51822 from `WAN`, only from 104.168.59.58, above
-  `drop all not coming from LAN`. The interface is in no interface list, so everything
-  else from it to the router hits that drop.
-- Forward: `public edge: public-edge to envoy-external` accepts new TCP to `10.1.25.41`
-  ports 8080 and 8443. `public edge: public-edge doco-cd to NAS OpenBao` accepts new
-  TCP to `10.1.25.21` port 443 (the OpenBao Agent's logins, despite the name). `public edge: public-edge to niks3 on envoy-internal` accepts
-  new TCP to `10.1.25.42` port 443 (the Nix binary cache). `public edge: drop everything else` drops the rest from the
-  tunnel.
-- No srcnat. Envoy's policy matches on `10.254.45.2`, so the source must arrive unchanged.
-
-**The drop rule must sit below `accept established,related, untracked`.** The accept
-rule only matches `connection-state=new`, and v4 forward is otherwise default-accept (see
-[router-baseline.md](router-baseline.md)). If the drop sits above the established accept,
-the handshake completes and every packet after it is dropped, and connections to the
-edge hang with no response.
-
-`10.1.25.41` is a BGP-advertised /32 the router learns from Cilium; traffic to it leaves on
-transit (VLAN 4090) toward `office-crs309` with no NAT.
+`10.1.25.41` is a /32 the router learns from Cilium over BGP; traffic to it leaves on transit (VLAN 4090) toward
+`office-crs309`.
 
 ## Cluster
 
@@ -351,5 +334,5 @@ If connections open and then hang, watch Hubble on the node running `envoy-exter
 kubectl -n kube-system exec <cilium pod on that node> -c cilium-agent -- hubble observe --ip 10.254.45.2 --last 25 -o compact
 ```
 
-A repeating SYN-ACK with no ACK from `10.254.45.2` means `office-gw` is dropping the
-tunnel's return path. Check the forward rule order.
+A repeating SYN-ACK with no ACK from `10.254.45.2` means `gateway` is dropping the
+tunnel's return path.

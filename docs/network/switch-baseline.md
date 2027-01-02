@@ -15,23 +15,21 @@ and the switch; cables are still edited in NetBox by hand.
 
 ## Topology
 
-Daisy chain, RB5009 (`office-gw`, 10.1.99.1) at the head in the Office. Every switch is
+Daisy chain, the router ([`gateway`](https://github.com/greyrock-labs/nix-config/blob/main/docs/servers/gateway.md), 10.1.99.1) at the head in the Office. Every switch is
 L2 only except `office-crs309`, which routes VLANs 10 and 20 in hardware over transit
-VLAN 4090; the RB5009 routes the rest (see [router-baseline.md](router-baseline.md) and
-[tools/l3/README.md](tools/l3/README.md)).
+VLAN 4090; the router routes the rest (see [office-l3.md](office-l3.md)).
 
 `office-crs309` is managed on a loopback, 10.255.255.10/32 on RouterOS's built-in `lo`
-(`office-crs309.internal.greyrock.io`; `office-gw` routes it via 10.255.0.2), and has
+(`office-crs309.internal.greyrock.io`; `gateway` routes it via 10.255.0.2), and has
 **no address on VLAN 99**. The loopback is also its BGP router ID. Loopbacks come from
 10.255.255.0/24, one /32 per device. A switch that
 routes must not sit in the management subnet: with an address on `vlan99-mgmt` it would
 deliver VLAN 10/20 traffic straight into VLAN 99 while the replies return through
-`office-gw`, which drops them as invalid. A management VRF does not fix it on this
+`gateway`, which drops them as invalid. A management VRF does not fix it on this
 hardware: the 98DX8208's L3 offload has one routing table and ignores the VRF, so frames for
-the VRF address are routed in hardware by the main table and loop through `office-gw` until
+the VRF address are routed in hardware by the main table and loop through `gateway` until
 the TTL expires. With no VLAN 99 address, traffic between VLAN 10/20 and VLAN 99 always
-crosses the RB5009, in both directions. `vlan99-mgmt` stays, unaddressed, for netinstall and
-bench work.
+crosses the router, in both directions. `vlan99-mgmt` stays, unaddressed, for bench work.
 
 Changing the switch's addressing can leave stale entries in the switch chip's L3 table that
 `/ip route` and `/ip arp` do not show; the symptom is routed traffic to a few hosts
@@ -48,7 +46,7 @@ VLAN IDs, names and subnets are in NetBox. VLAN 1 is untagged on the trunks, whe
 runs on it, and on the AP ports, where a new or reset AP gets its first address (10.1.1.0/24).
 
 `10.1.25.0/24` is the Cilium load-balancer pool. It is **not** a VLAN — those /32s are
-BGP-announced to the RB5009 and `office-crs309`.
+BGP-announced to `gateway` and `office-crs309`.
 
 ## Conventions
 
@@ -59,7 +57,7 @@ BGP-announced to the RB5009 and `office-crs309`.
   port off before swapping an AP and back on afterwards (`no inline power` / `inline power`).
 - **Port VLAN lists are written native-first.** `1,10,99,4000,4001` means untagged 1,
   tagged 10/99/4000/4001.
-- **Hostnames** are `<room>-<model>`: `<room>-c08zp`, `<room>-c08pf` and `<room>-crs309`. Rooms are `office`, `gameroom`, `garage`; the router is `office-gw`. Uplink ports are named `uplink-<room>-crs309`.
+- **Hostnames** are `<room>-<model>`: `<room>-c08zp`, `<room>-c08pf` and `<room>-crs309`. Rooms are `office`, `gameroom`, `garage`; the router is `gateway`. Uplink ports are named `uplink-<room>-crs309`.
 - **Management** is static on VLAN 99 (`ve 99` on FastIron, `vlan99-mgmt` on RouterOS),
   gateway 10.1.99.1, DNS the two Technitium servers 10.1.20.23 and 10.1.20.25, domain
   `internal.greyrock.io`. Each room gets a block: Office .10-.19, Game Room .20-.29,
@@ -243,7 +241,7 @@ it back in.
 ### Upgrading a factory C08PF
 
 Factory units ship on an older release (`10.0.00` and `10.0.10b` so far). On `10.0.00` the
-switch's own `scp` binary is broken (`wrong ELF class`), and `office-gw` serves no TFTP, so the
+switch's own `scp` binary is broken (`wrong ELF class`), and the router serves no TFTP, so the
 image comes from a TFTP server on the workstation. Connect one data port of the switch to a port
 that is **untagged** in VLAN 10 or 20, and check with `show ip interface` that it got an address
 there. A trunk or an unassigned port puts it in VLAN 1, which cannot reach the workstation. Run `write memory` before the reboot, or the
@@ -306,7 +304,7 @@ RouterOS expresses the same trunk profile differently: a `pvid` on each bridge p
 
 ## CRS309 builds
 
-All three are CRS309-1G-8S+, netinstalled from the RB5009, with
+All three are CRS309-1G-8S+, with
 hardware offload on every port. `ether1` is pvid 99 (`bench-or-recovery`), so it is a
 management access port. Unused SFP+ ports stay in the bridge at pvid 1. Port comments match
 the interface descriptions in NetBox. The Game Room unit is the 32MB board revision; the
@@ -481,12 +479,12 @@ Supported, but tighten it:
   window and fails silently - it looks like the target is never seen at all.
 
 
-## CRS309 netinstall from the RB5009
+## CRS309 netinstall
 
-Goal: reflash a CRS309 from `office-gw` over VLAN 99 without unracking.
+Goal: reflash a CRS309 over VLAN 99 without unracking, from another RouterOS device in that VLAN. All three switches were done
+this way from the RouterOS router, which is gone. MikroTik also has a command-line Netinstall for Linux, not tried here.
 
-**The `netinstall` package on the RB5009 is disabled.**
-Enable it first: `/system package enable netinstall`, then reboot the router.
+Enable the `netinstall` package on the device that serves (`/system package enable netinstall`), then reboot it.
 
 CRS309-1G-8S+ is 32-bit ARM (98DX8208, 800MHz dual core), so `arch=arm`. It has one copper
 `ether1` plus 8x SFP+. The `etherboot-port` selector that lets you choose a boot interface
@@ -495,9 +493,8 @@ exists only on CRS520/804/812 - on the 309, Etherboot uses **copper `ether1` onl
 ### Adjustments for this build
 
 - **Bind the listener to `vlan99-mgmt`.** The CRS309's `ether1` is a pvid 99 access port,
-  and the RB5009's `ether2`-`ether8` are pvid 99 too, so cable `ether1` to an RB5009 copper
-  port (or any VLAN 99 access port).
-- **`ip-range` is 192.168.88.x**, not production space. The router needs a temporary
+  so cable `ether1` to any VLAN 99 access port.
+- **`ip-range` is 192.168.88.x**, not production space. The serving device needs a temporary
   `192.168.88.1/24` on `vlan99-mgmt` (comment `netinstall`); remove it afterwards.
 - **Cache the image with `packages=routeros`**, or the cache never populates:
   `/tool netinstall cache add arch=arm version=<version> packages=routeros`.
