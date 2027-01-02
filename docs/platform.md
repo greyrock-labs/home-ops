@@ -227,7 +227,8 @@ All seven domains are registered at Porkbun and served by deSEC (`ns1.desec.io`,
 | `undercovermail.org`, `bonksquad.com`, `doonga.net`, `doonga.org`, `doonga.info` | Mail only | By hand |
 
 - **Records made by hand** (mail, CAA, SPF, DMARC, SRV, Nabu Casa's `home`) exist only at deSEC. external-dns leaves them alone: it
-  changes only names that carry its ownership TXT record. DMARC reports of all zones go to dmarcian.
+  changes only names that carry its ownership TXT record. The DMARC records of all zones are `p=reject` without a
+  reporting address (`rua`), so nobody receives reports.
 - **Nameservers and DS** are set at Porkbun. Its API refuses nameserver changes for `greyrock.io`, the domain of the account's own
   e-mail address, so those are made on its web page. Its API lists one DS per key tag; the web page shows both digests.
 - **Moving a zone to other nameservers:** remove the DS first and wait until resolvers have dropped it. Add the new DS only once
