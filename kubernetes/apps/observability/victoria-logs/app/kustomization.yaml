@@ -9,3 +9,5 @@ resources:
   - ./grafanafolder.yaml
   - ./ciliumnetworkpolicy.yaml
   - ./service.yaml
+  - ./httproute.yaml
+  - ./securitypolicy.yaml

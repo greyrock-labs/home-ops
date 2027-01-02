@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: victoria-logs-insert
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: victoria-logs-insert
+  # Vector on the router and on the DNS nodes (nix-config docs/servers/dns-redesign-plan.md): gateway, ns-01, ns-02, ns-03.
+  # It keeps other machines out. A pod could claim one of these addresses, because envoy takes X-Forwarded-For from pods
+  # (envoy-gateway/gateway/shared/clienttrafficpolicy.yaml); what a pod logs is stored here anyway.
+  authorization:
+    defaultAction: Deny
+    rules:
+      - action: Allow
+        principal:
+          clientCIDRs:
+            - 10.255.0.1/32
+            - 10.1.20.34/32
+            - 10.1.20.35/32
+            - 10.1.20.36/32
