@@ -46,7 +46,7 @@ the NAS, and this procedure leaves the buckets alone. Never empty `kopiur` or `c
 3. Owner *(this rebuild)*: make the recovery passphrase of k8s-01's disks. Nothing is printed:
 
    ```fish
-   openssl rand -hex 32 | tr -d '\n' | mise x -- bao kv patch -mount=kv admin/talos K8S_01_DISK_RECOVERY_PASSPHRASE=- >/dev/null
+   begin; op item get talos-machine-secrets --vault Infrastructure --format json; openssl rand -hex 32 | jq -R .; end | jq -es '.[1] as $v | .[0] | if [.fields[] | select(.label == "K8S_01_DISK_RECOVERY_PASSPHRASE")] | length != 1 then error("not one such field") elif ($v // "" | length) != 64 then error("no passphrase made") else .fields |= map(if .label == "K8S_01_DISK_RECOVERY_PASSPHRASE" then .value = $v else . end) end' | op item edit talos-machine-secrets --vault Infrastructure --format json - >/dev/null
    ```
 
 4. Agent: merge whatever is open in nix-config. Its CI runner and Kritika run in this cluster.
@@ -187,9 +187,8 @@ choose `Reset system disk` in its boot menu when it stops because Talos is still
    node that does not exist. If GitHub refuses the merge, `just k8s-bootstrap cluster` must wait: Flux syncs `main`.
 2. Owner: detach the ISO or stick from every node. Talos runs from memory in maintenance mode, and a node that boots the ISO again
    after the install stops there while the next command waits for it.
-3. Owner, from the main checkout, with all three nodes in maintenance mode, the NAS OpenBao unsealed, and logged in with
-   userpass, since Pocket ID is down ([Owner logins](../scripts/openbao/README.md#owner-logins)). `op` has to be signed in too: the
-   stage `onepassword` reads Connect's credentials:
+3. Owner, from the main checkout, with all three nodes in maintenance mode and `op` signed in: Talos's secrets and Connect's
+   credentials come from 1Password:
 
    ```fish
    git pull
@@ -217,10 +216,9 @@ cluster and deletes what it owns and does not find: without that stage `bao.grey
 | What goes wrong | Way on |
 | --- | --- |
 | `apply-node` cannot resolve `k8s-01` | The NetBox rename has not reached DNS: restart `dns-sync` on dns-01 |
-| Rendering stops with `HTTP 403` | Log in to OpenBao again and rerun; every stage can be repeated |
+| Rendering stops with an error of `op` | Sign in to 1Password again and rerun; every stage can be repeated |
 | A volume stays `failed` with `TPM` in the error | Secure Boot or the TPM is off: fix it in the firmware, wipe the node, apply again |
 | A volume stays `failed` with `block dev type mismatch` | That disk was not wiped: `talosctl -n <node> wipe disk <disk>`, then reboot |
-| The store `openbao` is not Ready | [Bootstrap](platform.md#bootstrap): with the same Talos secrets the CA is unchanged; otherwise `apply.py roles` |
 | `bao.greyrock.io` or `s3.greyrock.io` does not resolve | `just k8s-bootstrap dns` |
 | Certificates stay not Ready, `externalAccountRequired` or `unauthorized` in the `gts` ClusterIssuer | The EAB key was used or has expired: make a new one (step 1) and change the key ID |
 | MiroirNode `k8s-01` reports no pool | `talosctl -n k8s-01 ls /dev/mapper` must list `luks2-r-miroir` (miroir on LUKS works: checked on 2026-12-31) |
@@ -272,9 +270,9 @@ and mise x -- scripts/openbao/nas-owner-login.sh setup
 ```
 
 Then log in at `https://bao.greyrock.io` through Pocket ID in a private window: a browser that is still logged in does not test the
-new secret. RustFS and zot on the NAS get their new secrets by themselves, through a
-`PushSecret` to OpenBao. *(this rebuild: done on 2026-12-31; Pocket ID refused OpenBao's logins before it and accepted the next.
-RustFS and zot had the new secrets in OpenBao and restarted 4 minutes later; their logins were not tested.)*
+new secret. RustFS and zot on the NAS get theirs from sops files in nix-config: replace both
+([Secrets](platform.md#secrets)), or their logins fail the same way. *(this rebuild: done for OpenBao on 2026-12-31; Pocket ID refused its
+logins before it and accepted the next.)*
 
 Then open Pocket ID, NetBox, Nextcloud, Paperless and Miniflux and look for a change made just before step 4. Scrypted needs
 its two NVR volumes `Bound` and starts recording from nothing.

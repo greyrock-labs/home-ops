@@ -11,7 +11,5 @@ resources:
   - ./pocketidoidcclient-openbao.yaml
   - ./pocketidoidcclient-rustfs.yaml
   - ./pocketidoidcclient-zot.yaml
-  - ./pushsecret-rustfs.yaml
-  - ./pushsecret-zot.yaml
   - ./servicemonitor.yaml
   - ./webhook-provision.yaml

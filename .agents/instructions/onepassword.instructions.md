@@ -1,7 +1,8 @@
 # 1Password for agents
 
 Read this before an agent reads, writes or deletes anything in 1Password. The cluster's secrets are in the vault `Kubernetes`;
-how they reach the apps is in `docs/platform.md`, "Secrets". The hosts' secrets are still in OpenBao (`openbao.instructions.md`).
+how they reach the apps is in `docs/platform.md`, "Secrets". The NAS's secrets are sops files in nix-config, the
+other hosts' are still in OpenBao (`openbao.instructions.md`).
 
 ## Logging in
 

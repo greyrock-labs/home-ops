@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
-# Issuer: https://auth.greyrock.io. Zot runs on the NAS and reads the credentials from OpenBao
-# (pushsecret-zot.yaml).
+# Issuer: https://auth.greyrock.io. Zot runs on the NAS, which has a copy of the credentials in nix-config's
+# secrets/nas/pocket-id-zot.yaml (docs/platform.md, "Secrets").
 apiVersion: pocketid.internal/v1alpha1
 kind: PocketIDOIDCClient
 metadata:
